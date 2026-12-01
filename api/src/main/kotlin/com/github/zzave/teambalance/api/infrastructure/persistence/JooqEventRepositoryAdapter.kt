@@ -76,10 +76,13 @@ class JooqEventRepositoryAdapter(
             .toEvents()
 
     @Transactional
-    override fun save(event: Event): Event = persist(event)
+    override fun save(event: Event): Event = insert(event)
 
     @Transactional
-    override fun saveAll(events: List<Event>): List<Event> = events.map { persist(it) }
+    override fun saveAll(events: List<Event>): List<Event> = events.map { insert(it) }
+
+    @Transactional
+    override fun updateAll(events: List<Event>) = events.forEach { update(it) }
 
     @Transactional
     override fun deleteById(id: EventId) = remove(id)
@@ -91,27 +94,39 @@ class JooqEventRepositoryAdapter(
     override fun countTargetsForPosition(positionId: PositionId): Int =
         dsl.fetchCount(EVENT_POSITION_TARGETS, EVENT_POSITION_TARGETS.POSITION_ID.eq(positionId.value))
 
-    private fun persist(event: Event): Event {
-        val eventTypeId = dsl.select(EVENT_TYPES.ID)
+    private fun insert(event: Event): Event {
+        val eventRowId = checkNotNull(
+            dsl.insertInto(EVENTS).set(event.toRecord(eventTypeIdOf(event))).returning(EVENTS.ID).fetchOne(),
+        ).id
+        insertChildren(eventRowId, event)
+        return event
+    }
+
+    // A plain UPDATE, not an upsert: when a delete got in first there is no row, and the edit must fail
+    // instead of inserting the event again.
+    private fun update(event: Event) {
+        val row = event.toRecord(eventTypeIdOf(event))
+        val eventRowId = dsl.update(EVENTS)
+            .set(row)
+            .where(EVENTS.UUID.eq(event.id.value))
+            .returning(EVENTS.ID)
+            .fetchOne()?.id
+            ?: throw EventNotFoundException(event.id)
+        dsl.deleteFrom(EVENT_REFERENCES).where(EVENT_REFERENCES.EVENT_ID.eq(eventRowId)).execute()
+        dsl.deleteFrom(EVENT_POSITION_TARGETS).where(EVENT_POSITION_TARGETS.EVENT_ID.eq(eventRowId)).execute()
+        insertChildren(eventRowId, event)
+    }
+
+    private fun eventTypeIdOf(event: Event): Long =
+        dsl.select(EVENT_TYPES.ID)
             .from(EVENT_TYPES)
             .where(EVENT_TYPES.UUID.eq(event.eventType.id.value))
             .fetchOne(EVENT_TYPES.ID)
             ?: throw EventTypeNotFoundException(event.eventType.id)
-        val row = event.toRecord(eventTypeId)
-        val eventRowId = checkNotNull(
-            dsl.insertInto(EVENTS)
-                .set(row)
-                .onConflict(EVENTS.UUID)
-                .doUpdate()
-                .set(row)
-                .returning(EVENTS.ID)
-                .fetchOne(),
-        ).id
-        dsl.deleteFrom(EVENT_REFERENCES).where(EVENT_REFERENCES.EVENT_ID.eq(eventRowId)).execute()
-        dsl.deleteFrom(EVENT_POSITION_TARGETS).where(EVENT_POSITION_TARGETS.EVENT_ID.eq(eventRowId)).execute()
+
+    private fun insertChildren(eventRowId: Long, event: Event) {
         insertReferences(eventRowId, event.references)
         insertTargets(eventRowId, event.rosterOverride?.positionTargets.orEmpty())
-        return event
     }
 
     private fun insertReferences(eventRowId: Long, references: List<EventReference>) {

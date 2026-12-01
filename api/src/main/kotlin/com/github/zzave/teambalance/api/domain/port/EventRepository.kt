@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.domain.port
 
+import com.github.zzave.teambalance.api.domain.exception.EventNotFoundException
 import com.github.zzave.teambalance.api.domain.model.Event
 import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.PositionId
@@ -32,6 +33,12 @@ interface EventRepository {
     fun findByRecurringGroup(group: UUID): List<Event>
     fun save(event: Event): Event
     fun saveAll(events: List<Event>): List<Event>
+
+    /**
+     * Rewrites existing events as one batch. Throws [EventNotFoundException] and writes nothing when any of
+     * them no longer exists, so an edit that races a delete never brings the deleted event back.
+     */
+    fun updateAll(events: List<Event>)
     fun deleteById(id: EventId)
     fun deleteAllById(ids: List<EventId>)
 

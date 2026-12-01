@@ -87,6 +87,7 @@ private class CountingEventRepo : EventRepository {
     override fun findByRecurringGroup(group: UUID): List<Event> = error("unused")
     override fun save(event: Event): Event = error("unused")
     override fun saveAll(events: List<Event>): List<Event> = error("unused")
+    override fun updateAll(events: List<Event>) = error("unused")
     override fun deleteById(id: EventId) = error("unused")
     override fun deleteAllById(ids: List<EventId>) = error("unused")
 }

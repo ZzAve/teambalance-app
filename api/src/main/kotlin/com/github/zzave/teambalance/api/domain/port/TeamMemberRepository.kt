@@ -49,10 +49,8 @@ interface TeamMemberRepository {
 
     /**
      * Applies a validated member edit — display name, [role], [positionId], [shirtNumber], and (when
-     * [markOnboardedAt] is non-null) the one-time onboarding stamp — as ONE unit. The display name
-     * lands on `users` while the rest land on `team_members`, so this is one of the two operations
-     * whose atomicity spans two aggregates: the caller states the intent in a single port call and
-     * the adapter makes it atomic. All guards are the caller's responsibility and run before this.
+     * [markOnboardedAt] is non-null) the one-time onboarding stamp — as ONE unit. All guards are the
+     * caller's responsibility and run before this.
      */
     fun applyMemberEdit(
         teamId: TeamId,

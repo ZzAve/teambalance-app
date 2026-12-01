@@ -26,11 +26,6 @@ import java.util.function.Supplier
 
 private val KEY = Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() })
 
-/**
- * The prod guard as the Spring context applies it: `bunqConnectionService` reads the active profile and the
- * connect flag from the real application.yml. Only that bean is created (lazy initialisation), with mocks behind it.
- * [BunqConnectConfigTest] covers the guard's decision; this proves it is fed the right profile and flag.
- */
 class BunqConnectGuardWiringTest : FunSpec({
 
     fun runner(profile: String) = ApplicationContextRunner()

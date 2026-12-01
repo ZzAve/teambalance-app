@@ -22,13 +22,7 @@ import java.time.Clock
 import java.time.ZoneOffset
 import java.util.UUID
 
-/**
- * Event types, tenant-schema rows — every query here is scoped by the routed connection. A type is
- * stored across two tables: the row and its roster default's position targets. One call to a port
- * method is one transaction, so reads see one snapshot of both and writes replace the targets
- * together with the row.
- */
-@Suppress("TooManyFunctions") // One per port method; splitting the port to satisfy a count would be artificial.
+@Suppress("TooManyFunctions")
 @Repository
 class JooqEventTypeRepositoryAdapter(
     private val dsl: DSLContext,
@@ -81,7 +75,6 @@ class JooqEventTypeRepositoryAdapter(
         return listOf(row).withTargets(dsl).single()
     }
 
-    /** Reassign-then-archive in ONE transaction: events never point at a type that is already hidden. */
     @Transactional
     override fun archive(id: EventTypeId, migrateEventsTo: EventTypeId?): EventType {
         val technicalId = technicalIdOf(id) ?: throw EventTypeNotFoundException(id)
@@ -139,7 +132,6 @@ private fun EventTypesRecord.toDomain(positionTargets: List<PositionTarget>) = E
     ),
 )
 
-/** The domain types for [this] rows, with their position targets read in one grouped query. */
 internal fun List<EventTypesRecord>.withTargets(dsl: DSLContext): List<EventType> {
     if (isEmpty()) return emptyList()
     val targetsByType = dsl.select(
@@ -159,7 +151,6 @@ internal fun List<EventTypesRecord>.withTargets(dsl: DSLContext): List<EventType
                         slots = PositionSlots(it[EVENT_TYPE_POSITION_TARGETS.TARGET_COUNT]),
                     )
                 }
-                // UUID order, not database order, so the list order does not depend on the database.
                 .sortedBy { it.positionId.value },
         )
     }

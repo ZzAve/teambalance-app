@@ -5,10 +5,6 @@ import type { EventTypeItem } from '@shared/api/event-types'
 import { Stack } from '@shared/testing/stack'
 import { CalendarLinksView } from './CalendarLinksView'
 
-// The prop-only calendar-links page body behind the CalendarLinks container (ADR-0017). Three
-// stories (ADR-0032 §1): Data is the full list at the cap of three — a Me link, a Partner link and
-// an expired Custom one limited to two types, one archived — Shells stacks loading / error / empty
-// with the Me/Partner explainer open, Interactions keeps every prop-contract spy.
 const FEED = 'https://api.teambalance.nl/api/calendar/setpoint-vt'
 const ALL_STATES: CalendarLink['attendanceStates'] = ['ATTENDING', 'MAYBE', 'ABSENT', 'NOT_RESPONDED']
 
@@ -47,7 +43,6 @@ const PARTNER: CalendarLink = {
   attendanceStates: ['ATTENDING'],
   showAttendancePrefix: false,
   calendarNameSuffix: 'Partner',
-  // As the API sends it: an absent type list arrives as null, not as a missing key.
   eventTypeIds: null as unknown as undefined,
 }
 
@@ -98,22 +93,18 @@ export const Data: Story = {
     const row = (name: string) => within(canvas.getByRole('listitem', { name }))
 
     await expect(row('My phone').getByText(/^Expires 1 Sept? 2027$/)).toBeInTheDocument()
-    // No label: the creation date names the link instead.
     await expect(row('Link from 2 Jun 2025').getByText('Expired 2 Jun 2026')).toBeInTheDocument()
     await expect(row('Link from 2 Jun 2025').getByText('Expired', { exact: true })).toBeInTheDocument()
     await expect(row('My phone').queryByText('Expired')).not.toBeInTheDocument()
 
-    // A link at the Me defaults looks as it always did; any other says how it differs.
     await expect(row('My phone').queryByText(/only|marks|calendar:/)).not.toBeInTheDocument()
     await expect(
       row('Partner').getByText('Going only · no ✓/✗ marks · calendar: Setpoint VT · Partner'),
     ).toBeInTheDocument()
-    // Types in the team's order; an archived one is still listed, and says so.
     await expect(
       row('Link from 2 Jun 2025').getByText('Training, Beach (archived) · Going, Maybe only'),
     ).toBeInTheDocument()
 
-    // Every action on every link, no platform detection.
     await expect(row('My phone').getByRole('link', { name: 'Open in Calendar' })).toHaveAttribute(
       'href',
       'webcal://api.teambalance.nl/api/calendar/setpoint-vt/token-phone.ics',
@@ -126,7 +117,6 @@ export const Data: Story = {
     await expect(google).toHaveAttribute('target', '_blank')
     await expect(row('Link from 2 Jun 2025').getByRole('button', { name: 'Delete' })).toBeEnabled()
 
-    // Three links (the expired one counted) is the cap.
     await expect(canvas.getByRole('button', { name: 'Generate link' })).toBeDisabled()
     await expect(canvas.getByText(/You have 3 links, the maximum/)).toBeInTheDocument()
   },
@@ -155,19 +145,16 @@ export const Shells: Story = {
     await expect(region('Empty').getByText('No calendar links yet.')).toBeInTheDocument()
     await expect(region('Empty').getByRole('button', { name: 'Generate link' })).toBeEnabled()
 
-    // The browser refused the clipboard write: say so, and put the URL where it can be copied by hand.
     const refused = region('Copy refused')
     await expect(refused.getByRole('alert')).toHaveTextContent("Couldn't copy automatically. Copy the link below.")
     await expect(refused.getByLabelText('Calendar link URL for My phone')).toHaveValue(PHONE.url)
     await expect(refused.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
 
-    // Left open for the snapshot: the Me/Partner explainer is shown by no page composite.
     await userEvent.click(region('Empty').getByRole('button', { name: 'About Me and Partner' }))
     await expect(await within(document.body).findByText(/only events you are attending/)).toBeVisible()
   },
 }
 
-// Picture owned by Data and Shells — behavioural only (ADR-0032 §1).
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -187,7 +174,6 @@ export const Interactions: Story = {
     const region = within(canvas.getByRole('region', { name: 'Below the cap' }))
     const portal = within(document.body)
 
-    // The copied feedback is per link: only the one the container says was copied reads "Copied!".
     await expect(
       within(region.getByRole('listitem', { name: 'Partner' })).getByRole('button', { name: 'Copied!' }),
     ).toBeInTheDocument()
@@ -195,12 +181,10 @@ export const Interactions: Story = {
     await userEvent.click(phone.getByRole('button', { name: 'Copy link' }))
     await expect(args.onCopy).toHaveBeenCalledWith(PHONE)
 
-    // Cancelling the confirmation deletes nothing.
     await userEvent.click(phone.getByRole('button', { name: 'Delete' }))
     await expect(
       await portal.findByText('Every calendar subscribed with this link stops updating.'),
     ).toBeInTheDocument()
-    // A fixed title: one built from the target would go blank while the dialog animates out.
     await expect(portal.getByRole('heading', { name: 'Delete calendar link?' })).toBeInTheDocument()
     await userEvent.click(portal.getByRole('button', { name: 'Cancel' }))
     await expect(args.onDelete).not.toHaveBeenCalled()
@@ -209,20 +193,16 @@ export const Interactions: Story = {
     await userEvent.click(await portal.findByRole('button', { name: 'Delete link' }))
     await expect(args.onDelete).toHaveBeenCalledWith('l3')
 
-    // Me is the default. No label is sent as none, so the server falls back to the creation date.
     await expect(region.getByRole('radio', { name: 'Me' })).toBeChecked()
     await userEvent.click(region.getByRole('button', { name: 'Generate link' }))
     await expect(args.onGenerate).toHaveBeenLastCalledWith({ label: undefined, ...ME_REQUEST })
 
-    // Re-queried each time: a submit renders a fresh form.
     const label = () => region.getByLabelText('Label (optional)')
     await expect(label()).toHaveAttribute('maxLength', '50')
-    // Enter submits the form, like the button does.
     await userEvent.type(label(), '  Work laptop {Enter}')
     await expect(args.onGenerate).toHaveBeenLastCalledWith({ label: 'Work laptop', ...ME_REQUEST })
     await expect(label()).toHaveValue('')
 
-    // Partner: attending only, no marks, a suffixed calendar name — and the empty label prefilled.
     await userEvent.click(region.getByRole('radio', { name: 'Partner' }))
     await expect(label()).toHaveValue('Partner')
     await userEvent.click(region.getByRole('button', { name: 'Generate link' }))
@@ -232,17 +212,14 @@ export const Interactions: Story = {
       showAttendancePrefix: false,
       calendarNameSuffix: 'Partner',
     })
-    // The form starts over at Me.
     await expect(region.getByRole('radio', { name: 'Me' })).toBeChecked()
 
-    // Switching back to Me takes the auto-filled label with it, so a Me link is not named Partner.
     await userEvent.click(region.getByRole('radio', { name: 'Partner' }))
     await expect(label()).toHaveValue('Partner')
     await userEvent.click(region.getByRole('radio', { name: 'Me' }))
     await userEvent.click(region.getByRole('button', { name: 'Generate link' }))
     await expect(args.onGenerate).toHaveBeenLastCalledWith({ label: undefined, ...ME_REQUEST })
 
-    // A label the member typed is theirs: kept when Partner is picked, and when Me is picked again.
     await userEvent.type(label(), 'Sanne')
     await userEvent.click(region.getByRole('radio', { name: 'Partner' }))
     await expect(label()).toHaveValue('Sanne')
@@ -250,7 +227,6 @@ export const Interactions: Story = {
     await expect(label()).toHaveValue('Sanne')
     await userEvent.clear(label())
 
-    // Any edit under Advanced makes the form Custom, and the request carries exactly the edit.
     await userEvent.click(region.getByRole('button', { name: 'Advanced' }))
     await expect(region.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'true')
     await userEvent.click(region.getByRole('button', { name: "Can't" }))
@@ -269,22 +245,18 @@ export const Interactions: Story = {
       calendarNameSuffix: 'Work',
     })
 
-    // Tapping a preset after an edit resets the options to it.
     await userEvent.click(region.getByRole('button', { name: 'Advanced' }))
     await userEvent.click(region.getByRole('button', { name: 'Maybe' }))
     await expect(region.getByRole('radio', { name: 'Custom' })).toBeChecked()
     await userEvent.click(region.getByRole('radio', { name: 'Me' }))
     await expect(region.getByRole('button', { name: 'Maybe' })).toHaveAttribute('aria-pressed', 'true')
 
-    // Event types: every type until one is picked, then exactly the picked ones, in the team's order.
-    // An archived type is not offered for a new link. Picking a type makes the link Custom.
     await expect(region.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'true')
     await expect(region.getByRole('button', { name: 'All types' })).toHaveAttribute('aria-pressed', 'true')
     await expect(region.queryByRole('button', { name: 'Beach' })).not.toBeInTheDocument()
     await userEvent.click(region.getByRole('button', { name: 'Match' }))
     await expect(region.getByRole('button', { name: 'All types' })).toHaveAttribute('aria-pressed', 'false')
     await expect(region.getByRole('radio', { name: 'Custom' })).toBeChecked()
-    // Deselecting the last one is every type again.
     await userEvent.click(region.getByRole('button', { name: 'Match' }))
     await expect(region.getByRole('button', { name: 'All types' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(region.getByRole('button', { name: 'Match' }))
@@ -296,8 +268,6 @@ export const Interactions: Story = {
       eventTypeIds: [TRAINING.id, MATCH.id],
     })
 
-    // Editing happens in the row, in the same form, starting from the link's own preset. Cancel
-    // leaves the link alone.
     const partner = () => within(region.getByRole('listitem', { name: 'Partner' }))
     await userEvent.click(phone.getByRole('button', { name: 'Edit' }))
     await userEvent.type(phone.getByLabelText('Label (optional)'), ' 2')
@@ -305,7 +275,6 @@ export const Interactions: Story = {
     await expect(args.onUpdate).not.toHaveBeenCalled()
     await expect(phone.queryByLabelText('Label (optional)')).not.toBeInTheDocument()
 
-    // One row open at a time.
     await userEvent.click(phone.getByRole('button', { name: 'Edit' }))
     await userEvent.click(partner().getByRole('button', { name: 'Edit' }))
     await expect(phone.queryByLabelText('Label (optional)')).not.toBeInTheDocument()
@@ -330,13 +299,11 @@ export const Interactions: Story = {
       },
       expect.any(Function),
     )
-    // The row stays open until the container says the save landed, so a failed one keeps the edits.
     await expect(partner().getByRole('button', { name: 'Save' })).toBeInTheDocument()
     const onSaved: () => void = (args.onUpdate as ReturnType<typeof fn>).mock.calls[0][2]
     onSaved()
     await expect(await partner().findByRole('button', { name: 'Edit' })).toBeInTheDocument()
 
-    // A failed save is reported in the row being edited, not under the create form.
     const failed = within(canvas.getByRole('region', { name: 'Save failed' }))
     const failedRow = within(failed.getByRole('listitem', { name: 'My phone' }))
     await expect(failedRow.queryByRole('alert')).not.toBeInTheDocument()
@@ -344,25 +311,20 @@ export const Interactions: Story = {
     await expect(failedRow.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
     await expect(failed.getAllByRole('alert')).toHaveLength(1)
 
-    // An earlier create or delete failure is not the edit's: a freshly opened row shows no error, and
-    // the container is told the edit opened (and later closed) so it can clear the last update's.
     const earlier = within(canvas.getByRole('region', { name: 'Earlier failure, types unknown' }))
     const earlierRow = within(earlier.getByRole('listitem', { name: 'My phone' }))
-    // Types not loaded yet: the link still reads as limited.
     await expect(earlierRow.getByText('1 event type')).toBeInTheDocument()
     const editSpy = args.onEditOpenOrClose as ReturnType<typeof fn>
     editSpy.mockClear()
     await userEvent.click(earlierRow.getByRole('button', { name: 'Edit' }))
     await expect(editSpy).toHaveBeenCalledTimes(1)
     await expect(earlierRow.queryByRole('alert')).not.toBeInTheDocument()
-    // With no type names to show, the link can still go back to every type.
     await expect(earlierRow.getByRole('button', { name: 'All types' })).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(earlierRow.getByRole('button', { name: 'All types' }))
     await expect(earlierRow.getByRole('button', { name: 'All types' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(earlierRow.getByRole('button', { name: 'Cancel' }))
     await expect(editSpy).toHaveBeenCalledTimes(2)
 
-    // An expired link is not edited: it serves nothing, so there is nothing to change.
     const expired = within(
       within(canvas.getByRole('region', { name: 'An expired link' })).getByRole('listitem', {
         name: 'Link from 2 Jun 2025',
@@ -371,7 +333,6 @@ export const Interactions: Story = {
     await expect(expired.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
     await expect(expired.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
 
-    // The explainer opens on a click (a tap on a phone), not only on hover.
     await userEvent.click(region.getByRole('button', { name: 'About Me and Partner' }))
     await expect(
       await portal.findByText('everything the team schedules, with your answer marked.', { exact: false }),

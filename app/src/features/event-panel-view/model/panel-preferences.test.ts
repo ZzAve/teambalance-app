@@ -7,7 +7,6 @@ import {
 } from './panel-preferences'
 import type { PreferenceStorage } from '@shared/preferences/preferences'
 
-// A Map is the whole storage contract (shared/preferences), so a round trip is a plain unit.
 const mapStorage = (entries: Record<string, string> = {}): PreferenceStorage => {
   const map = new Map(Object.entries(entries))
   return {
@@ -51,9 +50,6 @@ describe('readPanelPreferences', () => {
     expect(readPanelPreferences(storage)).toEqual({ defaultExpanded: true })
   })
 
-  // The scope, which is the half this got wrong first time round. A display preference is a taste,
-  // not a position: it follows the member into every team, the way `tb-theme` does. Team-scoping it
-  // meant entering a second team looked like the setting had been forgotten.
   it('is stored app-wide, under no team', () => {
     const storage = mapStorage()
     writePanelPreferences(storage, { defaultExpanded: true })

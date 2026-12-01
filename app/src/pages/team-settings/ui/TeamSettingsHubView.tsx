@@ -19,12 +19,6 @@ export interface TeamSettingsHints {
 
 const icon = (Icon: typeof Shirt) => <Icon size={18} strokeWidth={1.9} />
 
-/**
- * The Team settings hub, the Account tab's row pattern (ADR-0027 §2): one short row per setting with
- * its current value, grouped by what it changes. Each row opens that setting on its own page under
- * /team/settings/. People are not here: an Admin edits a person on their page from /team.
- * Prop-only; the route reads the queries behind the hints (ADR-0017).
- */
 export function TeamSettingsHubView({ hints }: { hints: TeamSettingsHints }) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()

@@ -7,22 +7,10 @@ import { useTeamRoutes } from '@shared/lib/team-routes'
 import { Button } from '@shared/ui/button'
 
 interface NotConnectedMoneyPoolProps {
-  /**
-   * Whether connecting Bunq is switched on for this deployment: true links to the Bunq settings, false says it
-   * is coming. Undefined (not known yet, or the status could not be read) says neither.
-   */
   connectAvailable?: boolean
-  /**
-   * The team connected Bunq but no account is picked yet: the admin is sent to the Bunq settings to pick one,
-   * as long as connecting is switched on, since those settings show nothing about Bunq otherwise.
-   */
   accountPending?: boolean
 }
 
-/**
- * The admin's card on a pool without Bunq: what connecting adds (the balance and top-ups) and where to do it
- * (ADR-0042). Members do not see it: for them a pool without Bunq is the out-of-pocket expenses (ADR-0048).
- */
 export function NotConnectedMoneyPool({ connectAvailable, accountPending }: NotConnectedMoneyPoolProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()

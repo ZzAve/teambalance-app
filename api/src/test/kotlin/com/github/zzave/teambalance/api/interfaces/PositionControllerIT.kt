@@ -22,8 +22,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-// Ids dedicated to this spec so its position/roster assertions are isolated from other specs and the
-// demo seed migration, which also write to the shared platform tables in the one Testcontainers DB.
 private const val ADMIN_USER_ID = "e0000000-0000-0000-0000-0000000000a1"
 private const val MEMBER_USER_ID = "e0000000-0000-0000-0000-0000000000a2"
 private const val TEAM_ID = "f0000000-0000-0000-0000-0000000000aa"
@@ -61,9 +59,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 "VALUES ('$TEAM_ID'::uuid, 'Position IT Team', 'position-it-team', '$TEAM_SCHEMA') " +
                 "ON CONFLICT DO NOTHING",
         )
-        // Shared DB, no per-test rollback — reset this team's roster and positions to a known state.
-        // Since ADR-0026 the positions the API reads are the TENANT ones, so clearing only the
-        // platform tables would leave a previous test's labels in place and every create would 409.
         jdbcTemplate.execute("DELETE FROM public.team_members WHERE team_id = '$TEAM_ID'::uuid")
         jdbcTemplate.execute("DELETE FROM public.team_positions WHERE team_id = '$TEAM_ID'::uuid")
         jdbcTemplate.execute("DELETE FROM $TEAM_SCHEMA.member_profiles")
@@ -127,7 +122,6 @@ class PositionControllerIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    // Creates a position via the API and returns its id, so downstream steps have a real id to act on.
     private fun createPositionReturningId(label: String): String =
         createAs(ADMIN_USER_ID, label)
             .andExpect(MockMvcResultMatchers.status().isCreated)
@@ -135,10 +129,6 @@ class PositionControllerIT : TeamBalanceIT() {
             .let { Regex("\"id\":\"([^\"]+)\"").find(it)!!.groupValues[1] }
 
     init {
-        // ── position kind (#281) ─────────────────────────────────────────────
-
-        // The migration default, proved through the API a team actually reads: a position created
-        // without saying anything about its kind plays, so nothing an existing team sees moves.
         test("a created position is PLAYING, and the column agrees") {
             seedTeam()
             val id = createAs(ADMIN_USER_ID, "Setter")
@@ -180,7 +170,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.error").value("Malformed or invalid request body"))
         }
 
-        // Reclassifying is not one-way: a team that marked the wrong position can put it back.
         test("a staff position can be marked playing again") {
             seedTeam()
             val id = createPositionReturningId("Trainer")
@@ -191,8 +180,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.kind").value("PLAYING"))
         }
 
-        // The vocabulary is every member's to read and only an admin's to change — same gate as
-        // create, rename and delete.
         test("PUT /api/positions/{id}/kind by a plain member is forbidden") {
             seedTeam()
             val id = createPositionReturningId("Trainer")
@@ -207,8 +194,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
         }
 
-        // Also pins the JPA edge: PositionLabel is an internal representation, so the column must
-        // still hold the bare string the response carries.
         test("POST /api/positions by an admin creates a position") {
             seedTeam()
             val id = createAs(ADMIN_USER_ID, "Setter")
@@ -223,8 +208,6 @@ class PositionControllerIT : TeamBalanceIT() {
             stored shouldBe "Setter"
         }
 
-        // The 50-character cap moved from PositionService onto PositionLabel; both the cap and the
-        // blank check must still surface as the same 400 they did before.
         test("POST /api/positions with an over-long or blank label returns 400") {
             seedTeam()
             createAs(ADMIN_USER_ID, "a".repeat(51))
@@ -264,8 +247,6 @@ class PositionControllerIT : TeamBalanceIT() {
         test("DELETE /api/positions/{id} deletes it and resets assigned members to no position") {
             seedTeam()
             val id = createPositionReturningId("Setter")
-            // Assign the position to the plain member, then delete it. The assignment is a tenant
-            // row since ADR-0026 — the position was created through the API and so exists only here.
             jdbcTemplate.update(
                 "INSERT INTO $TEAM_SCHEMA.member_profiles (user_id, display_name, position_id) " +
                     "VALUES (?::uuid, 'Pos Member', ?::uuid) " +
@@ -301,13 +282,10 @@ class PositionControllerIT : TeamBalanceIT() {
 
         test("GET /api/positions without an authenticated user returns 401") {
             seedTeam()
-            // Refused by the SecurityFilterChain, so no handler starts.
             mockMvc.perform(MockMvcRequestBuilders.get("/api/positions"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }
 
-        // Concurrent creates all pass the service's uniqueness check, so the repository is what
-        // uq_positions_label has to be reported through.
         test("concurrent creates of one label leave one position and refuse the rest as taken") {
             seedTeam()
             val attempts = 10

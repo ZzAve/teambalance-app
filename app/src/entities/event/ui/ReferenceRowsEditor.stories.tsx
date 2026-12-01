@@ -4,10 +4,6 @@ import { expect, fn } from 'storybook/test'
 import type { ReferenceRow } from '../lib/references'
 import { ReferenceRowsEditor } from './ReferenceRowsEditor'
 
-// Stateful wrapper — the editor is controlled, so the story owns the rows to exercise add/remove.
-// `onChange` (default fn() spy from meta) is forwarded before the local state update so a story can
-// assert the prop-contract — that an edit reports the next rows array up — while the controlled
-// editor still re-renders from the updated state.
 function Harness({
   initial = [] as ReferenceRow[],
   onChange,
@@ -61,12 +57,7 @@ export const Prefilled: Story = {
   },
 }
 
-// Prop-contract: adding a row and typing into it each report the next rows array up via onChange.
-// The stateful stories above assert the resulting DOM; this asserts the wiring — that the add and
-// update paths call onChange with the expected array, which a getByLabelText check can't prove.
 export const ReportsEdits: Story = {
-  // Behavioural twin of AddAndRemove — the onChange spy's final frame is AddAndRemove's added-row
-  // state (ADR-0035 §2).
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: /Add link/ }))

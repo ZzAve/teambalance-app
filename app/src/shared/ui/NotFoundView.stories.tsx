@@ -4,12 +4,6 @@ import { withRouter } from '@shared/testing/router-decorator'
 import { Stack } from '@shared/testing/stack'
 import { NotFoundView } from './NotFoundView'
 
-// The router's not-found screen (ADR-0027 §3). Prop-only: it renders a <Link to="/"> ("Go home"), so
-// it takes the shared withRouter decorator. The escape hatch renders only when `onLogout` is passed —
-// the container passes it iff a session exists (or might); LoggedOut proves it's absent otherwise.
-//
-// One gallery story (ADR-0032 §2) stacks both variants; the click-through to onLogout is behavioural
-// only and lives in Interactions.
 const meta = {
   title: 'shared/ui/NotFoundView',
   component: NotFoundView,
@@ -26,7 +20,6 @@ export const Gallery: Story = {
     <Stack
       items={{
         Default: <NotFoundView {...args} />,
-        // No session: "Go home" stands alone, no escape hatch.
         LoggedOut: <NotFoundView {...args} onLogout={undefined} />,
       }}
     />
@@ -42,7 +35,6 @@ export const Gallery: Story = {
   },
 }
 
-// Picture owned by Gallery — behavioural only (ADR-0032 §1).
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {

@@ -15,7 +15,6 @@ class TopUpController(
     private val currentTeamGateway: CurrentTeamGateway,
 ) : GetTopUpLink.Handler {
 
-    // Any member of the current team; an amount outside 1..500 surfaces as 400 via TopUpAmount.
     override suspend fun getTopUpLink(request: GetTopUpLink.Request): GetTopUpLink.Response<*> =
         GetTopUpLink.Response200(
             TopUpLink(

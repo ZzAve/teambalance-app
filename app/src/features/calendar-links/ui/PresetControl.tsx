@@ -13,7 +13,6 @@ interface PresetControlProps {
   onChange: (preset: Preset) => void
 }
 
-/** Me / Partner / Custom as a native radiogroup, the ThemeToggleView pattern, with an explainer popover. */
 export function PresetControl({ value, teamName, disabled, onChange }: PresetControlProps) {
   const { t } = useTranslation()
   const headingId = useId()
@@ -25,7 +24,6 @@ export function PresetControl({ value, teamName, disabled, onChange }: PresetCon
         <h3 id={headingId} className="text-small font-semibold text-muted-foreground">
           {t('calendarLinks.whoFor')}
         </h3>
-        {/* Radix Popover opens on click/tap, so it works on a phone where hover does not exist. */}
         <Popover>
           <PopoverTrigger asChild>
             <button

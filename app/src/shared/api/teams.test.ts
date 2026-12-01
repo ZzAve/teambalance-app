@@ -14,7 +14,6 @@ describe('toCreateTeamError', () => {
     expect(err.code).toBe('INVALID_CREATION_CODE')
   })
 
-  // ADR-0023 lifted ALREADY_IN_TEAM, so a 409 now means one thing: the slug is taken.
   it('maps every 409 to a slug-taken error, the only conflict create-team has left', () => {
     expect(toCreateTeamError(409, 'TEAM_SLUG_TAKEN').code).toBe('SLUG_TAKEN')
     expect(toCreateTeamError(409, undefined).code).toBe('SLUG_TAKEN')

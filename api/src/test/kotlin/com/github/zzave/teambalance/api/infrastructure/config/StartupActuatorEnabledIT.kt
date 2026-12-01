@@ -41,7 +41,6 @@ class StartupActuatorEnabledIT : TeamBalanceIT() {
 
     init {
         test("the guard lets /internal/actuator/startup through when the flag is set (unlike /metrics)") {
-            // Not 403: the guard opened. 404 because the StartupEndpoint bean is absent in @SpringBootTest.
             mockMvc.perform(MockMvcRequestBuilders.get("/internal/actuator/startup"))
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
         }

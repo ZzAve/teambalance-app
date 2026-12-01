@@ -50,7 +50,6 @@ endpoint DeletePosition DELETE /api/positions/{id: String} -> {
     404 -> Unit
 }
 
-// Separate from RenamePosition rather than widening its body: the two are different admin gestures — a label is typed and saved, a kind is toggled and applies at once — and an endpoint called "rename" that also reclassifies a position would be a lie in the contract.
 endpoint SetPositionKind PUT SetPositionKindRequest /api/positions/{id: String}/kind -> {
     200 -> Position
     403 -> Unit

@@ -1,7 +1,3 @@
--- Guest-login demo team (ADR-0043), applied by DemoTeamSeeder when teambalance.demo.enabled is on,
--- AFTER Flyway and provisionTenant('team_de_smashers'). Pure INSERTs, idempotent.
--- The ids are the literals in DemoPersona.
-
 INSERT INTO public.teams (id, name, slug, schema_name)
 VALUES ('d0000000-0000-0000-0000-000000000001', 'VC De Smashers', 'de-smashers', 'team_de_smashers')
 ON CONFLICT DO NOTHING;
@@ -11,7 +7,6 @@ VALUES ('d0000000-0000-0000-0000-000000000011', 'sanne@demo.teambalance.nl', 'Sa
        ('d0000000-0000-0000-0000-000000000012', 'kees@demo.teambalance.nl', 'Kees de Vries')
 ON CONFLICT DO NOTHING;
 
--- onboarded_at is stamped so the guest skips the /welcome gate and lands on events.
 INSERT INTO public.team_members (id, team_id, user_id, role, onboarded_at)
 VALUES (
     'd0000000-0000-0000-0000-000000000021',
@@ -28,7 +23,6 @@ VALUES (
 )
 ON CONFLICT (id) DO UPDATE SET onboarded_at = EXCLUDED.onboarded_at;
 
--- Ten more players (fictional names). Together with Sanne and Kees the roster is 12.
 INSERT INTO public.users (id, email, display_name)
 VALUES ('d0000000-0000-0000-0001-000000000001', 'lotte@demo.teambalance.nl', 'Lotte Hendriks'),
        ('d0000000-0000-0000-0001-000000000002', 'daan@demo.teambalance.nl', 'Daan Bosman'),
@@ -56,7 +50,6 @@ VALUES ('d0000000-0000-0000-0002-000000000001', 'Spelverdeler'),
        ('d0000000-0000-0000-0002-000000000005', 'Libero')
 ON CONFLICT DO NOTHING;
 
--- The profile holds the name, position and shirt number a member has in this team. Kees (the coach) plays no position.
 INSERT INTO team_de_smashers.member_profiles (user_id, display_name, position_id, shirt_number)
 VALUES ('d0000000-0000-0000-0000-000000000011', 'Sanne Visser', 'd0000000-0000-0000-0002-000000000002', 7),
        ('d0000000-0000-0000-0000-000000000012', 'Kees de Vries', NULL, NULL),
@@ -77,9 +70,6 @@ VALUES ('d0000000-0000-0000-0003-000000000001', 'Joris Hoekstra', 'd0000000-0000
         'd0000000-0000-0000-0000-000000000012', 15)
 ON CONFLICT DO NOTHING;
 
--- Two past and four upcoming events at fixed hours of Amsterdam days counted from the seed day, so a reset at any hour
--- gives the same plan: the training is tomorrow evening, so it is upcoming whatever the hour or weekday of the seed.
--- A plain re-run moves the times of the events that already exist.
 INSERT INTO team_de_smashers.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by)
 SELECT e.uuid::uuid, et.id, e.title, e.description, e.start_time, e.start_time + e.duration, e.location,
        'd0000000-0000-0000-0000-000000000012'::uuid
@@ -103,7 +93,6 @@ FROM (SELECT v.uuid, v.type_name, v.title, v.description,
 JOIN team_de_smashers.event_types et ON et.name = e.type_name
 ON CONFLICT (uuid) DO UPDATE SET start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time;
 
--- Past events: everyone has answered, a stable mix of states. NOT_RESPONDED is the absence of a row.
 INSERT INTO team_de_smashers.attendances (event_id, user_id, state, changed_by)
 SELECT e.id, p.user_id,
        CASE abs(hashtext(p.user_id::text || e.uuid::text)) % 6 WHEN 0 THEN 'ABSENT' WHEN 1 THEN 'MAYBE' ELSE 'ATTENDING' END,
@@ -113,7 +102,6 @@ CROSS JOIN team_de_smashers.member_profiles p
 WHERE e.uuid IN ('d0000000-0000-0000-0000-000000000032', 'd0000000-0000-0000-0000-000000000033')
 ON CONFLICT (event_id, user_id) DO NOTHING;
 
--- The next event (the training) is half-answered, and not by Sanne, who is the one who answers it in the demo.
 INSERT INTO team_de_smashers.attendances (event_id, user_id, state, changed_by)
 SELECT e.id, a.user_id::uuid, a.state, a.user_id::uuid
 FROM team_de_smashers.events e
@@ -128,15 +116,10 @@ CROSS JOIN (VALUES
 WHERE e.uuid = 'd0000000-0000-0000-0000-000000000031'
 ON CONFLICT (event_id, user_id) DO NOTHING;
 
--- The substitute is called in for the home match.
 INSERT INTO team_de_smashers.substitute_attendances (event_id, substitute_id, state, changed_by)
 SELECT e.id, 'd0000000-0000-0000-0003-000000000001', 'ATTENDING', 'd0000000-0000-0000-0000-000000000012'
 FROM team_de_smashers.events e
 WHERE e.uuid = 'd0000000-0000-0000-0000-000000000034'
 ON CONFLICT (event_id, substitute_id) DO NOTHING;
 
--- The pool's top-up link. The demo build's Top up button opens the in-app demo page instead of following it; the
--- value only has to be a bunq.me page, which the API and the SPA both require. MoneyPoolService refuses to change it.
--- The beer price (as in demo_data.sql) makes the pool card show its beer counter.
--- The Bunq connection is written by DemoTeamSeeder: its grant is encrypted for this team, which SQL cannot do.
 UPDATE team_de_smashers.money_pool_settings SET bunq_me_link = 'https://bunq.me/demo', beer_price_cents = 270 WHERE id = 1;

@@ -61,9 +61,6 @@ class AttendanceController(
         )
     }
 
-    // Bulk Attend (ADR-0020). Same shape as the single write above: the tenant and the acting user are
-    // server-resolved, while the *target* member and the ids come from the body — trust-based editing
-    // means the target may be a teammate, and the service still gates that they are one.
     override suspend fun bulkAttend(request: BulkAttend.Request): BulkAttend.Response<*> {
         val created = attendanceService.bulkAttend(
             teamId = currentTeamGateway.requireCurrentTeamId(),
@@ -94,8 +91,6 @@ class AttendanceController(
     }
 }
 
-// The inbound half of the state edge — the outbound `produce()` below is its mirror. internal so
-// CalendarLinkController's attendance-state option converts the same way.
 internal fun GeneratedAttendanceState.consume(): AttendanceState = when (this) {
     GeneratedAttendanceState.ATTENDING -> AttendanceState.ATTENDING
     GeneratedAttendanceState.MAYBE -> AttendanceState.MAYBE
@@ -103,21 +98,14 @@ internal fun GeneratedAttendanceState.consume(): AttendanceState = when (this) {
     GeneratedAttendanceState.NOT_RESPONDED -> AttendanceState.NOT_RESPONDED
 }
 
-// The Wirespec edge for a response row's identity — the contract still carries a bare UUID string.
-// internal so EventController's attendance entries convert the same way.
 internal fun AttendanceId.produce(): String = value.toString()
 
-// The rest of the attendance Wirespec edge. It lives here rather than in EventController.kt — where
-// it grew, because the event payloads embed the roster — so that all attendance-shaped mapping sits
-// in one file next to the identity edge above. internal: EventController's event payloads call it.
 internal fun MemberAttendance.produce() = AttendanceEntry(
-    // A responded member keys off their real row; a not-responded member falls back to their user id.
     id = responseId?.produce() ?: member.userId.produce(),
     userId = member.userId.produce(),
     displayName = member.displayName.value,
     role = (member.position ?: UNASSIGNED).value,
     state = state.produce(),
-    // Attribution is present only for a real response row; a not-responded member carries neither.
     changedBy = changedBy?.produce(),
     updatedAt = updatedAt?.let { DateTimestampWithTimezone(it.toString()) },
     photoVersion = member.photoVersion?.value,

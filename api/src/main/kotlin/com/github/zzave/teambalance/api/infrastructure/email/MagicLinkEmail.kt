@@ -2,14 +2,8 @@ package com.github.zzave.teambalance.api.infrastructure.email
 
 import com.github.zzave.teambalance.api.domain.model.Language
 
-/**
- * Builds the contents of the magic-link login email. Pure, framework-free presentation
- * logic: the clickable verify URL and the multipart (plain-text + minimal HTML) body, in Dutch or
- * English (ADR-0043 §4).
- */
 object MagicLinkEmail {
 
-    // One copy per language; the text and HTML templates below are shared, so they can never drift apart.
     private class Copy(
         val subject: String,
         val greeting: String,

@@ -20,11 +20,6 @@ import java.time.Duration
 
 data class MatchFeedStatus(val settings: MatchFeedSettings, val findings: MatchFeedFindings)
 
-/**
- * The team's Nevobo match feed (ADR-0047): an admin picks a poule feed and the team's name in it, the server
- * reads the feed again once [checkInterval] has passed, and the admin sees where the team's events differ
- * from it. Findings are computed when read, so an event that is edited to agree stops showing at once.
- */
 class MatchFeedService(
     private val repository: MatchFeedRepository,
     private val gateway: MatchFeedGateway,
@@ -37,7 +32,6 @@ class MatchFeedService(
 ) {
     private val log = LoggerFactory.getLogger(MatchFeedService::class.java)
 
-    /** The team names in [url], so the admin can pick one instead of typing it. */
     fun teamsInFeed(callerId: UserId, teamId: TeamId, url: NevoboFeedUrl): List<String> {
         authorizationService.requireAdmin(callerId, teamId)
         return gateway.fetch(url).flatMap { listOf(it.homeTeam.value, it.awayTeam.value) }.distinct().sorted()
@@ -56,17 +50,11 @@ class MatchFeedService(
         repository.delete()
     }
 
-    /** Null when the team has no match feed. */
     fun status(callerId: UserId, teamId: TeamId): MatchFeedStatus? {
         authorizationService.requireAdmin(callerId, teamId)
         return repository.find()?.let(::statusOf)
     }
 
-    /**
-     * Gives the event the feed's values where it differs from its match (see [MatchMismatch.corrected]), and
-     * resets its responses when [resetResponses]. Null when the team has no feed or the event does not differ.
-     * The edit goes through [EventService], so it is checked and stored like an admin's own edit.
-     */
     fun apply(callerId: UserId, teamId: TeamId, eventId: EventId, resetResponses: Boolean): MatchFeedStatus? {
         authorizationService.requireAdmin(callerId, teamId)
         val settings = repository.find()
@@ -91,10 +79,6 @@ class MatchFeedService(
         return statusOf(settings)
     }
 
-    /**
-     * Reads the current team's feed again when its last check is older than [checkInterval]. Runs in the
-     * team's tenant, without a caller: the scheduler calls it for every team.
-     */
     fun checkIfDue() {
         val now = clock.instant()
         if (!repository.claimCheck(now, dueBefore = now.minus(checkInterval))) return

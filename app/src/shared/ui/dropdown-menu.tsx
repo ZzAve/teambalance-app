@@ -77,13 +77,6 @@ const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean
-    /**
-     * Renders the item in the destructive (red) text treatment — only ever the last, deleting
-     * action in a menu. Deliberately not named `variant` (unlike Button): the codebase's red rule
-     * is that Button's `variant="destructive"` appears only on a dialog's confirm button, and a
-     * differently-named prop here keeps that grep meaningful — this is a menu item's red *text*,
-     * not the destructive button treatment.
-     */
     tone?: "default" | "destructive"
   }
 >(({ className, inset, tone = "default", ...props }, ref) => (
@@ -92,7 +85,6 @@ const DropdownMenuItem = React.forwardRef<
     data-slot="dropdown-menu-item"
     data-tone={tone}
     className={cn(
-      // min-h-11 keeps every item at least a 44px touch target, per the row's own ⋯ trigger.
       "relative flex min-h-11 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-small outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       "data-[tone=destructive]:text-red-ink data-[tone=destructive]:focus:bg-red/10 data-[tone=destructive]:focus:text-red-ink",
       inset && "pl-8",

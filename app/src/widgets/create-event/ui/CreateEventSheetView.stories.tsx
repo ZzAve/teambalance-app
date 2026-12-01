@@ -6,18 +6,6 @@ import { makeEventType } from '@shared/testing/event-fixtures'
 import { Stack } from '@shared/testing/stack'
 import { CreateEventSheetView } from './CreateEventSheetView'
 
-// CreateEventSheetView is the presentational body of the create-event sheet behind the
-// CreateEventSheet widget. The mode navigation, data queries, and mutations stay in the widget, so
-// each mode renders purely from props (ADR-0017). SheetTitle/SheetDescription are Radix Dialog
-// primitives, so the stories mount the View under a controlled <Sheet open> to give them their
-// context — no portal, no network. The child features (chooser/form/wizard) own their own state
-// stories; here we cover the sheet's own header + navigation wiring with prop-contract spies.
-//
-// Sheet content, not shown by any page composite, so unlike this file's siblings both stories keep
-// their snapshot (ADR-0032 §1):
-//   1. Data — the chooser mode, the first thing the sheet shows.
-//   2. Shells — single-form / single-error / recurring stacked in one frame, their own back-step
-//      clicks scoped to each region.
 const EVENT_TYPES: EventTypeItem[] = [
   makeEventType({ id: 'et-1', name: 'Training', color: '#22c55e' }),
   makeEventType({ id: 'et-2', name: 'Match', color: '#3b82f6' }),
@@ -42,7 +30,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-// The first thing the sheet shows: pick single vs recurring. No back step yet.
 export const Data: Story = {
   args: { mode: 'chooser' },
   play: async ({ canvas, userEvent, args }) => {
@@ -63,9 +50,7 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
-        // The single-event form, with a back step to the chooser.
         'Single form': <CreateEventSheetView {...args} mode="single" />,
-        // A failed single-create surfaces inline in the form.
         'Single error': (
           <CreateEventSheetView
             {...args}
@@ -73,7 +58,6 @@ export const Shells: Story = {
             singleError="Could not create the event. Please try again."
           />
         ),
-        // The recurring-series wizard opens on its first step, with a back step to the chooser.
         Recurring: <CreateEventSheetView {...args} mode="recurring" />,
       }}
     />

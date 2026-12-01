@@ -12,10 +12,6 @@ import {
 import { browserPreferenceStorage } from '@shared/preferences/preferences'
 import { PasskeyPromptView } from './PasskeyPromptView'
 
-/**
- * Offers a passkey to a signed-in person who has none, once per device (ADR-0045). A successful add
- * refetches /me, the count becomes 1 and this unmounts itself.
- */
 export function PasskeyPrompt() {
   const { t } = useTranslation()
   const user = useCurrentUser()

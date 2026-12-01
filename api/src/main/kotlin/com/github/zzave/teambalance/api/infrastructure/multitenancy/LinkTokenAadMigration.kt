@@ -14,16 +14,6 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
 import java.util.UUID
 
-/**
- * Re-encrypts the stored invite and calendar links that were made without AAD, so they are bound to their team
- * (and a calendar link to its own id) like every link made since (issue #465). Runs at startup after every tenant
- * schema is at head, before the app serves requests.
- *
- * Running it again changes nothing: a row that already opens with its AAD is skipped. Each write only replaces the
- * value it read, so a link rotated in the meantime is not overwritten. A row that opens neither way is logged and left
- * as it is: its hash still accepts the link, and an Admin can rotate it. A tenant whose table cannot be read is logged
- * and skipped, so one broken tenant does not stop the others or the boot.
- */
 @Component
 @DependsOn("startupTenantMigrationRunner")
 class LinkTokenAadMigration(
@@ -73,7 +63,6 @@ class LinkTokenAadMigration(
     private data class Row(val id: UUID, val teamId: TeamId, val encrypted: String)
 
     companion object {
-        // The name InvitationCompositionRoot gives the bean; repeated here because an adapter may not import from config.
         const val INVITATION_TOKEN_CIPHER = "invitationTokenCipher"
     }
 }

@@ -12,7 +12,6 @@ export const Route = createFileRoute('/t/$slug/season/')({
   component: SeasonPage,
 })
 
-/** The season grid (sidebar only). Past events included, narrowed to the team's Season window. */
 function SeasonPage() {
   const events = useEvents(true)
   const season = useSeason()

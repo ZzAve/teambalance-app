@@ -31,11 +31,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
 import java.util.UUID
 
-/**
- * The match feed end to end over HTTP and Postgres, with the Nevobo feed served by [FakeMatchFeedGateway].
- * Follows ResetAttendanceIT's setup: the caller's team comes from their membership, the tenant is `public`.
- * `public` has one match feed row for all tests here, so each test configures its own feed first.
- */
 @AutoConfigureMockMvc
 class MatchFeedIT : TeamBalanceIT() {
 
@@ -196,7 +191,6 @@ class MatchFeedIT : TeamBalanceIT() {
         venue = MatchVenue("De Hal"),
     )
 
-    /** A fresh team with an admin and a plain member, both returned as user ids. */
     private fun team(): Pair<String, String> {
         tenantSchemaAdapter.provisionPlatformSchema()
         tenantSchemaAdapter.provisionTenantSchema("public")

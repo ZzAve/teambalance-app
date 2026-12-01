@@ -98,7 +98,6 @@ private fun FunSpec.setupTests() {
     }
 
     test("the OAuth client exists and has the redirect URL registered") {
-        // the user id comes from the stored API context, which exists only once the adapter has read something
         session.adapter().listAccounts(session.grant)
         val clients = "${userPath()}/oauth-client"
         var client = existingClient(session.call("GET", clients))
@@ -147,7 +146,6 @@ private fun existingClient(reply: SandboxReply): JsonNode? {
     return reply.body.path("Response").items().map { it.path("OauthClient") }.firstOrNull { it.has("client_id") }
 }
 
-/** The origins the app is reached at, taken from the redirect URL, which must be the app's own callback path. */
 internal class AppOrigins(val api: String, val frontend: String) {
     companion object {
         fun of(redirectUrl: String): AppOrigins {

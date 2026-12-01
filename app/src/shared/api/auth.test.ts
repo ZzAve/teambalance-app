@@ -2,9 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { authMeQueryOptions, logOut } from './auth'
 import { queryClient } from './query-client'
 
-// Logout is only done when the server says so: the UI clears the client session on success, and a
-// refused request (a 403 from the CSRF check, a 5xx) must not look like a logout while the server
-// session is still valid.
 describe('logOut', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

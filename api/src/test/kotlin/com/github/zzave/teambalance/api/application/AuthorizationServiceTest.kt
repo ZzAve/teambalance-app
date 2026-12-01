@@ -23,7 +23,6 @@ import java.time.Instant
 import java.util.UUID
 
 private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserId>, Role>) : TeamMemberRepository {
-    /** Every roster-mutating call, so "the synthesis writes nothing" is observable, not assumed. */
     val writes = mutableListOf<String>()
 
     override fun findByTeamId(teamId: TeamId) = emptyList<TeamMember>()
@@ -73,7 +72,6 @@ class AuthorizationServiceTest : FunSpec() {
         )
         val service = AuthorizationService(roster, FakeActAsGateway())
 
-        /** The Platform Admin — structurally a Member of nothing (ADR-0024 §3). */
         val operator = UserId.random()
         val now = Instant.parse("2026-08-23T10:00:00Z")
 
@@ -129,8 +127,6 @@ class AuthorizationServiceTest : FunSpec() {
             }
         }
 
-        // ADR-0024 §2. These are the two invariants the whole feature's safety rests on; each one
-        // fails the moment someone "helpfully" turns act-as into a standing property.
         context("the Virtual Member a Platform Admin holds during Act-as") {
             test("an active grant synthesizes ADMIN for the team it names") {
                 actingAs(teamId).isAdmin(operator, teamId) shouldBe true
@@ -138,16 +134,11 @@ class AuthorizationServiceTest : FunSpec() {
                 actingAs(teamId).requireAdmin(operator, teamId)
             }
 
-            // The synthesis is asked for, never inherited: this same operator, this same session,
-            // is nobody in a team they did not enter.
             test("a grant on one team says nothing about another") {
                 actingAs(teamId).isAdmin(operator, otherTeamId) shouldBe false
                 shouldThrow<NotTeamAdminException> { actingAs(teamId).requireAdmin(operator, otherTeamId) }
             }
 
-            // The keystone: without an ENTERED grant there is no synthesis at all. A platform admin
-            // who has not entered is an ordinary teamless caller, whatever tenant the request is
-            // routed to — otherwise act-as stops being a mode and becomes a property.
             test("no grant means no synthesis, however platform-admin the caller is") {
                 service.isAdmin(operator, teamId) shouldBe false
                 service.isMember(operator, teamId) shouldBe false
@@ -209,9 +200,6 @@ class AuthorizationServiceTest : FunSpec() {
                 shouldThrow<ActAsExpiredException> { lapsed.requireMember(operator, teamId) }
             }
 
-            // The lapse explains a refusal only for the caller it belongs to. Asking "is this member
-            // an admin?" inside a lapsed request is an ordinary denial, and dressing it as a lapse
-            // would send the frontend off to recover from something that never expired.
             test("does not turn a refusal about someone else into a lapse report") {
                 shouldThrow<NotTeamAdminException> { lapsed.requireAdmin(memberId, teamId) }
             }

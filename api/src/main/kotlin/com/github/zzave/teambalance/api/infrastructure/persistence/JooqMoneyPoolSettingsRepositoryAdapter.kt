@@ -28,7 +28,6 @@ class JooqMoneyPoolSettingsRepositoryAdapter(
             }
             ?: MoneyPoolSettings(enabled = true)
 
-    // The migration seeds id=1; the upsert also covers a tenant whose row is missing.
     override fun save(settings: MoneyPoolSettings): MoneyPoolSettings {
         val beerPriceCents = settings.beerPrice?.cents?.toInt()
         val bunqMeLink = settings.bunqMeLink?.value

@@ -10,12 +10,6 @@ import javax.sql.DataSource
 @Component
 class TenantSchemaAdapter(private val dataSource: DataSource) : TenantProvisioningGateway, PlatformProvisioningGateway {
 
-    /**
-     * Port method for create-team; delegates to the existing idempotent provisioning primitive. The
-     * [SchemaName] unwraps here: below this line the name is a raw SQL identifier interpolated into DDL
-     * and handed to Flyway, and the primitive is also called with schemas the domain never names
-     * (`public`, the platform schema).
-     */
     override fun provisionTenant(schemaName: SchemaName) = provisionTenantSchema(schemaName.value)
 
     override fun provisionPlatformSchema() {
@@ -34,7 +28,6 @@ class TenantSchemaAdapter(private val dataSource: DataSource) : TenantProvisioni
     }
 
     fun provisionTenantSchema(schemaName: String) {
-        // Create the schema
         dataSource.connection.use { conn ->
             conn.createStatement().execute("CREATE SCHEMA IF NOT EXISTS \"$schemaName\"")
         }

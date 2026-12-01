@@ -45,8 +45,6 @@ class JooqBunqOAuthStateRepositoryAdapter(
                 )
             }
 
-    // Conditional single-use consume: stamps used_at only while still unused, so exactly one callback
-    // per state wins.
     override fun consume(id: UUID, now: Instant): Boolean =
         dsl.update(BUNQ_OAUTH_STATES)
             .set(BUNQ_OAUTH_STATES.USED_AT, now.atOffset(ZoneOffset.UTC))

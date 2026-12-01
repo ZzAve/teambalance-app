@@ -24,9 +24,7 @@ interface EventRepository {
     fun findUpcoming(since: Instant): List<Event>
 
     /**
-     * The [limit] most recent events, newest first. The bound is part of the contract because it
-     * has to reach the query: the all-events read grows monotonically across seasons, and a caller
-     * that trimmed the result afterwards would already have paid for every row (#310).
+     * The [limit] most recent events, newest first.
      */
     fun findMostRecent(limit: Int): List<Event>
     fun findByRecurringGroup(group: UUID): List<Event>
@@ -36,6 +34,5 @@ interface EventRepository {
     fun deleteAllById(ids: List<EventId>)
 
 
-    /** How many event roster overrides name [positionId] — half of the position-delete warning. */
     fun countTargetsForPosition(positionId: PositionId): Int
 }

@@ -7,7 +7,6 @@ import java.util.Locale
 
 private val LOOPBACK_HOSTS = setOf("127.0.0.1", "localhost")
 
-/** Null when the environment is safe for the demo, else the reason the app must not start. */
 internal fun demoBootRefusal(
     enabled: Boolean,
     emailSend: Boolean,
@@ -44,11 +43,6 @@ internal fun isLoopbackOnly(jdbcUrl: String): Boolean {
     return host in LOOPBACK_HOSTS && !overridesHost
 }
 
-/**
- * Stops the application at startup when the demo switch is on in an environment that could reach real mail,
- * Bunq or data. All inputs are raw properties: EmailProperties exists under the prod profile only (its default
- * `send=true` is mirrored here), and BunqClientProperties belongs to another adapter package.
- */
 @Component
 class DemoGuard(
     @param:Value("\${teambalance.demo.enabled:false}") enabled: Boolean,
@@ -63,7 +57,6 @@ class DemoGuard(
     private val refusal =
         demoBootRefusal(enabled, emailSend, bunqEnvironment, jdbcUrl, poolJdbcUrl, dataSourceClassName, dataSourceJndi, jndiName)
 
-    /** True only when the switch is on and the boot check passed. The demo reset drops every team and asks this first. */
     val safeToReset: Boolean = enabled && refusal == null
 
     init {

@@ -1,20 +1,11 @@
 import type { PreferenceStorage } from '../preferences/preferences'
 
-/**
- * Theme primitives (F11, #159) — the pure half of dark mode.
- *
- * Nothing here reads a global: the storage and the document are arguments, so the whole
- * preference → resolved-theme decision is a plain unit under test. The React/zustand wiring that
- * supplies those globals lives in `theme-store.ts`.
- */
-
 /** What the user asked for. `system` is the default and defers to the OS. */
 export type ThemePreference = 'system' | 'light' | 'dark'
 
 /** What actually renders — `system` has been resolved away. */
 export type ResolvedTheme = 'light' | 'dark'
 
-/** Same `tb-` prefixed convention as the other client-side keys (see shared/api/invitations.ts). */
 export const THEME_STORAGE_KEY = 'tb-theme'
 
 export const DARK_COLOR_SCHEME_QUERY = '(prefers-color-scheme: dark)'

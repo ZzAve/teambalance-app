@@ -5,15 +5,10 @@ import type { TeamRef } from '@shared/api/teams'
 import { SectionLabel } from '@shared/ui/SectionLabel'
 
 interface TeamsViewProps {
-  /** Every Team the caller is a Member of. May be a single team. */
   teams: TeamRef[]
-  /** The Team currently active, or null when none is — marks the Active row. */
   activeTeam: TeamRef | null
-  /** Called with the chosen Team's slug. Opening `/t/:slug` is what performs the switch (ADR-0023). */
   onSelect: (slug: string) => void
-  /** Entry point to the invite-link join flow. */
   onJoin: () => void
-  /** The request-a-team card; a slot so this View stays free of network wiring. */
   requestTeam: ReactNode
 }
 
@@ -43,17 +38,9 @@ function RowButton({
   )
 }
 
-/**
- * The Teams "main view" (ADR-0027 §4): the fuller entry point the Account tab's Teams row opens.
- * Beside switching between your teams it offers the two ways to gain another — join with an invite
- * link, or request a team — mirroring the teamless `/onboarding` hub for a member who already has one.
- *
- * Prop-only and presentational; the route container owns the navigation each callback performs.
- */
 export function TeamsView({ teams, activeTeam, onSelect, onJoin, requestTeam }: TeamsViewProps) {
   const { t } = useTranslation()
   return (
-    // Full column width, like the Account page this is reached from.
     <div>
       <h1 className="font-display text-title font-bold">{t('account.teams')}</h1>
 

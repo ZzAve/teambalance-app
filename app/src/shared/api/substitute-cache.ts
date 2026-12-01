@@ -6,7 +6,6 @@ type SubstituteState = SubstituteEntry['state']
 type WithSubstitutes = { id: string; substitutes: SubstituteEntry[] }
 type CachedEvents = CachedEventShapes<WithSubstitutes>
 
-/** Applies [patch] to the substitutes of the event with [eventId], whichever cached shape holds it. */
 function patchEvent<T extends CachedEvents>(
   cached: T,
   eventId: string,
@@ -15,13 +14,6 @@ function patchEvent<T extends CachedEvents>(
   return patchCachedEvent<WithSubstitutes, T>(cached, eventId, (e) => ({ ...e, substitutes: patch(e.substitutes) }))
 }
 
-/**
- * The optimistic patch behind an instant Substitute call-in, the counterpart of
- * `applyOptimisticAttendance`: the event's entry for [substituteId] moves to [state], or, for a
- * Substitute not on the event yet, is added from the Team's list ([substitute]). Unknown on both
- * counts, the event is left for the refetch. Immutable, so a rollback can restore the snapshot. The
- * roster is left alone for the reason given on `applyOptimisticAttendance`.
- */
 export function applyOptimisticSubstitute<T extends CachedEvents>(
   cached: T,
   eventId: string,

@@ -1,14 +1,6 @@
 import { i18n } from '@shared/i18n/i18n'
 import type { EventRoster, RosterPosition } from '@shared/api/events'
 
-/**
- * The roster panel's whole view model, derived from the server-computed roster.
- *
- * The backend owns the *status* (#219): it decides `state` and `openSlots`, and this module never
- * re-derives them — it only turns those numbers into the words, tone and pips the card draws. Keep
- * it that way; a second status implementation here would be free to drift from the tested one.
- */
-
 /** Which semantic colour a chip or row carries. Mirrors the attendance palette: green / gold / red. */
 export type RosterTone = 'covered' | 'short' | 'critical'
 
@@ -17,13 +9,7 @@ interface RosterChip {
   tone: RosterTone
 }
 
-/**
- * The collapsed status chip, or null when the event shows none.
- *
- * Two states deliberately have no chip: tracking off is not a roster event at all, and a tally has
- * nothing to fall short of, so a chip would invent a judgement the team never asked for. Both still
- * differ from each other — the tally opens to a panel, the off event has none.
- */
+/** The collapsed status chip, or null when the event shows none. */
 export function rosterChip(roster: EventRoster): RosterChip | null {
   switch (roster.state) {
     case 'OFF':
@@ -33,18 +19,10 @@ export function rosterChip(roster: EventRoster): RosterChip | null {
       return { text: i18n.t('roster.lineupSet'), tone: 'covered' }
     case 'SPOTS_OPEN':
       return { text: i18n.t('roster.spotsOpen', { count: roster.openSlots }), tone: 'short' }
-    // Different words, not merely a different tone (#313). Both states used to read "3 spots open"
-    // and only gold-vs-red told them apart, which is unavailable to anyone who cannot distinguish
-    // the two and absent from the accessible name — WCAG 1.4.1. The open-slot count is also the
-    // wrong news here: what makes this "chase now" is a position sitting at nobody, not how far the
-    // rest of the lineup is off. The wording is the Turnout filter's own band (#311) rather than a
-    // third phrasing for the same distinction; the panel's `chaseNudge` names the positions, which
-    // is where there is room for them.
     case 'CRITICAL': {
       const empty = emptyPositions(roster).length
       return { text: empty > 1 ? i18n.t('roster.missingPositions', { count: empty }) : i18n.t('roster.missingPosition'), tone: 'critical' }
     }
-    // The fraction rides along in the chip, so the lineup panel need not repeat it in its header.
     case 'HEADCOUNT_FULL':
       return { text: i18n.t('roster.full', { attending: roster.playingAttending, target: roster.totalTarget }), tone: 'covered' }
     case 'HEADCOUNT_SHORT':
@@ -69,11 +47,7 @@ interface RosterRow {
   tone: RosterTone | null
 }
 
-/**
- * One row per position the server sent, in the order it sent them (the team's own vocabulary order).
- * The server already dropped the positions that are neither targeted nor attended, so no filtering
- * happens here — what arrives is what shows.
- */
+/** One row per position the server sent, in the order it sent them (the team's own vocabulary order). */
 export function rosterRows(roster: EventRoster): RosterRow[] {
   return roster.positions.map((position) => ({
     id: position.id,
@@ -87,8 +61,6 @@ export function rosterRows(roster: EventRoster): RosterRow[] {
 
 function pipsFor(position: RosterPosition): PipState[] {
   if (position.required == null) return []
-  // A pip per required slot, filled left to right. Surplus attendees get no pip of their own — they
-  // are the "+N", not an extra slot the team asked for.
   return Array.from({ length: position.required }, (_, i) =>
     i < position.attending ? 'filled' : position.attending === 0 ? 'missing' : 'open',
   )
@@ -112,7 +84,6 @@ function emptyPositions(roster: EventRoster): RosterRow[] {
 /**
  * What a roster disclosure opens onto, for its "Show …" / "Hide …" label: a tracked roster has
  * positions, so its panel is a lineup; an untracked social has none, so its panel is its people.
- * One rule for the card row and the Next Up hero, which share a page.
  */
 export function panelNoun(roster: EventRoster): string {
   return roster.trackRoster ? i18n.t('roster.lineup') : i18n.t('roster.whoIsComing')

@@ -3,8 +3,6 @@ import type { Event } from '@shared/api/events'
 import { makeEvent } from '@shared/testing/event-fixtures'
 import { buildSeriesPeek } from './series-peek'
 
-// Built from the shared fixture so a new field on the generated Event contract lands in one place.
-// Series logic reads only ids and times; the rest is here to satisfy the type.
 const event = (id: string, startTime: string): Event =>
   makeEvent({
     id,
@@ -16,7 +14,6 @@ const event = (id: string, startTime: string): Event =>
     attendanceSummary: { attending: 0, maybe: 0, absent: 0, notResponded: 0, roleBreakdown: [] },
   })
 
-// Five occurrences, deliberately out of order to prove sorting.
 const siblings = [
   event('c', '2026-09-15T18:30:00Z'),
   event('a', '2026-09-01T18:30:00Z'),
@@ -39,7 +36,7 @@ describe('buildSeriesPeek', () => {
     expect(peek.total).toBe(5)
     expect(peek.head.map((e) => e.id)).toEqual(['a', 'b'])
     expect(peek.tail.map((e) => e.id)).toEqual(['d', 'e'])
-    expect(peek.hiddenCount).toBe(1) // 'c' sits in the collapsed middle
+    expect(peek.hiddenCount).toBe(1)
   })
 
   it('reports the current occurrence position within the sorted series', () => {

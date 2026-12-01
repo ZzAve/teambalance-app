@@ -32,22 +32,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
-/**
- * Framework-free (ADR-0018): a plain class constructed by the composition root from its ports, with
- * no `@Service`, no `@Transactional`, and no notion of a transaction at all.
- *
- * Transactionality belongs to the adapter: one call to a port method is one transaction. Where a use
- * case must write several rows as a unit it makes ONE call carrying all of them
- * ([EventRepository.saveAll], [EventRepository.deleteAllById]) — the batch is the unit of atomicity,
- * and every multi-row write here touches a single port, so nothing needs a transaction spanning
- * several calls.
- *
- * What that deliberately gives up versus the class-level `@Transactional` it replaces: a
- * read-then-write use case ([updateEvent], [deleteEvent]) no longer reads and writes in one
- * transaction. The write stays atomic; only the read is now a separate snapshot. Nothing here took a
- * lock or carried an `@Version`, so a concurrent edit could already interleave between the SELECT and
- * the UPDATE under Postgres' READ COMMITTED default — the guarantee is the same one we had.
- */
 class EventService(
     private val eventRepository: EventRepository,
     private val eventTypeRepository: EventTypeRepository,
@@ -61,29 +45,13 @@ class EventService(
     companion object {
         val GRACE_PERIOD: Duration = Duration.ofHours(6)
 
-        // A single occurrence can't run longer than a day — guards against a bogus/huge duration.
         const val MAX_DURATION_MINUTES: Long = 24 * 60
 
-        /**
-         * The most events `include-past=true` will ever return. Roughly four seasons of history at
-         * three events a week — well above any team we have, so it is a guardrail rather than a
-         * limit anyone should meet, and reaching it is itself the signal (the WARN below).
-         *
-         * Truncation drops the OLDEST events, since the ordering is newest-first. Future events are
-         * the newest of all, so Bulk Attend (future-only, ADR-0020) can never lose a row to it.
-         */
         const val EVENT_HISTORY_CAP: Int = 500
     }
 
     fun getUpcomingEvents(): List<Event> = eventRepository.findUpcoming(clock.instant().minus(GRACE_PERIOD))
 
-    /**
-     * Every event, newest first — capped at [EVENT_HISTORY_CAP].
-     *
-     * One row beyond the cap is asked for, which is what tells "exactly at the cap" from "over it"
-     * without a second `count()`. [teamId] is here for the warning and nothing else: the tenant is
-     * already bound by the time this runs, but a log line that cannot name the team is no signal.
-     */
     fun getAllEvents(teamId: TeamId): List<Event> {
         val events = eventRepository.findMostRecent(EVENT_HISTORY_CAP + 1)
         if (events.size <= EVENT_HISTORY_CAP) return events
@@ -98,11 +66,6 @@ class EventService(
 
     fun getEvent(id: EventId): Event? = eventRepository.findById(id)
 
-    // No attendance rows are seeded here: the summary and roster are derived from current team
-    // membership at read time (see AttendanceService), so a member's absence of a row simply reads
-    // as NOT_RESPONDED. A response then upserts their row (AttendanceService.setAttendance).
-    // Admin-only: [callerId] must be an admin of [teamId] (the server-resolved tenant), and is
-    // recorded as the event's creator.
     fun createEvent(callerId: UserId, teamId: TeamId, potential: PotentialEvent): Event {
         authorizationService.requireAdmin(callerId, teamId)
         val eventType = eventTypeRepository.findById(potential.eventTypeId)
@@ -111,7 +74,6 @@ class EventService(
 
         requireKnownPositions(potential.rosterOverride)
 
-        // ADR-0014: a created event's start must always fall within the configured season.
         seasonPolicy().requireCreatable(potential.startTime)
 
         return eventRepository.save(
@@ -132,23 +94,6 @@ class EventService(
         )
     }
 
-    /**
-     * Materializes a recurring series (ADR-0014): one call generates N concrete [Event] rows sharing
-     * a freshly-minted `recurringGroup`, each an ordinary, independently-editable event. As with a
-     * single create, no attendance rows are seeded — the per-member NOT_RESPONDED roster is derived
-     * from current team membership at read time (see AttendanceService).
-     *
-     * Each occurrence's start is resolved from its calendar date + [timeOfDay] in the team's civil
-     * zone (the clock's zone), so a training keeps its wall-clock time across a DST change; the end
-     * is that start plus [durationMinutes]. Every generated start must fall within the configured
-     * season, and the batch is capped at [Recurrence.MAX_OCCURRENCES].
-     *
-     * The occurrences are handed to the repository in one `saveAll`, so the whole batch commits or
-     * nothing does.
-     *
-     * Admin-only: [callerId] must be an admin of [teamId] (the server-resolved tenant), and is
-     * recorded as the creator of every generated occurrence.
-     */
     fun createRecurringEvents(
         callerId: UserId,
         teamId: TeamId,
@@ -196,7 +141,6 @@ class EventService(
         return RecurringEventSeries(recurringGroup = recurringGroup, events = events)
     }
 
-    // The generated occurrence dates, guarded against an empty result and the batch cap.
     private fun generateBoundedDates(recurrence: Recurrence): List<LocalDate> {
         val dates = recurrence.occurrences()
         if (dates.isEmpty()) throw EmptyRecurrenceException()
@@ -206,22 +150,6 @@ class EventService(
         return dates
     }
 
-    /**
-     * Applies a scoped edit over a recurring series (ADR-0014, Decision 4). A group-less event is a
-     * one-occurrence series, so any scope simply edits that row; otherwise the whole group is loaded
-     * and [SeriesModification] computes the split/reassignment matrix (detach + new-group-after for
-     * THIS, before-kept + new-group-for-tail for FOLLOWING, whole-group for ALL). Bulk scopes
-     * propagate every field except each occurrence's own calendar date.
-     *
-     * Season validation still fires, and grandfathers unchanged starts: only occurrences whose start
-     * actually moves are checked, so an occurrence already outside a shrunk window stays editable
-     * (e.g. an ALL edit that changes only the title touches no start and is never rejected).
-     *
-     * Returns the affected ("edited") occurrences ordered by start, or null when [id] is unknown.
-     * The whole reassignment is persisted in one `saveAll`, so it commits or nothing does.
-     *
-     * Admin-only: [callerId] must be an admin of [teamId] (the server-resolved tenant).
-     */
     fun updateEvent(
         callerId: UserId,
         teamId: TeamId,
@@ -244,7 +172,6 @@ class EventService(
         requireKnownPositions(rosterOverride)
 
         val series = seriesOf(target)
-        // Replace-semantics (ADR-0016): the incoming list is the new full set of references.
         val plan = SeriesModification.planEdit(
             series = series,
             targetId = id,
@@ -270,13 +197,6 @@ class EventService(
         return plan.edited.sortedBy { it.startTime }
     }
 
-    /**
-     * Deletes the occurrences in [scope] over the target's series (ADR-0014, Decision 4). A delete
-     * **never splits** — survivors keep their group untouched. Returns false when [id] is unknown.
-     * The whole set is removed in one `deleteAllById`, so it commits or nothing does.
-     *
-     * Admin-only: [callerId] must be an admin of [teamId] (the server-resolved tenant).
-     */
     fun deleteEvent(callerId: UserId, teamId: TeamId, id: EventId, scope: EventSeriesScope): Boolean {
         authorizationService.requireAdmin(callerId, teamId)
         val target = eventRepository.findById(id) ?: return false
@@ -284,29 +204,13 @@ class EventService(
         return true
     }
 
-    /**
-     * Rejects a roster override naming a position this team does not have (#219).
-     *
-     * Since ADR-0026 this is **not** what keeps the data honest — `event_position_targets.position_id`
-     * is a real foreign key now that positions are tenant rows, so an unknown id cannot be stored
-     * whatever this method does. What it still buys is the *answer*: the contract declares
-     * `400 UNKNOWN_ROSTER_POSITION` for a bad id, and without the check the constraint would surface
-     * as a 500 that the client cannot tell from a server fault.
-     *
-     * One query, whatever the target count, and none at all for the common inheriting event.
-     */
     private fun requireKnownPositions(requirement: RosterRequirement?) {
         if (requirement?.positionTargets.isNullOrEmpty()) return
         requirement.requireKnownPositions(positionRepository.list().map { it.id }.toSet())
     }
 
-    // A group-less event is a one-occurrence series (its own row); otherwise the whole group,
-    // start-time ordered — the "before/after" axis every scoped operation splits on.
     private fun seriesOf(event: Event): List<Event> =
         event.recurringGroup?.let { eventRepository.findByRecurringGroup(it) } ?: listOf(event)
 
-    // The season rule for the current tenant, resolved for this write: which starts must fall within
-    // the window (and the grandfathering of unchanged ones) is SeasonPolicy's job — Season.allows is
-    // the predicate underneath, resolved against the team's civil zone (the clock's zone).
     private fun seasonPolicy(): SeasonPolicy = SeasonPolicy(seasonRepository.get(), clock.zone)
 }

@@ -10,7 +10,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 
-/** The magic-link token endpoint exists in dev (the login page's dev link) and e2e, never next to prod. */
 class E2eSupportProfileTest : FunSpec({
 
     fun runner(profile: String) = ApplicationContextRunner()

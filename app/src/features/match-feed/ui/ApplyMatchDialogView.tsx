@@ -17,10 +17,6 @@ interface ApplyMatchDialogViewProps {
 
 const localDate = (iso: string) => new Date(iso).toDateString()
 
-/**
- * Body of the "Apply Nevobo values" dialog: what will change, and — when the event moves to another day — a
- * switch to reset the responses given for the old day. The dialog chrome lives in the container.
- */
 export function ApplyMatchDialogView({ mismatch, teamName, isPending, isError, onConfirm, onCancel }: ApplyMatchDialogViewProps) {
   const { t } = useTranslation()
   const [resetResponses, setResetResponses] = useState(false)

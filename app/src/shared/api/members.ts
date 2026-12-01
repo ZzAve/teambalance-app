@@ -4,13 +4,9 @@ import { ApiError } from './api-error'
 import type { Role } from './generated/model/Role'
 import { i18n } from '@shared/i18n/i18n'
 
-// Re-export the generated contract type so the app has a single source of truth.
 export type { Member } from './generated/model/Member'
 export type { Role } from './generated/model/Role'
 
-// A member update can fail in ways the form needs to distinguish (a taken name is recoverable and
-// shown inline; a 403/404 is not). Carry the backend's discriminator code so the UI can branch.
-// LAST_ADMIN is a 409 too — refusing a demote/remove that would leave the team without an admin.
 export class MemberUpdateError extends ApiError {
   declare readonly code: 'NAME_TAKEN' | 'NUMBER_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND' | 'LAST_ADMIN'
   constructor(code: MemberUpdateError['code'], message: string, status: number) {
@@ -19,9 +15,6 @@ export class MemberUpdateError extends ApiError {
   }
 }
 
-// Shared so the router guards (root onboarding gate, /get-started) can prime this exact query
-// (ensureQueryData) and useCurrentMember reads it back from cache — no duplicate fetch, no drifting
-// key. Same pattern as authMeQueryOptions.
 export const currentMemberQueryOptions = queryOptions({
   queryKey: ['members', 'me'],
   queryFn: async () => {
@@ -30,15 +23,10 @@ export const currentMemberQueryOptions = queryOptions({
   },
 })
 
-// `enabled` lets a caller hold the fetch off when there is no tenant to resolve it against — the
-// Account container passes `enabled: !!activeTeam`, because a teamless member-profile fetch 403s
-// NO_TEAM_MEMBERSHIP, which the fetch handler turns into a forced logout (ADR-0027 consequences).
 export function useCurrentMember(options?: { enabled?: boolean }) {
   return useQuery({ ...currentMemberQueryOptions, enabled: options?.enabled })
 }
 
-// The admin roster. Keyed ['members'] so a member mutation invalidating that prefix refreshes both
-// the list and ['members', 'me'].
 export function useMembers(enabled = true) {
   return useQuery({
     queryKey: ['members'],
@@ -70,9 +58,6 @@ export function useUpdateMember() {
         userId,
         body: { displayName, role, positionId: positionId ?? undefined, shirtNumber: shirtNumber ?? undefined },
       })
-      // A 409 is a name or Shirt Number collision, or the last-admin guard (demote). The contract
-      // types the body as undefined, but the handler still sends a { code } discriminator we can
-      // read at runtime to tell them apart.
       if (res.status === 409) {
         const code = (res.body as { code?: string } | undefined)?.code
         if (code === 'LAST_ADMIN') throw new MemberUpdateError('LAST_ADMIN', i18n.t('errors.member.lastAdmin'), res.status)
@@ -87,11 +72,6 @@ export function useUpdateMember() {
   })
 }
 
-// Applies the member's own name, position and Shirt Number and stamps them onboarded
-// (PUT /members/me/onboarding). A null number keeps the current one. The request carries a role, but
-// the backend ignores it (onboarding never changes role); we send the member's current role to
-// satisfy the contract. A 409 is a name or number collision, mapped like useUpdateMember so the
-// /get-started form can surface it inline.
 export function useCompleteOnboarding() {
   const queryClient = useQueryClient()
   return useMutation({

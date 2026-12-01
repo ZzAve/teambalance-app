@@ -43,9 +43,6 @@ private class FakeMemberUserRepo(users: List<User>) : UserRepository {
     override fun saveLanguage(userId: UserId, language: Language) = Unit
 }
 
-// Reads display names from [userRepo] so a save() is reflected by a later findByTeamId — mirroring the
-// JPA adapter, which sources displayName from public.users rather than team_members. Tracks role and
-// active state per (teamId, userId) so admin/role/deactivation rules can be exercised in-memory.
 private class FakeMembershipRepo(
     private val userRepo: FakeMemberUserRepo,
     seed: Map<TeamId, List<Pair<UserId, Role>>>,
@@ -126,9 +123,6 @@ private class FakeMembershipRepo(
         store.count { it.value.active && it.value.positionId == positionId }
 }
 
-// Positions of ONE tenant, keyed by id. Since ADR-0026 the schema scopes them, so "a position of
-// another team" is simply an id this repository does not hold — the same rejection path as an id
-// that never existed, which is why the fake no longer tracks an owning team.
 private class MemberFakePositionRepo(seed: List<Pair<PositionId, String>>) : PositionRepository {
     private val store: MutableMap<PositionId, PositionLabel> =
         seed.associate { (id, label) -> id to PositionLabel(label) }.toMutableMap()
@@ -157,16 +151,11 @@ class MemberServiceTest : FunSpec() {
         val janId = UserId.random()
         val lisaId = UserId.random()
 
-        // A "Setter" position on the team, plus one on a different team to test cross-team rejection.
         val setterPositionId = PositionId(UUID.randomUUID())
-        // Not seeded into the repo: since ADR-0026 an id belonging to another team and an id that
-        // never existed are indistinguishable here, because the tenant schema — not a predicate —
-        // decides what this repository can see.
         val foreignPositionId = PositionId(UUID.randomUUID())
 
         val fixedClock = java.time.Clock.fixed(java.time.Instant.parse("2026-07-22T10:00:00Z"), java.time.ZoneOffset.UTC)
 
-        // Jan is the admin, Lisa a regular user — the common admin-acts-on-member fixture.
         fun newService(
             janRole: Role = Role.ADMIN,
             lisaRole: Role = Role.USER,
@@ -250,7 +239,7 @@ class MemberServiceTest : FunSpec() {
         }
 
         test("demoting the last remaining admin throws LastAdminException") {
-            val (service, _, _) = newService() // Jan is the only admin
+            val (service, _, _) = newService()
             shouldThrow<LastAdminException> { service.updateMember(janId, teamId, janId, "Jan de Vries", Role.USER) }
         }
 
@@ -281,7 +270,7 @@ class MemberServiceTest : FunSpec() {
         }
 
         test("removeMember refuses to remove the last remaining admin") {
-            val (service, _, _) = newService() // Jan is the only admin
+            val (service, _, _) = newService()
             shouldThrow<LastAdminException> { service.removeMember(janId, teamId, janId) }
         }
 

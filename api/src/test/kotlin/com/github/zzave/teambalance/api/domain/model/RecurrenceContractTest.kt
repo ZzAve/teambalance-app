@@ -11,17 +11,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
-/**
- * CROSS-SEAM CONTRACT for the two recurrence rules that live in both Kotlin and TypeScript and must
- * stay in lockstep (ADR-0014): occurrence generation and the edit/delete split matrix. This spec and
- * its frontend twins (`app/src/**/*.contract.test.ts`) read the SAME golden fixture
- * (`contracts/recurrence-rules.golden.json`). If the Kotlin implementation drifts from the vectors,
- * `make test-api` fails; if the TypeScript one drifts, `make test-app` fails — so the wizard's instant
- * local preview can never silently disagree with the backend it mimics.
- *
- * The fixture is the single source of truth: it is NOT re-derived here. This spec only feeds each
- * vector through the real domain logic and asserts the pinned result.
- */
 class RecurrenceContractTest : FunSpec({
 
     val fixture = loadGoldenFixture()
@@ -48,21 +37,16 @@ class RecurrenceContractTest : FunSpec({
         fixture["splits"].forEach { case ->
             val name = case["name"].asText()
             val scope = EventSeriesScope.valueOf(case["scope"].asText())
-            // The fixture keys occurrences by stable string ids; map them to UUIDs deterministically
-            // so the backend Event model can carry them, then translate results back for comparison.
             val idByUuid = case["series"].associate { eventIdOf(it["id"].asText()) to it["id"].asText() }
             val series = case["series"].map { event(it["id"].asText(), Instant.parse(it["startTime"].asText())) }
             val currentId = eventIdOf(case["currentId"].asText())
             val expected = case["affectedIds"].map { it.asText() }
 
-            // A scoped DELETE's affected set is exactly the ids it removes.
             test("$name - planDelete") {
                 SeriesModification.planDelete(series, currentId, scope)
                     .map { idByUuid.getValue(it) } shouldBe expected
             }
 
-            // A scoped EDIT's affected set is its `edited` occurrences — the "affects N" the UI
-            // previews (the regrouped THIS-tail keeps its fields and is deliberately not "affected").
             test("$name - planEdit.edited") {
                 SeriesModification.planEdit(series, currentId, scope, EDIT, TAIL_GROUP, ZoneId.of("UTC"))
                     .edited.map { idByUuid.getValue(it.id) } shouldBe expected
@@ -104,10 +88,6 @@ private fun event(id: String, startTime: Instant): Event = Event(
     createdAt = Instant.parse("2026-01-01T00:00:00Z"),
 )
 
-/**
- * Load the shared cross-language fixture by walking up from the test's working directory to the repo
- * root — so the exact same file backs both `make test-api` and `make test-app`, cwd-independently.
- */
 private fun loadGoldenFixture(): JsonNode {
     val relative = "contracts/recurrence-rules.golden.json"
     val file = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }

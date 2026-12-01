@@ -37,8 +37,6 @@ class JooqUserRepositoryAdapter(
         return user
     }
 
-    // A bare column rather than a field of User: keeping it off the domain object stops a stale
-    // in-memory User from overwriting a switch made on another device.
     override fun findLastActiveTeamId(userId: UserId): TeamId? =
         dsl.select(USERS.LAST_ACTIVE_TEAM_ID)
             .from(USERS)
@@ -53,7 +51,6 @@ class JooqUserRepositoryAdapter(
             .execute()
     }
 
-    // A bare column like the last active team, for the same reason: a stale User must not undo a choice.
     override fun findLanguage(userId: UserId): Language? =
         dsl.select(USERS.LANGUAGE)
             .from(USERS)

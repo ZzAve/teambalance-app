@@ -43,13 +43,11 @@ class MoneyPoolController(
     UpdateOutOfPocketExpense.Handler,
     DeleteOutOfPocketExpense.Handler {
 
-    // Readable by any member of the current team; the tenant is resolved from the request context.
     override suspend fun getMoneyPool(request: GetMoneyPool.Request): GetMoneyPool.Response<*> =
         GetMoneyPool.Response200(
             moneyPoolService.getMoneyPool(currentTeamGateway.requireCurrentTeamId(), currentUserGateway.requireCurrentUserId()).produce(),
         )
 
-    // Admin-only (enforced in MoneyPoolService); a non-admin surfaces as 403 via the handler.
     override suspend fun getMoneyPoolSettings(request: GetMoneyPoolSettings.Request): GetMoneyPoolSettings.Response<*> =
         GetMoneyPoolSettings.Response200(
             moneyPoolService.getSettings(
@@ -67,7 +65,6 @@ class MoneyPoolController(
             ).produce(),
         )
 
-    // Who may record or change for whom is enforced in OutOfPocketExpenseService; a refusal surfaces as 403 via the handler.
     override suspend fun recordOutOfPocketExpense(request: RecordOutOfPocketExpense.Request): RecordOutOfPocketExpense.Response<*> =
         RecordOutOfPocketExpense.Response201(
             outOfPocketExpenseService.record(
@@ -77,7 +74,6 @@ class MoneyPoolController(
             ).toPayment().produce(receiptVersion = null),
         )
 
-    // The answer leaves the receipt version out: the client reads it from the pool, which it fetches again.
     override suspend fun updateOutOfPocketExpense(request: UpdateOutOfPocketExpense.Request): UpdateOutOfPocketExpense.Response<*> =
         UpdateOutOfPocketExpense.Response200(
             outOfPocketExpenseService.update(
@@ -132,7 +128,6 @@ private fun MoneyPoolOverview.produce(): MoneyPool {
         beerPrice = connected?.beerPrice?.cents,
         beerCount = connected?.beerCount?.value,
         canTopUp = canTopUp,
-        // Only a connected pool shows figures that can be older than Bunq's.
         refreshing = refreshing && connected != null,
     )
 }

@@ -60,12 +60,6 @@ class CreationCodeAdminServiceTest : FunSpec() {
             codes.findByCode(created.code).shouldNotBeNull()
         }
 
-        // The minting rule is the ONE format rule creation codes have, and it is a rule about the
-        // *issuer*, not about the type: a code arriving on create-team is matched verbatim in SQL and
-        // never re-checked against this shape (the e2e seed's 'E2E-CREATE-TEAM' does not match it).
-        // Pinned here, at the mint site, because that is the only place it holds — and because the
-        // unambiguous alphabet is a usability property (no 0/O/1/I in a code humans retype) and the
-        // group count is the entropy budget (~60 bits) that makes guessing hopeless.
         test("create mints three dash-separated groups of four from the unambiguous alphabet") {
             val codes = FakeCodes()
 
@@ -74,7 +68,6 @@ class CreationCodeAdminServiceTest : FunSpec() {
                     Regex("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}" +
                         "-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}")
             }
-            // Distinct across mints — a fixed code would satisfy the shape but not the contract.
             codes.store.size shouldBe 20
         }
 

@@ -16,15 +16,6 @@ private const val ADMIN_USER_ID = "b0000000-0000-0000-0000-0000000000e1"
 private const val MEMBER_USER_ID = "b0000000-0000-0000-0000-0000000000e2"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
-/**
- * Covers the season foundation (ADR-0014, Phase 1): the GET/PUT season endpoints (round-trip,
- * clear, admin gating) and the season-bound validation matrix wired into the single-event
- * create/update path.
- *
- * All tests share the single 'public' tenant schema (see EventControllerTest), so each one that
- * touches the season sets it explicitly and resets it to unset in a finally — otherwise a leaked
- * window would spuriously reject other suites' event creates.
- */
 @AutoConfigureMockMvc
 class SeasonControllerIT : TeamBalanceIT() {
 
@@ -129,11 +120,9 @@ class SeasonControllerIT : TeamBalanceIT() {
 
         test("PUT /api/events grandfathers an unchanged out-of-window start") {
             seedTeamAndAdmin()
-            // Event created (via SQL) before the window; the window is then set to exclude it.
             val eventId = insertEvent(start = "2026-08-01 18:00:00+00")
             setSeason("2026-09-01", "2027-04-30")
             try {
-                // Same startTime as stored => start not moved => grandfathered, edit allowed.
                 perform(
                     MockMvcRequestBuilders.put("/api/events/$eventId")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -141,7 +130,6 @@ class SeasonControllerIT : TeamBalanceIT() {
                     ADMIN_USER_ID,
                 )
                     .andExpect(MockMvcResultMatchers.status().isOk)
-                    // UpdateEvent now returns an EventList of affected occurrences (ADR-0014 Phase 3).
                     .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].title").value("Renamed but same date"))
             } finally {
                 resetSeason()
@@ -150,7 +138,6 @@ class SeasonControllerIT : TeamBalanceIT() {
 
         test("PUT /api/events rejects a start newly moved outside the season with 422") {
             seedTeamAndAdmin()
-            // Event starts inside the window; moving it out must be rejected.
             val eventId = insertEvent(start = "2026-10-01 18:00:00+00")
             setSeason("2026-09-01", "2027-04-30")
             try {
@@ -175,8 +162,6 @@ class SeasonControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isCreated)
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun perform(builder: org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder, userId: String) =
         mockMvc.perform(builder.with(loginAs(userId, tenant = "public")))

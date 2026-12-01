@@ -28,11 +28,6 @@ class EventTypeController(
     ArchiveEventType.Handler,
     UnarchiveEventType.Handler {
 
-    /**
-     * Readable by any authenticated member — the pickers and the roster panel both need it. Archived
-     * types are excluded unless asked for; only the admin screen asks, so every other surface gets
-     * exactly the types a team can still choose.
-     */
     override suspend fun listEventTypes(request: ListEventTypes.Request): ListEventTypes.Response<*> {
         currentUserGateway.requireCurrentUserId()
         val includeArchived = request.queries.includeArchived == true
@@ -68,8 +63,6 @@ class EventTypeController(
         )
     }
 
-    // Soft delete: the type stops appearing in pickers, its events keep it and keep rendering. The
-    // optional migration moves those events onto another active type first, in the same transaction.
     override suspend fun archiveEventType(request: ArchiveEventType.Request): ArchiveEventType.Response<*> =
         ArchiveEventType.Response200(
             eventTypeService.archiveEventType(
@@ -98,9 +91,6 @@ private fun EventType.produce() = EventTypeItem(
     rosterDefault = rosterDefault.produce(),
 )
 
-// The Wirespec edge for an event type's identity — the contract still carries a bare UUID
-// string, unchanged by EventTypeId (ADR-0018). internal so EventController and
-// RecurringEventController, which read an event type off a request, convert the same way.
 internal fun String.consumeEventTypeId(): EventTypeId = EventTypeId(UUID.fromString(this))
 
 internal fun EventTypeId.produce(): String = value.toString()

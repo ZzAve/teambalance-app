@@ -61,7 +61,6 @@ class ActiveTeamServiceTest : FunSpec() {
                 service.resolveLanding(member)?.teamId shouldBe tovo
             }
 
-            // Sessions slide for four weeks (ADR-0015), long enough to outlive the membership.
             test("a remembered Team whose membership was revoked is not trusted") {
                 val (directory, gateway, service) = fixture()
                 val setpoint = directory.addTeam("Setpoint VT", "setpoint-vt")
@@ -73,7 +72,6 @@ class ActiveTeamServiceTest : FunSpec() {
 
                 directory.leave(member, tovo)
 
-                // Not a fallback: with the remembered Team gone, a sole membership is defensible.
                 service.resolveLanding(member)?.teamId shouldBe setpoint
             }
 
@@ -196,8 +194,6 @@ class ActiveTeamServiceTest : FunSpec() {
                 gateway.pins.shouldBeEmpty()
             }
 
-            // A shared phone, or a second magic link in the same browser: the pin is conditional,
-            // the clear is not, or the new caller inherits the previous caller's tenant.
             test("clears any routing already on the session, even when it pins nothing after") {
                 val (directory, gateway, service) = fixture()
                 directory.join(member, directory.addTeam("Alpha", "alpha"))

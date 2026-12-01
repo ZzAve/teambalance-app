@@ -10,12 +10,8 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { MoneyPageView } from './MoneyPageView'
 
-// The money page as a phone shows it (ADR-0032 §3): the title over the connected pool with its Top up button, inside the
-// real app shell. This composite owns the pixels for the connected MoneyPoolView; the other pool
-// states are pictured by MoneyPoolView's own Shells story.
 const shell = appShell('money')
 
-// The roster the Toppers name; two top-ups show a podium with two places.
 const member = (userId: string, displayName: string): Member => ({ userId, displayName, role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined })
 const MEMBERS = [member('u-lisa', 'Lisa'), member('u-tom', 'Tom'), member('u-mia', 'Mia')]
 
@@ -76,11 +72,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
-  // Plus the Dutch picture (ADR-0043 §8): Dutch separators in the amounts and dates. Under reduced motion, so the
-  // Toppers entrance and the beer count are at their final state in the snapshot.
   parameters: { chromatic: { modes: { ...pageModes, ...dutchMode }, prefersReducedMotion: 'reduce' } },
   play: async ({ canvas, globals }) => {
-    // Chromatic runs this play in every mode. In the Dutch one it proves the translated screen (#464).
     if (globals.locale === 'nl') {
       await expect(canvas.getByRole('heading', { name: 'Teampot' })).toBeInTheDocument()
       await expect(within(canvas.getByRole('region', { name: 'Saldo' })).getByText(/187,50/)).toBeInTheDocument()
@@ -95,7 +88,6 @@ export const Data: Story = {
     await expect(canvas.getByText(/covers 69 beers/)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Top up' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Receipt for Sporthal De Kuil' })).toBeInTheDocument()
-    // The viewer's own out-of-pocket expense: named as theirs, with the control that changes it.
     await expect(canvas.getByText(/^Paid by Mia \(you\) · /)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Change expense Match balls' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page')

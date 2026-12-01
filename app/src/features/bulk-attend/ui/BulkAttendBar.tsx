@@ -13,17 +13,6 @@ interface BulkAttendBarProps {
   events: Event[]
 }
 
-/**
- * Container for the per-type Bulk Attend buttons (ADR-0021): thin wiring from the View to the batch
- * mutation and the Undo toast, per the container/view split in ADR-0017.
- *
- * One mutation serves every button, so the toast policy lives in one place; `pendingTypeId` tracks
- * which button fired so only that one goes disabled while its batch is in flight.
- *
- * Undo is handed the ids the *server* reported creating, never the ids sent — a race may have filled
- * one since the list loaded, and undoing an id we did not create would delete a real answer. That is
- * the whole reason the endpoint returns them.
- */
 export function BulkAttendBar({ events }: BulkAttendBarProps) {
   const { t } = useTranslation()
   const userId = useCurrentUser()?.id ?? null
@@ -45,12 +34,8 @@ export function BulkAttendBar({ events }: BulkAttendBarProps) {
       {
         onSettled: () => setPendingTypeId(null),
         onSuccess: (createdEventIds) => {
-          // Reports the shortfall when the server created fewer rows than were asked for, so a
-          // silent skip cannot read as "that's all you wanted".
           const message = batchToastMessage(createdEventIds.length, group.events.length, group.typeName)
           if (createdEventIds.length === 0) {
-            // Nothing was created, so there is nothing for Undo to remove — offering it would be a
-            // button that does nothing.
             toast(message)
             return
           }

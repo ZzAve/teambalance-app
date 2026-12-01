@@ -10,9 +10,6 @@ private fun octets(s: String) = s.toByteArray(Charsets.UTF_8).size
 
 private fun unfold(folded: String) = folded.replace("\r\n ", "")
 
-/**
- * The RFC 5545 encoding primitives behind [CalendarIcs.render], asserted on the exact text they emit.
- */
 class CalendarIcsEncodingTest : FunSpec({
 
     context("escapeText") {
@@ -67,7 +64,6 @@ class CalendarIcsEncodingTest : FunSpec({
         }
 
         test("a multibyte character that would straddle the limit moves whole to the next line") {
-            // 74 ASCII octets + ✓ (3 octets) = 77: the ✓ cannot fit on the first line at all.
             val lines = CalendarIcs.fold("X".repeat(74) + "✓").split("\r\n")
             lines shouldBe listOf("X".repeat(74), " ✓")
         }

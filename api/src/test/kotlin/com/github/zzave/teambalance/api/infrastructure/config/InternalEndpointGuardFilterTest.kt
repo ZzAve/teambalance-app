@@ -6,13 +6,6 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 
-/**
- * Pure path-matching unit for the prod `/internal` guard (blocker #5). The filter must gate on the
- * DECODED, NORMALIZED path — the same one the servlet container routes on — so equivalent spellings
- * (`//internal`, `/./internal`, `%2e`-encoded, `/health/../metrics`) can't slip past. Exercising the
- * filter directly is the lowest layer that proves this; the prod-profile wiring seam (filter actually
- * registered) is covered by ProdProfileSmokeIT.
- */
 class InternalEndpointGuardFilterTest : FunSpec({
 
     fun run(filter: InternalEndpointGuardFilter, uri: String, apiKeyHeader: String? = null): Pair<Boolean, Int> {
@@ -56,8 +49,6 @@ class InternalEndpointGuardFilterTest : FunSpec({
         }
     }
 
-    // Non-health actuator (info/metrics) is reachable from the internet only with the internal API key.
-    // CI reads /internal/actuator/info to confirm the deployed image's build SHA is actually serving.
     context("the internal API key") {
         val guarded = InternalEndpointGuardFilter(startupActuatorEnabled = false, apiKey = "s3cret-key")
 
@@ -84,7 +75,6 @@ class InternalEndpointGuardFilterTest : FunSpec({
         }
     }
 
-    // The startup timing endpoint is a perf-testing tool gated behind teambalance.startup.actuator.enabled.
     context("the startup timing endpoint") {
         test("is blocked with 403 by default (flag off)") {
             val (proceeded, status) = run(filter, "/internal/actuator/startup")

@@ -39,12 +39,6 @@ interface SubstituteDetailViewProps {
   onRemove: () => void
 }
 
-/**
- * One Substitute's page, opened from their face on /team (ADR-0033): face with the Shirt Number,
- * name and Position. An Admin also gets the Admin group: Position, Rename, Shirt number and Remove.
- * Removing is final and reaches past Events (ADR-0009), so the confirm dialog says so, and how many
- * Events it touches. Prop-only; the route container owns the queries and mutations (ADR-0017).
- */
 export function SubstituteDetailView({
   substitute,
   positions,
@@ -71,7 +65,6 @@ export function SubstituteDetailView({
     onRemoveDialogChange?.(open)
   }
 
-  // The API sends null for "no number" although the generated type says undefined.
   const shirtNumber = typeof substitute?.shirtNumber === 'number' ? substitute.shirtNumber : null
   const parsedNumber = parseShirtNumber(draft)
   const draftError = editing === 'number' ? parsedNumber.error : null

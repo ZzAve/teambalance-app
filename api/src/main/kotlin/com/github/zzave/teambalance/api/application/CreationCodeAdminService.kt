@@ -11,14 +11,6 @@ import java.security.SecureRandom
 import java.time.Clock
 import java.time.Instant
 
-/**
- * Platform-admin CRUD over the one-time team-creation codes (#154 Slice 4). Every operation is gated
- * on [PlatformAdminGateway] with the authenticated caller — the empty-allowlist default forbids
- * everyone (fail-closed).
- *
- * SECURITY CONTRACT: [callerId] MUST be the authenticated principal (resolved from the session by the
- * controller), never a request-supplied id.
- */
 class CreationCodeAdminService(
     private val creationCodeRepository: TeamCreationCodeRepository,
     private val platformAdminGateway: PlatformAdminGateway,
@@ -34,10 +26,6 @@ class CreationCodeAdminService(
         return creationCodeRepository.insert(generateCode(), clock.instant(), expiresAt)
     }
 
-    /**
-     * Revokes an unconsumed code by deleting it. A missing code is a 404; a consumed one is a 409 —
-     * consuming is irreversible, so it can't be "revoked". Only unconsumed codes actually leave.
-     */
     fun revoke(callerId: UserId, code: CreationCode) {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
         val existing = creationCodeRepository.findByCode(code) ?: throw CreationCodeNotFoundException(code.value)
@@ -46,9 +34,6 @@ class CreationCodeAdminService(
     }
 
     companion object {
-        // A short, human-typable, unguessable code: three dash-separated groups from an unambiguous
-        // alphabet (no 0/O/1/I), e.g. "K7QM-9FX4-P2HR". ~60 bits of entropy — brute-forcing it is
-        // hopeless, and the code gate is the last line anyway (the redeem UPDATE is atomic + one-shot).
         fun generateCode(): CreationCode =
             CreationCode((0 until GROUP_COUNT).joinToString("-") { randomGroup() })
 

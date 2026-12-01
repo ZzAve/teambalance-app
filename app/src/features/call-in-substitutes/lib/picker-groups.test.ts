@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { groupForPosition } from './picker-groups'
 
-// Pure ordering, so a plain unit is the lowest layer that proves it. What the headings look like is
-// the picker's story.
-
 const LIBERO = { id: 'pos-libero', label: 'Libero' }
 const SETTER = { id: 'pos-setter', label: 'Setter' }
 
-// The Team's list as the server returns it: ordered by name.
 const TEAM_LIST = [
   { id: 'sub-anna', name: 'Anna Smit', position: SETTER, shirtNumber: undefined },
   { id: 'sub-jan', name: 'Jan de Vries', position: LIBERO, shirtNumber: undefined },

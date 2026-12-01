@@ -13,13 +13,6 @@ interface RouteErrorFallbackProps {
   onLogout?: () => void
 }
 
-/**
- * The router's last-resort error fallback (caching plan Phase 1), rendered by the router's
- * `defaultErrorComponent` when a route still throws after the one-shot chunk-reload guard has run —
- * e.g. the fresh shell also failed to load a chunk. Reuses the shared QueryErrorState shell so a
- * load failure is never a blank frame; Retry reloads to re-fetch the shell. Because this renders
- * *instead of* RootLayout, `/account`'s Log out can't reach it — so it carries its own (ADR-0027 §3).
- */
 export function RouteErrorFallback({ onRetry, onLogout }: RouteErrorFallbackProps) {
   const { t } = useTranslation()
   return (

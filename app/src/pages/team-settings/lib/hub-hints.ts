@@ -1,5 +1,3 @@
-// The value line under each Team settings hub row. Pure: undefined while the query loads, so the
-// row shows no hint rather than a wrong one.
 import type { BunqConnectionStatus } from '@shared/api/bunq-connection'
 import type { MatchFeedStatus } from '@shared/api/match-feed'
 import type { MoneyPoolSettings } from '@shared/api/money-pool'

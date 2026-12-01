@@ -25,10 +25,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
-/**
- * Substitutes and their attendance, tenant-schema rows (ADR-0033). Reads join the Substitute's name
- * and Position label in, so a caller gets a whole [SubstituteAttendance] from one query.
- */
 @Repository
 class JooqSubstituteRepositoryAdapter(
     private val dsl: DSLContext,
@@ -80,11 +76,6 @@ class JooqSubstituteRepositoryAdapter(
     override fun countEvents(id: SubstituteId): Int =
         dsl.fetchCount(SUBSTITUTE_ATTENDANCES, SUBSTITUTE_ATTENDANCES.SUBSTITUTE_ID.eq(id.value))
 
-    /**
-     * One statement both adds and updates, keyed by the (event, substitute) pair. The event's
-     * technical id is looked up by its uuid inside the statement, so an unknown event inserts nothing
-     * and the returned count is how the adapter tells the caller.
-     */
     @Transactional
     override fun setAttendance(
         eventId: EventId,
@@ -182,7 +173,4 @@ private fun Record.toSubstitute() = Substitute(
     shirtNumber = this[SUBSTITUTES.SHIRT_NUMBER]?.let { ShirtNumber(it.toInt()) },
 )
 
-// The service refuses a taken name before writing; uq_substitutes_name catches the one taken in
-// between, by a concurrent create. The statement runs inside the write, so the refusal happens here
-// rather than at commit and the caller hears the same SubstituteNameTakenException (409) either way.
 private const val NAME_INDEX = "uq_substitutes_name"

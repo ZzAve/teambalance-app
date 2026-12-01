@@ -13,16 +13,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-/**
- * Attendance editing is trust-based *within a team* (ADR-0003): any member may edit another member's
- * attendance. That trust stops at the team boundary — a caller must not be able to write attendance
- * for a `userId` that is not a member of their resolved team. This is the membership/tenant gate that
- * was previously missing on the write path (the tenant schema alone did not scope the target user).
- *
- * Following AttendanceControllerTest's cross-team pattern: teams carry unique schema names, the
- * caller's resolved team id comes from their own membership, while the event lives in the
- * `public`-pinned schema (`loginAs(..., tenant = "public")`), so only the *target user's* membership is in play.
- */
 @AutoConfigureMockMvc
 class AttendanceAuthorizationIT : TeamBalanceIT() {
 
@@ -35,15 +25,12 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
-            // The caller is an ordinary member of their own team.
             val callerTeamId = UUID.randomUUID()
             val callerId = newTeamMember(callerTeamId, "caller@test.com", "Cara Caller")
 
-            // The outsider belongs to a *different* team — not the caller's.
             val otherTeamId = UUID.randomUUID()
             val outsiderId = newTeamMember(otherTeamId, "outsider@test.com", "Otto Outsider")
 
-            // A real event in the caller's tenant, so only the target-user membership is in question.
             val eventId = insertEvent(callerId)
 
             val result = mockMvc.perform(
@@ -57,7 +44,6 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isForbidden)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("NO_TEAM_MEMBERSHIP"))
 
-            // And nothing was written for the outsider.
             attendanceRowCount(eventId, outsiderId) shouldBe 0
         }
 
@@ -85,7 +71,6 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
         }
     }
 
-    // Creates a team (with a unique schema mapping) and joins a brand-new USER to it.
     private fun newTeamMember(teamId: UUID, email: String, name: String): String {
         jdbcTemplate.execute(
             """

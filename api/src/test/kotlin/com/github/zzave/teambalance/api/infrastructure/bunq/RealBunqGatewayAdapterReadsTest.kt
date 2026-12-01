@@ -57,16 +57,10 @@ private val CIPHER = TokenCipher.fromBase64Key(CONTEXT_KEY, "test")
 private val TEAM = TeamId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"))
 private val OTHER_TEAM = TeamId(UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"))
 
-/** The grant the store holds for [team]: encrypted with the key and the AAD of that team and of a grant. */
 private fun sealedGrant(plain: String, team: TeamId = TEAM) = CIPHER.encrypt(plain, TokenCipher.aadOf(team, Purpose.BUNQ_GRANT))
 
-/** The API context the store holds for [team]: the same, with the AAD of a context. */
 private fun sealedContext(plain: String, team: TeamId = TEAM) = CIPHER.encrypt(plain, TokenCipher.aadOf(team, Purpose.BUNQ_API_CONTEXT))
 
-/**
- * The row of the tenant in scope as the adapter sees it: the grant it holds and the stored context. A null grant is no row.
- * The row lives in the schema of [TEAM], which is also the team in scope while [inTenantScope].
- */
 private class InMemoryContexts : BunqApiContextRepository {
     var rowGrant: EncryptedToken? = sealedGrant(ACCESS_TOKEN)
     var stored: EncryptedToken? = null
@@ -114,7 +108,6 @@ private class Setup(
     private val properties =
         BunqCallProperties(callTimeout, setupTimeout, Duration.ofSeconds(30), Duration.ofSeconds(1), Duration.ofSeconds(60))
 
-    /** A new adapter is a new process: nothing is remembered except what [contexts] holds. */
     fun adapter(): RealBunqGatewayAdapter {
         val calls = BunqCalls(properties, clock)
         val sessions = BunqSessions(fake.server, "TeamBalance test", contexts, CIPHER, contexts.currentTeam, calls)
@@ -140,7 +133,7 @@ private fun noSecretsIn(failure: Throwable) {
 
 private fun messagesOf(failure: Throwable) = generateSequence(failure) { it.cause }.joinToString(" | ") { it.message.orEmpty() }
 
-@Suppress("LargeClass") // one spec over one adapter; its helpers are private to the file
+@Suppress("LargeClass")
 class RealBunqGatewayAdapterReadsTest : FunSpec({
 
     context("what a read returns") {
@@ -169,7 +162,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
             }
         }
 
-        // The fixture's first counterparty IBAN has valid check digits; the other two do not and read as no IBAN.
         test("payments carry Bunq's id, the counterparty, a positive amount with its direction, and the date in the app's time zone") {
             withFake { s ->
                 s.storeSession()
@@ -185,7 +177,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
                         Money(50_000), PaymentDirection.IN,
                         description = PaymentDescription("Top up (test)"),
                     ),
-                    // 23:30 UTC on 31 October is already 1 November in Amsterdam
                     Payment(
                         PaymentId("36349000"), LocalDate.of(2026, 11, 1), PaymentName("Café Test"), Money(320), PaymentDirection.OUT,
                         description = PaymentDescription("Coffee (test)"),
@@ -330,7 +321,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
             }
         }
 
-        // With no team in scope there is no AAD to open a row with, and no row to find: the store is left alone.
         test("made with no team in scope does not touch the store at all") {
             withFake { s ->
                 s.contexts.inTenantScope = false
@@ -587,8 +577,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
             }
         }
 
-        // The row was copied from another team's schema: its grant does not open with this team's id, so it
-        // is not this session's row, even though the plaintext inside is this very token.
         test("a read does not write over a row whose grant was copied from another team, and does not fail") {
             withFake { s ->
                 s.contexts.rowGrant = sealedGrant(ACCESS_TOKEN, OTHER_TEAM)
@@ -612,7 +600,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
             }
         }
 
-        // Same key, same team, other purpose.
         test("a read does not write over a row whose grant column holds a value made for the API context") {
             withFake { s ->
                 s.contexts.rowGrant = CIPHER.encrypt(ACCESS_TOKEN, TokenCipher.aadOf(TEAM, Purpose.BUNQ_API_CONTEXT))

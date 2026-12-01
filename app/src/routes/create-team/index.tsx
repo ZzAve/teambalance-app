@@ -8,13 +8,10 @@ import { CreateTeamForm } from '@features/create-team/ui/CreateTeamForm'
 import { Trans, useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute('/create-team/')({
-  // Authenticated callers only: ADR-0023 lifted ADR-0019 §3's teamless requirement, so someone
-  // already playing in a Team can start another.
   beforeLoad: async () => {
     const user = await queryClient.ensureQueryData(authMeQueryOptions).catch(() => null)
     if (!user) throw redirect({ to: LOGIN_PATH })
   },
-  // The approved-request mail and card link here with the code and name filled in (ADR-0047).
   // The router JSON-parses search values, so a name like "2024" arrives as a number: take it as text.
   validateSearch: (search: Record<string, unknown>): { code?: string; name?: string } => ({
     code: search.code == null ? undefined : String(search.code),
@@ -31,7 +28,6 @@ function CreateTeamPage() {
   const error = createTeam.error instanceof CreateTeamError ? createTeam.error : null
 
   return (
-    // Full column width, like the Account page this is reached from.
     <div>
       <h1 className="font-display text-title font-bold">{t('createTeam.title')}</h1>
       <p className="mt-2 text-small text-muted-foreground">
@@ -44,7 +40,6 @@ function CreateTeamPage() {
         <Trans
           i18nKey="createTeam.noCode"
           components={{
-            // /select-team sends a teamless caller on to /onboarding; both show the request card.
             // Not `link`: that is a void HTML tag, so i18next would drop the text inside it.
             request: <Link to="/select-team" className="text-blue underline" />,
           }}
@@ -60,8 +55,6 @@ function CreateTeamPage() {
             createTeam.mutate(values, {
               onSuccess: (team) => {
                 if (!team) return
-                // A brand-new team is empty: the roster is where the owner starts (invite people,
-                // then curate positions under team settings), not the events home.
                 navigate({ to: teamRoutes(team.slug).team })
               },
             })

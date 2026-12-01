@@ -24,11 +24,6 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
-/**
- * Reads/writes `public.team_requests` over the raw datasource, public-qualified like the sibling
- * platform adapters, so it works with no tenant resolved. [approve] inserts the creation code through
- * [TeamCreationCodeRepository] inside its own transaction, so the code, the link and the status commit together.
- */
 @Repository
 class JdbcTeamRequestRepositoryAdapter(
     private val jdbcTemplate: JdbcTemplate,
@@ -90,7 +85,6 @@ class JdbcTeamRequestRepositoryAdapter(
             code.value,
             id,
         )
-        // Throwing rolls the code insert back too: a request decided in the meantime mints nothing.
         if (updated != 1) throw TeamRequestNotPendingException(id)
         return checkNotNull(findById(id))
     }

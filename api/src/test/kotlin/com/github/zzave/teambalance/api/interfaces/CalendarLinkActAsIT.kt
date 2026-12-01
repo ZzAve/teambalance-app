@@ -20,18 +20,6 @@ import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 private const val OPERATOR_ID = "b8320000-0000-0000-0000-0000000000f1"
 private const val OPERATOR_EMAIL = "cal-link-operator@test.com"
 
-/**
- * Calendar links are closed under **Act-as** (ADR-0039, ADR-0024).
- *
- * Worth its own spec because the failure mode is quiet: a Platform Admin inside a team holds a
- * **Virtual Member** that satisfies `AuthorizationService.requireMember` exactly as a real membership
- * does, so *without* the refusal these endpoints would simply work — and the operator would mint a
- * year-long standing credential in somebody else's team, or delete one a member relies on, with only
- * the generic Act-as Record to show for it. The check has to come before the membership one, and this
- * is what says so.
- *
- * Act-as needs the platform-admin allowlist; the test profile (application-test.yml) lists the operator.
- */
 @AutoConfigureMockMvc
 class CalendarLinkActAsIT : TeamBalanceIT() {
 
@@ -47,7 +35,6 @@ class CalendarLinkActAsIT : TeamBalanceIT() {
     init {
         beforeTest {
             CalendarLinkFixture.seed(jdbcTemplate, tenantSchemaAdapter)
-            // Structurally teamless (ADR-0024 §3) — act-as refuses entry otherwise.
             jdbcTemplate.execute(
                 "INSERT INTO public.users (id, email, display_name) " +
                     "VALUES ('$OPERATOR_ID'::uuid, '$OPERATOR_EMAIL', 'Cal Operator') ON CONFLICT DO NOTHING",
@@ -89,8 +76,6 @@ class CalendarLinkActAsIT : TeamBalanceIT() {
             ).andExpect(status().isForbidden).andExpect(jsonPath("$.code").value("ACT_AS_NOT_PERMITTED"))
         }
 
-        // The refusal is about the grant, not about the endpoint: an ordinary member in the same team
-        // is unaffected, which is what makes it a scoped rule rather than a switched-off feature.
         test("an ordinary member of the same team is unaffected") {
             enterActAs()
 

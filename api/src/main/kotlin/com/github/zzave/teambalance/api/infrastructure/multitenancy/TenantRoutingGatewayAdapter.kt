@@ -6,9 +6,6 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Component
 
 /**
- * The [TenantRoutingGateway] adapter: pins the routing as a memo on the caller's session, in the
- * exact shape [SessionTenantContextFilter] reads back ([TenantRoutingSession]).
- *
  * Takes the request-scoped [HttpServletRequest] proxy, which only resolves once Spring's
  * `RequestContextFilter` (order -105) has bound the request. That holds here — pinning happens on
  * the sign-in request, inside a controller — but *not* for [SessionTenantContextFilter] at

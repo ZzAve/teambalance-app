@@ -13,7 +13,6 @@ import java.time.Duration
 
 private val TIMEOUT: Duration = Duration.ofSeconds(10)
 
-/** Reads a Nevobo programme feed over HTTPS. Redirects are not followed, so the request stays on api.nevobo.nl. */
 @Component
 class NevoboFeedAdapter(restClientBuilder: RestClient.Builder) : MatchFeedGateway {
     private val restClient = restClientBuilder

@@ -15,18 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RestController
 
-/**
- * The photo endpoints (ADR-0038). Deliberately outside the Wirespec contract: the bodies are image
- * bytes, which the contract's JSON model cannot describe. The metadata that is JSON travels in the
- * contract instead — `Member.photoVersion` and `AuthenticatedUser.personalPhotoVersion`.
- *
- * Uploads are read as raw bytes and judged by their content, not their `Content-Type` header: the
- * browser sends WebP, or JPEG where it cannot encode WebP. The body is read up to one byte past the
- * limit, so an oversized upload is rejected without being read whole.
- *
- * Images are served with a year-long immutable cache header. That is safe because clients always
- * request them as `?v=<photoVersion>`, so the URL changes whenever the image does.
- */
 @RestController
 class PhotoController(
     private val photoService: PhotoService,
@@ -64,7 +52,6 @@ class PhotoController(
         return ResponseEntity.noContent().build()
     }
 
-    // The /api/account routes need only a signed-in user, so they work before any team exists.
     @GetMapping("/api/account/photo")
     fun personalPhoto(): ResponseEntity<ByteArray> =
         photoService.personalPhoto(currentUserGateway.requireCurrentUserId()).toResponse()

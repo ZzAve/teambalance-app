@@ -13,7 +13,6 @@ export interface PostEditEntry {
 
 interface BulletinPostViewProps {
   markdown: string
-  /** The author's display name; the container resolves it from the Roster. */
   authorName: string
   postedAt: string
   pinned?: boolean
@@ -27,7 +26,6 @@ interface BulletinPostViewProps {
   actions?: ReactNode
 }
 
-/** One Post on the Bulletin Board (ADR-0050): who posted it and when, then the Markdown. */
 export function BulletinPostView({
   markdown, authorName, postedAt, pinned, showUntil, ended, edits = [], actions,
 }: BulletinPostViewProps) {
@@ -71,7 +69,6 @@ function EditHistory({ authorName, postedAt, edits }: { authorName: string; post
       <Popover>
         <PopoverTrigger
           aria-label={t('bulletin.editHistory')}
-          // after:-inset-3 keeps a 44px touch target around the small icon (F7).
           className="relative flex h-5 w-5 items-center justify-center rounded-full after:absolute after:-inset-3 hover:text-foreground"
         >
           <Info size={14} />

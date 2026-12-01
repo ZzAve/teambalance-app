@@ -22,11 +22,6 @@ import org.springframework.jdbc.core.JdbcTemplate
 import java.time.Instant
 import java.util.UUID
 
-/**
- * The edit path at the port (ADR-0040): one call that loads the owned row, replaces its label and
- * options, and saves. Proven against a real schema because the failure it guards is a merge: a
- * save of a row deleted in the meantime would insert it again.
- */
 class CalendarLinkUpdateIT : TeamBalanceIT() {
 
     @Autowired

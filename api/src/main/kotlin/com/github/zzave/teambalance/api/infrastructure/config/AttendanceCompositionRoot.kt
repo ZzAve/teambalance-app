@@ -13,10 +13,6 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
 
-/**
- * Composition root for the **attendance** area (ADR-0018), sibling to [EventCompositionRoot]: the one
- * place that knows both this application service and the adapters satisfying its ports.
- */
 @Configuration
 class AttendanceCompositionRoot {
 

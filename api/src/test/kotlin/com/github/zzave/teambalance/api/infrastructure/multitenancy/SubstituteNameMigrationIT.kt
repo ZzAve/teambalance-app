@@ -9,12 +9,6 @@ import javax.sql.DataSource
 
 private const val SCHEMA = "substitute_name_migration"
 
-/**
- * V011 adds a unique index on a Substitute's name, but slices 1 and 2 of #359 shipped without that
- * rule, so a Team may already hold "Jan" twice. Every tenant is migrated at startup, so a failing
- * V011 would stop the app from booting. This spec stops a schema at V010, writes the duplicates the
- * old code allowed, and runs the rest the way startup does.
- */
 class SubstituteNameMigrationIT : TeamBalanceIT() {
 
     @Autowired

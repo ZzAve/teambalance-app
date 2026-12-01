@@ -22,7 +22,6 @@ class JooqPhotoRepositoryAdapter(
             .fetchOne(PERSONAL_PHOTOS.IMAGE)
             ?.let(::Photo)
 
-    // Selects the version column alone so checking for a photo never reads the image bytes.
     override fun findPersonalVersion(userId: UserId): String? =
         dsl.select(PERSONAL_PHOTOS.VERSION)
             .from(PERSONAL_PHOTOS)

@@ -18,12 +18,6 @@ private const val BETA_TEAM_ID = "a0000000-0000-0000-0000-0000000000b1"
 private const val ALPHA_USER_ID = "b0000000-0000-0000-0000-0000000000a1"
 private const val BETA_USER_ID = "b0000000-0000-0000-0000-0000000000b1"
 
-/**
- * EventController-level (HTTP) proof of #49's tenant isolation, complementing
- * TenantSchemaRoutingTest's repo-level proof: an event created in team A's schema must be
- * invisible through the real REST endpoints when the request resolves to team B's schema,
- * and visible again when it resolves back to team A's.
- */
 @AutoConfigureMockMvc
 class EventControllerTenantIsolationTest : TeamBalanceIT() {
 
@@ -77,7 +71,6 @@ class EventControllerTenantIsolationTest : TeamBalanceIT() {
                 "SELECT public.tb_add_member('$BETA_TEAM_ID'::uuid, '$BETA_USER_ID'::uuid, 'ADMIN', 'Setter')"
             )
 
-            // Event lives ONLY in team A's tenant schema.
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
@@ -89,7 +82,6 @@ class EventControllerTenantIsolationTest : TeamBalanceIT() {
                 """
             )
 
-            // Team B's request resolves to BETA_SCHEMA — alpha's event must not be reachable.
             val notFound = mockMvc.perform(
                 MockMvcRequestBuilders.get("/api/events/$eventId")
                     .with(loginAs(BETA_USER_ID, tenant = BETA_SCHEMA)),
@@ -99,7 +91,6 @@ class EventControllerTenantIsolationTest : TeamBalanceIT() {
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(notFound))
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
 
-            // Same event, resolved via team A's own schema — must be visible.
             val found = mockMvc.perform(
                 MockMvcRequestBuilders.get("/api/events/$eventId")
                     .with(loginAs(ALPHA_USER_ID, tenant = ALPHA_SCHEMA)),
@@ -110,7 +101,6 @@ class EventControllerTenantIsolationTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.id").value(eventId.toString()))
 
-            // The list endpoint must follow the same isolation: absent under team B, present under team A.
             val listUnderBeta = mockMvc.perform(
                 MockMvcRequestBuilders.get("/api/events?include-past=true")
                     .with(loginAs(BETA_USER_ID, tenant = BETA_SCHEMA)),

@@ -38,12 +38,6 @@ data class BunqConnectOutcome(val result: BunqConnectResult, val teamSlug: Slug?
 
 data class BunqConnectionStatus(val connectAvailable: Boolean, val connected: Boolean, val accountPicked: Boolean)
 
-/**
- * What connecting needs: the seal the grant is stored with and the callback URL Bunq returns the
- * browser to. It exists only while `teambalance.bunq.connect-enabled` is true; the key itself is read
- * at startup in every profile (see BunqGrantCipherConfiguration), so a deployment with connecting off
- * still needs it.
- */
 class BunqConnectConfig(val grantSeal: BunqGrantSeal, val callbackUrl: String)
 
 /**
@@ -51,12 +45,6 @@ class BunqConnectConfig(val grantSeal: BunqGrantSeal, val callbackUrl: String)
  * pool reads (ADR-0042). Everything except [complete] is Admin-only; act-as counts as Admin.
  * [connectConfig] is null when connecting is switched off, which leaves [listAccounts] and
  * [pickAccount] without the cipher they need to open the stored grant.
- *
- * [complete] runs on the browser's return from Bunq, which names no team. The credential there is the
- * single-use `state` minted by [start]: it is looked up by hash, spent *before* the code is exchanged
- * so a replay never exchanges twice, and says which Admin started it for which team. The write then
- * goes to that team's tenant through [TenantScopeGateway], after the Admin's rights are checked again,
- * since they may have been demoted in the minutes in between.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 class BunqConnectionService(
@@ -100,7 +88,6 @@ class BunqConnectionService(
         val config = connectConfig ?: throw BunqConnectDisabledException()
         authorizationService.requireAdmin(callerId, teamId)
         val now = clock.instant()
-        // Housekeeping on the way in: the container scales to zero, so there is no scheduler to do it.
         stateRepository.deleteExpiredBefore(now.minus(STATE_RETENTION))
         val state = generateState()
         stateRepository.save(
@@ -119,9 +106,7 @@ class BunqConnectionService(
 
     /**
      * Finishes a connection from what Bunq put on the callback. [sessionUser] is the signed-in user of
-     * the browser and must be the Admin who started the flow: otherwise an Admin could hand their
-     * authorize link to someone else, and whatever Bunq account that person approved would be connected
-     * to the Admin's team. The state is the credential in addition to the session, not instead of it.
+     * the browser and must be the Admin who started the flow.
      * Nothing is connected once connecting has been switched off, whenever the state was minted.
      *
      * Every refusal is a [BunqConnectResult.FAILED] outcome, never an exception, and an unknown,
@@ -142,13 +127,11 @@ class BunqConnectionService(
             }
         }
 
-    /** The callback must always answer with a redirect, so anything unexpected ends as a failed outcome. */
     @Suppress("TooGenericExceptionCaught")
     private inline fun guarded(teamId: TeamId?, teamSlug: Slug?, block: () -> BunqConnectOutcome): BunqConnectOutcome =
         try {
             block()
         } catch (e: Exception) {
-            // Class name only: a message may carry secrets.
             log.warn("Completing the Bunq connection for team $teamId failed: ${e.javaClass.simpleName}")
             failed(teamSlug)
         }
@@ -165,7 +148,6 @@ class BunqConnectionService(
         if (accountsOf(connection, teamId).none { it.id == accountId }) {
             throw UnknownBunqAccountException(accountId)
         }
-        // The Bunq call above took time: write only if the grant just read is still the stored one.
         if (!connectionRepository.pickAccount(accountId, ifGrant = connection.grant)) throw BunqConnectionChangedException()
         moneyPoolCache.evict(teamId)
     }
@@ -178,17 +160,11 @@ class BunqConnectionService(
         moneyPoolCache.evict(teamId)
     }
 
-    /** Marks a live, unused state as used. False for an expired or already used one, and for the loser of a race. */
     private fun spend(pending: BunqOAuthState): Boolean {
         val now = clock.instant()
         return pending.usedAt == null && pending.expiresAt.isAfter(now) && stateRepository.consume(pending.id, now)
     }
 
-    /**
-     * Where the Admin's work lands, or null when they may not connect this team any more or the
-     * browser has no session or one that is somebody else's. The lookup is membership-checked, with act-as as the only
-     * other way in.
-     */
     private fun routingForAdmin(pending: BunqOAuthState, sessionUser: UserId?): TenantRouting? =
         pending.takeIf { sessionUser == it.adminUserId }
             ?.takeIf { authorizationService.isAdmin(it.adminUserId, it.teamId) }
@@ -210,10 +186,7 @@ class BunqConnectionService(
             val grant = bunqGateway.exchangeCode(code, config.callbackUrl)
             val accounts = bunqGateway.listAccounts(grant)
             val now = clock.instant()
-            // Bound to the team the grant is for, which is the team whose schema [routing] points at. The tenant of the
-            // callback request itself may be another team's.
             tenantScopeGateway.within(routing) {
-                // A reconnect keeps the picked account only while the new grant still covers it.
                 val kept = connectionRepository.find()?.accountId?.takeIf { picked -> accounts.any { it.id == picked } }
                 connectionRepository.save(
                     BunqConnection(
@@ -235,7 +208,6 @@ class BunqConnectionService(
 
     private fun connectedOrThrow(): BunqConnection = connectionRepository.find() ?: throw BunqNotConnectedException()
 
-    /** Evicts the cached money pool when Bunq rejects the grant or it does not decrypt, so the next read asks Bunq again. */
     private fun accountsOf(connection: BunqConnection, teamId: TeamId) =
         try {
             bunqGateway.listAccounts(grantOf(connection, teamId))
@@ -244,10 +216,6 @@ class BunqConnectionService(
             throw e
         }
 
-    /**
-     * A grant that no longer decrypts cannot be used; the Admin has to connect again. That is a rotated key, a damaged row,
-     * a row made before the grant was bound to its team, and a row copied from another team's schema.
-     */
     private fun grantOf(connection: BunqConnection, teamId: TeamId): BunqGrant {
         val config = connectConfig ?: throw BunqConnectDisabledException()
         return config.grantSeal.open(connection.grant, teamId) ?: throw BunqGrantRejectedException()

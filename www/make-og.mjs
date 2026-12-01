@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// One-off: renders www/og.png (1200x630) with Playwright from app/node_modules. Run by hand and
-// commit the PNG, like app/scripts/capture-pwa-screenshots.mjs:
-//   (cd app && npm ci) && node www/make-og.mjs
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'

@@ -42,8 +42,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN
         }
 
-        // The security boundary: a deactivated admin must NOT count as an admin. The active=true
-        // filter lives in the JPA query, so this can only be proven against a real database.
         test("findRole returns null for a deactivated admin (active = false)") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = false)
             teamMemberRepository.findRole(teamId, userId) shouldBe null
@@ -69,9 +67,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.countAdmins(teamId) shouldBe 1
         }
 
-        // A freshly-seeded member has onboarded_at NULL (onboarded=false); markOnboarded stamps it so the
-        // mapped onboarded flag flips to true. The NULL/NOT-NULL mapping lives in the query, so it can
-        // only be proven against a real database.
         test("markOnboarded stamps onboarded_at so the member maps to onboarded=true") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.onboarded shouldBe false
@@ -79,7 +74,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.onboarded shouldBe true
         }
 
-        // The membership predicate IS the authorization, so only a real database proves these.
         test("findTenantRouting resolves schema and team id together for a member of that team") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             val routing = teamMemberRepository.findTenantRouting(teamId, userId)
@@ -128,8 +122,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findSoleTenantRouting(UserId(seedUser())) shouldBe null
         }
 
-        // (team_id, user_id) is UNIQUE and a removed member keeps a deactivated row, so an INSERT
-        // cannot re-join them.
         test("addMember re-joins a previously removed member by reactivating their row") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             teamMemberRepository.deactivate(teamId, userId)
@@ -163,7 +155,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             shirtNumberOf(teamId, userId) shouldBe ShirtNumber(7)
         }
 
-        // ADR-0038: leaving the team frees the number, so a member who re-joins starts without one.
         test("a member who leaves and re-joins has no shirt number") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             editShirtNumber(teamId, userId, ShirtNumber(7))
@@ -206,7 +197,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN
         }
 
-        // The ADMIN accept is held before its first team_members write while a USER accept commits.
         test("a removed member ends as ADMIN when the USER accept commits during the ADMIN accept") {
             val (teamId, userId) = seedRemovedMember()
             val adminAcceptName = "admin-accept"
@@ -294,9 +284,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             "INSERT INTO public.teams (id, name, slug, schema_name) VALUES (?, ?, ?, ?)",
             teamId.value, "Test Team", "test-team-$teamId", schemaName,
         )
-        // Since ADR-0026 the member summary reads the tenant's positions, so findByTeamId needs a
-        // provisioned schema AND a routed connection — unrouted, the transaction fails closed and the
-        // unqualified join fails loudly, which is the intended behaviour rather than a test quirk.
         tenantSchemaAdapter.provisionTenantSchema(schemaName)
         TenantContext.set(schemaName)
         val userId = seedMemberOnTeam(teamId, role, active)

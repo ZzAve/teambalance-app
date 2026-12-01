@@ -6,7 +6,6 @@ import com.github.zzave.teambalance.api.domain.model.NevoboFeedUrl
 import com.github.zzave.teambalance.api.domain.port.MatchFeedGateway
 import java.util.concurrent.ConcurrentHashMap
 
-/** Serves the matches a test puts in for a feed URL; a URL with none is unreachable. Shared by every IT context. */
 class FakeMatchFeedGateway : MatchFeedGateway {
     private val feeds = ConcurrentHashMap<String, List<FeedMatch>>()
 

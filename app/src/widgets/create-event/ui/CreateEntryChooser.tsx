@@ -6,11 +6,6 @@ interface CreateEntryChooserProps {
   onRecurring: () => void
 }
 
-/**
- * The "how do you want to add events?" chooser (prototype A's create-entry sheet): two option cards
- * — a single one-off event, or a recurring series. Purely presentational; the parent sheet decides
- * what each choice opens.
- */
 export function CreateEntryChooser({ onSingle, onRecurring }: CreateEntryChooserProps) {
   const { t } = useTranslation()
   return (

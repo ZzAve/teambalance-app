@@ -1,21 +1,5 @@
 name: Chromatic
 
-# Visual-regression gate (ADR-0017). Publishes the Storybook build to Chromatic, which
-# renders every story on its own fixed infra and diffs against the accepted baseline.
-#
-# How this gates automerge (deliberately — see ADR-0017):
-#   - The job runs with exitZeroOnChanges, so a visual delta does NOT fail *this* job.
-#   - Instead, Chromatic posts a "UI Tests" commit status that stays pending/failed until a
-#     human accepts the diff in the Chromatic UI. Mark **UI Tests** as a required status
-#     check in branch protection — that is what blocks a Renovate automerge on any pixel
-#     change. There is no autoAcceptChanges on PR branches: a delta always needs a human.
-#   - On push to main the build is auto-accepted (autoAcceptChanges: main below). Everything on
-#     main already passed the required UI Tests check on its PR, and PRs are squash-merged, so
-#     the squash commit is a SHA Chromatic never built: relying on it to carry the accepted PR
-#     snapshots over left the baseline stale and the same diffs reappeared on the next PR.
-#
-# Requires the CHROMATIC_PROJECT_TOKEN repo secret (create the Chromatic project first).
-
 on:
   push:
     branches: [main]
@@ -27,18 +11,9 @@ on:
   # a required status check reads as "waiting" forever, blocking backend-only and Renovate PRs
   # (the exact automerge case ADR-0017 targets). TurboSnap (onlyChanged) keeps a no-app-change
   # run at 0 snapshots — free and auto-green — so always running costs nothing when nothing moved.
-  #
-  # ready_for_review is added to the default types so leaving draft re-runs Chromatic: the Run
-  # Chromatic step skips the snapshot upload while the PR is a draft (see `skip:` below), so a
-  # non-draft run must fire when the PR becomes reviewable to lay down the real snapshots.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
-# Collapse a burst of rapid pushes to the same PR into a single run: a newer commit cancels the
-# older in-progress/queued run before it reaches the Chromatic step, so WIP iteration snapshots the
-# latest state once instead of every intermediate push. Keyed by ref, so distinct PRs never cancel
-# each other. main is deliberately excluded from cancellation — the newest main commit defines the
-# baseline, so every merge to main must run to completion and promote its snapshots.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -81,7 +56,6 @@ jobs:
               | with_entries(select(.key | test("^node_modules/(tailwindcss|@tailwindcss/[^/]+|@fontsource(-variable)?/[^/]+|lightningcss[^/]*)$")))
               | map_values(.version)'
           }
-          # An unreadable base (e.g. a force-push dropped it) counts as changed: a full build, never a missed one.
           if base="$(git merge-base "$BASE" HEAD)" && [ "$(versions "$base")" = "$(versions HEAD)" ]; then
             echo "externals=" >> "$GITHUB_OUTPUT"
           else
@@ -98,9 +72,6 @@ jobs:
           # forces a full build. Paths are relative to the repo root, not to workingDir.
           #   - tokens.css reaches the bundle through a CSS @import in global.css, so it is not in the
           #     graph and a tokens-only change would snapshot nothing.
-          #   - app/package-lock.json is added only when a CSS-imported dependency changed (see the
-          #     step above). Making every lockfile change a full build (~140 snapshots) spent most of
-          #     the monthly budget on Renovate bumps and their main merges.
           externals: |
             design-tokens/*.css
             ${{ steps.css-deps.outputs.externals }}
@@ -113,11 +84,7 @@ jobs:
           exitOnceUploaded: true
           # Only the branch named main; PR branches still need a human to accept.
           autoAcceptChanges: main
-          # Draft PRs are work-in-progress and can't merge, so their WIP pushes shouldn't spend the
-          # monthly snapshot budget. On a skip Chromatic uploads nothing (0 snapshots) yet still posts
-          # a passing "UI Tests"/"chromatic" status, so the required checks keep reporting rather than
-          # hang as "waiting". Marking the PR ready fires ready_for_review (see the trigger above),
-          # which re-runs this with skip=false to lay down the real snapshots and gate the merge. On
-          # push to main github.event.pull_request is null, so skip is empty/falsy and main always runs.
+          # On a skip Chromatic uploads nothing (0 snapshots) yet still posts a passing "UI Tests"/"chromatic"
+          # status, so the required checks keep reporting rather than hang as "waiting".
           skip: ${{ github.event.pull_request.draft }}
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}

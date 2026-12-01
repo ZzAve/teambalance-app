@@ -20,7 +20,6 @@ class JooqSeasonRepositoryAdapter(
             ?.let { Season(start = it.seasonStart, end = it.seasonEnd) }
             ?: Season.UNSET
 
-    // The migration seeds id=1; the upsert also covers a tenant whose row is missing.
     override fun save(season: Season): Season {
         dsl.insertInto(TEAM_SETTINGS)
             .set(TEAM_SETTINGS.ID, SINGLETON_ID)

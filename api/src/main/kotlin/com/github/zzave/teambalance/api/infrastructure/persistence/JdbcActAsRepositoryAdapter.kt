@@ -12,12 +12,6 @@ import org.springframework.stereotype.Repository
 import java.sql.Timestamp
 import java.util.UUID
 
-/**
- * Reads and writes `public.act_as_sessions` over the raw datasource (via [JdbcTemplate]) —
- * the same reasoning as [JdbcTeamRepositoryAdapter]: the grant is resolved in the request
- * filter, with no tenant set, where tenant-routed jOOQ access fails closed. The explicit `public.`
- * qualification keeps the read reachable regardless of the connection's search_path.
- */
 @Repository
 class JdbcActAsRepositoryAdapter(
     private val jdbcTemplate: JdbcTemplate,
@@ -30,9 +24,6 @@ class JdbcActAsRepositoryAdapter(
             userId.value,
         ).firstOrNull()
 
-    // Capped: this list renders on a screen every member opens, and platform access is a stream with
-    // no natural end. A recent window is what the team actually reads; the full history stays in the
-    // table for the general audit log (#237) to surface properly.
     override fun findForTeam(teamId: TeamId): List<ActAs> =
         jdbcTemplate.query(
             "$SELECT_COLUMNS WHERE team_id = ? ORDER BY entered_at DESC LIMIT $RECENT_EPISODES",
@@ -40,8 +31,6 @@ class JdbcActAsRepositoryAdapter(
             teamId.value,
         )
 
-    // Upsert on the id: entering inserts, sliding and exiting update. entered_by/actor_kind/team_id
-    // are immutable for the life of an episode, so the DO UPDATE touches only the three that move.
     override fun save(actAs: ActAs) {
         jdbcTemplate.update(
             """

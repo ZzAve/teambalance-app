@@ -37,15 +37,11 @@ function EventDetailPage() {
   const currentUserId = useCurrentUser()?.id ?? null
   const isAdmin = useCurrentUser()?.role === 'ADMIN'
   const isActingAs = !!useCurrentUser()?.actAs
-  // The calendar prompt is for a member who has not subscribed yet; once they have a link, the
-  // calendar icon on the events list is the way back in.
   const calendarLinks = useCalendarLinks({ enabled: !isActingAs })
   const offerCalendar = calendarLinks.isSuccess && calendarLinks.data.length === 0
   const { mutate, isPending } = useSetAttendance()
   const { data: positions } = usePositions()
-  // Only load the full list to find series siblings when this event actually belongs to a group.
   const { data: allEvents } = useEvents(true, !!event?.recurringGroup)
-  // The picker's Position outlives `open`, so the sheet can animate out.
   const [picker, setPicker] = useState<{ open: boolean; position: PositionRef | null }>({
     open: false,
     position: null,
@@ -58,8 +54,6 @@ function EventDetailPage() {
   const myState: AttendanceState = (myAttendance?.state as AttendanceState) ?? 'NOT_RESPONDED'
   const myAttribution = myAttendance && event ? attributionName(myAttendance, event.attendances) : null
 
-  // Setting an answer. For a teammate (trust-based, ADR-0003) it raises an Undo toast — the awareness
-  // and the safety net for a cross-member change; your own answer just writes.
   const setAttendance = (userId: string, state: AttendanceState) => {
     const target = event?.attendances.find((a) => a.userId === userId)
     const prior = (target?.state as AttendanceState) ?? 'NOT_RESPONDED'
@@ -75,7 +69,6 @@ function EventDetailPage() {
     }
   }
 
-  // "Part of a series" peek: siblings are every event sharing this occurrence's recurring group.
   const siblings = event?.recurringGroup
     ? (allEvents ?? []).filter((e) => e.recurringGroup === event.recurringGroup)
     : []

@@ -23,8 +23,6 @@ private const val LISA_USER_ID = "b0000000-0000-0000-0000-000000000002"
 private const val TOM_USER_ID = "b0000000-0000-0000-0000-000000000003"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
-// A Kotest FunSpec accumulates every `test { }` into the one class body, so this integration suite
-// trips the LargeClass heuristic as event scenarios grow. Splitting it is a separate concern.
 @Suppress("LargeClass")
 @AutoConfigureMockMvc
 class EventControllerTest : TeamBalanceIT() {
@@ -38,8 +36,6 @@ class EventControllerTest : TeamBalanceIT() {
     @Autowired
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
 
-    // Spy the real adapter (it still delegates to Postgres) so we can count DB round trips and prove
-    // the listing resolves all events' attendance in one batched query instead of one query per event.
     @MockitoSpyBean
     lateinit var attendanceRepository: AttendanceRepository
 
@@ -54,11 +50,9 @@ class EventControllerTest : TeamBalanceIT() {
         }
 
         test("GET /api/events/{id} returns role for each attendee") {
-            // Ensure platform schema (users, team_members) and tenant schema (events, attendances) exist.
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
-            // Seed the minimal platform data this test needs.
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.teams (id, name, slug, schema_name)
@@ -79,7 +73,6 @@ class EventControllerTest : TeamBalanceIT() {
 
             val eventId = UUID.randomUUID()
 
-            // Insert an event (event_type 'Training' seeded by V002__seed_event_types.sql)
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
@@ -90,10 +83,8 @@ class EventControllerTest : TeamBalanceIT() {
             """
             )
 
-            // Insert attendance for Jan de Vries (ATTENDING)
             insertAttendance(eventId, JAN_USER_ID)
 
-            // Call the API, routed to the schema the event was seeded in
             val mvcResult = mockMvc.perform(
                 MockMvcRequestBuilders.get("/api/events/$eventId")
                     .with(loginAs(JAN_USER_ID, tenant = "public")),
@@ -103,9 +94,7 @@ class EventControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // The roster is the whole team, so match Jan by id rather than assuming position 0.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$JAN_USER_ID')].role").value("Setter"))
-                // The member's name reaches the roster entry verbatim, straight from public.users.
                 .andExpect(
                     MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$JAN_USER_ID')].displayName")
                         .value("Jan de Vries"),
@@ -165,9 +154,6 @@ class EventControllerTest : TeamBalanceIT() {
                 )
         }
 
-        // The positive half of attribution on the LIST payload: the N+1 guard above pins the null
-        // case (a row nobody set), this pins a row set by someone other than its own member — the
-        // one the card renders `set by …` from, and the only shape that can go wrong silently.
         test("GET /api/events carries a row's setter when a teammate answered for its member") {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
@@ -204,7 +190,6 @@ class EventControllerTest : TeamBalanceIT() {
                     '$JAN_USER_ID'::uuid, now(), now())
             """
             )
-            // Lisa answers for Jan — trust-based editing, ADR-0003 — and for herself.
             insertAttendance(eventId, JAN_USER_ID, changedBy = LISA_USER_ID)
             insertAttendance(eventId, LISA_USER_ID)
 
@@ -220,8 +205,6 @@ class EventControllerTest : TeamBalanceIT() {
                         .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='$JAN_USER_ID')].changedBy")
                         .value(LISA_USER_ID)
                 )
-                // Raw, not filtered: a self-set row reports its own member, and the "only when it
-                // wasn't you" rule stays with the client that renders it.
                 .andExpect(
                     MockMvcResultMatchers
                         .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='$LISA_USER_ID')].changedBy")
@@ -240,7 +223,6 @@ class EventControllerTest : TeamBalanceIT() {
                 ON CONFLICT DO NOTHING
             """
             )
-            // Jan — Setter, will ATTEND
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.users (id, email, display_name)
@@ -251,7 +233,6 @@ class EventControllerTest : TeamBalanceIT() {
             jdbcTemplate.execute(
                 "SELECT public.tb_add_member('$TEAM_ID'::uuid, '$JAN_USER_ID'::uuid, 'USER', 'Setter')"
             )
-            // Lisa — Libero (as seeded by V002__seed_demo_data.sql), will ATTEND
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.users (id, email, display_name)
@@ -262,7 +243,6 @@ class EventControllerTest : TeamBalanceIT() {
             jdbcTemplate.execute(
                 "SELECT public.tb_add_member('$TEAM_ID'::uuid, '$LISA_USER_ID'::uuid, 'USER', 'Libero')"
             )
-            // Tom — Middle (as seeded by V002__seed_demo_data.sql), will be MAYBE (excluded from role breakdown)
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.users (id, email, display_name)
@@ -298,9 +278,7 @@ class EventControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // MAYBE member (Tom) excluded from breakdown; ATTENDING only
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown.length()").value(2))
-                // Sorted alphabetically when count is equal (both count=1): Libero before Setter
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[0].role").value("Libero"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[0].attending").value(1))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[1].role").value("Setter"))
@@ -311,13 +289,6 @@ class EventControllerTest : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
-            // Member ids unique to this test: integration tests share DB state and seed with
-            // ON CONFLICT DO NOTHING, so reusing the shared ids would keep roles set by other tests.
-            // Since #143 the uniqueness must hold ACROSS specs too, not just within this one: tenant
-            // routing resolves a sole membership and answers *nothing* for a user who turns out to
-            // belong to two Teams, so a user id shared with another spec's Team no longer resolves at
-            // all. It used to, by picking one of the two Teams in UUID order — the silent misrouting
-            // ADR-0023 removes. (These collided with EventControllerTenantIsolationTest's ALPHA_USER.)
             val setterAId = "b0000000-0000-0000-0000-0000000000d1"
             val setterBId = "b0000000-0000-0000-0000-0000000000d2"
             val liberoId = "b0000000-0000-0000-0000-0000000000d3"
@@ -329,7 +300,6 @@ class EventControllerTest : TeamBalanceIT() {
                 ON CONFLICT DO NOTHING
             """
             )
-            // Two Setters (must be summed into one entry of 2) + one Libero (single).
             listOf(
                 Triple(setterAId, "setter-a@test.com", "Setter"),
                 Triple(setterBId, "setter-b@test.com", "Setter"),
@@ -371,7 +341,6 @@ class EventControllerTest : TeamBalanceIT() {
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown.length()").value(2))
-                // Two Setters summed into one entry of 2, ordered before the single Libero (count desc)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[0].role").value("Setter"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[0].attending").value(2))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[1].role").value("Libero"))
@@ -400,7 +369,6 @@ class EventControllerTest : TeamBalanceIT() {
                 "SELECT public.tb_add_member('$TEAM_ID'::uuid, '$JAN_USER_ID'::uuid, 'USER', 'Setter')"
             )
 
-            // Event with NO attendance rows at all.
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
@@ -412,8 +380,6 @@ class EventControllerTest : TeamBalanceIT() {
             """
             )
 
-            // With no responses, every current member is not-responded — a count derived from team
-            // membership, not from pre-created rows (which is why a row-less event is not "0 of nobody").
             val memberCount = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_members WHERE team_id = '$TEAM_ID'::uuid AND active = true",
                 Long::class.java,
@@ -439,8 +405,6 @@ class EventControllerTest : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
-            // teams.schema_name is UNIQUE, so this suite's tests all share the single 'public'-schema
-            // team ($TEAM_ID) — inserts are idempotent (ON CONFLICT DO NOTHING) across tests.
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.teams (id, name, slug, schema_name)
@@ -501,11 +465,8 @@ class EventControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isCreated)
-                // Every active member of the real team (resolved via team_members, not a hardcoded
-                // id) is reported NOT_RESPONDED on a freshly created event — derived from membership.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.notResponded").value(memberCount))
 
-            // …and that count is derived, not seeded: creating the event writes no attendance rows.
             val attendanceRows = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.attendances WHERE event_id IN (SELECT id FROM public.events WHERE title = 'Created via API')",
                 Long::class.java,
@@ -513,12 +474,6 @@ class EventControllerTest : TeamBalanceIT() {
             attendanceRows shouldBe 0L
         }
 
-        // Every other event test posts "description": null and "location": null, so the NON-null
-        // branch of the optional free-text round trip was never exercised end to end. It is the
-        // branch the EventDescription and EventLocation value classes touch: wrapped at the Wirespec
-        // edge, unwrapped at the JPA edge, and unwrapped again on the way back out — three
-        // conversions apiece that a refactor could silently drop to null. Both are asserted in one
-        // test because they are the same shape through the same three edges.
         test("POST then GET /api/events round-trips a non-null description and location verbatim") {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
@@ -572,8 +527,6 @@ class EventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").value("Bring your own ball"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.location").value("Sporthal de Pijp"))
 
-            // The columns still hold the plain strings — the value classes are internal only, so the
-            // persisted representation is unchanged.
             val stored = jdbcTemplate.queryForObject(
                 "SELECT description FROM public.events WHERE title = 'Described event'",
                 String::class.java,
@@ -601,9 +554,6 @@ class EventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.description").value("Bring your own ball"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.location").value("Sporthal de Pijp"))
-                // The embedded event-type summary is the second Wirespec edge for an event type's
-                // name and colour (GET /api/event-types is the other, EventTypeControllerTest) —
-                // asserted here so the summary keeps carrying the seeded values verbatim.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.eventType.name").value("Training"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.eventType.color").value("#249E6C"))
         }
@@ -657,8 +607,6 @@ class EventControllerTest : TeamBalanceIT() {
                 ON CONFLICT DO NOTHING
             """
             )
-            // Lisa is a plain USER (non-admin) member of the team — seeded by other tests too,
-            // but re-asserting the role here keeps this test independent of ordering.
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.users (id, email, display_name)
@@ -761,7 +709,6 @@ class EventControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // UpdateEvent now returns an EventList of affected occurrences (ADR-0014 Phase 3).
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].title").value("Updated by admin"))
         }
 
@@ -819,7 +766,6 @@ class EventControllerTest : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
-            // A member deliberately given NO position (null label) — should land in the Unassigned bucket.
             val noPositionUserId = "b0000000-0000-0000-0000-0000000000c1"
             jdbcTemplate.execute(
                 """
@@ -892,8 +838,6 @@ class EventControllerTest : TeamBalanceIT() {
                 UUID::class.java,
             )
 
-            // endTime is required by the contract but omitted here — a malformed request must be a
-            // client error (400), never surface as an unhandled deserialization crash (500).
             val mvcResult = mockMvc.perform(
                 MockMvcRequestBuilders.post("/api/events")
                     .with(loginAs(JAN_USER_ID, tenant = "public"))
@@ -997,8 +941,6 @@ class EventControllerTest : TeamBalanceIT() {
                 ON CONFLICT DO NOTHING
             """
             )
-            // Lisa never answers anything: the list payload must still carry her, because a member
-            // list that silently omits non-responders is not the team (ADR-0030 §8).
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.users (id, email, display_name)
@@ -1013,7 +955,6 @@ class EventControllerTest : TeamBalanceIT() {
                 "SELECT public.tb_add_member('$TEAM_ID'::uuid, '$LISA_USER_ID'::uuid, 'USER', 'Libero')"
             )
 
-            // Several events so a per-event fetch would show up as multiple round trips.
             repeat(3) { i ->
                 val eventId = UUID.randomUUID()
                 jdbcTemplate.execute(
@@ -1028,7 +969,6 @@ class EventControllerTest : TeamBalanceIT() {
                 insertAttendance(eventId, JAN_USER_ID)
             }
 
-            // Ignore attendance reads from the seeding/other tests sharing this context.
             Mockito.clearInvocations(attendanceRepository)
 
             val mvcResult = mockMvc.perform(
@@ -1042,26 +982,17 @@ class EventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andReturn().response.contentAsString
 
-            // The list row carries the same `attendances` the detail does (ADR-0030 §8), so the
-            // events page can show who is coming without a per-card detail fetch.
             val guarded = ObjectMapper().readTree(body)["events"].first { it["title"].asText() == "N+1 Guard 0" }
             val entries = guarded["attendances"].associateBy { it["userId"].asText() }
             entries.getValue(JAN_USER_ID)["state"].asText() shouldBe "ATTENDING"
 
-            // A member with no response row at all is present and named — a member list that
-            // silently omits non-responders is not the team.
             val lisa = entries.getValue(LISA_USER_ID)
             lisa["displayName"].asText() shouldBe "Lisa Bakker"
             lisa["state"].asText() shouldBe "NOT_RESPONDED"
-            // Her attribution is carried, and carried as null: that null is what keeps the
-            // `set by …` line off a row nobody ever set.
             lisa.has("changedBy") shouldBe true
             lisa["changedBy"].isNull shouldBe true
             lisa["updatedAt"].isNull shouldBe true
 
-            // One batched query for every listed event and nothing else — no per-event fetch, which is
-            // exactly the N+1 this projection removes (reverting to findByEventId-per-event fails here).
-            // Carrying the full entries must not cost a query: they come out of the same projection.
             Mockito.verify(attendanceRepository, Mockito.times(1)).findByEventIds(ArgumentMatchers.anyList())
             Mockito.verifyNoMoreInteractions(attendanceRepository)
         }

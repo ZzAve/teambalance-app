@@ -6,7 +6,7 @@ import { ALL_ATTENDANCE_STATES } from '@entities/event/lib/attendance-states'
 import { ALL_TURNOUT_BUCKETS } from '@features/filter-event-types/model/turnout'
 import { eventsPageContent, type EventsPageInput } from './events-page-content'
 
-const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
+const NOW = new Date(2026, 7, 10, 9, 0)
 const at = (day: number, hour = 20) => new Date(2026, 7, day, hour, 0).toISOString()
 const TRAINING = { id: 'et-training', name: 'Training', color: '#249E6C' }
 const MATCH = { id: 'et-match', name: 'Match', color: '#225C9C' }

@@ -3,11 +3,6 @@ package com.github.zzave.teambalance.api.domain.model
 import java.time.LocalDate
 import java.util.UUID
 
-/**
- * An expense a member paid for the team with their own money (ADR-0048). The app stores it; Bunq never
- * sees it. The money pool shows it as one [Payment] that is an expense and a contribution of [paidBy]
- * of the same amount, so the balance does not change.
- */
 data class OutOfPocketExpense(
     val id: OutOfPocketExpenseId,
     val paidBy: UserId,
@@ -34,7 +29,6 @@ data class OutOfPocketExpense(
     }
 }
 
-/** Shares the id space of [PaymentId] under a prefix no Bunq id has, so a [Receipt] is stored under it like under any payment. */
 @JvmInline
 value class OutOfPocketExpenseId(val value: UUID) {
     val paymentId: PaymentId get() = PaymentId(PREFIX + value)
@@ -46,7 +40,6 @@ value class OutOfPocketExpenseId(val value: UUID) {
 
         fun random() = OutOfPocketExpenseId(UUID.randomUUID())
 
-        /** Null when [paymentId] is not the id of an out-of-pocket expense. */
         fun of(paymentId: PaymentId): OutOfPocketExpenseId? =
             paymentId.value.takeIf { it.startsWith(PREFIX) }
                 ?.let { runCatching { UUID.fromString(it.removePrefix(PREFIX)) }.getOrNull() }
@@ -54,7 +47,6 @@ value class OutOfPocketExpenseId(val value: UUID) {
     }
 }
 
-/** What the money was spent on: trimmed, 1..[MAX_LENGTH] characters. */
 @JvmInline
 value class ExpenseDescription private constructor(val value: String) {
     override fun toString(): String = "ExpenseDescription"

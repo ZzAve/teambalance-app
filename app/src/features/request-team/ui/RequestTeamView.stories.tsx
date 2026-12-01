@@ -16,9 +16,6 @@ const REQUEST: TeamRequest = {
   creationCode: undefined,
 }
 
-// Three stories (ADR-0032 §1): Data is the empty form (no request yet) and carries the snapshot.
-// Shells stacks every other card state. Interactions has no picture: it fills and submits the form,
-// then follows the approved link, asserting the spies.
 const meta = {
   title: 'features/request-team/RequestTeamView',
   component: RequestTeamView,
@@ -43,7 +40,6 @@ export const Shells: Story = {
     <Stack
       items={{
         Loading: <RequestTeamView {...args} isLoading />,
-        // A failed load hides the form: the caller may hold an approved code the form would hide.
         Error: <RequestTeamView {...args} isError />,
         Pending: <RequestTeamView {...args} request={REQUEST} />,
         Approved: <RequestTeamView {...args} request={{ ...REQUEST, status: 'APPROVED', creationCode: 'AAAA-BBBB-CCCC' }} />,
@@ -100,7 +96,6 @@ export const Interactions: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     const form = region('Form')
 
-    // Whitespace-only fields keep submit disabled; the values are trimmed when sent.
     await userEvent.type(form.getByLabelText('Team name'), '   ')
     await userEvent.type(form.getByLabelText('What will you use it for?'), 'x')
     await expect(form.getByRole('button', { name: 'Send request' })).toBeDisabled()

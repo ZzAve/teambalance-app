@@ -13,11 +13,6 @@ private const val WITHOUT_GRANT = "bunq_pick_pending_without_grant"
 private const val WITHOUT_CONNECTED_BY = "bunq_pick_pending_without_connected_by"
 private const val WITH_GRANT = "bunq_pick_pending_with_grant"
 
-/**
- * V021 makes the grant and who connected it mandatory, and the account optional. A connection row
- * missing either (the dev demo seed wrote one) cannot be used any more, so it is deleted; a complete
- * row stays as it was. Every tenant is migrated at startup, so the migration must not fail on any of them.
- */
 class BunqConnectionPickPendingMigrationIT : TeamBalanceIT() {
 
     @Autowired

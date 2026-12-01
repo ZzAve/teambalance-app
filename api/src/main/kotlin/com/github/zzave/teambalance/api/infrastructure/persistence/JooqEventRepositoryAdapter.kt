@@ -30,16 +30,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
-/**
- * Events, tenant-schema rows — every query here is scoped by the routed connection. An event is
- * stored across three tables: the row, its ordered references and its roster-override position
- * targets. One call to a port method is one transaction, so a read sees one snapshot of all three, a
- * write replaces the children together with the row, and a batch commits or rolls back whole.
- */
-// One method per port method plus the persist/remove primitives, which is one over detekt's stock
-// ceiling. Splitting the adapter would mean splitting EventRepository, and the port is deliberately
-// whole: the batch methods exist so a use case can state "these rows go together" in a single call,
-// which only works while one adapter owns them all.
 @Suppress("TooManyFunctions")
 @Repository
 class JooqEventRepositoryAdapter(
@@ -63,7 +53,6 @@ class JooqEventRepositoryAdapter(
             .fetch()
             .toEvents()
 
-    /** The cap is a SQL `LIMIT` (#310): trimming the list afterwards would already have paid for every row. */
     @Transactional(readOnly = true)
     override fun findMostRecent(limit: Int): List<Event> =
         dsl.selectFrom(EVENTS).orderBy(EVENTS.START_TIME.desc()).limit(limit).fetch().toEvents()
@@ -168,7 +157,6 @@ class JooqEventRepositoryAdapter(
                 references = referencesByEvent[row.id].orEmpty().map { it.toReference() },
                 positionTargets = targetsByEvent[row.id].orEmpty()
                     .map { it.toTarget() }
-                    // UUID order, not database order, so the list order does not depend on the database.
                     .sortedBy { it.positionId.value },
             )
         }
@@ -201,7 +189,6 @@ private fun Event.toRecord(eventTypeId: Long) = EventsRecord().also {
     it.recurringGroup = recurringGroup
     it.createdBy = createdBy.value
     it.createdAt = createdAt.atOffset(ZoneOffset.UTC)
-    // The domain's own revision time, not createdAt.
     it.updatedAt = updatedAt.atOffset(ZoneOffset.UTC)
     it.rosterTrackRoster = rosterOverride?.trackRoster
     it.rosterTotalTarget = rosterOverride?.totalTarget?.value
@@ -224,7 +211,6 @@ private fun EventsRecord.toDomain(
     createdBy = UserId(createdBy),
     createdAt = createdAt.toInstant(),
     updatedAt = updatedAt.toInstant(),
-    // Null trackRoster IS "no override" — this event inherits its type's default (see Event.rosterOverride).
     rosterOverride = rosterTrackRoster?.let {
         RosterRequirement(
             trackRoster = it,

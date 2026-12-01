@@ -31,19 +31,11 @@ import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 
-/**
- * An in-memory stand-in for the `public` schema behind the three ports that read it.
- *
- * One holder rather than three independent fakes, because the interesting cases are shapes of the
- * *directory* (two memberships, a revoked one, a deactivated row) and the ports have to stay
- * consistent with each other the way the database keeps them consistent.
- */
 internal class TeamDirectory {
     private data class TeamRow(val summary: TeamSummary, val schemaName: SchemaName)
 
     private val teams = mutableMapOf<TeamId, TeamRow>()
 
-    /** (userId, teamId) -> role, present only while the membership is active. */
     private val memberships = mutableMapOf<Pair<UserId, TeamId>, Role>()
     private val remembered = mutableMapOf<UserId, TeamId>()
     private val languages = mutableMapOf<UserId, Language>()
@@ -61,14 +53,12 @@ internal class TeamDirectory {
         memberships[userId to teamId] = role
     }
 
-    /** Ends the membership the way `active = false` does: gone for every read. */
     fun leave(userId: UserId, teamId: TeamId) {
         memberships.remove(userId to teamId)
     }
 
     fun rememberedTeamOf(userId: UserId): TeamId? = remembered[userId]
 
-    /** The `team_members` rows, as the security invariant reads them: act-as must never add one. */
     fun membershipsOf(userId: UserId): Set<TeamId> = memberships.keys.filter { it.first == userId }.map { it.second }.toSet()
 
     fun schemaOf(teamId: TeamId): SchemaName = teams.getValue(teamId).schemaName
@@ -93,7 +83,6 @@ internal class TeamDirectory {
 
         override fun findById(teamId: TeamId): TeamSummary? = teams[teamId]?.summary
 
-        // Deliberately blind to `memberships` — the point of the unchecked lookup (ADR-0024).
         override fun findTenantRoutingUnchecked(teamId: TeamId): TenantRouting? = routing(teamId)
 
         override fun findAll(): List<TeamSummary> = teams.values.map { it.summary }.sortedBy { it.name.value }
@@ -145,17 +134,10 @@ internal class TeamDirectory {
         override fun countAdmins(teamId: TeamId): Int =
             memberships.count { it.key.second == teamId && it.value == Role.ADMIN }
 
-        // This directory models membership and roles, not positions — assignPosition is a no-op here
-        // — so nobody holds one. The position-usage counts (#219) are proven against a real Postgres
-        // in EventTypeAdminIT and as pure logic in PositionServiceTest, both of which track positions.
         override fun countByPosition(teamId: TeamId, positionId: PositionId): Int = 0
     }
 }
 
-/**
- * In-memory `act_as_sessions`. Keyed by episode id, exactly like the table, so "one open grant per
- * user" is a property the tests can observe rather than one the fake enforces for them.
- */
 internal class InMemoryActAsRepository : ActAsRepository {
     private val episodes = linkedMapOf<UUID, ActAs>()
 
@@ -169,11 +151,9 @@ internal class InMemoryActAsRepository : ActAsRepository {
     override fun findForTeam(teamId: TeamId): List<ActAs> =
         episodes.values.filter { it.teamId == teamId }.sortedByDescending { it.enteredAt }
 
-    /** Every episode ever opened, including closed ones — the Act-as Record's raw material. */
     fun all(): List<ActAs> = episodes.values.toList()
 }
 
-/** The allowlist, reduced to its one decision. Fail-closed: nobody is on it unless named. */
 internal class AllowlistedPlatformAdmins(private val admins: Set<UserId>) : PlatformAdminGateway {
     override fun isPlatformAdmin(userId: UUID): Boolean = admins.any { it.value == userId }
     override fun requirePlatformAdmin(userId: UUID) {
@@ -181,7 +161,6 @@ internal class AllowlistedPlatformAdmins(private val admins: Set<UserId>) : Plat
     }
 }
 
-/** Stands in for what the request filter resolved — the only source of a Virtual Member. */
 internal class FakeActAsGateway(
     private val grant: ActAs? = null,
     private val lapsed: ActAs? = null,
@@ -190,15 +169,12 @@ internal class FakeActAsGateway(
     override fun lapsed(): ActAs? = lapsed
 }
 
-/** Order matters: the pin is the session-memo invalidation (ADR-0023 §2). */
 internal class RecordingTenantRoutingGateway : TenantRoutingGateway {
-    /** In order; `null` is a clear. */
     val writes = mutableListOf<TenantRouting?>()
 
     val pins: List<TenantRouting> get() = writes.filterNotNull()
     val lastPinned: TenantRouting? get() = pins.lastOrNull()
 
-    /** What the session would be carrying now. */
     val pinned: TenantRouting? get() = writes.lastOrNull()
 
     override fun pinRouting(routing: TenantRouting) {
@@ -235,19 +211,9 @@ internal fun TeamDirectory.activeTeamService(
     tenantRoutingGateway = routingGateway,
 )
 
-/**
- * `invitations`, reduced to the one link a sign-in might carry. Readable by hash or by id, because a
- * magic link requested from an Invite Link remembers the invitation's id rather than its token (#342)
- * and so accepts through the id-shaped read.
- *
- * Hash matching is deliberately not modelled: a presented token resolves to whatever link is loaded,
- * the same shortcut InvitationServiceTest's fake takes, because hashing is never the subject here.
- * "No such link" is expressed by loading none.
- */
 internal class InMemoryInvitationRepository(private var invitation: Invitation? = null) : InvitationRepository {
     private val consumed = mutableSetOf<UUID>()
 
-    /** Swap the loaded link — how a test expires or rotates one between request and click. */
     fun put(value: Invitation?) {
         invitation = value
     }

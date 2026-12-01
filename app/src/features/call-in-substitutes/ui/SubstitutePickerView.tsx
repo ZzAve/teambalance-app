@@ -43,16 +43,6 @@ interface SubstitutePickerViewProps {
   onClose: () => void
 }
 
-/**
- * Calling Substitutes in for one event (ADR-0033). Lists the Team's Substitutes, each with inline
- * Going / Maybe / Can't, so several can be called in, and a "no" recorded, before Done. Can't keeps
- * the person on the event as declined; taking them off the event is not offered here, only in their
- * Substitute sheet, so recording a "no" can never delete that they were asked.
- *
- * Any Member may also add someone who is not on the list yet: a name and an optional Position, added
- * as Maybe, since the person has been asked and not yet answered. Prop-only; the writes live
- * in [SubstitutePicker].
- */
 export function SubstitutePickerView({
   open,
   eventTitle,
@@ -76,11 +66,8 @@ export function SubstitutePickerView({
   const [positionId, setPositionId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
-  // Bumped whenever the form resets, so a request that settles after that no longer touches it.
   const submission = useRef(0)
 
-  // The list is in memory, so a name already on it is caught here, before any request; the server's
-  // own refusal stays the backstop for a race.
   const trimmed = name.trim()
   const alreadyListed = substitutes.find((sub) => sub.name.toLowerCase() === trimmed.toLowerCase())
   const fieldError = alreadyListed ? t('substitutes.alreadyListed', { name: alreadyListed.name }) : createError
@@ -128,13 +115,11 @@ export function SubstitutePickerView({
     setCreating(false)
   }
 
-  // Closing drops a half-typed name, so the next open starts fresh.
   const close = () => {
     resetForm()
     onClose()
   }
 
-  // The form only clears once the person is on the list; a failure keeps the name to try again with.
   const submit = async () => {
     const mine = ++submission.current
     setCreating(true)
@@ -204,7 +189,6 @@ export function SubstitutePickerView({
                   aria-pressed={positionId === p.id}
                   onClick={() => setPositionId(p.id)}
                   className={cn(
-                    // A full-height chip rather than a band: these wrap, so a band would reach into the line above (F7).
                     'min-h-11 rounded-full border px-3 text-small focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     positionId === p.id ? 'border-purple bg-purple text-white' : 'border-border bg-background',
                   )}
@@ -249,7 +233,6 @@ export function SubstitutePickerView({
 
 const LIST = 'mb-3 overflow-hidden rounded-lg border border-border/60 bg-card'
 
-/** A load failure, with its retry, where the data would have been — distinct from an empty state. */
 function InlineError({ message, onRetry, className }: { message: string; onRetry?: () => void; className?: string }) {
   const { t } = useTranslation()
   return (

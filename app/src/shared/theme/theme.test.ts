@@ -11,12 +11,6 @@ import {
   writeThemePreference,
 } from './theme'
 
-// Pure theme logic: preference persistence + the preference × OS-preference → resolved-theme table,
-// plus applyTheme, which is a DOM write (root class + meta tag) with no rendering. This is the
-// "pure non-rendering logic" case the strategy assigns to Vitest; the toggle UI is covered by its
-// story, and the store's system-follow wiring by theme-store.test.ts.
-
-/** Minimal in-memory Storage stand-in, so read/write assertions never depend on test ordering. */
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
   return {
@@ -138,10 +132,6 @@ describe('applyTheme', () => {
   })
 })
 
-// The pre-paint bootstrap in index.html cannot import this module: it has to run before the bundle
-// loads, or the first frame paints light and then flips. It therefore repeats the storage key, the
-// media query and both theme-color values as literals. These assertions are the seam that keeps
-// that copy honest — change a constant here without changing index.html and this fails.
 describe('index.html pre-paint bootstrap', () => {
   // Vitest runs with the app package as its root, so index.html sits at the cwd. (import.meta.url
   // is an http:// URL under Vite's transform, hence not usable to locate it.)

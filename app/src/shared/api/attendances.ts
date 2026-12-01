@@ -31,8 +31,6 @@ export function usePendingAttendanceEvents(): string[] {
 
 export function useSetAttendance() {
   const queryClient = useQueryClient()
-  // Who is writing, which is not always whose row is written (ADR-0003): the optimistic patch stamps
-  // this as the row's `changedBy` so attribution does not lag the answer it belongs to.
   const actorId = useCurrentUser()?.id ?? null
   return useMutation({
     mutationKey: SET_ATTENDANCE,
@@ -41,17 +39,13 @@ export function useSetAttendance() {
       if (res.status === 404) throw apiErrorOf(res, 'Attendance not found')
       return res.body
     },
-    // Optimistic update: every cached read of the event — the list cards, the hero and the detail —
-    // shows the tap instantly; a failure rolls them all back from one snapshot.
     onMutate: ({ eventId, userId, state }) => {
-      // Buzz only for the member's own answer, not for an admin answering on someone else's behalf.
       if (userId === actorId) hapticTap()
       return patchCachedEvents<CachedEvents>(queryClient, (cached) =>
         applyOptimisticAttendanceToCache(cached, eventId, userId, state, actorId),
       )
     },
     onError: (_error, _variables, context) => {
-      // The re-enabled toggle is the recovery path — tapping again retries.
       rollBack(queryClient, context)
       toast.error(i18n.t('errors.attendance.saveFailed'))
     },
@@ -66,15 +60,6 @@ interface BulkAttendVars {
   eventIds: string[]
 }
 
-/**
- * Bulk Attend (ADR-0020) — fills every shown, unanswered, future event in one call. No optimistic
- * update here, unlike the single toggle: the tap changes many cards at once and the server may
- * legitimately create fewer rows than were asked for (a race, a just-past event), so the honest
- * refresh is to invalidate and let the list re-render from the response.
- *
- * Resolves to the ids the server actually created — that list, not the ids we sent, is what Undo
- * must be handed.
- */
 export function useBulkAttend() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -31,18 +31,10 @@ function VerifyPage() {
     verifyMagicLink
       .mutateAsync(token)
       .then((session) => {
-        // The server already joined the team and rebuilt the payload around it, so this user is the
-        // post-join one — nothing here has to accept anything to catch up (#342).
         queryClient.setQueryData(['auth', 'me'], session.user)
         writeLastSignInMethod(browserPreferenceStorage(), 'email')
-        // Only the Team's own settings are missing from it (the sign-in response cannot read them
-        // yet), so ask /me once more now that the session exists. Not awaited: an unknown flag counts
-        // as on, and sign-in should not wait for it.
         void queryClient.invalidateQueries({ queryKey: ['auth', 'me'], refetchType: 'all' })
 
-        // A dead invite no longer withholds the session: refusing a valid proof of identity would
-        // strand them for good, since re-clicking an expired invite cannot help. Land them on the
-        // onboarding hub, which says so and offers the paste-a-link route (amends ADR-0008).
         if (session.inviteOutcome === 'UNAVAILABLE') {
           navigate({ to: '/onboarding', search: { invite: 'unavailable' }, replace: true })
           return
@@ -58,9 +50,6 @@ function VerifyPage() {
     return (
       <VerifyErrorView
         message={error ?? t('auth.verify.missingToken')}
-        // Escape hatch (ADR-0027 §3): show a client-only Log out whenever a session exists — or might.
-        // Landing here with a stale session and a spent or missing token is the case: the error view
-        // is outside the app shell, so without this there is no in-app way out.
         onLogout={hasClearableSession() ? () => clearSession() : undefined}
       />
     )

@@ -12,11 +12,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 
-/**
- * With the demo switch off (the default, and prod's state) the guest login answers 404 and starts no session.
- * The explicit property gives this class a Spring context of its own: `loginAs` in other ITs swaps the shared
- * context's CSRF repository for a session-backed test one, which would put a SESSION cookie on any response here.
- */
 @AutoConfigureMockMvc
 @TestPropertySource(properties = ["teambalance.demo.enabled=false"])
 class DemoSessionDisabledIT : TeamBalanceIT() {

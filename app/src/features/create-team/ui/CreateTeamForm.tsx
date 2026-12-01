@@ -24,15 +24,6 @@ interface CreateTeamFormProps {
   reassuranceDelayMs?: number
 }
 
-/**
- * Presentational create-team form (#158). Prop-only (isPending / error / onSubmit) so every state is a
- * story with no network; the mutation, navigation, and success side-effects live in the route
- * container. Owns only local field state and the slug's auto-suggest-until-edited behaviour.
- *
- * The slug is validated, not derived: it is auto-suggested from the name until the user edits it (a
- * dirty flag then stops the sync), and validated client-side against the same contract the backend
- * enforces so a bad address is caught before submit.
- */
 export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs = 5000, initialName = '', initialCreationCode = '' }: CreateTeamFormProps) {
   const { t } = useTranslation()
   const [name, setName] = useState(initialName)
@@ -43,13 +34,9 @@ export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs 
 
   const handleNameChange = (value: string) => {
     setName(value)
-    // Auto-suggest a slug from the name until the user takes over the address field.
     if (!slugDirty) setSlug(suggestSlug(value))
   }
 
-  // While a submit is in flight, reveal the reassurance line after the delay. The timer is only armed
-  // when pending; the elapsed flag is reset in cleanup (when pending clears), so each submit waits
-  // afresh. Display is additionally gated by isPending below.
   useEffect(() => {
     if (!isPending) return
     const timer = setTimeout(() => setReassuranceElapsed(true), reassuranceDelayMs)
@@ -65,7 +52,6 @@ export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs 
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // Hard double-submit guard: a second submit against the same (now-consumed) code must be impossible.
     if (!canSubmit) return
     onSubmit({ name: name.trim(), slug, creationCode: creationCode.trim() })
   }

@@ -5,7 +5,6 @@ import {
   type PreferenceStorage,
 } from '@shared/preferences/preferences'
 
-// Which way this device signed in last (ADR-0045): a taste of the device, not state the server acts on (ADR-0030).
 export type SignInMethod = 'passkey' | 'email'
 
 export const lastSignInMethodKey = appPreferenceKey('last-sign-in-method')

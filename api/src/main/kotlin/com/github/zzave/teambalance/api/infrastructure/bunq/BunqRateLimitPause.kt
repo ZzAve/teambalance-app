@@ -18,7 +18,6 @@ internal class BunqRateLimitPause(private val properties: BunqCallProperties, pr
     @Volatile
     private var pausedUntil: Instant = Instant.MIN
 
-    /** Throws [BunqUnavailableException], without calling Bunq, while a pause is running. */
     fun requireOpen() {
         val remaining = Duration.between(clock.instant(), pausedUntil)
         if (remaining.isPositive) {
@@ -26,7 +25,6 @@ internal class BunqRateLimitPause(private val properties: BunqCallProperties, pr
         }
     }
 
-    /** Starts a pause from a 429 response [responseBody]. A pause already running is never shortened. */
     @Synchronized
     fun startFrom(responseBody: String): Duration {
         val pause = pauseFor(responseBody)

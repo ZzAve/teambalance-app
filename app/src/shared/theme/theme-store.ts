@@ -12,18 +12,6 @@ import {
 } from './theme'
 
 /**
- * Dark-mode state (F11, #159): the user's preference, the theme it currently resolves to, and the
- * one hook that pushes that onto the document.
- *
- * Split of duties:
- *   - `index.html` applies the theme **before first paint** (it cannot wait for this bundle, or the
- *     first frame renders light and then flips).
- *   - this store owns the preference from then on, and
- *   - `useThemeSync()`, mounted once in the root layout, is the single place that writes to the DOM
- *     and the single subscriber to the OS preference.
- */
-
-/**
  * The OS bit. Read on demand rather than cached: it can change under us, and reading it lazily
  * keeps the module importable where `matchMedia` doesn't exist (jsdom implements none), where
  * "no media query support" honestly means "not dark".
@@ -66,16 +54,11 @@ export function useThemeSync(): ResolvedTheme {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const query = window.matchMedia(DARK_COLOR_SCHEME_QUERY)
-    // Fires only while the preference is `system` in effect — the store's own guard — so an
-    // explicit chooser is never yanked around by the OS.
     const onChange = () => syncSystemPreference()
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
   }, [syncSystemPreference])
 
-  // Re-applied rather than assumed: the pre-paint script set the class for the *initial* theme, and
-  // this covers every change after it — plus contexts where that script never ran (Storybook, e2e
-  // fixtures rendering the tree directly).
   useEffect(() => {
     applyTheme(resolved, document)
   }, [resolved])

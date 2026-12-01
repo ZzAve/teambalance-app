@@ -8,14 +8,6 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { AccountView } from './AccountView'
 
-// AccountView is the root of the Account tab (ADR-0027 §2) — a card naming who is signed in, then
-// one row per scope — so it is rendered as a page composite (ADR-0032 §3): inside the real app
-// shell, on the Profile tab. It is prop-only and network-free, so every context — teamless / single /
-// multi / admin / act-as — renders purely from props.
-//
-// The invariant under test in EVERY frame: **Log out renders**. It is not gated on any section flag
-// and the view reads no member data, so nothing that loads or fails can hide it — which is the whole
-// reason the ADR exists. Interactions proves the click reaches onLogout (a fn() spy).
 const WITH_TEAM: AccountSection[] = ['signIn', 'teamProfile', 'teams', 'preferences', 'logout']
 const TEAMLESS: AccountSection[] = ['signIn', 'teams', 'preferences', 'logout']
 const ADMIN: AccountSection[] = ['signIn', 'teams', 'preferences', 'platformAdmin', 'logout']
@@ -41,10 +33,8 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-// A member of one team: every row a member sees.
 export const Data: Story = {
   decorators: shell.decorators,
-  // The page's picture, in dark and once at desktop width too (ADR-0032 §4-§5), and in Dutch (ADR-0043 §8).
   parameters: { chromatic: { modes: { ...pageModes, ...dutchMode } } },
   play: async ({ canvas, globals }) => {
     if (globals.locale === 'nl') {
@@ -58,7 +48,6 @@ export const Data: Story = {
     await expect(canvas.getByRole('button', { name: 'Log out' })).toBeInTheDocument()
     await expect(canvas.getByText('alex@example.com')).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: /Account and sign-in/ })).toHaveAttribute('href', '/account/sign-in')
-    // The team profile has one editor: the viewer's own member page.
     await expect(canvas.getByRole('link', { name: /My profile in Setpoint VT/ })).toHaveAttribute('href', '/t/setpoint-vt/team/u1')
     await expect(canvas.getByRole('link', { name: /Teams/ })).toHaveAttribute('href', '/select-team')
     await expect(canvas.getByRole('link', { name: /Preferences/ })).toHaveAttribute('href', '/account/preferences')
@@ -66,9 +55,6 @@ export const Data: Story = {
   },
 }
 
-// Every other context, stacked. Hosted in the app column rather than the real shell (unlike Data):
-// one header and one tab bar around a Stack of pages would frame them as a single page. Data already
-// proves the real shell renders this View correctly; this story's job is the prop shapes.
 export const Shells: Story = {
   decorators: [...appColumn.decorators, withRouter],
   render: (args) => (
@@ -77,7 +63,6 @@ export const Shells: Story = {
         Teamless: <AccountView {...args} sections={TEAMLESS} activeTeamName={null} activeTeamSlug={null} />,
         'Multi-team': <AccountView {...args} activeTeamName="Tovo Heren" activeTeamSlug="tovo-heren" />,
         'Platform admin': <AccountView {...args} sections={ADMIN} activeTeamName={null} activeTeamSlug={null} />,
-        // A Platform Admin acting-as: an Active Team, but no own member page (ADR-0024 §2).
         'Act-as': <AccountView {...args} sections={ADMIN} />,
       }}
     />
@@ -107,7 +92,6 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1).
 export const Interactions: Story = {
   decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },

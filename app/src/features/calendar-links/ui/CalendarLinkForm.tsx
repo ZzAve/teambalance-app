@@ -10,9 +10,7 @@ import { PRESET_OPTIONS, presetOf, type LinkOptions, type Preset } from '../mode
 import { AdvancedOptions } from './AdvancedOptions'
 import { PresetControl } from './PresetControl'
 
-/** The server's label limit. */
 const MAX_LABEL_LENGTH = 50
-/** What picking Partner fills an empty label with. */
 const PARTNER_LABEL = 'Partner'
 
 export type CalendarLinkFormValues = LinkOptions & { label?: string }
@@ -32,10 +30,6 @@ interface CalendarLinkFormProps {
   onCancel?: () => void
 }
 
-/**
- * A link's label, preset and options, for creating a link and for editing one in place. Owns its
- * field state from `initial` on; a parent that wants a fresh form renders it under a new `key`.
- */
 export function CalendarLinkForm({
   initial = { label: '', ...PRESET_OPTIONS.me },
   teamName,
@@ -55,13 +49,9 @@ export function CalendarLinkForm({
     calendarNameSuffix: initial.calendarNameSuffix,
     eventTypeIds: initial.eventTypeIds,
   })
-  // Any edit makes the form Custom, even one that lands back on a preset's shape: the member chose
-  // their own options, and the control should say so until they pick a preset again.
   const [customised, setCustomised] = useState(false)
-  // A Custom link being edited opens on the options that make it Custom.
   const [advancedOpen, setAdvancedOpen] = useState(() => presetOf(options) === 'custom')
   const preset: Preset = customised ? 'custom' : presetOf(options)
-  // In the team's order, as the states are sent in answer order.
   const typeOrder = (id: string) => {
     const index = eventTypes.findIndex((type) => type.id === id)
     return index === -1 ? eventTypes.length : index
@@ -94,7 +84,6 @@ export function CalendarLinkForm({
           setOptions(PRESET_OPTIONS[next])
           setCustomised(false)
           if (next === 'partner' && label.trim() === '') setLabel(PARTNER_LABEL)
-          // Back to Me takes Partner's auto-filled label with it; a label the member typed stays.
           if (next === 'me' && label === PARTNER_LABEL) setLabel('')
         }}
       />

@@ -92,26 +92,16 @@ private fun render(
     FRONTEND,
 )
 
-/**
- * The wire format of the calendar-link feed (ADR-0039). These assertions are what a subscriber's
- * calendar app actually reads, so they are written against the emitted text rather than against an
- * object model — the bugs worth catching here (a missing `Z`, an unescaped comma, a
- * TRANSP on the wrong state) all live in the encoding, not in the model.
- */
 class CalendarIcsTest : FunSpec({
 
     test("the calendar is named after the team, so it is findable in a sidebar of calendars") {
         render() shouldContain "X-WR-CALNAME:Tovo Dames 5\r\n"
     }
 
-    // A partner subscribing to "when is she at volleyball" needs to tell that calendar apart from
-    // the member's own in the same sidebar (ADR-0040).
     test("a link with a calendar-name suffix appends it to the team name") {
         render(calendarNameSuffix = "Partner") shouldContain "X-WR-CALNAME:Tovo Dames 5 · Partner\r\n"
     }
 
-    // Which band applies is RefreshCadenceTest's business; what matters here is that whichever one
-    // the feed carries is written out, in both spellings, as a well-formed DURATION.
     context("the calendar advertises how often to come back") {
         listOf(
             RefreshCadence.RELAXED to "PT12H",
@@ -135,29 +125,20 @@ class CalendarIcsTest : FunSpec({
         ics shouldContain "END:VCALENDAR"
     }
 
-    // The event's own id, so an hourly refetch updates the entry in place instead of stacking a
-    // duplicate beside it every hour.
     test("the event carries the event id as its UID") {
         render() shouldContain "UID:$EVENT_ID"
     }
 
-    // Written as UTC instants, not as local wall time with a VTIMEZONE: the domain holds Instants,
-    // the team's own zone is not modelled, and a `Z` means the same thing in every client.
     test("start and end are written as UTC instants") {
         val ics = render()
         ics shouldContain "DTSTART:20261001T183000Z"
         ics shouldContain "DTEND:20261001T200000Z"
     }
 
-    // DTSTAMP is inside the body the ETag hashes, so a wall-clock value would make every response a
-    // new ETag and the 304 path would never fire.
     test("the timestamp is stable across renders, so the ETag can be") {
         render() shouldBe render()
     }
 
-    // On an object with no METHOD, RFC 5545 gives DTSTAMP the meaning "last revised", and
-    // LAST-MODIFIED says the same in the property clients more often read. Both carried the creation
-    // time before, which told every client that a rescheduled training was the version it already had.
     context("the event's revision time is what a client compares") {
         test("an unedited event stamps its creation time") {
             val ics = render()
@@ -172,13 +153,10 @@ class CalendarIcsTest : FunSpec({
             ics shouldNotContain "20260901T090000Z"
         }
 
-        // Which is also what keeps the ETag honest: it moves when the event does, and only then.
         test("an edit changes the rendered calendar, an unrelated render does not") {
             render(event = event(updatedAt = REVISED)) shouldNotBe render(event = event(updatedAt = CREATED))
         }
 
-        // SEQUENCE counts revisions and nothing here counts them; a number synthesised from a
-        // timestamp would be a lie that also overflows. Its job is iTIP scheduling, not a published feed.
         test("no SEQUENCE is invented") {
             render() shouldNotContain "SEQUENCE"
         }
@@ -193,8 +171,6 @@ class CalendarIcsTest : FunSpec({
         }
     }
 
-    // A link shared with someone else (ADR-0040) shows the bare title: the marks are the member's
-    // own bookkeeping, and to a partner "✓ Training" says nothing "Training" does not.
     context("a link with the prefix turned off shows bare titles") {
         AttendanceState.entries.forEach { state ->
             test("$state") {
@@ -209,7 +185,6 @@ class CalendarIcsTest : FunSpec({
 
     context("only an absent event frees the subscriber's time") {
         test("absent is transparent") { render(AttendanceState.ABSENT) shouldContain "TRANSP:TRANSPARENT" }
-        // "I haven't decided" is not "I am available", so an unanswered event still blocks the slot.
         listOf(AttendanceState.ATTENDING, AttendanceState.MAYBE, AttendanceState.NOT_RESPONDED).forEach { state ->
             test("$state is not") { render(state) shouldNotContain "TRANSP:TRANSPARENT" }
         }
@@ -259,8 +234,6 @@ class CalendarIcsTest : FunSpec({
         }
     }
 
-    // Deliberately absent (ADR-0039): a subscription URL is a bearer credential shared to a device,
-    // so it carries the subscriber's own schedule and nothing about anybody else.
     test("no roster, no attendees and no alarms are disclosed") {
         val ics = CalendarIcs.render(feed(listOf(CalendarFeedEntry(event(), AttendanceState.ATTENDING))), FRONTEND)
         ics shouldNotContain "ATTENDEE"
@@ -297,8 +270,6 @@ class CalendarIcsTest : FunSpec({
 
 private const val MAX_OCTETS = 75
 
-// Long enough to force a fold, and multibyte on both sides of where the fold lands: the ✓ prefix the
-// feed adds for an ATTENDING answer, plus accents and an em dash in the middle of the title.
 private const val MULTIBYTE_TITLE =
     "Wedstrijd tegen Taurus — véél té lange naam mét áccenten ✓✓✓ zodat de regel moet breken"
 
@@ -306,10 +277,6 @@ private const val MULTIBYTE_TITLE =
 private data class IcsLine(val text: String) {
     val octets: Int get() = text.toByteArray(Charsets.UTF_8).size
 
-    /**
-     * Whether this line survives a round trip through UTF-8 — false if a fold landed mid-codepoint,
-     * which is the one way over-long lines could actually corrupt what a client reads.
-     */
     fun decodesCleanly(): Boolean {
         val bytes = text.toByteArray(Charsets.UTF_8)
         return String(bytes, Charsets.UTF_8) == text && !text.contains('\uFFFD')

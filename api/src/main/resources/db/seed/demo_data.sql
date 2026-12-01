@@ -1,8 +1,3 @@
--- Demo team and users for local development only. Loaded at startup by DemoDataSeeder, which is
--- @Profile("dev") — so `make api` shows realistic data while prod and test never run this. Kept
--- idempotent (ON CONFLICT DO NOTHING) so a dev restart against an existing DB is a no-op.
--- The test-fixture equivalent is src/test/resources/db/migration/V1_1__seed_demo_data.sql.
-
 INSERT INTO teams (id, name, slug, schema_name) VALUES
     ('a0000000-0000-0000-0000-000000000001', 'Setpoint VT', 'setpoint-vt', 'team_setpoint_vt')
 ON CONFLICT DO NOTHING;
@@ -23,7 +18,6 @@ INSERT INTO team_positions (id, team_id, label) VALUES
     ('c0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001', 'Outside')
 ON CONFLICT DO NOTHING;
 
--- onboarded_at stamped so the demo members skip the /welcome onboarding gate on `make api`.
 INSERT INTO team_members (team_id, user_id, role, position_id, onboarded_at) VALUES
     ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'ADMIN', 'c0000000-0000-0000-0000-000000000001', now()),
     ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002', 'USER', 'c0000000-0000-0000-0000-000000000002', now()),
@@ -33,7 +27,6 @@ INSERT INTO team_members (team_id, user_id, role, position_id, onboarded_at) VAL
     ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000006', 'USER', 'c0000000-0000-0000-0000-000000000001', now())
 ON CONFLICT DO NOTHING;
 
--- Beer Counter price (€2,70) and the team's bunq.me page. UPDATE keeps re-seeding idempotent.
 UPDATE team_setpoint_vt.money_pool_settings
 SET beer_price_cents = 270, bunq_me_link = 'https://bunq.me/setpointvt'
 WHERE id = 1;

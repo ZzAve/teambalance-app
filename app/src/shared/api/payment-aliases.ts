@@ -4,7 +4,6 @@ import { nullsToUndefined } from './money-pool'
 import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { PaymentAlias } from './generated/model/PaymentAlias'
 export type { PaymentAliasRequest } from './generated/model/PaymentAliasRequest'
 
@@ -55,7 +54,6 @@ export function usePaymentAliases(userId: string) {
   })
 }
 
-// An alias write changes which member a payment is attributed to, so the pool refreshes too.
 function useRefreshing(userId: string) {
   const queryClient = useQueryClient()
   return () =>
@@ -106,7 +104,6 @@ export function useClaimPayment() {
       if (res.status !== 201) throw failure(res)
       return res.body
     },
-    // Someone else linked it meanwhile: refresh so the row stops offering the claim.
     onError: (error) => {
       if (error instanceof PaymentAliasError && error.code === 'NOT_CLAIMABLE') void queryClient.invalidateQueries({ queryKey: ['money-pool'] })
     },

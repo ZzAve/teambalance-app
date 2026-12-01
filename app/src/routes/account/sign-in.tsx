@@ -14,16 +14,10 @@ import { AccountSignInView } from '@features/account/ui/AccountSignInView'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 import { useTranslation } from 'react-i18next'
 
-/** Account → "Account and sign-in". Team-independent like `/account`, and allow-listed with it. */
 export const Route = createFileRoute('/account/sign-in')({
   component: AccountSignInPage,
 })
 
-/**
- * Thin container for the email, passkeys and Personal Photo screen. The member fetch only decides
- * whether to offer copying a fresh upload into the Active Team (ADR-0038), so it is held off without
- * one: a teamless fetch 403s NO_TEAM_MEMBERSHIP, and this path is in `TENANT_RESOLVING_PATHS` too.
- */
 function AccountSignInPage() {
   const { data: user } = useAuthMe()
   const activeTeam = user?.activeTeam ?? null
@@ -57,7 +51,6 @@ function AccountSignInPage() {
         onUploadPersonalPhoto={(photo) => {
           resetPhotoErrors()
           setOfferCopy(false)
-          // Offered once, right after the upload, and only while this Team shows initials (ADR-0038).
           uploadPhoto.mutate(photo, { onSuccess: () => setOfferCopy(!!member && !member.photoVersion) })
         }}
         onRemovePersonalPhoto={() => {

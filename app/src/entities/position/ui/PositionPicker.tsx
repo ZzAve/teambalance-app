@@ -18,11 +18,6 @@ interface PositionPickerProps {
   'aria-label'?: string
 }
 
-/**
- * Presentational position picker shared by the profile form and the admin roster. Emits the chosen
- * position id (or null when Unassigned is picked). Props-only and network-free, so its states
- * (no-positions / has-positions / preselected) render as stories.
- */
 export function PositionPicker({
   positions,
   value,

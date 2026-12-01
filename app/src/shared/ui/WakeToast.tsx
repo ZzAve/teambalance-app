@@ -7,11 +7,6 @@ interface WakeToastProps {
   elapsedMs: number
 }
 
-/**
- * Tells the user a request is taking long enough that the backend is probably waking from a cold
- * start. Presentational — visibility and elapsed time come in as props. Occupies the same slot as
- * UpdateToast (above the bottom nav) and ignores pointer events so it never blocks a tap.
- */
 export function WakeToast({ show, elapsedMs }: WakeToastProps) {
   const { t } = useTranslation()
   if (!show) return null

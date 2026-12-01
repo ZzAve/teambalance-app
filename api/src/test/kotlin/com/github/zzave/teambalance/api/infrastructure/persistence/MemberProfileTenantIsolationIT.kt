@@ -13,22 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 
-// Fixture ids namespaced to this spec: every IT shares one database, and a colliding id silently
-// shares a member with whichever spec seeded first.
 private const val ALPHA_TEAM = "a2500000-0000-0000-0000-000000000001"
 private const val BETA_TEAM = "a2500000-0000-0000-0000-000000000002"
 private const val ALPHA_SCHEMA = "team_profile_iso_alpha"
 private const val BETA_SCHEMA = "team_profile_iso_beta"
 private const val SHARED_USER = "b2500000-0000-0000-0000-000000000001"
 
-/**
- * The point of ADR-0026, proven where it can only be proven: against two real tenant schemas.
- *
- * A member's display name and position used to live on `public.users` and `public.team_members`, so
- * once ADR-0023 made multi-team membership real, renaming yourself in one team renamed you in every
- * team you belonged to. These are the tests that would have caught that, and that stop it coming
- * back — no amount of in-memory faking can, because the isolation IS the schema.
- */
 class MemberProfileTenantIsolationIT : TeamBalanceIT() {
 
     @Autowired
@@ -75,8 +65,6 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
                 )
             }
 
-            // /auth/me serves this to a caller with no Active Team, so a team edit reaching it would
-            // be the same cross-team leak by another route.
             jdbcTemplate.queryForObject(
                 "SELECT display_name FROM public.users WHERE id = ?::uuid",
                 String::class.java,
@@ -110,7 +98,6 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
                 "VALUES ('$SHARED_USER'::uuid, 'profile-iso@test.com', 'Original Name') " +
                 "ON CONFLICT (id) DO UPDATE SET display_name = 'Original Name'",
         )
-        // The same human in both teams — the case that made the old model wrong.
         listOf(ALPHA_TEAM to ALPHA_SCHEMA, BETA_TEAM to BETA_SCHEMA).forEach { (team, schema) ->
             jdbcTemplate.execute("SELECT public.tb_add_member('$team'::uuid, '$SHARED_USER'::uuid, 'USER', NULL)")
             jdbcTemplate.update(

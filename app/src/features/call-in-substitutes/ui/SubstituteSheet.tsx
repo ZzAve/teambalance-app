@@ -4,11 +4,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { AttendanceToggle } from '@features/attendance-toggle/ui/AttendanceToggle'
 import type { SubstituteState } from './SubstitutesBlock'
 
-/**
- * One Substitute on one event (ADR-0033): change their state, or take them off the event. Taking
- * them off keeps them on the Team's list for next time. Opened from their row in the Position group
- * and from the Substitutes block, so the gesture is the same in both places.
- */
 export function SubstituteSheet({
   substitute,
   setBy,
@@ -45,7 +40,6 @@ export function SubstituteSheet({
               value={substitute.state}
               disabled={pending}
               onToggle={(state) => {
-                // The toggle offers only the three answers, never Not Responded.
                 if (state === 'NOT_RESPONDED') return
                 onSetState(substitute.substituteId, state)
                 onClose()

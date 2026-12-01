@@ -21,7 +21,6 @@ interface MatchFeedFindingsProps {
   onCreate: (match: FeedMatch) => void
 }
 
-/** The events that differ from the feed, and the feed's matches that have no event. */
 export function MatchFeedFindings({ status, onApply, onCreate }: MatchFeedFindingsProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()
@@ -69,7 +68,6 @@ export function MatchFeedFindings({ status, onApply, onCreate }: MatchFeedFindin
   )
 }
 
-/** Each difference as "ours → the feed's". Shared with the notice on the event page. */
 export function MismatchDetails({ mismatch, teamName }: { mismatch: MatchMismatch; teamName: string }) {
   const { t } = useTranslation()
   const feed = mismatch.feedMatch

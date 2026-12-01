@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { PhotoPicker } from './PhotoPicker'
 
-// The picker's output is what the server stores, so the story checks the real crop in a real
-// browser: a 400×300 picture in, a 256×256 WebP out.
 const meta = {
   title: 'features/pick-photo/PhotoPicker',
   component: PhotoPicker,
@@ -32,10 +30,8 @@ export const Interactions: Story = {
   play: async ({ canvas, args }) => {
     const input = canvas.getByLabelText('Upload photo')
 
-    // Cancel leaves nothing picked.
     await userEvent.upload(input, await landscapePicture())
     const dialogElement = await screen.findByRole('dialog')
-    // The base dialog keeps a 16px gutter on each side on a phone instead of running edge to edge.
     await waitFor(() =>
       expect(dialogElement.getBoundingClientRect().width).toBeLessThanOrEqual(window.innerWidth - 32),
     )

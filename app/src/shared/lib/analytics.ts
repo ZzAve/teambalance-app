@@ -1,16 +1,6 @@
 import * as plausible from '@plausible-analytics/tracker'
 import type { PlausibleConfig, PlausibleRequestPayload } from '@plausible-analytics/tracker'
 
-/**
- * Cookieless page analytics with Plausible (EU). Only the production deploy sets VITE_PLAUSIBLE_DOMAIN;
- * every other build (dev, e2e, demo, Storybook, tests) has no domain, so it loads no tracker code and
- * sends nothing.
- *
- * Privacy: no member ID, email or name, and no custom properties. The app sends its own pageviews
- * with the route template (`/t/$slug/events/$eventId`), never the real path: real paths hold the team
- * slug, IDs and the invite token. Query strings and fragments are removed (the magic-link token is in
- * the query). A referrer from the app itself is dropped, because it is a real path.
- */
 export interface AnalyticsEnv {
   /** The site domain as set in Plausible, e.g. app.teambalance.nl. Unset = no analytics. */
   domain: string | undefined
@@ -29,7 +19,6 @@ interface Match {
   globalNotFound?: boolean
 }
 
-/** The part of the TanStack router that the analytics needs. */
 export interface PageviewRouter {
   state: { matches: readonly Match[] }
   subscribe: (type: 'onResolved', fn: (event: { pathChanged: boolean }) => void) => () => void

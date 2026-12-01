@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import { PinnedPostsStripView, type StripPost } from './PinnedPostsStripView'
 
-// The pinned-posts strip under the app header (ADR-0050). One picture of the closed line; the
-// Interactions story opens it and proves the close wiring.
 const POSTS: StripPost[] = [
   {
     id: 'b2',
@@ -25,7 +23,6 @@ type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
   play: async ({ canvas }) => {
-    // Closed: the newest pin's title and how many more there are, nothing of the text.
     const line = canvas.getByRole('button', { name: 'Show pinned posts' })
     await expect(line).toHaveTextContent('Clubhouse closes at 22:30+1 more')
     await expect(line).toHaveAttribute('aria-expanded', 'false')
@@ -37,7 +34,6 @@ export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Show pinned posts' }))
-    // The Markdown renderer loads when the strip opens.
     await expect(await canvas.findByText('Week 46 — Lisa')).toBeVisible()
     await expect(canvas.getByText('Last drinks at 22:15')).toBeVisible()
 

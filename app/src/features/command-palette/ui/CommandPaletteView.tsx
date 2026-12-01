@@ -17,10 +17,6 @@ interface CommandPaletteViewProps {
   onRun: (item: PaletteItem) => void
 }
 
-/**
- * The sidebar search field and the palette it opens. A combobox: focus stays in the input and
- * aria-activedescendant points at the active option, so a screen reader announces it on each arrow key.
- */
 export function CommandPaletteView({ shortcut, open, onOpenChange, ...body }: CommandPaletteViewProps) {
   const { t } = useTranslation()
   return (
@@ -42,7 +38,6 @@ export function CommandPaletteView({ shortcut, open, onOpenChange, ...body }: Co
           className="top-[15%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-[13%] data-[state=open]:slide-in-from-top-[13%]"
         >
           <DialogTitle className="sr-only">{t('palette.title')}</DialogTitle>
-          {/* Mounted with the dialog content, so each opening starts with an empty query. */}
           <PaletteBody {...body} />
         </DialogContent>
       </Dialog>
@@ -110,7 +105,6 @@ function PaletteBody({ items, isLoading, isError, onRun }: Pick<CommandPaletteVi
                   role="option"
                   aria-selected={index === active}
                   onMouseMove={() => setActive(index)}
-                  // Keep focus in the input while clicking.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => onRun(item)}
                   className={`flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-body ${index === active ? 'bg-blue/10 text-blue' : ''}`}

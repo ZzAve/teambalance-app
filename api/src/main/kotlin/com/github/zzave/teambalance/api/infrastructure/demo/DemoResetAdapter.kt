@@ -13,9 +13,6 @@ internal fun requireLoopbackDatabase(jdbcUrl: String) =
  * Drops every tenant schema and `public` (which takes the Flyway histories and the Spring Session tables with
  * it), then provisions the platform schema and the demo team again. No Flyway `clean()`: it is disabled by
  * default and a JDBC drop leaves `migrate()` an empty schema to start from V001.
- *
- * Fail-closed: a reset in the wrong environment deletes every team, so it needs [DemoGuard.safeToReset],
- * on top of the switch check that keeps the demo session service from calling it.
  */
 @Component
 class DemoResetAdapter(
@@ -35,11 +32,9 @@ class DemoResetAdapter(
     }
 
     private fun dropAllSchemas() = dataSource.connection.use { conn ->
-        // Checked on the connection that drops, not on the property: whatever the pool really connected to.
         requireLoopbackDatabase(conn.metaData.url)
         conn.autoCommit = false
         conn.createStatement().use { st ->
-            // A DROP blocked by a long query fails after 5 s and the next login retries, instead of queueing every login.
             st.execute("SET LOCAL lock_timeout = '5s'")
             val tenants = st.executeQuery("SELECT nspname FROM pg_namespace WHERE nspname LIKE 'team\\_%'").use { rs ->
                 generateSequence { if (rs.next()) rs.getString(1) else null }.toList()

@@ -25,17 +25,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.UUID
 
-/**
- * Verifying a magic link consumes the token and resolves (creating if absent) the user for its
- * email — two writes across two aggregates (`magic_link_tokens` and `users`). If they are not one
- * transaction, a failure to create the user still burns the single-use token, and the person is left
- * with a dead link and no account. `AuthService` names no transaction, so that guarantee rests on
- * `MagicLinkTokenRepository.consumeAndResolveUser` being a single, `@Transactional` adapter call.
- *
- * The user creation is made to fail; the token must still be unused afterwards. Verified to be
- * load-bearing by deleting `@Transactional` from `JooqMagicLinkTokenRepositoryAdapter.consumeAndResolveUser`,
- * which leaves the token consumed with no user created — exactly the state the guarantee forbids.
- */
 @AutoConfigureMockMvc
 class MagicLinkSignInBoundaryIT : TeamBalanceIT() {
 
@@ -119,12 +108,9 @@ class MagicLinkSignInBoundaryIT : TeamBalanceIT() {
         }
     }
 
-    // The consume is an UPDATE, so the only insert into users is the user creation that follows it.
     private val userCreationFailure = SqlFault.onInsertInto(USERS) {
         IllegalArgumentException("injected persistence failure creating the user")
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun verify(rawToken: String): ResultActions =
         mockMvc.perform(
@@ -136,7 +122,6 @@ class MagicLinkSignInBoundaryIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    // Both requests wait on a latch so they are in flight together rather than one after the other.
     private fun verifyConcurrently(rawTokens: List<String>): List<Int> {
         val start = CountDownLatch(1)
         val futures = rawTokens.map { token ->

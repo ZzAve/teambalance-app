@@ -11,7 +11,6 @@ const POSITIONS: Position[] = [
   { id: 'p2', label: 'Libero', kind: 'PLAYING' },
 ]
 
-// A new member whose Admin already handed out number 7.
 const NEWCOMER: Member = {
   userId: 'u1',
   displayName: 'Alex',
@@ -90,7 +89,6 @@ export const Interactions: Story = {
     await userEvent.click(withPhoto.getByRole('button', { name: 'Save' }))
     await expect(args.onSubmit).toHaveBeenLastCalledWith('Alex', 'p1', 10, false)
 
-    // Nothing to copy, so never asks for one.
     const withoutPhoto = within(canvas.getByRole('region', { name: 'Without photo' }))
     await userEvent.click(withoutPhoto.getByRole('button', { name: 'Save' }))
     await expect(args.onSubmit).toHaveBeenLastCalledWith('Alex', 'p1', 7, false)

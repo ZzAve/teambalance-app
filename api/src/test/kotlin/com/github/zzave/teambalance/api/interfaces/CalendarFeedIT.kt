@@ -42,14 +42,6 @@ import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 import java.util.UUID
 import javax.sql.DataSource
 
-/**
- * The feed end to end (ADR-0039): a cookie-less GET resolving a team by slug, a token by hash and a
- * membership by row, against two real tenant schemas.
- *
- * Everything here is the wiring the units cannot see. [CalendarIcsTest] already pins the ICS format,
- * so this spec does not re-enumerate it — it proves that a request carrying no session at all reaches
- * the right schema, and that each of the five ways to be refused really is the same 404.
- */
 @AutoConfigureMockMvc
 class CalendarFeedIT : TeamBalanceIT() {
 
@@ -88,7 +80,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             response.contentAsString shouldContain "UID:${CalendarLinkFixture.TRAINING_ID}"
         }
 
-        // The prefix is the whole reason the feed is per-member rather than one calendar per team.
         test("the subscriber's own answer rides on the event title") {
             CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
             val token = liveLink()
@@ -121,8 +112,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             }
         }
 
-        // The banding itself is RefreshCadenceTest's; what this proves is that the *right* event picks
-        // the band — against real rows, where the feed also carries a month of history.
         context("the refresh cadence follows the next event") {
             test("a team with nothing soon is told to come back in twelve hours") {
                 body(fetch(ALPHA_SLUG, liveLink())) shouldContain "REFRESH-INTERVAL;VALUE=DURATION:PT12H"
@@ -146,8 +135,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 body(fetch(ALPHA_SLUG, liveLink())) shouldContain "REFRESH-INTERVAL;VALUE=DURATION:PT6H"
             }
 
-            // The feed reaches thirty days back, so its *first* entry is usually already over. Only
-            // events still ahead may tighten the cadence.
             test("an event that has already happened does not tighten anything") {
                 CalendarLinkFixture.extraEvent(jdbcTemplate, Instant.now().minus(Duration.ofDays(1)))
 
@@ -178,9 +165,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 fetch(ALPHA_SLUG, expired).andExpect(status().isNotFound)
             }
 
-            // The token is looked up in the schema the slug resolved to, so this is a miss rather than
-            // a comparison somebody had to remember to write. It is also the reason the rows are
-            // tenant rows at all.
             test("a token minted for one team, presented under another team's slug") {
                 val alphaToken = liveLink()
 
@@ -203,8 +187,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 fetch(BETA_SLUG, betaToken).andExpect(status().isOk)
             }
 
-            // Membership is re-read on every fetch precisely so nobody has to remember to delete a
-            // departing member's links.
             test("a member who has since left the team") {
                 val token = liveLink(LEAVER)
                 fetch(ALPHA_SLUG, token).andExpect(status().isOk)
@@ -218,17 +200,11 @@ class CalendarFeedIT : TeamBalanceIT() {
             }
         }
 
-        // The whole chain in one go: EventService stamps a revision, the mapper writes and reads it,
-        // CalendarIcs renders it as DTSTAMP/LAST-MODIFIED, and the ETag therefore moves. Before this,
-        // DTSTAMP carried created_at, so a rescheduled training reached a subscriber's calendar
-        // claiming to be the version it already had — and `updated_at` was written as created_at on
-        // every save, so there was no revision time to use.
         context("a rescheduled event reaches the subscriber as a new revision") {
             test("the edit moves DTSTART, DTSTAMP and the ETag together") {
                 val token = liveLink()
                 val before = fetch(ALPHA_SLUG, token).andExpect(status().isOk).andReturn().response
                 before.contentAsString shouldContain "DTSTART:20990106T183000Z"
-                // An untouched event reports when it was written, not when it was fetched.
                 before.contentAsString shouldContain "DTSTAMP:20260102T090000Z"
 
                 reschedule(to = "2099-01-07T18:30:00Z", end = "2099-01-07T20:00:00Z")
@@ -239,7 +215,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 revisionOf(after.contentAsString) shouldNotBe revisionOf(before.contentAsString)
             }
 
-            // LAST-MODIFIED is the property several clients read instead of DTSTAMP; they must agree.
             test("DTSTAMP and LAST-MODIFIED carry the same revision") {
                 reschedule(to = "2099-01-08T18:30:00Z", end = "2099-01-08T20:00:00Z")
 
@@ -248,8 +223,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             }
         }
 
-        // ADR-0040. Three events the subscriber answered three ways — the seeded training ATTENDING, one
-        // MAYBE, one left unanswered — so a filter shows up as which titles are present.
         context("a link's options shape what its feed serves") {
             fun answeredThreeWays() {
                 CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
@@ -285,8 +258,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 ics shouldContain "X-WR-CALNAME:$ALPHA_NAME\r\n"
             }
 
-            // The cadence follows the team's schedule, not what the link shows: an unanswered training
-            // tomorrow the member may yet accept has to reach a partner's calendar in time.
             test("a narrowed link still refreshes on the team's next event, not its own") {
                 CalendarLinkFixture.extraEvent(
                     jdbcTemplate, Instant.now().plus(Duration.ofDays(21)), title = "Away match", id = MAYBE_EVENT,
@@ -311,10 +282,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 bare shouldNotBe me
             }
 
-            // V016 gives every link that existed before the options the Me shape, so a calendar
-            // subscribed before this release keeps receiving exactly what it did. This stops a schema
-            // at V015, writes a link the old code would have written, and migrates the rest the way
-            // startup does.
             test("a link created before the options existed still serves everything, prefixed") {
                 val token = linkMigratedFromV015()
 
@@ -325,8 +292,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 ics shouldContain "X-WR-CALNAME:Calendar Migrated\r\n"
             }
 
-            // A deploy rolls out while the old revision still serves: V016 has run, and the old code
-            // can still insert a link with no attendance-state rows. That link reads as the Me shape.
             test("a link written without option rows by the previous release still serves everything") {
                 answeredThreeWays()
                 val token = calendarLinkTokens.mint()
@@ -351,8 +316,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             }
         }
 
-        // ADR-0040. The seeded training is a Training; a Match sits beside it, so a type filter shows
-        // up as which titles are present.
         context("a link's event types shape what its feed serves") {
             fun withAMatch() = CalendarLinkFixture.extraEvent(
                 jdbcTemplate, FAR_FUTURE, title = "Home match", typeId = MATCH_TYPE,
@@ -386,7 +349,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 body(fetch(ALPHA_SLUG, everything).andExpect(status().isOk)) shouldContain "SUMMARY:Beach day"
             }
 
-            // As long as the app shows an archived type's events, every feed does too.
             test("events of an archived type are still served, listed or not") {
                 val tournamentType = CalendarLinkFixture.eventType(jdbcTemplate, "Tournament")
                 CalendarLinkFixture.extraEvent(jdbcTemplate, FAR_FUTURE, title = "Spring cup", typeId = tournamentType)
@@ -419,8 +381,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 ics shouldNotContain TRAINING
             }
 
-            // The point of editing rather than re-creating (ADR-0040): the calendar already subscribed
-            // to this URL picks the new selection up on its next refresh.
             test("after an edit the same URL serves the new selection, under a new ETag") {
                 withAMatch()
                 val created = dispatch(
@@ -477,9 +437,6 @@ class CalendarFeedIT : TeamBalanceIT() {
         }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
-    /** Deliberately naked: no session cookie and no CSRF token. The token in the path is the credential. */
     private fun fetch(slug: String, token: CalendarToken, ifNoneMatch: String? = null) =
         mockMvc.perform(
             MockMvcRequestBuilders.get("/api/calendar/$slug/${token.value}.ics")
@@ -493,7 +450,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    /** Moves the seeded training through the real admin edit path, scope THIS. */
     private fun reschedule(to: String, end: String) {
         val body = """
             {"eventTypeId":"${CalendarLinkFixture.TRAINING_TYPE}","title":"$TRAINING",
@@ -535,10 +491,6 @@ class CalendarFeedIT : TeamBalanceIT() {
         eventTypeIds = eventTypeIds,
     )
 
-    /**
-     * A team whose schema is migrated to V015, given a link and two events (one answered MAYBE) the
-     * way the pre-options code would have stored them, then migrated to the latest version.
-     */
     private fun linkMigratedFromV015(): CalendarToken {
         jdbcTemplate.execute("DROP SCHEMA IF EXISTS $MIGRATED_SCHEMA CASCADE")
         jdbcTemplate.execute("CREATE SCHEMA $MIGRATED_SCHEMA")
@@ -584,11 +536,8 @@ class CalendarFeedIT : TeamBalanceIT() {
         const val MIGRATED_SCHEMA = "team_cal_migrated"
         const val MIGRATED_SLUG = "cal-migrated"
 
-        // The last tenant version before V016 added the calendar link options.
         const val PRE_OPTIONS_VERSION = "15"
 
-        // Its own user: the other specs rely on ALPHA_MEMBER belonging to Alpha alone, so the
-        // `loginAs` resolves their Active Team without pinning one.
         const val MIGRATED_MEMBER = "b8320000-0000-0000-0000-000000000004"
     }
 }

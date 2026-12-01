@@ -43,23 +43,19 @@ interface BulletinBoardViewProps {
   onRestore: (id: string) => void
 }
 
-// The sheet's target: a new Post, or the one being edited.
 type Compose = { kind: 'new' } | { kind: 'edit'; post: BoardPost }
 
-/** The Team's Bulletin Board at the top of the Team page (ADR-0050). Prop-only. */
 export function BulletinBoardView({
   posts, isAdmin, isLoading, isError, onCreate, onUpdate, onDelete, onRestore, now,
 }: BulletinBoardViewProps) {
   const { t } = useTranslation()
   const [compose, setCompose] = useState<Compose | null>(null)
-  // Kept apart from `compose` so the sheet keeps its content while it animates out.
   const [open, setOpen] = useState(false)
   const start = (target: Compose) => {
     setCompose(target)
     setOpen(true)
   }
 
-  // Members get neither ended nor deleted Posts from the API; Admins see ended ones last, dimmed.
   const notDeleted = posts.filter((post) => !post.deletedAt)
   const live = [
     ...notDeleted.filter((post) => !hasEnded(post.showUntil, now)),
@@ -108,7 +104,6 @@ export function BulletinBoardView({
 
       {isAdmin && compose && (
         <ComposeSheet
-          // A fresh form per target, so an edit starts from that Post's text.
           key={compose.kind === 'edit' ? compose.post.id : 'new'}
           open={open}
           onOpenChange={setOpen}
@@ -138,7 +133,6 @@ function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => vo
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={onEdit}>{t('bulletin.edit')}</DropdownMenuItem>
-        {/* No confirm dialog: a delete can be restored for 14 days. */}
         <DropdownMenuItem tone="destructive" onSelect={onDelete}>{t('bulletin.delete')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

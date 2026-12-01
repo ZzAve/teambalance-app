@@ -14,7 +14,6 @@ import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
-/** A request the fake Bunq received. */
 internal class SeenRequest(val method: String, val path: String, val query: String?, val authentication: String?, val body: String)
 
 /** What the fake answers. Bunq signs its 200 and 400 answers, and the SDK checks it. */
@@ -33,11 +32,6 @@ internal fun fixture(name: String): String =
 internal const val FAKE_USER_ID = 1_000_001L
 internal const val FAKE_ACCOUNT_ID = 2_000_001L
 
-/**
- * A local stand-in for the Bunq API: the installation, device and session setup, and the three reads, answering with
- * recorded sandbox bodies (identifiers replaced by obviously fake ones). Answers are signed with a key the fake hands
- * out as the server public key, as Bunq does, so the SDK's own checks run. Every request is kept in [seen].
- */
 internal class FakeBunqServer : AutoCloseable {
     private val keys: SigningKeys = BunqSigningKeysGenerator.generateBunqSigningKeys()
     private val routes = CopyOnWriteArrayList<Pair<Pair<String, Regex>, () -> Reply>>()
@@ -77,7 +71,6 @@ internal class FakeBunqServer : AutoCloseable {
         answer("GET", "/v1/user/$FAKE_USER_ID/monetary-account/$FAKE_ACCOUNT_ID/payment") { ok(fixture("payment-list.json")) }
     }
 
-    /** Replaces what the fake answers to [method] and [path] from now on. */
     fun answer(method: String, path: String, reply: () -> Reply) {
         routes.add(0, (method to Regex(Regex.escape(path))) to reply)
     }
@@ -88,7 +81,6 @@ internal class FakeBunqServer : AutoCloseable {
 
     fun ok(body: String) = Reply(200, body)
 
-    /** A session as the SDK would have kept it after setting up against this fake, valid for [validFor]. */
     fun context(apiKey: String, sessionToken: String = "restored-session-token", validFor: Duration = Duration.ofHours(1)) = Context(
         serverPublicKey = keys.publicKeyAsPem(),
         deviceId = 5_241_225,

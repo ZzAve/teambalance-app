@@ -9,10 +9,6 @@ import org.springframework.context.annotation.Primary
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
 
-/**
- * Dev/e2e-only decorator: records the plaintext token in [E2eMagicLinkTokenRecorder]
- * (for the e2e support endpoint) and still logs it via [ConsoleEmailAdapter].
- */
 @Component
 @Primary
 @Profile("(dev | e2e) & !prod")
@@ -26,7 +22,6 @@ class RecordingEmailAdapter(
         delegate.sendMagicLink(email, token, language)
     }
 
-    // Only the magic-link token is recorded for the e2e support endpoint; the team-request mails pass through.
     override fun sendTeamRequested(adminEmail: String, requesterEmail: Email, teamName: String, purpose: String) =
         delegate.sendTeamRequested(adminEmail, requesterEmail, teamName, purpose)
 

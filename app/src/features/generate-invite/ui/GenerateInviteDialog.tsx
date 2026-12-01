@@ -10,17 +10,6 @@ import {
 import { canShare, useCopyToClipboard } from '@shared/lib/copy-to-clipboard'
 import { GenerateInviteContent } from './GenerateInviteContent'
 
-/**
- * Container for the team invite link: owns the dialog open/close state and the copied/just-expired
- * flags, and wires the create/rotate/expire mutations to the presentational GenerateInviteContent.
- *
- * Opening the dialog *reads* the team's current link and never writes. It used to mint one whenever
- * it had no link in memory — which, after a page refresh, was always — so every reopen left another
- * live link behind that no screen could show or revoke (ADR-0025). Minting is now an explicit click.
- *
- * The Dialog wrapper stays here: Radix unmounts the content on close, so no extra reset is needed.
- * `trigger` is the element that opens it (the Team page's "Invite people" row); it must take a ref.
- */
 export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -42,8 +31,6 @@ export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
     }
   }
 
-  // Both a fresh generate and a rotate land on a new link; drop the flags from whatever state we
-  // were in and let the invalidated query supply it.
   const adoptNewLink = () => {
     setJustExpired(false)
     clipboard.reset()

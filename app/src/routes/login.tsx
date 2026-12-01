@@ -13,7 +13,6 @@ import { DevMagicLink } from '@features/dev-magic-link/ui/DevMagicLink'
 import { Trans, useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute('/login')({
-  // The demo build never shows the magic-link screen: its only way in is the persona picker.
   beforeLoad: () => {
     if (IS_DEMO_BUILD) throw redirect({ to: '/demo' })
   },

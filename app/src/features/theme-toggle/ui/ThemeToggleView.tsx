@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
 
 interface ThemeToggleViewProps {
-  /** The stored preference — `system` when the user has never chosen, which is the default. */
   value: ThemePreference
   onChange: (preference: ThemePreference) => void
 }
@@ -16,22 +15,9 @@ const OPTIONS: { value: ThemePreference; label: string; Icon: typeof Monitor }[]
   { value: 'dark', get label() { return i18n.t('theme.dark') }, Icon: Moon },
 ]
 
-/**
- * The appearance control (F11, #159): System / Light / Dark, prop-only.
- *
- * Native radios in a labelled radiogroup rather than buttons with `aria-pressed`, so the group gets
- * arrow-key navigation, the "one of three" relationship and the checked state from the platform
- * instead of a hand-rolled approximation. The inputs are `sr-only`; the visible chip is their
- * sibling, which also carries the focus ring (`peer-focus-visible`) so keyboard focus stays visible.
- *
- * `System` is listed first because it is the default: it is where a user who has never chosen sits,
- * and the option they return to when they want the OS back.
- */
 export function ThemeToggleView({ value, onChange }: ThemeToggleViewProps) {
   const { t } = useTranslation()
   const headingId = useId()
-  // Radios only form one group if they share a name, and this control can legitimately appear
-  // twice on a page (Storybook docs, a future settings screen) — so scope the name per instance.
   const groupName = useId()
 
   return (

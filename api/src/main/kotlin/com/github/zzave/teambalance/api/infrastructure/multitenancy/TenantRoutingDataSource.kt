@@ -7,10 +7,6 @@ import java.sql.Connection
 import javax.sql.DataSource
 
 /**
- * Gives the jOOQ `DSLContext` connections switched to the schema from [TenantContext.routingSchema]
- * (an unset tenant fails closed) and resets them to `public` when closed. Only the jOOQ `DSLContext`
- * uses it.
- *
  * Inside a Spring transaction it hands out the connection the transaction manager bound to the
  * underlying [dataSource], which [TenantRoutingTransactionManager] routed to the tenant when the
  * transaction began.

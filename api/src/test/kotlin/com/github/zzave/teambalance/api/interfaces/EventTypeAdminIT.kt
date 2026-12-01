@@ -19,16 +19,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-// This spec runs against its OWN tenant schema, not the shared `public` one every other IT uses.
-// It archives event types — including, deliberately, all but one of the seeded ones — and event
-// types are tenant-schema rows, so doing that in `public` would hide Training/Match/Other from every
-// other spec that reads them. The team, members and positions still come from the platform schema.
-// Fixture user ids are namespaced `b2190000-…` after this feature's issue (#219). Every IT shares
-// one `public` schema and `tb_add_member` is ON CONFLICT DO NOTHING, so two specs claiming the same
-// id silently share a member — and whichever seeds first decides their role. That is not
-// hypothetical: these specs originally used `…0000d1`-`…0000d3`, which #242 later took for
-// EventControllerTest's setters, turning this spec's admin into a plain USER and every admin-gated
-// write into a 403. An issue-scoped prefix makes a future collision implausible rather than lucky.
 private const val ADMIN_USER_ID = "b2190000-0000-0000-0000-000000000021"
 private const val MEMBER_USER_ID = "b2190000-0000-0000-0000-000000000022"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
@@ -36,14 +26,6 @@ private const val SETTER = "Admin Setter"
 private const val SCHEMA = "team_roster_admin"
 private const val OFF_DEFAULT = """{"trackRoster": false, "totalTarget": null, "positionTargets": []}"""
 
-/**
- * Event-type authoring against a real Postgres (#219, step 4): create / rename / recolor / archive,
- * and the roster default each type carries.
- *
- * The rules worth proving here are the ones that protect a team from locking itself out or losing
- * events: archiving is a soft delete that never touches an event, the migration and the archive
- * commit together, and the last active type cannot be archived at all.
- */
 @AutoConfigureMockMvc
 class EventTypeAdminIT : TeamBalanceIT() {
 
@@ -103,8 +85,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.rosterDefault.positionTargets[0].count").value(3))
         }
 
-        // The whole point of resolving the requirement on read: an admin changes the shape of a
-        // Match once, and every inheriting Match follows without a single event row being rewritten.
         test("editing a type's roster default moves the events that inherit it") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -113,7 +93,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
             val eventId = createEvent(typeId, "Follows the type")
             attend(eventId, MEMBER_USER_ID)
 
-            // Tracking is off, so the event shows no panel.
             detail(eventId).andExpect(jsonPath("$.roster.state").value("OFF"))
 
             updateType(
@@ -136,18 +115,14 @@ class EventTypeAdminIT : TeamBalanceIT() {
 
             archive(typeId, migrateTo = null).andExpect(status().isOk)
 
-            // Gone from the default listing — which is what every create/edit picker reads…
             listTypes().andExpect(jsonPath("$.eventTypes[?(@.id == '$typeId')]").isEmpty)
-            // …but present when the admin screen asks for archived ones too.
             listTypes(includeArchived = true)
                 .andExpect(jsonPath("$.eventTypes[?(@.id == '$typeId')].archived").value(true))
-            // And the event neither vanished nor lost its type.
             detail(eventId)
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.eventType.name").value("Doomed"))
         }
 
-        // The offer the admin gets before archiving: move the events somewhere they stay visible.
         test("archiving with a migration target moves every event of that type first") {
             seedTeam()
             val fromId = createType("Old Match", null, OFF_DEFAULT)
@@ -181,12 +156,9 @@ class EventTypeAdminIT : TeamBalanceIT() {
             listTypes().andExpect(jsonPath("$.eventTypes[?(@.id == '$fromId')].archived").value(false))
         }
 
-        // Without this a team can archive its way to zero types and then be unable to create an
-        // event at all, with no way back through the UI.
         test("the last active type cannot be archived") {
             seedTeam()
             val ids = activeTypeIds()
-            // Archive everything but one, then try the last.
             ids.dropLast(1).forEach { archive(it, migrateTo = ids.last()).andExpect(status().isOk) }
 
             archive(ids.last(), migrateTo = null)
@@ -194,7 +166,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.code").value("LAST_EVENT_TYPE"))
 
             activeTypeIds().size shouldBe 1
-            // …and unarchiving puts one back in the pickers, which is what makes it a soft delete.
             perform(MockMvcRequestBuilders.post("/api/event-types/${ids.first()}/unarchive"), ADMIN_USER_ID)
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.archived").value(false))
@@ -211,7 +182,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
             archive(fromId, migrateTo = UUID.randomUUID()).andExpect(status().isBadRequest)
             archive(fromId, migrateTo = fromId).andExpect(status().isBadRequest)
 
-            // Nothing was archived by a rejected attempt.
             listTypes().andExpect(jsonPath("$.eventTypes[?(@.id == '$fromId')].archived").value(false))
         }
 
@@ -229,8 +199,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.code").value("EVENT_TYPE_NAME_TAKEN"))
         }
 
-        // Without the value object's cap a 101-character name reaches VARCHAR(100) and surfaces as a
-        // 500; without the blank guard a whitespace name is stored as "". Both are 400s.
         test("a blank or over-long name is rejected with 400, not a 500") {
             seedTeam()
 
@@ -283,8 +251,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.code").value("UNKNOWN_ROSTER_POSITION"))
         }
 
-        // Config is admin-only; reading the vocabulary is not, because every picker and the roster
-        // panel need it.
         test("a non-admin may read event types but may not write them") {
             seedTeam()
             seedMember(MEMBER_USER_ID, "admin-member@test.com", null)
@@ -309,9 +275,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
             archive(id, migrateTo = null, asUser = MEMBER_USER_ID).andExpect(status().isForbidden)
         }
 
-        // What the delete confirmation reports before an admin agrees to it.
-        // Its own position, because the counts are cumulative: other tests in this spec target
-        // SETTER, and a shared one would make the expected numbers depend on execution order.
         test("position usage reports the types, events and members that would be touched") {
             seedTeam()
             val counted = "Admin Counted"
@@ -340,15 +303,11 @@ class EventTypeAdminIT : TeamBalanceIT() {
         }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
     private fun perform(builder: MockHttpServletRequestBuilder, userId: String) =
         mockMvc.perform(builder.with(loginAs(userId, tenant = SCHEMA)))
             .andExpect(MockMvcResultMatchers.request().asyncStarted())
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
-
-    // Tracking off, no targets: the default a type starts life with.
 
     private fun listTypes(includeArchived: Boolean = false) = perform(
         MockMvcRequestBuilders.get("/api/event-types?include-archived=$includeArchived"),
@@ -426,9 +385,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
             id,
         )!!
 
-    // Positions are tenant rows since ADR-0025, so they belong in the schema this spec routes to
-    // (`loginAs(..., tenant = SCHEMA)`), not in the platform schema. It is also where they have to be for a
-    // target to reference one — event_type_position_targets.position_id is a real foreign key now.
     private fun positionId(label: String): UUID {
         jdbcTemplate.update(
             "INSERT INTO $SCHEMA.positions (id, label) VALUES (gen_random_uuid(), ?) ON CONFLICT DO NOTHING",
@@ -466,8 +422,6 @@ class EventTypeAdminIT : TeamBalanceIT() {
         val label = position?.let { "'$it'" } ?: "NULL"
         jdbcTemplate.execute("SELECT public.tb_add_member('$TEAM_ID'::uuid, '$userId'::uuid, '$role', $label)")
         if (position != null) {
-            // tb_add_member seeds the profile into the team's own schema; this spec routes elsewhere
-            // by header, so the profile it reads back has to be written here explicitly.
             jdbcTemplate.update(
                 "INSERT INTO $SCHEMA.member_profiles (user_id, display_name, position_id) " +
                     "VALUES (?::uuid, ?, (SELECT id FROM $SCHEMA.positions WHERE lower(label) = lower(?))) " +

@@ -60,13 +60,6 @@ interface MemberDetailViewProps {
 }
 
 
-/**
- * One Member's page, opened from the /team roster (ADR-0038): their face with the Shirt Number, then
- * number, Position and Role as a settings list. The member and Admins get an Edit button that swaps
- * the list for the profile form. Below the face the member sets their Team Photo; an Admin may only
- * remove it. Prop-only; the route container owns the queries, the mutation and
- * the editing flag, so every state is a story.
- */
 export function MemberDetailView({
   member,
   positions,

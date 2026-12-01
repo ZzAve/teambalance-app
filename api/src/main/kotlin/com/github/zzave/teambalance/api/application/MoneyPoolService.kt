@@ -33,17 +33,8 @@ class MoneyPoolService(
     private val teamMemberRepository: TeamMemberRepository,
     private val seasonRepository: SeasonRepository,
     private val clock: Clock,
-    /** The demo team on the demo container (ADR-0043), else null: its top-up link is fixed,
-     * so a visitor cannot point the Top up button elsewhere. */
     private val demoTeam: TeamId? = null,
 ) {
-    /**
-     * Readable by any member. What Bunq answered ([MoneyPoolReader]) is remembered per team by [cache];
-     * the beer figures come from the current settings. Payments are attributed for [viewerId] (see [withMembers]).
-     *
-     * The out-of-pocket expenses and the receipt versions are read after the cache, which holds only what Bunq
-     * answered. They are listed in every state but Off: without a working connection the expenses are all there is.
-     */
     fun getMoneyPool(teamId: TeamId, viewerId: UserId): MoneyPoolOverview {
         val settings = settingsRepository.get()
         val cached = if (settings.enabled) {
@@ -53,14 +44,12 @@ class MoneyPoolService(
             CachedMoneyPool(MoneyPool.Off, refreshing = false)
         }
         val pool = cached.pool.withBeerFigures(settings).withMembers(teamId, viewerId)
-        // A top-up goes to the connected account, the only shared view of the team's money (ADR-0048).
         val canTopUp = pool is MoneyPool.Connected && settings.topUpLink != null
         if (pool == MoneyPool.Off) return MoneyPoolOverview(pool, canTopUp, cached.refreshing)
 
         val connected = pool as? MoneyPool.Connected
         val historyStart = connected?.historyStart ?: seasonRepository.get().moneyPoolHistoryStart(LocalDate.now(clock))
         val expenses = outOfPocketExpenseRepository.findSince(historyStart).map { it.toPayment() }
-        // On one day the out-of-pocket expenses come before the Bunq payments.
         val payments = (expenses + connected?.payments.orEmpty()).sortedByDescending { it.date }
         return MoneyPoolOverview(
             pool = pool,
@@ -72,7 +61,6 @@ class MoneyPoolService(
         )
     }
 
-    /** Whether the current team switched the money pool on; read by every member's navigation. */
     fun isEnabled(): Boolean = settingsRepository.get().enabled
 
     fun getSettings(callerId: UserId, teamId: TeamId): MoneyPoolSettings {
@@ -80,7 +68,6 @@ class MoneyPoolService(
         return settingsRepository.get()
     }
 
-    /** Admin-only. Replaces all settings; a null price or link clears it. In demo mode the link may not change. */
     fun updateSettings(callerId: UserId, teamId: TeamId, settings: MoneyPoolSettings): MoneyPoolSettings {
         authorizationService.requireAdmin(callerId, teamId)
         if (teamId == demoTeam && settings.bunqMeLink != settingsRepository.get().bunqMeLink) throw DemoTopUpLinkLockedException()
@@ -94,9 +81,6 @@ class MoneyPoolService(
             this
         }
 
-    // Done after the cache read, not inside it, so a new alias counts at once instead of when the cached pool expires.
-    // A matched payment shows the member's display name; the counterparty name (what the alias matched) is
-    // kept for the viewer who is an Admin or is that member, and left out for everyone else (ADR-0046).
     private fun MoneyPool.withMembers(teamId: TeamId, viewerId: UserId): MoneyPool {
         if (this !is MoneyPool.Connected || payments.isEmpty()) return this
         val aliases = paymentAliasRepository.findAll()

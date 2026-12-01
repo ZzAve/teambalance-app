@@ -26,12 +26,9 @@ const baseUrl = () => import.meta.env.VITE_API_URL ?? ''
 
 export const passkeysSupported = () => browserSupportsWebAuthn()
 
-// Off in the demo build, whose guests share one persona (the API refuses registration there too).
-// Not VITE_DEMO: the e2e dev server sets that one to reach /demo.
 export const passkeysOffered = () => !import.meta.env.VITE_NO_PASSKEYS
 
 async function postJson(path: string, body?: unknown): Promise<Response> {
-  // JSON even without a body: the CSRF exemption of the sign-in endpoints is JSON-only (ADR-0012).
   const res = await fetch(`${baseUrl()}${path}`, {
     method: 'POST',
     credentials: 'include',
@@ -42,7 +39,6 @@ async function postJson(path: string, body?: unknown): Promise<Response> {
   return res
 }
 
-/** The message key for a failed ceremony. Pure, so the browser's error names are unit-tested. */
 export function passkeyErrorKey(
   error: unknown,
 ): 'passkeys.error.cancelled' | 'passkeys.error.alreadyRegistered' | 'passkeys.error.failed' {
@@ -80,7 +76,6 @@ export function useRegisterPasskey() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: PASSKEYS_KEY }),
-        // The count on /me decides whether the prompt is offered.
         queryClient.invalidateQueries({ queryKey: authMeQueryOptions.queryKey }),
       ]),
   })
@@ -145,7 +140,6 @@ export async function forgetIfUnknownPasskey(
   if (rpId && api?.signalUnknownCredential) await api.signalUnknownCredential({ rpId, credentialId }).catch(() => undefined)
 }
 
-// "Not now" on the add-a-passkey prompt is a taste of this device, not state the server acts on (ADR-0045, ADR-0030).
 export const passkeyPromptDismissedKey = appPreferenceKey('passkey-prompt-dismissed')
 
 export const isPasskeyPromptDismissed = (storage: PreferenceStorage | null) =>

@@ -1,6 +1,3 @@
-// Adds `resolveAllDependencies` to every project: downloads the artifacts of every resolvable
-// configuration, so a fresh GRADLE_USER_HOME ends up holding everything the build can need.
-// Used by .github/workflows/gradle-dep-cache.yml to build the read-only dependency cache.
 allprojects {
     tasks.register("resolveAllDependencies") {
         val resolvable = configurations.filter { it.isCanBeResolved }

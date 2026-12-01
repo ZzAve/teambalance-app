@@ -19,8 +19,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 
-// Ids dedicated to this spec: the Testcontainers DB is shared, and these assertions are about who is
-// and is not on a roster.
 private const val OPERATOR_ID = "e0000000-0000-0000-0000-0000000000c1"
 private const val MEMBER_ID = "e0000000-0000-0000-0000-0000000000c2"
 private const val TEAM_ADMIN_ID = "e0000000-0000-0000-0000-0000000000c3"
@@ -30,8 +28,6 @@ private const val TEAM_SCHEMA = "team_act_as_it"
 private const val OTHER_TEAM_SCHEMA = "team_act_as_it_two"
 private const val OPERATOR_EMAIL = "act-as-it-operator@test.com"
 
-// Act-as is gated on the platform-admin allowlist; the test profile lists this email
-// (application-test.yml). The operator seeded below holds this email and is a Member of nothing (ADR-0024 §3).
 @AutoConfigureMockMvc
 class ActAsControllerIT : TeamBalanceIT() {
 
@@ -72,9 +68,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                     .andExpect(jsonPath("$.expiresAt").isNotEmpty)
             }
 
-            // ADR-0024 §2, invariant 2, on the table rather than on a mock: a Virtual Member that
-            // leaked into `team_members` would land the operator in the roster, in every attendance
-            // denominator and in the Hall of Shame.
             test("writes no team_members row, then or ever") {
                 enterAs(OPERATOR_ID, TEAM_ID).andExpect(status().isOk)
                 createPositionAs(OPERATOR_ID, "Setter").andExpect(status().isCreated)
@@ -94,14 +87,12 @@ class ActAsControllerIT : TeamBalanceIT() {
         }
 
         context("working inside the Team") {
-            // The Virtual Member is the whole point: full write, as an Admin (ADR-0024 §1).
             test("a Platform Admin who entered writes as an Admin of that Team") {
                 enterAs(OPERATOR_ID, TEAM_ID).andExpect(status().isOk)
 
                 createPositionAs(OPERATOR_ID, "Libero").andExpect(status().isCreated)
             }
 
-            // The keystone (ADR-0024 §2): being on the allowlist is not being in a team.
             test("a Platform Admin who has NOT entered is nobody, and reaches no tenant at all") {
                 createPositionAs(OPERATOR_ID, "Outside Hitter")
                     .andExpect(status().isForbidden)
@@ -164,8 +155,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                     .andExpect(jsonPath("$.teams").isEmpty)
             }
 
-            // Also the trap, end to end: the session memo still names the tenant, and act-as still
-            // reports nothing — otherwise the box would never close for a signed-in operator.
             test("reports no act-as once the box has run out, so the gate sends them to the console") {
                 val session = signInOperator()
                 enterOn(session, TEAM_ID).andExpect(status().isOk)
@@ -178,9 +167,6 @@ class ActAsControllerIT : TeamBalanceIT() {
             }
         }
 
-        // The grant outlives a session on purpose — it is a durable, time-boxed record — but it must
-        // never be *resumed*, or act-as stops being a mode you enter and becomes one you find
-        // yourself in after a login (ADR-0024 §4).
         context("across sessions") {
             test("a fresh sign-in does not resume an open grant") {
                 enterOn(signInOperator(), TEAM_ID).andExpect(status().isOk)
@@ -231,8 +217,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                     .andExpect(jsonPath("$.records[0].exitedAt").isNotEmpty)
             }
 
-            // ADR-0024 §4: shown to the people who can act on it. Enforced here and not merely by the
-            // Admin-only screen it lives on — a rule only the UI keeps is not a rule.
             test("is closed to a plain Member, not just hidden from them") {
                 enterAs(OPERATOR_ID, TEAM_ID).andExpect(status().isOk)
 
@@ -241,7 +225,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                     .andExpect(jsonPath("$.code").value("NOT_TEAM_ADMIN"))
             }
 
-            // The operator reads the record they are writing, through their Virtual Member.
             test("is readable by the Platform Admin currently inside the Team") {
                 enterAs(OPERATOR_ID, TEAM_ID).andExpect(status().isOk)
 
@@ -288,11 +271,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                 .content("""{"label":"$label"}"""),
         )
 
-    /**
-     * A real session for the operator, from the actual magic-link flow, because these cases follow
-     * one session across requests. The user row is
-     * seeded first, so verify resolves the existing (allowlisted) operator rather than creating one.
-     */
     private fun signInOperator(): Cookie {
         dispatch(
             MockMvcRequestBuilders.post("/api/auth/magic-link/request")
@@ -307,7 +285,6 @@ class ActAsControllerIT : TeamBalanceIT() {
         ).andExpect(status().isOk).andReturn().response.getCookie("SESSION")!!
     }
 
-    /** Runs the 60-minute box out without waiting for it — the grant's own expiry, not the session's. */
     private fun expireGrant() {
         jdbcTemplate.update(
             "UPDATE public.act_as_sessions SET expires_at = now() - interval '1 minute' " +
@@ -321,10 +298,6 @@ class ActAsControllerIT : TeamBalanceIT() {
             "SELECT count(*) FROM public.team_members WHERE user_id = ?::uuid", Int::class.java, userId,
         )!!
 
-    // Positions are tenant rows since ADR-0026, so "did the write land in THIS team" is a question
-    // about that team's schema, not about a team_id column. Reading the old platform table here made
-    // the negative assertions pass for the wrong reason — nothing writes it any more, so a write that
-    // went to the wrong schema, or nowhere at all, would still have counted 0.
     private fun positionCount(teamId: String): Int {
         val schema = when (teamId) {
             TEAM_ID -> TEAM_SCHEMA
@@ -344,11 +317,7 @@ class ActAsControllerIT : TeamBalanceIT() {
                 "('$OTHER_TEAM_ID'::uuid, 'Act-as IT Other', 'act-as-it-other', '$OTHER_TEAM_SCHEMA') " +
                 "ON CONFLICT DO NOTHING",
         )
-        // Shared DB, no per-test rollback — reset to a known state before each case.
         jdbcTemplate.execute("DELETE FROM public.act_as_sessions WHERE created_by = '$OPERATOR_ID'::uuid")
-        // Positions live in each team's own schema since ADR-0026, so the reset is per schema. It has
-        // to happen: these cases assert exact counts, and without it a position written by an earlier
-        // case in this spec would be indistinguishable from the write under test.
         jdbcTemplate.execute("DELETE FROM $TEAM_SCHEMA.positions")
         jdbcTemplate.execute("DELETE FROM $OTHER_TEAM_SCHEMA.positions")
         jdbcTemplate.execute("DELETE FROM public.team_members WHERE team_id = '$TEAM_ID'::uuid")

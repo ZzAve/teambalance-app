@@ -11,22 +11,6 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.stereotype.Component
 import javax.sql.DataSource
 
-/**
- * E2e-profile-only bootstrap for full-stack Playwright runs.
- *
- * Provisions the tenant schemas through the real code path
- * ([TenantProvisioningGateway.provisionTenant]) and applies the pure-INSERT seed fixture
- * (known teams + users + memberships). Runs as an [ApplicationRunner] so it is guaranteed to
- * execute after context initialization — i.e. after [PlatformSchemaInitializer] has run the
- * platform Flyway migrations. Ordering: Flyway → provision → seed.
- *
- * Two tenants, not one: the team-switching flow needs each Team's data to be visibly different, and
- * a second team row on the same schema would show the same events and prove nothing about routing.
- *
- * Interim mechanism: once an admin API for team/tenant provisioning exists, the SQL fixture
- * is replaced by API calls in Playwright global-setup and this hook is absorbed into the
- * "create team" endpoint.
- */
 @Component
 @Profile("e2e")
 class E2eEnvironmentInitializer(

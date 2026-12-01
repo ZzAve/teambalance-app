@@ -16,8 +16,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-// The codes-admin CRUD (#154 Slice 4) is gated on the platform-admin allowlist. The test profile's
-// allowlist (application-test.yml) holds this class's admin email; the admin user is seeded with it.
 @AutoConfigureMockMvc
 class CreationCodeAdminControllerIT : TeamBalanceIT() {
 
@@ -74,7 +72,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
         )
     }
 
-    /** A memberless `public.teams` row, only ever used as the `created_team_id` FK target. */
     private fun seedTeam(id: String) {
         tenantSchemaAdapter.provisionPlatformSchema()
         jdbcTemplate.update(
@@ -88,9 +85,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
     }
 
     init {
-        // Fixed ids + spec-namespaced emails so the seed is idempotent and can't clash with other
-        // specs' fixtures: public.users.email is UNIQUE and seedUser's ON CONFLICT (id) doesn't
-        // cover it, so a plain `outsider@test.com` collides with AttendanceAuthorizationIT's user.
         val admin = "cc000000-0000-0000-0000-000000000001"
         val outsider = "cc000000-0000-0000-0000-000000000002"
         beforeTest {
@@ -106,7 +100,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
                 .andReturn()
             val code = ObjectMapper().readTree(result.response.contentAsString)["code"].asText()
 
-            // Persisted, unconsumed, non-expiring → redeemable.
             val redeemable = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_creation_codes " +
                     "WHERE code = ? AND consumed_at IS NULL AND expires_at IS NULL",
@@ -132,7 +125,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
         }
 
         test("an unauthenticated caller is unauthorized") {
-            // Refused by the SecurityFilterChain, so no handler starts.
             mockMvc.perform(MockMvcRequestBuilders.get("/api/admin/creation-codes"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }
@@ -172,8 +164,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
             remaining shouldBe 1
         }
 
-        // The two spent-code columns (who redeemed it, which team it produced) are read back through
-        // the row mapper and out through the DTO; nothing asserted either value end to end before.
         test("a spent code reports its consumer and the team it produced") {
             val teamId = "cc000000-0000-0000-0000-0000000000a1"
             seedTeam(teamId)

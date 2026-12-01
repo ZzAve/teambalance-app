@@ -14,15 +14,6 @@ import org.springframework.web.util.HtmlUtils
 import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 
-/**
- * Bunq's approval page, for dev, test and e2e: an Admin picks a login and approves or declines, and
- * the browser goes back to the callback with a code or `error=access_denied`, as at the real Bunq.
- * Plain GETs under `/internal` like the e2e support endpoints, the revoke included; the bean exists only in the
- * dev, test and e2e profiles.
- *
- * The `redirect_uri` must be this app's own callback, so the page is no open redirect even in dev.
- * Absent with `sandbox` or `production`, as the fake gateway it belongs to is.
- */
 @RestController
 @Profile("dev", "test", "e2e")
 @ConditionalOnExpression("'\${teambalance.bunq.environment:none}'.matches('(?i)none|fake')")
@@ -65,7 +56,6 @@ class FakeBunqAuthorizeController(
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(back.build().encode().toUriString())).build()
     }
 
-    /** Withdraws the login's access at the fake Bunq, as the user would in the bunq app. */
     @GetMapping(REVOKE_PATH)
     fun revoke(@RequestParam login: String): ResponseEntity<Void> {
         bunq.revoke(login)

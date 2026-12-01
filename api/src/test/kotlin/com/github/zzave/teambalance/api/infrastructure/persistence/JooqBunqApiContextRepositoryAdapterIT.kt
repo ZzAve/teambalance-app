@@ -31,7 +31,6 @@ private val BETA_ROUTING = TenantRouting(
 private val SESSION = EncryptedToken("sealed-session")
 private val GRANT = EncryptedToken("sealed-grant")
 
-/** The Bunq API session is kept on the team's connection row, in the team's tenant schema, and only while that row exists. */
 class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
 
     @Autowired

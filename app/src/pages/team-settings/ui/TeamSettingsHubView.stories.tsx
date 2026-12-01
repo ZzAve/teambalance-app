@@ -4,8 +4,6 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode } from '../../../../.storybook/modes'
 import { TeamSettingsHubView } from './TeamSettingsHubView'
 
-// The Team settings hub as a phone shows it, inside the real app shell on the Team tab: one row per
-// setting with its current value, in three groups. Each row opens /team/settings/<section>.
 const shell = appShell('team')
 
 const meta = {
@@ -57,15 +55,12 @@ export const Data: Story = {
         `/t/setpoint-vt/team/settings/${section}`,
       )
     }
-    // Each row says its current value.
     await expect(canvas.getByRole('link', { name: /^Money pool/ })).toHaveTextContent('On · beer €2.50')
     await expect(canvas.getByRole('link', { name: /^Platform access/ })).toHaveTextContent('2 visits')
-    // People are edited on their own page, not here.
     await expect(canvas.queryByRole('link', { name: /^Members/ })).not.toBeInTheDocument()
   },
 }
 
-// While the queries behind the values load, the rows are there without a value line.
 export const Shells: Story = {
   args: { hints: {} },
   play: async ({ canvas }) => {

@@ -44,18 +44,12 @@ private val GRANT_AAD = TokenCipher.aadOf(TEAM, Purpose.BUNQ_GRANT)
 internal val CONTEXT_AAD = TokenCipher.aadOf(TEAM, Purpose.BUNQ_API_CONTEXT)
 private val json = JsonMapper.builder().build()
 
-/** The file store stands for one team's row, so that team is always the one in scope. */
 private object TeamInScope : CurrentTeamGateway {
     override fun requireCurrentTeamId(): TeamId = TEAM
 
     override fun findCurrentTeamId(): TeamId = TEAM
 }
 
-/**
- * The encrypted context lives in a file of the sandbox directory, which the owner keeps outside the repository, so that a run
- * reuses the last one.
- * [rowGrant] stands for the grant of the team's connection row, which the adapter compares with its own access token.
- */
 internal class FileContexts(private val file: File, private val rowGrant: EncryptedToken) : BunqApiContextRepository {
     var saves = 0
 
@@ -71,19 +65,14 @@ internal class FileContexts(private val file: File, private val rowGrant: Encryp
     }
 }
 
-/** A sandbox user as the sandbox answers its creation. [apiKey] is a secret; the rest is dummy data of a sandbox. */
 internal class SandboxUser(val apiKey: String, val loginCode: String, val displayName: String, val aliases: Map<String, String>)
 
-/** The elements of a JSON array node (a missing node has none). */
 internal fun JsonNode.items(): List<JsonNode> = (0 until size()).map { get(it) }
 
-/** A sandbox answer: the status, and the JSON body (a missing node when there is none). */
 internal class SandboxReply(val status: Int, val body: JsonNode) {
-    /** Bunq's own description of a refusal. It names no secret. */
     fun errorDescription(): String = body.path("Error").path(0).path("error_description").asString("no description")
 }
 
-/** Creates a sandbox user (doc page "Creating a sandbox user and getting an API key"). */
 internal fun createSandboxUser(requestLabel: String): SandboxUser {
     val request = HttpRequest.newBuilder(URI(SANDBOX_API + "sandbox-user-person"))
         .header("Content-Type", "application/json")
@@ -107,10 +96,8 @@ internal fun createSandboxUser(requestLabel: String): SandboxUser {
     )
 }
 
-/** [value] as one word of a POSIX shell: between single quotes, each quote inside it closed, escaped and reopened. */
 internal fun shellQuoted(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
-/** Writes a file that only its owner can read: created with that mode, or narrowed to it before the content replaces the old. */
 internal fun writePrivately(file: File, content: String) {
     val path = file.toPath()
     if (!Files.exists(path)) Files.createFile(path, PosixFilePermissions.asFileAttribute(OWNER_ONLY))
@@ -158,7 +145,6 @@ internal class SandboxSession(private val dir: File) {
         clock,
     )
 
-    /** The stored context, which exists once the adapter has read something. */
     fun context(): Context =
         BunqApiContextCodec.decode(cipher.decrypt(contexts.stored()!!, CONTEXT_AAD), BUNQ_SANDBOX_SERVER, SANDBOX_SERVICE_NAME)
 
@@ -170,7 +156,6 @@ internal class SandboxSession(private val dir: File) {
         return from.fetchPayments(grant, account, FOREVER_AGO, SANDBOX_PAGE)
     }
 
-    /** A signed call with the stored session. The adapter has no write calls and no shortcut for these paths, so this uses the SDK. */
     fun call(method: String, path: String, body: String? = null): SandboxReply {
         val context = context()
         val response = send(
@@ -187,7 +172,6 @@ internal class SandboxSession(private val dir: File) {
         return SandboxReply(response.statusCode, if (text.isBlank()) json.missingNode() else json.readTree(text))
     }
 
-    /** A write that must succeed. The message carries Bunq's own error text, never a response body. */
     fun post(path: String, body: String) {
         val reply = call("POST", path, body)
         check(reply.status == 200) { "POST $path answered ${reply.status}: ${reply.errorDescription()}" }

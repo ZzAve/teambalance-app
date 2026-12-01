@@ -13,19 +13,6 @@ import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 private const val USER_ID = "b0000000-0000-0000-0000-000000000001"
 
-/**
- * The only coverage of `GET /api/event-types`, the endpoint whose whole job is to hand an event
- * type's `name` and `color` to the client verbatim. Both come straight off the seed
- * (`V002__seed_event_types.sql`) and travel JPA entity -> domain -> Wirespec untouched, so nothing
- * else in the suite would notice if one of those hops dropped or transposed them — which is exactly
- * the risk when they become value classes (#207).
- *
- * The fixture mirrors the other controller ITs: `loginAs(..., tenant)` pins the schema, and the team
- * and user are the ones `V1_1__seed_demo_data.sql` already seeded, so the inserts below are
- * idempotent no-ops that keep the spec runnable on its own. Inventing a fresh team here does not
- * work — the whole suite shares one Postgres, `teams.schema_name` is UNIQUE, and another spec
- * (AttendanceControllerTest) already claims `public` for its own team.
- */
 @AutoConfigureMockMvc
 class EventTypeControllerTest : TeamBalanceIT() {
 
@@ -61,8 +48,6 @@ class EventTypeControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.request().asyncStarted())
                 .andReturn()
 
-            // Matched by name rather than by index: the seed's order is not part of the contract,
-            // but the name/colour pairing is.
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.eventTypes[?(@.name=='Training')].color").value("#249E6C"))

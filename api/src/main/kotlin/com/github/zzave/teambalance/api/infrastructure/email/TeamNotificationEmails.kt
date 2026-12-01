@@ -2,11 +2,6 @@ package com.github.zzave.teambalance.api.infrastructure.email
 
 import com.github.zzave.teambalance.api.domain.model.Language
 
-/**
- * Pure, framework-free copy for the create-team notifications: the founder's "your team is ready" mail,
- * in the founder's language (ADR-0043 §4), and the platform-admin audit "a code was consumed" mail,
- * Dutch only. Multipart bodies, mirroring [MagicLinkEmail] so text and HTML can't drift.
- */
 object TeamNotificationEmails {
 
     fun teamCreated(teamName: String, language: Language): RenderedEmail = when (language) {

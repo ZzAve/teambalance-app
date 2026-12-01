@@ -8,10 +8,6 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialUserEntity
 import org.springframework.stereotype.Component
 
-/**
- * Turns a verified passkey assertion into the app's own session (ADR-0045): the same call magic-link
- * verify makes, so the session id rotates, act-as closes and the landing Team is pinned.
- */
 @Component
 class PasskeySignInSuccessHandler(
     private val authService: AuthService,

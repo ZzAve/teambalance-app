@@ -25,20 +25,6 @@ import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Dev/test/e2e adapter serving a canned balance and payment history for any account.
- * Active in every profile except prod, and only with the environment `none` (or unset) or `fake`: with `sandbox` or
- * `production` the [RealBunqGatewayAdapter] takes its place (ADR-0042). In prod [BunqGatewayConfiguration] constructs it
- * for `fake` while the demo switch is on. A grant it never issued is accepted, which is how the demo team's seeded
- * connection works.
- *
- * Plays Bunq's OAuth too: [authorizationUrl] points at `FakeBunqAuthorizeController` (devSupport source
- * set), which calls
- * [issueCode] once the user approves and sends the browser back. A code can be exchanged once, and
- * every grant covers the same two accounts. Grants are `fake:{login}:{random}` tokens, and [revoke] makes
- * every grant issued so far to a login be rejected, as a Bunq user withdrawing access would. A grant
- * the fake never issued is accepted.
- */
 @Component
 @Profile("!prod")
 @ConditionalOnExpression("'\${teambalance.bunq.environment:none}'.matches('(?i)none|fake')")
@@ -64,7 +50,6 @@ class FakeBunqGatewayAdapter(
 
     override fun listAccounts(grant: BunqGrant): List<BunqAccount> = accepted(grant) { ACCOUNTS }
 
-    /** The code Bunq would put on the callback once [login] approves. */
     fun issueCode(login: String): String = UUID.randomUUID().toString().also { loginByCode[it] = login }
 
     fun revoke(login: String) {
@@ -121,8 +106,6 @@ class FakeBunqGatewayAdapter(
         private val TEAMKAS_ID = BunqAccountId("fake-account-1")
         private val PRIVE_ID = BunqAccountId("fake-account-2")
 
-        // Not in the grant's account list: only the demo team's seeded connection names it (DemoTeamSeeder), so the
-        // demo shows its own pool and every other team on the fake keeps the Teamkas figures.
         private val DEMO_ID = BunqAccountId("fake-demo-account")
         private const val DEMO_BALANCE_CENTS = 8_700L
 
@@ -131,7 +114,6 @@ class FakeBunqGatewayAdapter(
             BunqAccount(PRIVE_ID, BunqAccountName("Privé")),
         )
 
-        // Any account but Privé reads as Teamkas, so tests and demos that name an arbitrary account id keep working.
         private val PRIVE_PAYMENTS = listOf(
             CannedPayment("1001", 2, "Albert Heijn", 2_350, PaymentDirection.OUT),
             CannedPayment("1002", 9, "Marieke Dekker", 1_500, PaymentDirection.IN),
@@ -139,7 +121,6 @@ class FakeBunqGatewayAdapter(
             CannedPayment("1004", 40, "Koen Willems", 3_000, PaymentDirection.IN),
         )
 
-        // Names are the demo roster's (db/seed/demo_team.sql).
         private val DEMO_PAYMENTS = listOf(
             CannedPayment("2001", 2, "Lotte Hendriks", 2_000, PaymentDirection.IN),
             CannedPayment("2002", 4, "Daan Bosman", 2_000, PaymentDirection.IN),
@@ -152,7 +133,6 @@ class FakeBunqGatewayAdapter(
         )
 
         private val TEAMKAS_PAYMENTS = listOf(
-            // The description names the first member of the demo seed (db/seed/demo_data.sql), as a real top-up would.
             CannedPayment(
                 "1005", 5, "Lisa de Vries", 2_000, PaymentDirection.IN, "NL91ABNA0417164300",
                 "TeamBalance · Demo Team · Lisa Bakker · b0000000-0000-0000-0000-000000000002",

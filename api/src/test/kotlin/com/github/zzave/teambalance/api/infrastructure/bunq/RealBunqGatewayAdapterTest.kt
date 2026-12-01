@@ -39,7 +39,6 @@ private val CALL_PROPERTIES =
     BunqCallProperties(Duration.ofSeconds(5), Duration.ofSeconds(15), Duration.ofSeconds(30), Duration.ofSeconds(1), Duration.ofSeconds(60))
 private val CIPHER = TokenCipher.fromBase64Key("dGVhbWJhbGFuY2UtdGVzdC1idW5xLXRva2VuLWtleTE=", "test")
 
-/** The OAuth half never touches the stored API context. */
 private object NoContexts : BunqApiContextRepository {
     override fun find(): StoredBunqApiContext? = null
 

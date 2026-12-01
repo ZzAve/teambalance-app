@@ -12,21 +12,6 @@ import org.springframework.web.context.support.WebApplicationContextUtils
 import java.util.Base64
 import java.util.UUID
 
-/**
- * The one place a test says who is calling: `mockMvc.perform(post(...).with(loginAs(userId)))`.
- *
- * It signs [userId] in the way the app does — a real session in the JDBC store, carrying the `userId`
- * attribute, presented as the `SESSION` cookie — so the request goes through `SessionUserContextFilter`,
- * the tenant filter and the SecurityFilterChain exactly as a browser's would. It also adds a valid CSRF
- * token, so a mutating request passes the chain's CSRF check.
- *
- * [tenant] pins the schema the request is routed to, for the fixtures whose tenant tables sit in a
- * schema their team row does not name (see `V3_2__test_position_helper_tenant.sql`). It is written as the
- * session's tenant-routing memo, paired with the team the user would land on, so it takes effect where
- * the memo does: for a caller who is not acting as a Platform Admin and has a team to land on.
- *
- * Every call is a new session, so nothing carries from one request to the next.
- */
 fun loginAs(userId: UUID, tenant: String? = null): RequestPostProcessor = RequestPostProcessor { request ->
     val context = WebApplicationContextUtils.getRequiredWebApplicationContext(request.servletContext)
 

@@ -25,8 +25,6 @@ import java.time.Instant
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-// Fixture ids are namespaced after this feature's issue (#359), for the reason RosterFillIT gives:
-// every IT shares one `public` schema, and two specs claiming the same user id share a member.
 private const val ADMIN_USER_ID = "03590000-0000-0000-0000-000000000001"
 private const val MEMBER_USER_ID = "03590000-0000-0000-0000-000000000002"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
@@ -34,12 +32,6 @@ private const val SETTER = "Sub Setter"
 private const val LIBERO = "Sub Libero"
 private const val TYPE_NAME = "SubstituteFixture"
 
-/**
- * Substitutes end to end (ADR-0033): a Team-kept list and attendance on an Event for someone with no
- * account, written inside the tenant. [com.github.zzave.teambalance.api.domain.model.EventAttendanceTest]
- * and [com.github.zzave.teambalance.api.domain.model.RosterFillTest] hold the counting rules; this spec
- * proves the wiring: real rows, a plain Member's permissions, and the events payload.
- */
 @AutoConfigureMockMvc
 class SubstituteIT : TeamBalanceIT() {
 
@@ -71,7 +63,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.roster.substituteAttending").value(1))
                 .andExpect(jsonPath("$.roster.positions[0].attending").value(1))
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
-                // Members only: a Substitute is never part of the expected total.
                 .andExpect(jsonPath("$.attendanceSummary.attending").value(0))
                 .andExpect(jsonPath("$.substitutes.length()").value(1))
                 .andExpect(jsonPath("$.substitutes[0].substituteId").value(substituteId))
@@ -81,7 +72,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.substitutes[0].changedBy").value(MEMBER_USER_ID))
         }
 
-        // The picker lists everyone the Team has called in before, so Teams reuse the same few people.
         test("any member reads the team's substitutes, with their position") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -110,12 +100,10 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.substitutes.length()").value(0))
                 .andExpect(jsonPath("$.roster.totalAttending").value(0))
                 .andExpect(jsonPath("$.roster.substituteAttending").value(0))
-            // Nothing left to take off.
             perform(MockMvcRequestBuilders.delete("/api/events/$eventId/substitutes/$substituteId"), MEMBER_USER_ID)
                 .andExpect(status().isNotFound)
         }
 
-        // The card reads the list payload; it must agree with the detail page.
         test("the events list carries the substitutes and their count on the roster") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -130,7 +118,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.events[?(@.id == '$eventId')].substitutes[0].name").value("In the list"))
         }
 
-        // A Substitute is never expected to answer, so there is no blank state to set them to.
         test("a substitute cannot be set to not responded") {
             seedTeam()
             val eventId = createEvent("No blanks")
@@ -179,7 +166,6 @@ class SubstituteIT : TeamBalanceIT() {
             detail(eventId).andExpect(jsonPath("$.substitutes[0].name").value("After Rename"))
         }
 
-        // Only Admins keep the list (ADR-0033); a plain Member gets the refusal every admin endpoint gives.
         test("a plain member cannot rename, move, count or remove a substitute") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -199,8 +185,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.substitutes[?(@.id == '$substituteId')].position").value(contains(nullValue())))
         }
 
-        // Unchanged behaviour, proven here: an Event reads the Substitute's current Position, as it
-        // does a Member's, so a change moves them on every Event they are already on.
         test("changing a substitute's position moves them to that position's group on existing events") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -247,9 +231,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(status().isForbidden)
         }
 
-        // Two Members creating the same name at once both pass the service's check, so the repository
-        // is called directly here, as the second of the two would be. The index refuses it, and the
-        // caller hears the same 409 the service gives.
         test("a name taken between the service's check and the write is refused as taken") {
             seedTeam()
             val createdBy = UserId(UUID.fromString(MEMBER_USER_ID))
@@ -280,7 +261,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.eventCount").value(2))
         }
 
-        // The same rule as a departed Member (ADR-0009): they leave no trace on any Event, past ones included.
         test("an admin removes a substitute and they leave every event, past ones included") {
             seedTeam()
             val past = createEvent("Played already", start = "2026-01-10T17:00:00Z")
@@ -296,7 +276,6 @@ class SubstituteIT : TeamBalanceIT() {
             detail(upcoming).andExpect(jsonPath("$.substitutes.length()").value(0))
             perform(MockMvcRequestBuilders.get("/api/substitutes"), MEMBER_USER_ID)
                 .andExpect(jsonPath("$.substitutes[?(@.id == '$substituteId')]").isEmpty)
-            // There is no restore: a second removal finds nothing.
             perform(MockMvcRequestBuilders.delete("/api/substitutes/$substituteId"), ADMIN_USER_ID)
                 .andExpect(status().isNotFound)
         }
@@ -308,8 +287,6 @@ class SubstituteIT : TeamBalanceIT() {
             postSubstitute("x".repeat(101), asUser = MEMBER_USER_ID).andExpect(status().isBadRequest)
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun <T> inPublicTenant(block: () -> T): T {
         TenantContext.set("public")
@@ -396,7 +373,6 @@ class SubstituteIT : TeamBalanceIT() {
         )!!
     }
 
-    // No authoring endpoint is needed to prove the fill, so the type's default is seeded directly.
     private fun setTypeDefault(targets: Map<UUID, Int>) {
         fixtureTypeId()
         jdbcTemplate.update(

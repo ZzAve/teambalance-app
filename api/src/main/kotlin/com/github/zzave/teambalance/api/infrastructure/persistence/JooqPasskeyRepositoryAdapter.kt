@@ -20,16 +20,11 @@ import java.nio.ByteBuffer
 import java.time.ZoneOffset
 import java.util.UUID
 
-/**
- * Passkeys in `public.passkeys` (ADR-0045). Is Spring Security's store for the ceremony and the
- * domain's read side for the Account tab.
- */
 @Repository
 class JooqPasskeyRepositoryAdapter(
     private val dsl: DSLContext,
 ) : UserCredentialRepository, PasskeyRepository {
 
-    // Upsert: a sign-in saves the same credential again to bump its signature count and last-used time.
     override fun save(credentialRecord: CredentialRecord) {
         val row = credentialRecord.toRow()
         dsl.insertInto(PASSKEYS).set(row)
@@ -79,7 +74,6 @@ private fun CredentialRecord.toRow() = PasskeysRecord().also {
     it.transports = transports.map { transport -> transport.value }.toTypedArray()
     it.attestationObject = checkNotNull(attestationObject) { "a stored credential has its attestation object" }.bytes
     it.attestationClientDataJson = attestationClientDataJSON?.bytes
-    // The label comes from the client; the column is VARCHAR(100).
     it.label = label.take(LABEL_MAX)
     it.createdAt = checkNotNull(created) { "a credential record has a creation time" }.atOffset(ZoneOffset.UTC)
     // Spring's builder stamps lastUsed = now on a new record; a passkey nobody signed in with has none.
@@ -103,7 +97,6 @@ private fun PasskeysRecord.toRecord(): CredentialRecord = ImmutableCredentialRec
     .apply { lastUsedAt?.let { lastUsed(it.toInstant()) } }
     .build()
 
-// The WebAuthn user handle of a user is the 16 bytes of their id (the user entity adapter in `identity` maps the same way).
 private fun Bytes.userUuid() = ByteBuffer.wrap(bytes).let { UUID(it.long, it.long) }
 
 private fun userHandle(userId: UUID) =

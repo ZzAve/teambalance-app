@@ -12,7 +12,6 @@ import { ATTENDANCE_WORDS } from '@entities/event/lib/attendance-words'
 import { EventTypeChip } from '@entities/event/ui/EventTypeChip'
 import type { LinkOptions } from '../model/preset'
 
-/** The server's calendar-name suffix limit (ADR-0040). */
 const MAX_SUFFIX_LENGTH = 30
 
 interface AdvancedOptionsProps {
@@ -42,7 +41,6 @@ export function AdvancedOptions({
 
   const toggleState = (state: AttendanceState) => {
     const included = options.attendanceStates.includes(state)
-    // The server refuses an empty set: a link that serves nothing is not a link.
     if (included && options.attendanceStates.length === 1) return
     onChange({
       ...options,
@@ -52,7 +50,6 @@ export function AdvancedOptions({
     })
   }
 
-  // No explicit list is every type, new ones included; deselecting the last picked type is that again.
   const toggleType = (typeId: string) => {
     const picked = options.eventTypeIds ?? []
     const next = picked.includes(typeId) ? picked.filter((id) => id !== typeId) : [...picked, typeId]

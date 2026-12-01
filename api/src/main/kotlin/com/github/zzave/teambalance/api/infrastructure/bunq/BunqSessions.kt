@@ -59,8 +59,6 @@ internal class BunqSessions(
     private val currentTeam: CurrentTeamGateway,
     private val calls: BunqCalls,
 ) {
-    // A holder per access token that sets the session up on first use, so that a slow setup holds up only the readers of that
-    // token and not the map.
     private val grantSeal = BunqGrantSeal(cipher)
 
     private val sessions = ConcurrentHashMap<String, Lazy<BunqSession>>()
@@ -68,16 +66,6 @@ internal class BunqSessions(
     fun sessionFor(grant: BunqGrant): BunqSession =
         sessions.computeIfAbsent(keyOf(grant)) { lazy { restored(grant) ?: setUp(grant) } }.value
 
-    /**
-     * Stores the session's context if it differs from what the store holds, and only on the connection row that holds the
-     * session's own access token. The tenant in scope may be another team's (the Admin's active team while connecting), and
-     * the row may have been replaced by a reconnect since this session was made: then nothing is written and the session
-     * stays unstored, to be written by a later read that finds its own row. Never fails the read it follows.
-     *
-     * The row's grant and the context are encrypted for the team whose schema holds the row, which is the team in scope, and
-     * for what they are (a grant or a context). A grant that does not open with them (copied from another team's row, in the
-     * wrong column, or made before values were bound) is not this session's row either, so nothing is written.
-     */
     @Suppress("TooGenericExceptionCaught")
     fun persistIfChanged(session: BunqSession) {
         val current = session.context
@@ -98,7 +86,6 @@ internal class BunqSessions(
         }
     }
 
-    /** Asks Bunq for a new session on the same installation and device. */
     fun refresh(session: BunqSession) {
         session.adopt(calls.run { session.context.refreshSession() })
     }

@@ -1,6 +1,5 @@
 package com.github.zzave.teambalance.api.domain.model
 
-/** What one beer costs, in euro cents. */
 @JvmInline
 value class BeerPrice(val cents: Long) {
     init {

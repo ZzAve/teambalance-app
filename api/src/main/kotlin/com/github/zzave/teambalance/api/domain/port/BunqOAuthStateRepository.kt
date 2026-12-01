@@ -17,6 +17,5 @@ interface BunqOAuthStateRepository {
      */
     fun consume(id: UUID, now: Instant): Boolean
 
-    /** Removes states that expired before [cutoff]. */
     fun deleteExpiredBefore(cutoff: Instant)
 }

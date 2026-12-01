@@ -12,11 +12,6 @@ import org.jooq.DSLContext
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
-/**
- * Positions, tenant-schema rows since ADR-0026 — so every query here is
- * scoped by the routed connection rather than by a team id predicate. Assignments live with member
- * edits (JooqTeamMemberRepositoryAdapter), which must write name, role and position in one call.
- */
 @Repository
 class JooqPositionRepositoryAdapter(
     private val dsl: DSLContext,
@@ -56,14 +51,6 @@ class JooqPositionRepositoryAdapter(
             ?.toDomain()
             ?: throw IllegalStateException("Position $id disappeared while setting its kind")
 
-    /**
-     * No prior clearing statement: `member_profiles.position_id` is a real foreign key with
-     * ON DELETE SET NULL, so assigned members become unassigned as part of this delete rather than
-     * by a separate write that could be skipped or fail in between — and they keep their name,
-     * which a cascade would have deleted along with the row. That guarantee is the point of
-     * moving positions into the tenant schema — before, the two tables sat in different schemas and
-     * no foreign key could span them.
-     */
     override fun delete(id: PositionId) {
         dsl.deleteFrom(POSITIONS).where(POSITIONS.ID.eq(id.value)).execute()
     }
@@ -78,6 +65,4 @@ class JooqPositionRepositoryAdapter(
         Position(id = PositionId(id), label = PositionLabel(label), kind = kind.toPositionKind())
 }
 
-// The service refuses a taken label before writing; uq_positions_label catches the one taken in
-// between, by a concurrent create or rename, and the caller hears the same 409 either way.
 private const val LABEL_INDEX = "uq_positions_label"

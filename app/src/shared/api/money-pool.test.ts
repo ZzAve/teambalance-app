@@ -3,8 +3,6 @@ import { fetchTopUpLink, moneyPoolQueryOptions, moneyPoolSettingsQueryOptions, n
 import { TopUpUnavailableError } from './top-up-link'
 import { api } from './wirespec-client'
 
-// The server writes an absent optional field as JSON null; the generated types (and every
-// `=== undefined` check on them) say undefined.
 describe('nullsToUndefined', () => {
   it('turns a null beer price and count into undefined and keeps the other fields', () => {
     const pool = nullsToUndefined({ state: 'Connected', balance: 18750, payments: [], beerPrice: null, beerCount: null })
@@ -29,8 +27,6 @@ describe('nullsToUndefined', () => {
   })
 })
 
-// The real API writes absent optionals as JSON null; these are the payloads it sends, read through the
-// actual client. Removing the normaliser from a query would put a null back into the Views' props.
 describe('money pool queries', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -78,7 +74,6 @@ describe('money pool queries', () => {
   })
 })
 
-// A pool marked `refreshing` holds older figures that the server is replacing.
 describe('a money pool the server is refreshing', () => {
   type RefetchInterval = (query: { state: { data?: { refreshing: boolean } } }) => number | false
   const refetchInterval = moneyPoolQueryOptions.refetchInterval as unknown as RefetchInterval
@@ -94,8 +89,6 @@ describe('a money pool the server is refreshing', () => {
   })
 })
 
-// The top-up link, through the real client: it hands over only the statuses the contract declares
-// (200, 403, 404) and throws on any other, so every one of these ends in a rejection but 200.
 describe('fetchTopUpLink', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

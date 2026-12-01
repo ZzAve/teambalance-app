@@ -6,38 +6,22 @@ import { makeRoster, NO_ROSTER } from '@shared/testing/event-fixtures'
 import { Stack } from '@shared/testing/stack'
 import { ReadinessBadge } from './ReadinessBadge'
 
-// The card row's right slot: the server-computed readiness verdict, or a headcount fallback where
-// there is none. Prop-only (ADR-0017) — each roster state is a different prop value, no network.
-//
-// One gallery story (ADR-0032 §2): every roster state side by side, each in the card-row context it
-// actually renders in, one picture, every branch asserted.
 const VARIANTS = {
   covered: { roster: makeRoster({ state: 'LINEUP_SET', openSlots: 0, positions: [] }) },
   short: {
     roster: makeRoster({ state: 'SPOTS_OPEN', positions: [{ id: 'p', label: 'Setter', required: 2, attending: 1, kind: 'PLAYING' }] }),
   },
-  // Not "1 spot open" — that is what `short` says, and red-vs-gold was the only thing telling the
-  // two apart (#313).
   critical: {
     roster: makeRoster({ state: 'CRITICAL', positions: [{ id: 'p', label: 'Libero', required: 1, attending: 0, kind: 'PLAYING' }] }),
   },
-  // A social — tracking off, so no verdict. The headcount fallback keeps the row from carrying no
-  // team information at all (⑥).
   headcountFallbackOff: { roster: makeRoster({ ...NO_ROSTER, totalAttending: 8 }) },
-  // Tracking on but no targets — the common case for a team that never sets positions. Still no
-  // verdict, so it too falls back to the headcount rather than inventing a judgement.
   headcountFallbackTallyOnly: {
     roster: makeRoster({ state: 'TALLY_ONLY', openSlots: 0, totalAttending: 5, positions: [] }),
   },
-  // The pending state (⑤): the last-known verdict, dimmed while the write settles rather than
-  // asserted as current. It is a real state, not a transition artefact.
   pending: {
     roster: makeRoster({ state: 'LINEUP_SET', openSlots: 0, positions: [] }),
     pending: true,
   },
-  // The headcount fallback (⑥, #271) with the players and staff counted apart (#281). It used to
-  // read "12 going" on a training of eleven players and a coach, which was the reported complaint
-  // in its most prominent form: no verdict beside it to correct the impression.
   headcountFallbackWithStaff: {
     roster: makeRoster({
       state: 'TALLY_ONLY',

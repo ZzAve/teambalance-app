@@ -9,10 +9,6 @@ import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.ReceiptRepository
 
-/**
- * Receipts on the money pool's expenses (ADR-0044). Any member reads, uploads, replaces or removes one.
- * Which expenses have a receipt reaches members through [MoneyPoolService.getMoneyPool].
- */
 class ReceiptService(
     private val receiptRepository: ReceiptRepository,
     private val moneyPoolService: MoneyPoolService,
@@ -23,7 +19,6 @@ class ReceiptService(
         return receiptRepository.find(paymentId) ?: throw ReceiptNotFoundException(paymentId)
     }
 
-    /** Only for an expense the pool shows now, so receipts cannot be stored under made-up ids. */
     fun uploadReceipt(callerId: UserId, teamId: TeamId, paymentId: PaymentId, bytes: ByteArray) {
         authorizationService.requireMember(callerId, teamId)
         val receipt = Receipt(bytes)

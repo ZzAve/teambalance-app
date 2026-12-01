@@ -3,24 +3,16 @@ import { useTranslation } from 'react-i18next'
 import type { Language } from '@shared/i18n/i18n'
 
 interface LanguageSwitchViewProps {
-  /** The language the app is shown in now. */
   value: Language
   onChange: (language: Language) => void
-  /** A choice is being stored; the control is held until it settles. */
   isSaving?: boolean
 }
 
-// Each language in its own name, so a member who cannot read the current one still finds theirs.
 const OPTIONS: { value: Language; label: string }[] = [
   { value: 'nl', label: 'Nederlands' },
   { value: 'en', label: 'English' },
 ]
 
-/**
- * The language control in Account (ADR-0043), prop-only. The same native-radio pattern as
- * ThemeToggleView, for the same reasons: arrow keys, the checked state and the group relationship
- * come from the platform.
- */
 export function LanguageSwitchView({ value, onChange, isSaving = false }: LanguageSwitchViewProps) {
   const { t } = useTranslation()
   const headingId = useId()

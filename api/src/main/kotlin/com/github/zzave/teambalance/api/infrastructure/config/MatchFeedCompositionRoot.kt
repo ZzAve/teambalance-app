@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Configuration
 import java.time.Clock
 import java.time.Duration
 
-/** Composition root for the Nevobo match feed (ADR-0047). */
 @Configuration
 class MatchFeedCompositionRoot {
 

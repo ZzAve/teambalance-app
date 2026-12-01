@@ -9,23 +9,6 @@ interface ActAsRecordsViewProps {
   isError?: boolean
 }
 
-/**
- * The Admin-visible **Act-as Record** (ADR-0024 §4): what platform access this Team has had.
- *
- * Scoped to the act-as session rather than to individual rows — most tenant tables carry no
- * authorship column, so per-row attribution structurally cannot cover Season configuration or
- * Position curation, which is most of what setup is. That is also why nothing here claims a
- * *change* was made: the record knows access happened, never what came of it.
- *
- * Quiet by default. Platform access is rare and, to an Admin who has never heard of it, alarming
- * out of context — so at rest it is one line, and the reasoning is reachable in two more taps
- * rather than pre-emptively defended on a page visited for other things.
- *
- * Each level is a native `<details>`, so the browser owns open/closed state and keyboard handling.
- *
- * The actor is rendered generically ("the TeamBalance owner"), never as a person: no name lookup,
- * and no operator email on a surface the team's Admins read.
- */
 export function ActAsRecordsView({ records = [], isLoading, isError }: ActAsRecordsViewProps) {
   const { t } = useTranslation()
   return (
@@ -100,23 +83,14 @@ export function ActAsRecordsView({ records = [], isLoading, isError }: ActAsReco
 
 const summarize = (count: number) => i18n.t('actAs.records.workedHere', { count })
 
-// MEMBER exists in the contract so act-as records fold into the general audit log (#237) later; today
-// every record is the platform. An unknown kind still renders as the platform rather than as a blank.
 function workedLabel(actorKind: string): string {
   return actorKind === 'MEMBER' ? i18n.t('actAs.records.memberWorked') : i18n.t('actAs.records.ownerWorked')
 }
 
-/**
- * An episode that was left deliberately ends at `exitedAt`. One that simply ran out has none, and
- * `lastActiveAt` is then the honest end of the window — a guess from the 60-minute box would claim
- * more than the record knows.
- */
 function describeWindow(record: ActAsRecord): string {
   const enteredAt = new Date(record.enteredAt)
   const endAt = endOf(record)
   const entered = formatDateTime(enteredAt)
-  // A window that crosses midnight reads backwards as a bare time ("23:30 – 00:15"), so the end
-  // carries its date whenever it falls on another day.
   const end = enteredAt.toDateString() === endAt.toDateString() ? formatTime(endAt) : formatDateTime(endAt)
   return `${entered} – ${end}`
 }

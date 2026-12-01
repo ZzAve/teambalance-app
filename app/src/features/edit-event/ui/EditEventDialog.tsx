@@ -15,19 +15,9 @@ interface EditEventDialogProps {
   siblings?: Event[]
 }
 
-/**
- * Container for editing an event: wires the event-types query and the UpdateEvent mutation to the
- * presentational EditEventDialogView, and owns the dialog open/close state. Pure wiring — the form
- * state and the pending/error shells live in the View (props-driven), so this seam is covered by
- * e2e, not a story. The dialog chrome (trigger + header) stays here, so the View is Radix-free.
- * See ADR-0017.
- */
 export function EditEventDialog({ event, siblings = [] }: EditEventDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  // Archived types included: an event may hold one that was archived without migration, and the
-  // picker must still be able to show the type this event actually has. The View narrows the
-  // choices back down to the active ones plus that.
   const { data: eventTypes } = useEventTypes(true)
   const { data: positions } = usePositions()
   const updateEvent = useUpdateEvent()

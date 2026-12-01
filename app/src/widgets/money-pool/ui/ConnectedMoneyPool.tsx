@@ -14,31 +14,19 @@ import { ToppersView } from './ToppersView'
 interface ConnectedMoneyPoolProps {
   balance: number
   payments: Payment[]
-  /** Euro cents; with `beerCount`, set only when the team configured a beer price. */
   beerPrice?: number
   beerCount?: number
-  /** The top-up button or hint, shown right under the balance. */
   topUp?: ReactNode
-  /** The button that records an out-of-pocket expense, shown under the top-up. */
   recordExpense?: ReactNode
-  /** The control that changes or deletes an out-of-pocket expense (null for none), supplied by the container. */
   editExpense?: (expense: Payment) => ReactNode
-  /** The receipt control shown on each expense, supplied by the container. */
   receipt?: (expense: Payment) => ReactNode
-  /** The claim control on an incoming payment (null for none), supplied by the container. */
   claim?: (payment: Payment) => ReactNode
-  /** Whether the payments run from the team's season start (true) or the last 90 days (false); undefined until the season is known. */
   seasonSet?: boolean
-  /** ISO calendar date of today, for the Toppers' Last 30 days. */
   today: string
-  /** The team roster, to name and show the Toppers and the faces on the payments. */
-  /** Undefined until the roster is loaded: the Toppers wait for it, so no one shows as a former member meanwhile. */
   members: Member[] | undefined
-  /** The viewer's member id, marked in the Toppers; absent when the viewer is not a member. */
   youId?: string
 }
 
-/** The count-up animates a registered custom property, so it needs @property support. */
 const CAN_COUNT_UP = typeof CSS !== 'undefined' && 'registerProperty' in CSS
 
 export function ConnectedMoneyPool({ balance, payments, beerPrice, beerCount, topUp, recordExpense, editExpense, receipt, claim, seasonSet, today, members, youId }: ConnectedMoneyPoolProps) {
@@ -51,7 +39,6 @@ export function ConnectedMoneyPool({ balance, payments, beerPrice, beerCount, to
         <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t('money.poolBalance')}</p>
         <p className="font-display text-page font-extrabold leading-none">{formatEuro(balance)}</p>
         {beerPrice !== undefined && beerCount !== undefined && (
-          // The number counts up from 0 on first render (global.css .beer-count; off under prefers-reduced-motion).
           <div role="group" aria-label={t('money.beerCounter')} className="mt-2 flex items-center gap-2">
             <Beer size={18} className="shrink-0 text-blue" aria-hidden="true" />
             <p className="text-small text-muted-foreground" aria-hidden="true">

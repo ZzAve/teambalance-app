@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.async
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import java.util.UUID
 
-/** With a SPA location set (the demo container), the app serves the SPA's files and nothing else changes. */
 @AutoConfigureMockMvc
 @TestPropertySource(properties = ["teambalance.spa.static-location=classpath:/spa-fixture/"])
 class SpaStaticResourcesIT : TeamBalanceIT() {
@@ -46,7 +45,6 @@ class SpaStaticResourcesIT : TeamBalanceIT() {
         test("the API and /internal keep their rules") {
             perform(get("/api/events")).status shouldBe 401
             perform(get("/api/no-such-route")).status shouldBe 401
-            // Public in this profile (InternalEndpointGuardFilter guards it in prod); it must not become the SPA.
             perform(get("/internal/actuator/health")).contentAsString shouldNotContain "spa-fixture"
         }
 

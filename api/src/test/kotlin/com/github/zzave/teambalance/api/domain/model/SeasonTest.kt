@@ -4,10 +4,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.LocalDate
 
-/**
- * Pure boundary logic for the season window (ADR-0014). No Spring, no DB — the lowest layer that
- * proves the inclusive-range and unbounded-side rules.
- */
 class SeasonTest : FunSpec({
 
     val start = LocalDate.of(2026, 9, 1)

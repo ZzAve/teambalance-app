@@ -1,11 +1,9 @@
-// DOM wiring for the landing page: event answers and the sign-in form. Logic lives in landing-state.mjs.
 import { answer, initialState, showOldWay, statusText } from './landing-state.mjs'
 
 const copy = JSON.parse(document.getElementById('copy').textContent)
 const $ = (sel, root = document) => root.querySelector(sel)
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
 
-// ---- chat scene ----
 const scene = $('#scene')
 let state = initialState()
 
@@ -36,14 +34,13 @@ $('#bringBack').addEventListener('click', () => {
   $('#status').focus() // the button hides itself, so focus would otherwise fall back to the page
 })
 
-// ---- app clips: play while on screen, start paused for reduced motion; the button pauses (WCAG 2.2.2) ----
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 for (const fig of $$('[data-clip]')) {
   const video = $('video', fig)
   const toggle = $('.clip-toggle', fig)
   let paused = reduced.matches
   let visible = false
-  fig.classList.add('pre') // CSS tilts the phone until .in; without this script it stays upright
+  fig.classList.add('pre')
   const sync = () => {
     if (visible && !paused) {
       // Blocked autoplay (e.g. iOS Low Power Mode): show Play, so one tap starts it.
@@ -54,7 +51,6 @@ for (const fig of $$('[data-clip]')) {
     } else video.pause()
     toggle.textContent = paused ? copy.clipPlay : copy.clipPause
   }
-  // A quarter of the clip is enough, so it also plays in a short landscape window.
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     if (visible) fig.classList.add('in')
@@ -72,7 +68,6 @@ for (const fig of $$('[data-clip]')) {
   sync()
 }
 
-// ---- sign-in form: sends a magic link (POST, JSON) ----
 const apiBase = document.querySelector('meta[name="api-base"]')?.content ?? 'https://api.teambalance.nl'
 const language = document.documentElement.lang === 'en' ? 'EN' : 'NL'
 

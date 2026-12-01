@@ -45,9 +45,6 @@ interface EventFiltersViewProps {
   viewRow?: ReactNode
 }
 
-/** The answer chips, worded as the member's own answer control words them (#273, CONTEXT.md).
- *  Exported for `EventFiltersView.chips.test.ts` — a bare `text-gold` fails contrast as ink (#336),
- *  so `inactive` must always reach for `text-gold-ink` instead. */
 export const STATE_CHIPS: { state: AttendanceState; label: string; active: string; inactive: string }[] = [
   {
     state: 'ATTENDING',
@@ -70,18 +67,11 @@ export const STATE_CHIPS: { state: AttendanceState; label: string; active: strin
   {
     state: 'NOT_RESPONDED',
     get label() { return ATTENDANCE_WORDS.NOT_RESPONDED.word },
-    // No semantic color: not responding is the absence of an answer, not a fourth verdict.
     active: 'bg-muted-foreground border-muted-foreground text-white',
     inactive: 'border-muted-foreground/40 text-muted-foreground',
   },
 ]
 
-/**
- * The Turnout chips, in the order the bands run from most to least short of people. The first three
- * carry the card's own roster tones — red / gold / green — so the filter and the card say the same
- * thing about a state. `No target set` carries none: a tally and a social are not verdicts, and
- * colouring them would invent the judgement the card deliberately withholds (ADR-0029 §4).
- */
 export const TURNOUT_CHIPS: { bucket: TurnoutBucket; label: string; active: string; inactive: string }[] = [
   {
     bucket: 'missing-position',
@@ -113,22 +103,6 @@ function Divider() {
   return <div className="-mx-3.5 my-3.5 h-px bg-border/60" />
 }
 
-/**
- * The events page's single filter control: an icon button that opens an inline section below the
- * page header, holding the event-type chips, the answer chips, the Turnout chips, the "Show past
- * events" switch and, as its last row, the page's view switch — plus a `Clear filters` button beside
- * it whenever any filter is in effect (ADR-0030 §2, §3). It replaces the old Upcoming/Past segmented tab bar — past events are a filter, not a mode, and the
- * page no longer spends a band of chrome on a control that only flipped which way the same list grew.
- *
- * Each chip group is a total partition of the list, so "all chips on" is the unfiltered default and
- * can never hide anything (ADR-0029 §1). Selection is isolate-first and lives in the route, which
- * owns the one toggler every group shares. Groups come from the data: the type chips render only
- * when the team has types, and the Turnout group only when the list spans two of its bands (§5).
- *
- * Prop-only apart from the section's own open/closed state, which is local view state: the three
- * selections and the show-past flag live in the route so they can drive `useEvents`, the hero and
- * Bulk Attend.
- */
 export function EventFiltersView({
   eventTypes,
   activeTypeIds,
@@ -146,9 +120,6 @@ export function EventFiltersView({
   viewRow,
 }: EventFiltersViewProps) {
   const [open, setOpen] = useState(false)
-  // A dot on the trigger so an active filter is visible with the section closed — otherwise a
-  // filtered list looks like an empty one. Every dimension counts, or the answer chips would narrow
-  // the list invisibly.
   const hasActiveFilter =
     showPast ||
     activeTypeIds.size < eventTypes.length ||
@@ -160,8 +131,6 @@ export function EventFiltersView({
 
   const content = (
     <>
-      {/* A team with no event types (or a types request that failed) still gets the past
-          toggle — it is the only way to reach past events now that the tab bar is gone. */}
       {eventTypes.length > 0 && (
         <>
           <div role="group" aria-labelledby="event-types-filter-heading">
@@ -244,12 +213,6 @@ export function EventFiltersView({
 
   return (
     <div className="flex items-center gap-2">
-      {/* A restored filter must never be invisible (ADR-0030 §2). The dot below says *that*
-          something is filtered; this says how to undo it — the one thing a member who did not set
-          the filter this visit actually needs. Deliberately not a summary chip row naming the active
-          filters: variable height above a list on a phone is the cost a closed filter control
-          avoids (ADR-0029 §4). It replaces the button that used to sit on the empty state, which
-          could only be reached once the filter had already emptied the list. */}
       {hasActiveFilter && (
         <button
           onClick={onClearFilters}
@@ -275,8 +238,6 @@ export function EventFiltersView({
           )}
         </button>
 
-        {/* The result count is announced, not shown: a member who taps a chip gets no other
-            feedback that the list below moved. */}
         <p aria-live="polite" className="sr-only">
           {t('filters.result', { count: resultCount })}
         </p>

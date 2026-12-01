@@ -26,10 +26,6 @@ export function optionsSummary(options: LinkOptions, teamName: string, eventType
   return parts.length > 0 ? parts.join(' · ') : undefined
 }
 
-/**
- * The named types, then a count of any whose names are not known (the types still loading, or their
- * request failed), so a link limited to some types never reads as one serving all of them.
- */
 function typesPart(ids: string[], eventTypes: EventTypeItem[]): string {
   const named = eventTypes
     .filter((type) => ids.includes(type.id))

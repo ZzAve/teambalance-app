@@ -7,7 +7,6 @@ import com.github.zzave.teambalance.api.domain.port.AuthSessionGateway
 import com.github.zzave.teambalance.api.domain.port.PasskeyRepository
 import com.github.zzave.teambalance.api.domain.port.UserRepository
 
-/** A person's own settings that are not tied to a Team. */
 class AccountService(
     private val userRepository: UserRepository,
     private val authSessionGateway: AuthSessionGateway,

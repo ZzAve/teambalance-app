@@ -24,17 +24,6 @@ private const val TEAM_SCHEMA = "member_boundary_it"
 
 private const val ORIGINAL_FAULT_NAME = "Original Fault"
 
-/**
- * A member edit writes across two aggregates: the display name lands on `users`, while role and
- * position land on `team_members`. `MemberService` checks every guard before any write and names no
- * transaction, so the all-or-nothing guarantee rests on `TeamMemberRepository.applyMemberEdit` being
- * a single, `@Transactional` adapter call.
- *
- * The team-member half is made to fail; the display name (written first) must be unchanged
- * afterwards, and onboarding must not be marked. Verified to be load-bearing by deleting
- * `@Transactional` from the adapter method, which leaves the name changed while the role/position
- * write is lost — exactly the partial edit the guarantee forbids.
- */
 @AutoConfigureMockMvc
 class MemberEditBoundaryIT : TeamBalanceIT() {
 
@@ -60,7 +49,6 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
             }
 
             displayNameOf(FAULT_MEMBER_USER_ID) shouldBe ORIGINAL_FAULT_NAME
-            // The role is written before the profile, so only a transaction can undo the promotion.
             roleOf(FAULT_MEMBER_USER_ID) shouldBe "USER"
         }
 
@@ -86,12 +74,9 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
         }
     }
 
-    // The position half of an edit: the profile write that follows the role write and precedes the onboarding stamp.
     private val profileWriteFailure = SqlFault.onInsertInto(MEMBER_PROFILES) {
         IllegalArgumentException("injected persistence failure writing the member profile")
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun editMemberAs(callerId: String, targetUserId: String, newName: String, role: String = "USER"): ResultActions =
         mockMvc.perform(
@@ -115,9 +100,6 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    // The name a member edit writes since ADR-0026: the tenant profile, not the platform row. Falls
-    // back to the platform name so a member seeded without a profile still reads as something —
-    // which is also what the API does.
     private fun displayNameOf(userId: String): String =
         jdbcTemplate.queryForObject(
             """
@@ -153,8 +135,6 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
             label,
         )!!
 
-    // The Testcontainers DB is shared across specs with no per-test rollback, so reset this team's
-    // roster and its members' names/onboarding to a known baseline at the start of every test.
     private fun seedTeam() {
         tenantSchemaAdapter.provisionPlatformSchema()
         tenantSchemaAdapter.provisionTenantSchema(TEAM_SCHEMA)

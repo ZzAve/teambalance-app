@@ -23,30 +23,8 @@ private const val ADMIN_USER_ID = "c0000000-0000-0000-0000-000000000011"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000011"
 private const val TEAM_SCHEMA = "team_carry"
 
-// Must match application-test.yml (teambalance.invitation.token-salt).
 private const val TEST_SALT = "test-invitation-salt"
 
-/**
- * Joining a team must survive the magic-link email being opened somewhere the invite page was never
- * loaded (#342).
- *
- * The invite used to be carried between `/invite/:token` and the emailed `/auth/verify` in the
- * joiner's `localStorage`. That is per browser profile, not per person: opening the email on a laptop
- * after tapping the link on a phone, or in Safari after tapping it in WhatsApp's in-app browser, lost
- * it, and the joiner landed signed in with no team. The server never heard about the invite at all,
- * so it could not repair it.
- *
- * These tests hold the property that replaces it. Each request here is its own MockMvc call carrying
- * no cookie and no client state, so the two halves of the flow share **only the emailed token** —
- * the same thing, and the only thing, that reaches a different browser. A carry that leaned on
- * anything client-side could not pass.
- *
- * The invite rides as a reference on the magic-link record rather than inside the emailed URL. A
- * magic link is single-use and short-lived; an Invite Link is reusable and lives until an admin
- * rotates it, so putting the token in the email would have left a long-lived join credential in every
- * joiner's mailbox. What the columns hold is asserted here too, because that is the security property,
- * not an implementation detail.
- */
 @AutoConfigureMockMvc
 class MagicLinkInviteCarryIT : TeamBalanceIT() {
 
@@ -71,10 +49,8 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
 
             requestMagicLink(email, inviteToken).andExpect(MockMvcResultMatchers.status().isAccepted)
 
-            // The record remembers the invitation; the emailed URL carries only the login token.
             pendingInvitationOf(email) shouldBe invitationId
 
-            // A different browser: nothing but the token crosses over.
             val magicLinkToken = lastEmailedToken(email)
             verify(magicLinkToken)
                 .andExpect(MockMvcResultMatchers.status().isOk)
@@ -84,8 +60,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
             isMemberOfTeam(email) shouldBe true
         }
 
-        // Refusing at request time is what lets the invite page say so while the joiner is still
-        // looking at it, rather than after an email round trip that ends on a teamless hub.
         test("a magic link requested with an expired invite is refused, and no email is sent") {
             seedTeam()
             val inviteToken = "expired-${UUID.randomUUID()}"
@@ -98,9 +72,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
             tokenRowCount(email) shouldBe 0
         }
 
-        // Amends ADR-0008's accept ordering. Withholding the session would strand the joiner for good,
-        // since re-clicking a dead invite cannot help, and signed-in-but-teamless now has an
-        // onboarding hub of its own to land on.
         test("an invite rotated away after the email was sent still signs the joiner in, reported unavailable") {
             seedTeam()
             val inviteToken = "rotated-${UUID.randomUUID()}"
@@ -110,7 +81,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
             requestMagicLink(email, inviteToken).andExpect(MockMvcResultMatchers.status().isAccepted)
             val magicLinkToken = lastEmailedToken(email)
 
-            // The admin rotates the link in the minutes before the joiner opens their mail.
             expireAllInvitations()
 
             verify(magicLinkToken)
@@ -156,8 +126,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
         }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
     private fun requestMagicLink(email: String, inviteToken: String?): ResultActions {
         val body = if (inviteToken == null) {
             """{"email":"$email"}"""
@@ -172,7 +140,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
         return dispatched
     }
 
-    /** Deliberately cookie-less: this stands in for the click arriving from a different browser. */
     private fun verify(magicLinkToken: String): ResultActions {
         val (_, dispatched) = performAsync(
             MockMvcRequestBuilders.post("/api/auth/magic-link/verify")
@@ -187,9 +154,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
 
     private fun seedTeam() {
         tenantSchemaAdapter.provisionPlatformSchema()
-        // Its own tenant schema, not `public`. `teams.schema_name` is UNIQUE, and these ITs share one
-        // Postgres, so a team borrowing another class's schema name is silently swallowed by the
-        // ON CONFLICT and every later insert then fails on a team that does not exist.
         tenantSchemaAdapter.provisionTenantSchema(TEAM_SCHEMA)
         jdbcTemplate.execute(
             "INSERT INTO public.teams (id, name, slug, schema_name) " +
@@ -204,7 +168,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
         )
     }
 
-    /** Inserted directly rather than minted, so the test controls the expiry. Returns its id. */
     private fun seedInvitation(plaintextToken: String, expiresAt: String = "2099-01-01T00:00:00Z"): UUID {
         expireAllInvitations()
         return jdbcTemplate.queryForObject(
@@ -218,9 +181,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
         )!!
     }
 
-    // One Postgres is shared across these tests with no truncation between them, so a link left live
-    // by an earlier one would still resolve. Tests that care start from none.
-    //
     // Stamped with the JVM clock, the clock the application compares expires_at against. The
     // database's now() runs on a different clock under colima (its VM was measured ~100 ms ahead of
     // the host), and a row expired by that clock stays live for the application until it catches up.

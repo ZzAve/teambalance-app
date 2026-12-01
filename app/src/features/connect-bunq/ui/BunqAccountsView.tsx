@@ -24,9 +24,6 @@ interface BunqAccountsViewProps {
   onDisconnect: () => void
 }
 
-// Drawn by hand: the native unchecked radio is a dark disc with a faint ring in the dark theme. The ring is
-// muted-foreground (4.7:1 light, 7.3:1 dark against the page; 3:1 is the floor for a control's boundary) and
-// the checked one is a solid primary disc with a dot cut out of it.
 const RADIO_CLASS = [
   'size-5 shrink-0 appearance-none rounded-full border-2 border-muted-foreground bg-transparent',
   'checked:border-primary checked:bg-primary',
@@ -34,15 +31,8 @@ const RADIO_CLASS = [
   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
 ].join(' ')
 
-// Error texts sit on a card; red-ink clears 4.5:1 there in both themes.
 const ERROR_CLASS = 'rounded-lg bg-card p-3 text-small text-red-ink'
 
-/**
- * Presentational account picker and Disconnect for a connected team: one list of the accounts the
- * Money page can read, with the picked one checked. Owns only the choice that has not been saved yet and
- * the Disconnect confirmation. The reads and the mutations live in the BunqAccounts container; the
- * loading, error and rejected shells are props-driven so they render as stories without a network.
- */
 export function BunqAccountsView({
   accounts,
   selectedAccountId,
@@ -58,22 +48,15 @@ export function BunqAccountsView({
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
   const disconnectButton = useRef<HTMLButtonElement>(null)
-  // Focus goes back to Disconnect only when the dialog was dismissed. After a confirm the button is disabled
-  // and the status or the error takes focus, which must not be pulled away when the dialog finishes closing.
   const dismissed = useRef(false)
   const errorRef = useRef<HTMLParagraphElement>(null)
   const rejectedRef = useRef<HTMLParagraphElement>(null)
-  // Set once the Admin has pressed something here. A rejection that follows is the answer to that press, and
-  // the button they pressed is about to go; a connection that was already rejected on arrival keeps focus where it is.
   const acted = useRef(false)
 
   useEffect(() => {
     if (rejected && acted.current) rejectedRef.current?.focus()
   }, [rejected])
 
-  // A failed pick or disconnect leaves the controls that were pressed disabled and focus on the page; the
-  // error is where it goes. The message returns to null while the next attempt is pending, so a repeated
-  // failure runs this again.
   useEffect(() => {
     if (error) errorRef.current?.focus()
   }, [error])
@@ -153,8 +136,6 @@ function AccountPicker({ accounts, selectedAccountId, isSaving, saved, onPick }:
   const [choice, setChoice] = useState(selectedAccountId)
   const savedRef = useRef<HTMLParagraphElement>(null)
 
-  // The radios and the button are disabled while saving, which drops focus to the page. The announcement
-  // is where it lands, so a keyboard user hears what was saved and keeps their place.
   useEffect(() => {
     if (saved) savedRef.current?.focus()
   }, [saved])
@@ -190,7 +171,6 @@ function AccountPicker({ accounts, selectedAccountId, isSaving, saved, onPick }:
           {isSaving ? t('moneySettings.saving') : t('bunq.useAccount')}
         </Button>
       </div>
-      {/* Mounted before it has text, so the announcement is read when it appears. */}
       <p ref={savedRef} role="status" tabIndex={-1} className="mt-3 break-words text-small outline-none empty:sr-only">
         {saved && picked ? t('bunq.accountPicked', { name: picked.name }) : ''}
       </p>

@@ -19,39 +19,21 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
-    // The text recognition that reads the total from a receipt photo (features/record-expense): its worker,
-    // its WebAssembly engine (one build per CPU feature set; the worker picks one) and its language data are
-    // served by the app under /ocr instead of from a CDN, and are fetched only when a photo is read.
     viteStaticCopy({
-      // stripBase: the files go into /ocr itself, without their node_modules path.
       targets: [
         'node_modules/tesseract.js/dist/worker.min.js',
         'node_modules/tesseract.js-core/tesseract-core*-lstm.wasm.js',
         'node_modules/@tesseract.js-data/{nld,eng}/4.0.0_best_int/*.traineddata.gz',
       ].map((src) => ({ src, dest: 'ocr', rename: { stripBase: true } })),
     }),
-    // Installable app shell (F2). Workbox `generateSW` precaches the built shell and serves it
-    // offline; see src/app/pwa/manifest.ts for the manifest and the never-cache-/api rule.
-    // `registerType: 'prompt'` hands update *timing* to the app instead of the worker auto-skipping
-    // waiting: SwUpdateManager registers the worker via `virtual:pwa-register/react` and decides when
-    // to activate — auto by default, a toast only when a deploy lands mid-session (see
-    // decideUpdateAction, caching plan Phase 3). `injectRegister: null` because we register ourselves,
-    // so the plugin injects no registerSW.js. Left off in dev (the default) so the dev server and the
-    // real e2e never run against a stale SW.
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,
-      // The icon set and the master SVG are committed under public/ and generated ahead of the
-      // build (`npm run generate-pwa-assets`), so the build itself needs no native image tooling;
-      // Vite copies them to dist and the workbox globs pick them up (no `includeAssets` needed).
       manifest: pwaManifest,
       workbox: pwaWorkbox,
     }),
   ],
   build: {
-    // The deploy job sets BUGSINK_SOURCEMAPS=true: 'hidden' writes the .map files without a
-    // sourceMappingURL comment, CI uploads them to Bugsink and deletes them before the bucket sync, so
-    // no source map is public. Every other build (dev, e2e, demo) writes none.
     sourcemap: process.env.BUGSINK_SOURCEMAPS === 'true' ? 'hidden' : false,
   },
   resolve: {
@@ -71,7 +53,6 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      // Spring Security's passkey endpoints (ADR-0045).
       '/webauthn': {
         target: 'http://localhost:8080',
         changeOrigin: true,
@@ -80,7 +61,6 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      // Dev-profile magic-link token for the login page's dev link (DevMagicLink).
       '/internal/e2e': {
         target: 'http://localhost:8080',
         changeOrigin: true,

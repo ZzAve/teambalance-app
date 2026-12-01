@@ -20,7 +20,6 @@ interface BunqGateway {
     /** Exchanges the code from the callback for a grant. [redirectUri] must be the one authorization used. */
     fun exchangeCode(code: BunqAuthorizationCode, redirectUri: String): BunqGrant
 
-    /** The accounts the grant covers. */
     fun listAccounts(grant: BunqGrant): List<BunqAccount>
 
     fun fetchBalance(grant: BunqGrant, account: BunqAccountId): Money

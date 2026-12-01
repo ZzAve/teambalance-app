@@ -20,11 +20,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 
-/**
- * The pure `prod` profile as the live container runs it once `TEAMBALANCE_BUNQ_ENVIRONMENT=production` and the
- * client id and secret are set, with connecting still off: the real adapter is wired and the app is healthy.
- * Test values only. The default prod wiring (no Bunq environment) is asserted by [ProdProfileSmokeIT].
- */
 @ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
 @TestPropertySource(

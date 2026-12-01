@@ -10,14 +10,6 @@ import { useCopyToClipboard } from '@shared/lib/copy-to-clipboard'
 import { useTranslation } from 'react-i18next'
 import { CalendarLinksView } from './CalendarLinksView'
 
-/**
- * Container for the member's calendar links: wires the list and event-type queries, the
- * create/edit/delete mutations and the clipboard write to CalendarLinksView. Pure wiring, covered by
- * e2e (ADR-0017).
- *
- * Event types are fetched with archived ones included: the View offers only active types for a new
- * link, but a link may already list an archived one, which its summary and its edit form still name.
- */
 export function CalendarLinks() {
   const { data: links, isLoading, isError, refetch } = useCalendarLinks()
   const { data: eventTypes } = useEventTypes(true)

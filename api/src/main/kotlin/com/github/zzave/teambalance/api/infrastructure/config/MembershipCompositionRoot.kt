@@ -18,12 +18,6 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
 
-/**
- * Composition root for the **membership** area (ADR-0018), sibling to [EventCompositionRoot]: the
- * team roster and the positions its members are assigned to. The two services share the area because
- * a position exists to be held by a member — [MemberService] resolves one through
- * [PositionRepository] on every edit.
- */
 @Configuration
 class MembershipCompositionRoot {
 
@@ -44,10 +38,6 @@ class MembershipCompositionRoot {
         demoProtection = DemoProtection.ofDemoTeam().takeIf { demoEnabled },
     )
 
-    // No event ports here any more (ADR-0026). Deleting a position used to have to reach into the
-    // event area to clear the roster targets naming it, because those tenant rows referenced a
-    // platform position and no foreign key could span the two schemas. Positions are tenant rows
-    // now, so the cascade is a constraint and this service is back to knowing only about positions.
     @Bean
     fun positionService(
         positionRepository: PositionRepository,

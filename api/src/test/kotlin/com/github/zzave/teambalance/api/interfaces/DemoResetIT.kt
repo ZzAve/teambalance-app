@@ -35,10 +35,6 @@ import java.util.concurrent.Executors
 
 private const val EVENT_ID = "d0000000-0000-0000-0000-000000000031"
 
-/**
- * The hourly demo reset (ADR-0043) through the real filter chain, on a Postgres of its own because it drops every
- * schema. Time is a [MovableClock]; [CountingResetGateway] counts the resets that reach the real adapter.
- */
 @AutoConfigureMockMvc
 @Import(DemoResetTestBeans::class)
 @ContextConfiguration(initializers = [OwnPostgresInitializer::class], inheritInitializers = false)
@@ -75,7 +71,6 @@ class DemoResetIT : TeamBalanceIT() {
         test("the full seed is present after boot and again after a reset") {
             assertFullSeed()
 
-            // Damage the seed, then reset: the rebuilt data must be the full seed again.
             jdbcTemplate.update("DELETE FROM ${DemoPersona.SCHEMA}.events")
             jdbcTemplate.update("DELETE FROM ${DemoPersona.SCHEMA}.substitutes")
             resetNow()
@@ -154,12 +149,10 @@ class DemoResetIT : TeamBalanceIT() {
 
             gateway.resets.get() shouldBe resets + 1
             sessions.size shouldBe 6
-            // The last session to start is valid; the reset ran before any of the six sessions was created.
             sessions.forEach { perform(get("/api/auth/me").cookie(it)).status shouldBe 200 }
         }
     }
 
-    /** The real pool, but its connections report a remote database URL in their metadata. */
     private fun reportingRemoteHost(real: DataSource): DataSource =
         Proxy.newProxyInstance(javaClass.classLoader, arrayOf(DataSource::class.java)) { _, method, args ->
             val result = method.invoke(real, *(args ?: emptyArray()))
@@ -182,7 +175,6 @@ class DemoResetIT : TeamBalanceIT() {
         createSession()
     }
 
-    // The guest's own answer on the next event; the seed holds other members' answers and the guest's on past events.
     private fun attendanceCount() = jdbcTemplate.queryForObject(
         "SELECT count(*) FROM ${DemoPersona.SCHEMA}.attendances WHERE user_id = ?::uuid " +
             "AND event_id IN (SELECT id FROM ${DemoPersona.SCHEMA}.events WHERE uuid = ?::uuid)",
@@ -198,7 +190,6 @@ class DemoResetIT : TeamBalanceIT() {
         count("SELECT count(*) FROM public.team_members WHERE team_id = '${DemoPersona.TEAM_ID.value}'::uuid AND active") shouldBe 12
         count("SELECT count(*) FROM $schema.positions") shouldBe 5
         count("SELECT count(*) FROM $schema.money_pool_settings WHERE beer_price_cents = 270") shouldBe 1
-        // The personas carry full names, the same in the account and in the team profile.
         val personas = "'${DemoPersona.MEMBER.userId.value}', '${DemoPersona.ADMIN.userId.value}'"
         jdbcTemplate.queryForList("SELECT display_name FROM public.users WHERE id IN ($personas) ORDER BY 1", String::class.java) shouldBe
             listOf("Kees de Vries", "Sanne Visser")
@@ -206,18 +197,15 @@ class DemoResetIT : TeamBalanceIT() {
             "SELECT display_name FROM $schema.member_profiles WHERE user_id IN ($personas) ORDER BY 1",
             String::class.java,
         ) shouldBe listOf("Kees de Vries", "Sanne Visser")
-        // Every member but the coach plays a position.
         count("SELECT count(*) FROM $schema.member_profiles WHERE position_id IS NOT NULL") shouldBe 11
         count("SELECT count(*) FROM $schema.events WHERE start_time < now()") shouldBe 2
         count("SELECT count(*) FROM $schema.events WHERE start_time > now()") shouldBe 4
         count("SELECT count(DISTINCT event_type_id) FROM $schema.events") shouldBe 3
         count("SELECT count(*) FROM $schema.substitutes") shouldBe 1
-        // Past events are fully answered.
         count(
             "SELECT count(*) FROM $schema.events e WHERE e.start_time < now() AND " +
                 "(SELECT count(*) FROM $schema.attendances a WHERE a.event_id = e.id) = 12",
         ) shouldBe 2
-        // The next event is half-answered, and not by the guest.
         val nextAnswers = count(
             "SELECT count(*) FROM $schema.attendances WHERE event_id = " +
                 "(SELECT id FROM $schema.events WHERE start_time > now() ORDER BY start_time LIMIT 1)",

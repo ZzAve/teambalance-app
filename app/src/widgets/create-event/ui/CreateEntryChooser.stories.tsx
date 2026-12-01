@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import { CreateEntryChooser } from './CreateEntryChooser'
 
-// The create-entry chooser (prototype A): the first thing the bottom sheet shows — pick single vs
-// recurring. Purely presentational; the sheet wires each choice.
 const meta = {
   title: 'widgets/create-event/CreateEntryChooser',
   component: CreateEntryChooser,

@@ -15,13 +15,6 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.TestPropertySource
 import java.util.UUID
 
-/**
- * The pure `prod` profile with `TEAMBALANCE_BUNQ_CONNECT_ENABLED=true` on top of the production Bunq environment, the
- * last step of switching Bunq on in prod: the app starts and connecting is no longer refused. The real adapter is only
- * wired here, never called. Test values only. The other combinations (prod with the sandbox or no Bunq environment)
- * refuse to start; a context that fails to start cannot be asserted from a [TeamBalanceIT], so that refusal is proven
- * in [BunqConnectConfigTest].
- */
 @ActiveProfiles("prod", inheritProfiles = false)
 @TestPropertySource(
     properties = [
@@ -53,7 +46,6 @@ class ProdProfileBunqConnectEnabledIT : TeamBalanceIT() {
         test("connecting is on: a caller who is no Admin of the team is turned away as such, not as connecting being disabled") {
             val service = applicationContext.getBean(BunqConnectionService::class.java)
 
-            // The admin check comes before the gateway, so Bunq is never called.
             shouldThrow<NotTeamAdminException> { service.start(UserId.random(), TeamId(UUID.randomUUID())) }
         }
     }

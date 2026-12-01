@@ -15,7 +15,6 @@
 }
 
 :root {
-  /* Chat and dusk colours live here on purpose; brand and attendance colours come from design-tokens/tokens.css. */
   --dusk: #12294a;
   --dusk-deep: #0b1b33;
   --dusk-bubble: #1f3c66;
@@ -35,10 +34,8 @@
   --cant: var(--color-absent);
   --none: var(--color-no-response);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  /* wordmark on the dusk bands: lighter than any brand token, so it reads on the dark blue */
   --dusk-wordmark-a: #8db8ea;
   --dusk-wordmark-b: #3cc48c;
-  /* tokens.css ends this stack in cursive, which shows a script face until Grandstander loads */
   --font-display: 'Grandstander Variable', 'Grandstander', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
 }
 
@@ -84,7 +81,6 @@ a {
 .dusk :focus-visible {
   outline-color: var(--color-gold-light);
 }
-/* the event card is white, so its buttons keep the blue ring */
 .dusk .card :focus-visible {
   outline-color: var(--color-blue);
 }
@@ -92,7 +88,6 @@ a {
   background: var(--color-gold-light);
   color: var(--dusk);
 }
-/* Inputs sit on a light field even inside the dark hero */
 .dusk input:focus-visible {
   outline-color: #fff;
 }
@@ -126,7 +121,6 @@ a {
   padding: 0 16px;
 }
 
-/* ---------- wordmark, top bar ---------- */
 .wordmark {
   font-family: var(--font-display);
   font-weight: 700;
@@ -167,7 +161,6 @@ footer .wordmark .b {
   align-items: center;
   gap: 8px;
 }
-/* section links only where the bar has room */
 .topnav .sec-link {
   display: none;
 }
@@ -188,7 +181,6 @@ footer .wordmark .b {
   font-weight: 600;
 }
 
-/* ---------- hero ---------- */
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -212,7 +204,6 @@ footer .wordmark .b {
   max-width: 42ch;
 }
 
-/* hero actions: demo first, then a link to the steps */
 .cta {
   margin-top: 20px;
   display: flex;
@@ -221,7 +212,6 @@ footer .wordmark .b {
   gap: 8px 20px;
 }
 
-/* sign-in form, in step 1 of How to start */
 .request {
   margin-top: 16px;
   max-width: 480px;
@@ -304,7 +294,6 @@ footer .wordmark .b {
   border-color: #fff;
 }
 
-/* ---------- the scene: chat + event card ---------- */
 .scene {
   background: var(--dusk-deep);
   border: 1px solid var(--dusk-line);
@@ -366,7 +355,6 @@ footer .wordmark .b {
   flex-direction: column;
   padding: 10px 4px 0;
 }
-/* The one authored motion: attendance messages collapse away, team talk stays. Visible by default. */
 .msg {
   display: grid;
   grid-template-rows: 1fr;
@@ -578,23 +566,17 @@ footer .wordmark .b {
   display: none;
 }
 
-/* ---------- body sections: one pattern ----------
-   Every section is .sec > .wrap. Two-column content uses .row (one shared grid).
-   Surfaces alternate between the page background and .band. */
 .sec {
   position: relative;
   padding: 64px 0;
   scroll-margin-top: 8px;
 }
-/* a light court tint: the clip stage keeps the full court colour, so it still stands out */
 .band {
   background: color-mix(in srgb, var(--court) 55%, var(--color-background));
 }
-/* the section above bulges into the next one: hero into the body, FAQ into the closing band */
 .curve {
   position: relative;
 }
-/* a plain section needs its own surface for its bulge to show */
 .sec.curve:not(.band) {
   background: var(--color-background);
 }
@@ -621,7 +603,6 @@ footer .wordmark .b {
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-/* wobbly line under every section title, the same orange as the unread badge in the hero chat */
 .sec h2::after {
   content: '';
   display: block;
@@ -661,7 +642,6 @@ h3 {
   text-wrap: balance;
 }
 
-/* shared two-column grid; stacked on phones */
 .row {
   display: grid;
   gap: 28px;
@@ -677,7 +657,6 @@ h3 {
   max-width: 48ch;
 }
 
-/* silent clips of the real app: one phone size, on a sports-hall floor with court lines */
 .clip {
   margin: 0;
   display: grid;
@@ -710,7 +689,6 @@ h3 {
   top: 50%;
   border-width: 2px 0 0;
 }
-/* on the tinted band the court flips: light floor, court-colour lines */
 .band .stage {
   background: var(--color-card);
 }
@@ -752,7 +730,6 @@ h3 {
   cursor: pointer;
 }
 
-/* compact supporting items under the feature rows */
 .extras {
   list-style: none;
   margin: 56px 0 0;
@@ -860,10 +837,9 @@ h3 {
   color: var(--color-red-dark);
 }
 .start .form-msg.ok {
-  color: color-mix(in srgb, var(--color-green-dark) 82%, #000); /* green-dark alone is 4.9:1 here; this keeps it near 6.4:1 */
+  color: color-mix(in srgb, var(--color-green-dark) 82%, #000);
 }
 
-/* closing band: where it came from, and the same two actions as the hero */
 .dusk.sec .lead {
   margin-top: 0;
   color: var(--dusk-text);
@@ -904,7 +880,6 @@ footer :focus-visible {
   color: #fff;
 }
 
-/* gentle motion, only when the visitor has not asked for less */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -918,7 +893,6 @@ footer :focus-visible {
   .btn:active {
     transform: none;
   }
-  /* landing.js adds .pre at load and .in once the clip is on screen: the phone settles upright */
   .clip video {
     transition: transform 900ms var(--ease-out);
   }
@@ -933,7 +907,6 @@ footer :focus-visible {
   }
 }
 
-/* ---------- privacy page ---------- */
 .dusk-slim {
   padding-bottom: 0;
 }
@@ -963,7 +936,6 @@ footer :focus-visible {
   color: var(--color-blue-dark);
 }
 
-/* ---------- wide ---------- */
 @media (min-width: 560px) {
   .request .field {
     grid-template-columns: 1fr auto;
@@ -977,7 +949,6 @@ footer :focus-visible {
   .foot-links {
     column-gap: 32px;
   }
-  /* the phone grows, the court around it does not */
   .stage {
     max-width: 460px;
   }
@@ -985,7 +956,6 @@ footer :focus-visible {
     width: 320px;
   }
 }
-/* from 720px the bar fits three section links in both languages; the FAQ link joins at 900px */
 @media (min-width: 720px) {
   .topnav .sec-link:not(.sec-faq) {
     display: inline-flex;

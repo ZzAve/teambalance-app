@@ -25,7 +25,6 @@ type BulkAttendanceRequest {
     state: AttendanceState
 }
 
-// Undo is a reciprocal DELETE, not a second POST: the non-destructive guard on POST would skip the now-ATTENDING rows Undo has to reach.
 type BulkAttendanceUndoRequest {
     userId: String,
     eventIds: String[]

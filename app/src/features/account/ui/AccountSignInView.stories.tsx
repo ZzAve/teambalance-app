@@ -6,9 +6,6 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { AccountSignInView } from './AccountSignInView'
 
-// Account → "Account and sign-in", rendered as a page composite (ADR-0032 §3). Passkeys is a
-// container that fetches, so every story turns it off (`showPasskeys: false`) to hold the network
-// line; PasskeysView has its own stories. With no network the Personal Photo falls back to initials.
 const shell = appShell('account', 'Account and sign-in')
 
 const meta = {
@@ -52,7 +49,6 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
-        // Just uploaded a Personal Photo while the Active Team has no Team Photo.
         'Photo copy offer': <AccountSignInView {...args} personalPhotoVersion="v1" copyPhotoTeamName="Setpoint VT" />,
         'Photo upload failed': (
           <AccountSignInView {...args} photoErrorMessage="That photo is too large. Please pick another one." />
@@ -74,8 +70,6 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1). The photo upload itself is PhotoPicker's
-// story; here the copy offer and Remove hand their intent up.
 export const Interactions: Story = {
   decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },
@@ -85,7 +79,6 @@ export const Interactions: Story = {
     await expect(args.onCopyPhotoToTeam).toHaveBeenCalledOnce()
     await userEvent.click(canvas.getByRole('button', { name: 'Not now' }))
     await expect(args.onDismissCopyPhoto).toHaveBeenCalledOnce()
-    // Removing asks first; Cancel leaves the photo alone.
     await userEvent.click(canvas.getByRole('button', { name: 'Remove photo' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     await expect(args.onRemovePersonalPhoto).not.toHaveBeenCalled()

@@ -1,6 +1,3 @@
-// Deterministic, UUID-keyed avatar colour so a person keeps the same colour across every listing
-// and through display-name changes. The palette are CSS-var tokens (resolved globally via
-// design-tokens/tokens.css), so no avatar hex lives in component code.
 const AVATAR_PALETTE = [
   'var(--color-blue)',
   'var(--color-green)',

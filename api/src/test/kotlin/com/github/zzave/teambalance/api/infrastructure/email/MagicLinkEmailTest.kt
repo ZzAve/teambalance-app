@@ -20,11 +20,9 @@ class MagicLinkEmailTest : FunSpec() {
             val email = MagicLinkEmail.render(link, Language.NL)
 
             email.subject shouldBe "Je inloglink voor TeamBalance"
-            // Plain-text part: link + 15-min expiry + no-reply notice.
             email.text shouldContain link
             email.text shouldContain "15 minuten"
             email.text shouldContain "niet op reageren"
-            // HTML part: link is the button's href.
             email.html shouldContain "href=\"$link\""
             email.html shouldContain ">Inloggen</a>"
         }

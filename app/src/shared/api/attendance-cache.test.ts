@@ -36,9 +36,7 @@ const makeEventDetail = (overrides: Partial<EventDetail> = {}): EventDetail => (
   },
   attendances: [],
   substitutes: [],
-  // The viewer's own resolved response, mirroring the list payload.
   myState: 'NOT_RESPONDED',
-  // Undefined = this event inherits its type's roster default.
   rosterOverride: undefined,
   roster: NO_ROSTER,
   ...overrides,
@@ -57,7 +55,6 @@ describe('applyOptimisticAttendance', () => {
     if (!next) throw new Error('expected a patched event')
 
     expect(next.attendances.find((a) => a.userId === 'user-1')?.state).toBe('ABSENT')
-    // Other attendees are untouched.
     expect(next.attendances.find((a) => a.userId === 'user-2')?.state).toBe('MAYBE')
   })
 
@@ -83,7 +80,6 @@ describe('applyOptimisticAttendance', () => {
 
     expect(next).not.toBe(original)
     expect(next.attendances).not.toBe(original.attendances)
-    // The original entry object is left exactly as it was.
     expect(originalEntry.state).toBe('ATTENDING')
     expect(original.attendances[0].state).toBe('ATTENDING')
   })
@@ -92,8 +88,6 @@ describe('applyOptimisticAttendance', () => {
     expect(applyOptimisticAttendance(undefined, 'user-1', 'ABSENT', 'user-1')).toBeUndefined()
   })
 
-  // The Next Up hero shows the response and the headcount on one line, so the summary has to move
-  // with the entry or it contradicts itself until the refetch lands.
   it('moves the summary counters with the entry', () => {
     const event = makeEventDetail({
       attendanceSummary: {
@@ -113,9 +107,7 @@ describe('applyOptimisticAttendance', () => {
     expect(next.attendanceSummary.notResponded).toBe(2)
     expect(next.attendanceSummary.maybe).toBe(1)
     expect(next.attendanceSummary.absent).toBe(2)
-    // roleBreakdown is the server's to recompute; the optimistic patch leaves it alone.
     expect(next.attendanceSummary.roleBreakdown).toEqual(event.attendanceSummary.roleBreakdown)
-    // And the original summary is untouched, so a rollback still restores the real counts.
     expect(event.attendanceSummary.attending).toBe(10)
   })
 
@@ -144,9 +136,6 @@ describe('applyOptimisticAttendance', () => {
     expect(next.attendanceSummary.absent).toBe(1)
   })
 
-  // The roster is server-authoritative (#219): its counts could be moved here, but openSlots/state
-  // could not without re-implementing the layered status the backend owns, and a half-patched roster
-  // is worse than a briefly stale one. Pinned so nobody "fixes" it into a second implementation.
   it('leaves the server-computed roster untouched rather than deriving a new one', () => {
     const roster = makeRoster({ totalAttending: 4, openSlots: 1, state: 'SPOTS_OPEN' })
     const event = makeEventDetail({
@@ -157,14 +146,9 @@ describe('applyOptimisticAttendance', () => {
 
     const next = applyOptimisticAttendance(event, 'u1', 'ATTENDING', 'u1')
 
-    // The summary moved…
     expect(next?.attendanceSummary.attending).toBe(5)
-    // …and the roster is carried through as-is, awaiting the server's recomputation.
     expect(next?.roster).toEqual(roster)
   })
-  // ⑪: the row's attribution has to move with its state, or the "set by …" line contradicts the
-  // answer next to it for a whole round-trip — most visibly on the detail page, where the line sits
-  // directly under the control that just fired.
   it('stamps the acting user as the row\'s changedBy, clearing a teammate\'s stale attribution', () => {
     const event = makeEventDetail({
       attendances: [attendee({ userId: 'user-1', state: 'ABSENT', changedBy: 'user-tim' })],

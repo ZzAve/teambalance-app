@@ -13,10 +13,6 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.Ordered
 import org.springframework.web.filter.OncePerRequestFilter
 
-/**
- * Error events to Bugsink through the Sentry SDK (only when `SENTRY_DSN` is set, see
- * application-prod.yml; without it every call here is a no-op).
- */
 @Configuration
 class ErrorReportingConfiguration {
 
@@ -62,7 +58,7 @@ class ErrorReportingConfiguration {
         // A suspend handler fails in the async dispatch: report there too.
         override fun shouldNotFilterAsyncDispatch() = false
 
-        @Suppress("TooGenericExceptionCaught") // Reports any exception, then rethrows it unchanged.
+        @Suppress("TooGenericExceptionCaught")
         override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
             try {
                 chain.doFilter(request, response)

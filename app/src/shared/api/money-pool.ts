@@ -5,25 +5,17 @@ import type { MoneyPoolSettings } from './generated/model/MoneyPoolSettings'
 import { topUpUrlOf } from './top-up-link'
 import { api } from './wirespec-client'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { MoneyPool } from './generated/model/MoneyPool'
 export type { MoneyPoolState } from './generated/model/MoneyPoolState'
 export type { MoneyPoolSettings } from './generated/model/MoneyPoolSettings'
 export type { Payment } from './generated/model/Payment'
 
-// The server writes an absent optional field as JSON null, while the generated types (and the
-// `=== undefined` checks on them) say undefined: a cleared beer price would otherwise read as a price of 0.
 export function nullsToUndefined<T extends object>(body: T): T {
   return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, value ?? undefined])) as T
 }
 
 const REFRESHING_REFETCH_MS = 3_000
 
-// The current team's money pool. Readable by any member; `state` says whether the pool is switched
-// off, not connected, unreachable, or connected (then balance and payments are set).
-//
-// `refreshing` means the server answered with older figures and is asking Bunq again. A screen that
-// shows such an answer fetches again every few seconds until the server has the new figures.
 export const moneyPoolQueryOptions = queryOptions({
   queryKey: ['money-pool'],
   queryFn: async () => {
@@ -37,8 +29,6 @@ export function useMoneyPool() {
   return useQuery(moneyPoolQueryOptions)
 }
 
-// The team's money pool settings. Admin-only (403 otherwise). Keyed under ['money-pool'] so saving
-// them refreshes the pool itself too.
 export const moneyPoolSettingsQueryOptions = queryOptions({
   queryKey: ['money-pool', 'settings'],
   queryFn: async () => {
@@ -52,8 +42,6 @@ export function useMoneyPoolSettings() {
   return useQuery(moneyPoolSettingsQueryOptions)
 }
 
-// A save replaces every setting. The switch also lives on /me (it drives the nav and the Money
-// route), so that is refreshed along with the pool.
 export function useSetMoneyPoolSettings() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -9,7 +9,6 @@ import com.github.zzave.teambalance.api.interfaces.generated.model.Language
 import com.github.zzave.teambalance.api.interfaces.generated.model.Passkey
 import com.github.zzave.teambalance.api.domain.model.Passkey as DomainPasskey
 
-/** The caller's own settings that are not tied to a Team (ADR-0043). */
 @RestController
 class AccountController(
     private val accountService: AccountService,

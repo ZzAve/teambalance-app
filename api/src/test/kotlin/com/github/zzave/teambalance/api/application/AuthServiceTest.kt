@@ -54,11 +54,6 @@ private class FakeAuthSessionGateway(private var sessionUserId: UserId? = null) 
     }
 }
 
-/**
- * `magic_link_tokens`, enough of it to sign in against: a saved link is findable by its hash, and
- * consuming resolves to [resolvesTo]. Real enough that a test can request a link and then verify the
- * very token that was emailed, which is the round trip the pending-invite carry rides on (#342).
- */
 private class FakeMagicLinkTokenRepository(
     private val resolvesTo: User? = null,
     private val consumedByConcurrentVerify: Boolean = false,
@@ -73,7 +68,6 @@ private class FakeMagicLinkTokenRepository(
         if (consumedByConcurrentVerify) null else resolvesTo ?: error("no user configured for this test")
 }
 
-/** Captures the token that was emailed, so a test can click the link it just asked for. */
 private class FakeEmailGateway : EmailGateway {
     val sentTokens = mutableListOf<String>()
     val lastToken: String? get() = sentTokens.lastOrNull()
@@ -82,7 +76,6 @@ private class FakeEmailGateway : EmailGateway {
         sentTokens += token
     }
 
-    // The team-request mails are not part of sign-in.
     override fun sendTeamRequested(adminEmail: String, requesterEmail: Email, teamName: String, purpose: String) = Unit
     override fun sendTeamRequestReceived(to: Email, teamName: String, purpose: String, language: Language) = Unit
     override fun sendTeamRequestApproved(to: Email, teamName: String, code: CreationCode, language: Language) = Unit
@@ -94,12 +87,6 @@ private class FakePlatformAdminGateway : PlatformAdminGateway {
     override fun requirePlatformAdmin(userId: UUID) = Unit
 }
 
-/**
- * Covers the session-lifecycle seam AuthService owns on behalf of the inbound layer: the controller
- * asks for a session, it does not know how one is stored (ADR-0018). The tenant-routing pin is the
- * part worth a test — it is what keeps the SPA's first authenticated burst off a concurrent
- * session-attribute write (#205).
- */
 class AuthServiceTest : FunSpec() {
 
     init {
@@ -160,8 +147,6 @@ class AuthServiceTest : FunSpec() {
             routingGateway.lastPinned shouldBe null
         }
 
-        // A Member of several Teams with none remembered is signed in but *unrouted*: the session
-        // exists, no tenant is pinned, and the frontend asks them which Team they mean.
         test("startSession pins nothing when several Teams are open and none is remembered") {
             val gateway = FakeAuthSessionGateway()
             val routingGateway = RecordingTenantRoutingGateway()
@@ -175,9 +160,6 @@ class AuthServiceTest : FunSpec() {
             routingGateway.pins shouldBe emptyList()
         }
 
-        // ADR-0024 §4 guardrail: a fresh sign-in must not silently resume act-as. The grant outlives a
-        // session by design, so startSession closes any open one. Pinned here because the lower-level
-        // AuthSessionGateway.startSession does *not* — the invariant is one direct call away from bypass.
         test("startSession closes an open act-as grant so a fresh sign-in never resumes it") {
             val gateway = FakeAuthSessionGateway()
             val directory = TeamDirectory()
@@ -199,8 +181,6 @@ class AuthServiceTest : FunSpec() {
                 .map { it.name.value } shouldBe listOf("Setpoint VT", "Tovo Heren 5")
         }
 
-        // The Role reported to the caller is the Role in the Team they are *in*, not a property of the
-        // user: the same person is an Admin in one Team and a plain User in another.
         test("findRoleIn answers per Team, not per user") {
             val directory = TeamDirectory()
             val setpoint = directory.addTeam("Setpoint VT", "setpoint-vt")
@@ -238,15 +218,6 @@ class AuthServiceTest : FunSpec() {
             service.currentUser() shouldBe null
         }
 
-        // #342: the invite used to be carried between /invite/:token and the emailed /auth/verify in
-        // the joiner's localStorage, which is per browser profile. Opening the email on another device,
-        // or in Safari after tapping the link in WhatsApp's in-app browser, lost it and left the joiner
-        // signed in with no team. These four tests pin the carry to the magic-link record instead, so
-        // the only thing that has to travel is the URL.
-        //
-        // Each drives the real round trip: request a link, take the token that was actually emailed,
-        // and verify it. Nothing is handed between the two halves except that token — the same thing an
-        // email carries — so a carry that leaked through client state could not pass these.
         fun invitation(teamId: TeamId, role: Role = Role.USER, expiresAt: Instant = Instant.EPOCH.plus(Duration.ofDays(365))) =
             Invitation(
                 id = UUID.randomUUID(),
@@ -273,7 +244,6 @@ class AuthServiceTest : FunSpec() {
 
             service.requestMagicLink(user.email, inviteToken = "the-invite-token") shouldBe true
 
-            // The record carries the invitation, and the emailed URL carries only the login token.
             magicLinks.saved.single().invitationId shouldNotBe null
 
             val signIn = service.verifyMagicLink(emails.lastToken!!)
@@ -291,8 +261,6 @@ class AuthServiceTest : FunSpec() {
             service.verifyMagicLink(emails.lastToken!!) shouldBe null
         }
 
-        // Failing at request time is what lets the invite page say so while the joiner is still looking
-        // at it, instead of after an email round trip that ends on a teamless hub.
         test("a magic link requested with a dead invite link is refused, and nothing is sent") {
             val magicLinks = FakeMagicLinkTokenRepository()
             val emails = FakeEmailGateway()
@@ -307,9 +275,6 @@ class AuthServiceTest : FunSpec() {
             magicLinks.saved shouldBe emptyList()
         }
 
-        // Amends ADR-0008: a dead invite no longer withholds the session. Refusing a valid proof of
-        // identity would strand the joiner permanently, since re-clicking an expired invite cannot
-        // help, and signed-in-but-teamless now has its own onboarding hub to land on.
         test("an invite that lapses before the link is clicked still signs the user in, reported unavailable") {
             val directory = TeamDirectory()
             val setpoint = directory.addTeam("Setpoint VT", "setpoint-vt")
@@ -322,7 +287,6 @@ class AuthServiceTest : FunSpec() {
             )
             service.requestMagicLink(user.email, inviteToken = "the-invite-token") shouldBe true
 
-            // Rotated or expired in the 15 minutes between the request and the click.
             invitations.put(null)
             val signIn = service.verifyMagicLink(emails.lastToken!!)
 

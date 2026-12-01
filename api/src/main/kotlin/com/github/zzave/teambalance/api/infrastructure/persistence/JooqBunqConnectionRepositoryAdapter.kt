@@ -44,13 +44,10 @@ class JooqBunqConnectionRepositoryAdapter(
             .set(BUNQ_CONNECTION.ACCESS_TOKEN_ENCRYPTED, connection.grant.value)
             .set(BUNQ_CONNECTION.CONNECTED_BY, connection.connectedBy.value)
             .set(BUNQ_CONNECTION.CONNECTED_AT, connectedAt)
-            // The Bunq API session belongs to the grant it was made for, which this write replaces.
             .setNull(BUNQ_CONNECTION.API_CONTEXT_ENCRYPTED)
             .execute()
     }
 
-    // Writes the account column of the row holding this grant and nothing else, so a disconnect or a
-    // reconnect that landed since the grant was read is not undone.
     override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken): Boolean =
         dsl.update(BUNQ_CONNECTION)
             .set(BUNQ_CONNECTION.BUNQ_ACCOUNT_ID, accountId.value)

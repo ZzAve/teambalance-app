@@ -9,7 +9,6 @@ import { applyOptimisticSubstitute, removeOptimisticSubstitute } from './substit
 import { patchCachedEvents, rollBack } from './event-cache'
 import { i18n } from '@shared/i18n/i18n'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { Substitute } from './generated/model/Substitute'
 
 /** A refusal a Substitute write reports to the person who made it, with a message to show. */
@@ -22,7 +21,6 @@ export class SubstituteError extends ApiError {
 
 const nameTaken = (name: string) => new SubstituteError(i18n.t('errors.substitute.nameTaken', { name }), 409)
 
-/** The Team's list of Substitutes, for the picker. Keyed ['substitutes'] so a create refreshes it. */
 export function useSubstitutes(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['substitutes'],
@@ -79,7 +77,6 @@ export function useUpdateSubstitute() {
         id,
         body: { name, positionId: positionId ?? undefined, shirtNumber: shirtNumber ?? undefined },
       })
-      // The contract types the 409 body as undefined, but the handler sends a { code } to tell them apart.
       if (res.status === 409 && (res.body as { code?: string } | undefined)?.code === 'NUMBER_TAKEN') {
         throw new SubstituteError(i18n.t('errors.substitute.numberTaken', { number: shirtNumber }), res.status)
       }
@@ -106,7 +103,6 @@ export function useSubstituteEventCount(id: string | null) {
       return res.body.eventCount
     },
     enabled: id !== null,
-    // Dropped as soon as the dialog closes, so reopening it never shows a count from before a call-in.
     gcTime: 0,
   })
 }
@@ -134,7 +130,6 @@ interface SetSubstituteAttendanceVars {
   state: SubstituteEntry['state']
 }
 
-// Shared by both Substitute attendance writes, so a page can see every one in flight.
 const SUBSTITUTE_ATTENDANCE = ['substitute-attendance']
 
 type CachedEvents = Parameters<typeof applyOptimisticSubstitute>[0]

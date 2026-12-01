@@ -15,40 +15,18 @@ import { validatePositionLabel } from '../lib/validate-position-label'
 
 interface ManagePositionsViewProps {
   positions?: Position[]
-  /**
-   * What deleting `confirmTarget` would touch, once the container has fetched it. Undefined while
-   * it is still loading — the dialog says so rather than implying "nothing".
-   */
   usage?: PositionUsage
-  /** Told which position the delete dialog is asking about, so the container can fetch its usage. */
   onConfirmTargetChange?: (position: Position | null) => void
-  /** The positions query is in flight — render the loading shell instead of the form. */
   isLoading?: boolean
-  /** The positions query failed — render the error shell instead of the form. */
   isError?: boolean
   isSaving?: boolean
-  /** Backend error discriminator from the container (e.g. POSITION_LABEL_TAKEN), shown inline. */
   errorCode?: string | null
   onCreate: (label: string) => void
   onRename: (id: string, label: string) => void
-  /** Reclassifies a position as played or staffed (#281). Applies at once — no Save to press. */
   onSetKind: (id: string, kind: PositionKind) => void
   onDelete: (position: Position) => void
 }
 
-/**
- * Presentational positions-management UI — the complete section, heading and all. Owns only local
- * view state (the new-label field, per-row edits, the delete-confirm dialog target); the query and
- * the create/rename/set-kind/delete mutations live in the ManagePositions container.
- *
- * Same quiet-row shape as the member roster (issue #341, variant B): label as text with a pencil to
- * rename it, the Staff checkbox inline since it's the common edit, and a single overflow (⋯) menu
- * carrying the destructive delete.
- *
- * The load/error/data shells are props-driven (isLoading / isError) rather than lived in the
- * container, so every state — loading / error / empty / with items / delete-confirm / label-taken —
- * renders purely from props as a story, with no network. See ADR-0017.
- */
 export function ManagePositionsView({
   positions = [],
   usage,
@@ -217,8 +195,6 @@ function PositionRow({ position, isSaving, onRename, onSetKind, onRequestDelete 
       <label className="flex shrink-0 items-center gap-1.5 text-small text-muted-foreground">
         <input
           type="checkbox"
-          // Named per row, because "Staff" alone repeats down the list and says nothing about which
-          // position it belongs to — the same reason the label field is "Label for Setter".
           aria-label={t('positions.isStaff', { label: position.label })}
           className="size-4 accent-green"
           checked={position.kind === 'STAFF'}
@@ -252,10 +228,6 @@ function PositionRow({ position, isSaving, onRename, onSetKind, onRequestDelete 
   )
 }
 
-/**
- * Plain-language blast radius for a position delete. Only the non-zero parts are named, so a
- * position nothing uses reads as a clean removal rather than a list of three zeroes.
- */
 function deleteImpact(usage: PositionUsage): string {
   const parts: string[] = []
   if (usage.memberCount > 0) parts.push(i18n.t('positions.impact.members', { count: usage.memberCount }))

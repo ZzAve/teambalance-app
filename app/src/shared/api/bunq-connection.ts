@@ -7,8 +7,6 @@ export type { BunqConnectionStatus } from './generated/model/BunqConnectionStatu
 export type { BunqAccount } from './generated/model/BunqAccount'
 export type { BunqAccounts } from './generated/model/BunqAccounts'
 
-// Whether the Admin can connect Bunq here, and whether the team already has. Admin-only (403 otherwise),
-// so it is only read where the viewer is an Admin.
 export const bunqConnectionQueryOptions = queryOptions({
   queryKey: ['money-pool', 'connection'],
   queryFn: async () => {
@@ -42,7 +40,6 @@ export function bunqAuthorizeUrlOf(response: { status: number; body?: unknown })
   return url
 }
 
-// Asks the server for the Bunq page where the Admin approves access.
 export async function startBunqConnection(): Promise<string> {
   return bunqAuthorizeUrlOf(await api.startBunqConnection())
 }
@@ -61,14 +58,11 @@ export function isBunqGrantRejected(error: unknown): boolean {
 
 type AccountsResponse = Awaited<ReturnType<typeof api.getBunqAccounts>>
 
-/** The accounts of a 200; any other declared status is a refusal. */
 function bunqAccountsOf(response: AccountsResponse) {
   if (response.status !== 200) throw new BunqConnectionError(response.status)
   return nullsToUndefined(response.body)
 }
 
-// The accounts the team's grant covers and the one the Money page reads. Admin-only; 404 while the
-// team is not connected, so it is only read where the status says it is.
 export const bunqAccountsQueryOptions = queryOptions({
   queryKey: ['money-pool', 'connection', 'accounts'],
   queryFn: async () => bunqAccountsOf(await api.getBunqAccounts()),
@@ -89,8 +83,6 @@ export async function disconnectBunq(): Promise<void> {
   if (response.status !== 204) throw new BunqConnectionError(response.status)
 }
 
-// The pool, the status and the accounts all hang under ['money-pool'], and both change all three.
-// A refused pick (the connection changed, or the id is not in the grant) refreshes them too.
 export function usePickBunqAccount() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -4,11 +4,6 @@ import { expect, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { ReferenceChips } from './ReferenceChips'
 
-// Reference chips with the card's 2-visible cap. Variants cover the states that matter: none
-// (renders nothing), a titled link, the host fallback when a title is blank, and overflow
-// collapsing to "+N".
-//
-// One gallery story (ADR-0032 §2): every variant side by side, one picture, every branch asserted.
 const VARIANTS = {
   none: { references: [] },
   oneTitled: { references: [{ title: 'Nevobo', url: 'https://api.nevobo.nl/permalink/wedstrijd/2018133' }] },
@@ -57,12 +52,10 @@ export const Gallery: Story = {
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 
-    // No title → the host stands in as the label.
     await expect(
       variant('hostFallbackWhenTitleBlank').getByRole('link', { name: /dwf\.volleybal\.nl/ }),
     ).toBeInTheDocument()
 
-    // Two chips visible, the remaining two collapsed into "+2".
     await expect(variant('overflowCollapsesToPlusN').getAllByRole('link')).toHaveLength(2)
     await expect(variant('overflowCollapsesToPlusN').getByText('+2')).toBeInTheDocument()
   },

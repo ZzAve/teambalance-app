@@ -4,13 +4,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ApplyMatchDialogView } from './ApplyMatchDialogView'
 
 interface ApplyMatchDialogProps {
-  /** The difference to apply; null keeps the dialog closed. */
   mismatch: MatchMismatch | null
   teamName: string
   onClose: () => void
 }
 
-/** Container for "Apply Nevobo values": the dialog chrome and the ApplyMatchFeed mutation. */
 export function ApplyMatchDialog({ mismatch, teamName, onClose }: ApplyMatchDialogProps) {
   const { t } = useTranslation()
   const apply = useApplyMatchFeed()

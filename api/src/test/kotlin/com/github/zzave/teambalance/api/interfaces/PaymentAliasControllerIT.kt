@@ -23,7 +23,6 @@ private const val NL_IBAN = "NL91ABNA0417164300"
 private const val DE_IBAN = "DE89370400440532013000"
 private const val BE_IBAN = "BE68539007547034"
 
-/** Who may read and write a member's payment aliases (ADR-0046), and the rules on what they hold. */
 @AutoConfigureMockMvc
 class PaymentAliasControllerIT : TeamBalanceIT() {
 
@@ -239,7 +238,6 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
     private fun ResultActions.idOf(): String =
         Regex(""""id":"([^"]+)"""").find(andReturn().response.contentAsString)!!.groupValues[1]
 
-    // The Testcontainers DB is shared and not rolled back between tests, so the team is rebuilt for each test.
     private fun seedTeam() {
         tenantSchemaAdapter.provisionPlatformSchema()
         tenantSchemaAdapter.provisionTenantSchema(TEAM_SCHEMA)

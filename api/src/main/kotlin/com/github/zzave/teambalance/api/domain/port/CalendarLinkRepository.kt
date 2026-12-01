@@ -10,9 +10,6 @@ import com.github.zzave.teambalance.api.domain.model.UserId
 /**
  * Calendar links of the current tenant (ADR-0039). No team-scoped finders and no team id: the routed
  * connection's schema already scopes every row, the same way [PositionRepository] is scoped.
- *
- * That scoping is load-bearing rather than incidental — it is what makes a token minted for one team
- * a plain miss under another team's slug, with no cross-team check to remember to write.
  */
 interface CalendarLinkRepository {
     /**
@@ -27,12 +24,6 @@ interface CalendarLinkRepository {
     /**
      * Saves [link] only if its owner holds fewer than [max] links in this team, returning whether it
      * was saved.
-     *
-     * The cap travels with the write because it cannot be held anywhere else. `count(*) < max` is not
-     * expressible as an index predicate, so a service that counted and then saved would let two
-     * near-simultaneous requests from one member both pass the count — the same read-then-write the
-     * invite link accepted in ADR-0025, but here it is cheap to close: one port call is one
-     * transaction, so the adapter can serialise the pair per member.
      */
     fun saveWithinCap(link: CalendarLink, max: Int): Boolean
 

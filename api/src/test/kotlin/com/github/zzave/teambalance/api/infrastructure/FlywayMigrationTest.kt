@@ -12,8 +12,6 @@ class FlywayMigrationTest : TeamBalanceIT() {
 
     init {
         test("platform schema is provisioned at application startup") {
-            // No manual provisioning here on purpose: PlatformSchemaInitializer must have run
-            // the public-schema migrations during startup. If it didn't, these tables are absent.
             val tables = jdbcTemplate.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'",
                 String::class.java,

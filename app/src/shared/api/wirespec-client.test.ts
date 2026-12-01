@@ -3,11 +3,6 @@ import { ApiError } from './api-error'
 import { shouldRetryWake } from './retry-policy'
 import { api } from './wirespec-client'
 
-// Pure-adapter units for the wirespec-client (the fetch handler behind `api`). Storybook owns
-// anything that renders; Vitest owns pure, non-rendering logic like this request/response adapter.
-// We drive the real public surface (`api`) with a stubbed `fetch`, asserting the behaviours the
-// adapter is responsible for: CSRF header injection and 204-No-Content body handling.
-
 interface FakeResponseInit {
   status: number
   body?: string
@@ -83,7 +78,6 @@ describe('wirespec-client adapter', () => {
       await api.listEvents({ includePast: false })
 
       const url = urlOf(fetchMock)
-      // Dev/e2e must stay same-origin so the Vite proxy (/api → :8080) keeps handling the call.
       expect(url.startsWith('/')).toBe(true)
       expect(url.startsWith('http')).toBe(false)
     })
@@ -96,7 +90,6 @@ describe('wirespec-client adapter', () => {
 
       const url = urlOf(fetchMock)
       expect(url.startsWith('https://api.teambalance.nl/')).toBe(true)
-      // No double slash where the base meets the path.
       expect(url).not.toContain('teambalance.nl//')
     })
   })
@@ -191,7 +184,6 @@ describe('wirespec-client adapter', () => {
       const res = await api.deleteEvent({ id: 'evt-1', scope: undefined })
 
       expect(res.status).toBe(204)
-      // The adapter must short-circuit on 204 rather than trying to read/parse an absent body.
       expect(response.text).not.toHaveBeenCalled()
     })
   })

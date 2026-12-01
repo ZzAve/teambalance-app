@@ -10,12 +10,6 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 
-/**
- * The demo image runs the pure `prod` profile with `TEAMBALANCE_CORS_ALLOWED_ORIGINS=https://demo.teambalance.nl`
- * (api/Dockerfile, demo stage). The property below is the same override: it replaces prod's origin list, so the
- * demo accepts its own host (the container sees http behind the TLS edge, so Spring treats the same-host POST as
- * cross-origin) and refuses prod's origins.
- */
 @ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
 @TestPropertySource(

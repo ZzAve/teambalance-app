@@ -32,15 +32,8 @@ interface RecurringEventsWizardProps {
 
 const STEPS = ['details', 'repeat', 'confirm'] as const
 
-const FALLBACK_ACCENT = '#225C9C' // brand blue when a type has no colour
+const FALLBACK_ACCENT = '#225C9C'
 
-/**
- * Guided 3-step wizard for creating a recurring series (prototype A + B): ① type & details →
- * ② recurrence with a live month-calendar preview → ③ confirm. A persistent context block carries
- * the chosen summary + running count across steps. Purely presentational — data, the mutation, and
- * the sheet open/close state live in the CreateEventSheet widget, so each step state is renderable
- * in isolation (see RecurringEventsWizard.stories.tsx).
- */
 export function RecurringEventsWizard({
   eventTypes,
   season,
@@ -59,7 +52,6 @@ export function RecurringEventsWizard({
   const [durationMinutes, setDurationMinutes] = useState(90)
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
-  // One shared link set fanned out to every occurrence in the series (e.g. the Nevobo page).
   const [references, setReferences] = useState<ReferenceRow[]>([])
 
   const [frequency, setFrequency] = useState<RecurrenceFrequency>('WEEKLY')
@@ -91,7 +83,7 @@ export function RecurringEventsWizard({
     setWeekdays((prev) => {
       const next = new Set(prev)
       if (next.has(day)) {
-        if (next.size > 1) next.delete(day) // keep at least one selected
+        if (next.size > 1) next.delete(day)
       } else {
         next.add(day)
       }
@@ -121,13 +113,11 @@ export function RecurringEventsWizard({
     <div className="flex flex-col gap-4">
       <Stepper step={step} />
 
-      {/* Friendly per-step heading (prototype A) — a plain-language question for the current step. */}
       <div>
         <p className="font-display text-lead font-semibold leading-tight">{t(`recurring.heading.${STEPS[step]}.title`)}</p>
         <p className="text-small text-muted-foreground">{t(`recurring.heading.${STEPS[step]}.sub`)}</p>
       </div>
 
-      {/* Persistent context block — the chosen summary + running count, carried across steps. */}
       {step > 0 && (
         <div className="rounded-md border border-blue/15 bg-blue/5 p-3">
           <div className="flex items-center gap-2">
@@ -144,7 +134,6 @@ export function RecurringEventsWizard({
         </div>
       )}
 
-      {/* ── Step 1: type & details ── */}
       {step === 0 && (
         <div className="flex flex-col gap-4">
           <div>
@@ -207,7 +196,6 @@ export function RecurringEventsWizard({
         </div>
       )}
 
-      {/* ── Step 2: recurrence ── */}
       {step === 1 && (
         <div className="flex flex-col gap-4">
           <div>
@@ -267,7 +255,6 @@ export function RecurringEventsWizard({
         </div>
       )}
 
-      {/* ── Step 3: confirm ── */}
       {step === 2 && (
         <div className="flex flex-col gap-4">
           <div className="rounded-md border border-border/60 bg-card p-4 shadow-sm">
@@ -295,7 +282,6 @@ export function RecurringEventsWizard({
         </div>
       )}
 
-      {/* ── Footer nav ── */}
       <div className="flex gap-2">
         {step > 0 && (
           <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)} className="flex-1">

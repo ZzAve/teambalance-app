@@ -16,11 +16,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Clock
 import java.util.UUID
 
-/**
- * Team requests (ADR-0047): any signed-in user submits and reads their own; Platform Admins list and
- * decide. Error responses come from the thrown domain exceptions via [GlobalExceptionHandler]; the
- * admin gate is [TeamRequestService]'s.
- */
 @RestController
 class TeamRequestController(
     private val teamRequestService: TeamRequestService,

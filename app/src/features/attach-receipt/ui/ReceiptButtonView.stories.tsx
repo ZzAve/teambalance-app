@@ -4,14 +4,6 @@ import { Stack } from '@shared/testing/stack'
 import { RECEIPT_IMAGE } from './receipt-image.fixture'
 import { ReceiptButtonView } from './ReceiptButtonView'
 
-// The receipt on one expense, prop-only (ADR-0017): the container passes the receipt URL and the
-// upload and remove calls. The shrinking runs for real in the browser, so Interactions checks what
-// would be uploaded.
-//
-// Three-story shape (ADR-0032 §1):
-//   1. Data — the dialog open on an expense with a receipt.
-//   2. Shells — the dialog without a receipt, while saving, and with each error.
-//   3. Interactions — add a receipt (a 4000×3000 picture leaves as WebP of at most 1600 px), then remove one.
 const meta = {
   title: 'features/attach-receipt/ReceiptButtonView',
   component: ReceiptButtonView,

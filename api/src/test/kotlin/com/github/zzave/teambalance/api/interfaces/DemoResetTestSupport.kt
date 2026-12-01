@@ -16,10 +16,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * A reset drops every schema of its database, so the reset ITs get a Postgres of their own: the container
- * every other IT shares must never see a reset.
- */
 class OwnPostgresInitializer : ApplicationContextInitializer<ConfigurableApplicationContext> {
     override fun initialize(ctx: ConfigurableApplicationContext) {
         val env = ctx.environment.systemProperties
@@ -31,7 +27,6 @@ class OwnPostgresInitializer : ApplicationContextInitializer<ConfigurableApplica
     companion object {
         private val postgres: PostgreSQLContainer<*> = PostgreSQLContainer("postgres:17-alpine").also { it.start() }
 
-        /** Asserted by the ITs before they reset anything: a context that picked up the shared database must not run. */
         fun requireOwnDatabase(jdbcTemplate: JdbcTemplate) {
             val url = jdbcTemplate.dataSource!!.unwrap(HikariDataSource::class.java).jdbcUrl
             check(url == postgres.jdbcUrl) { "not the reset IT's own Postgres: $url" }
@@ -54,7 +49,6 @@ class MovableClock : Clock() {
     override fun instant(): Instant = Instant.now().plus(offset)
 }
 
-/** Counts the resets that reach the real adapter. */
 class CountingResetGateway(private val real: DemoResetAdapter) : DemoResetGateway {
     val resets = AtomicInteger()
 

@@ -3,13 +3,6 @@ package com.github.zzave.teambalance.api.domain.model
 import com.github.zzave.teambalance.api.domain.exception.InvalidPhotoException
 import com.github.zzave.teambalance.api.domain.exception.PhotoTooLargeException
 
-/**
- * A square picture of a person as the browser encoded it (ADR-0038): WebP, or JPEG where the browser
- * cannot encode WebP (Safari). The format is read from the bytes, never from a request header.
- *
- * [version] is derived from the content, so it changes exactly when the image does; clients put it in
- * the image URL to cache it for good.
- */
 class Photo(val bytes: ByteArray) {
     init {
         if (bytes.isEmpty()) throw InvalidPhotoException("Photo is empty")

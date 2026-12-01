@@ -8,26 +8,15 @@ import { Switch } from '@shared/ui/switch'
 import { bunqMeLinkError, centsToEuroText, euroTextToCents, settingsChanged } from '../lib/money-settings'
 
 interface MoneySettingsViewProps {
-  /** The saved settings (the baseline the draft is compared against). */
   settings?: MoneyPoolSettings
-  /** The settings query is in flight — render the loading shell instead of the form. */
   isLoading?: boolean
-  /** The settings query failed — render the error shell instead of the form. */
   isError?: boolean
   isSaving?: boolean
-  /** The last save went through — confirmed to the admin until the draft changes again. */
   saved?: boolean
-  /** Backend error surfaced from the container (e.g. a rejected save), shown inline. */
   error?: string | null
   onSave: (settings: MoneyPoolSettings) => void
 }
 
-/**
- * Presentational money pool settings — the complete section, heading and all: the on/off switch, the
- * Beer Counter price and the team's bunq.me link. Owns only local draft state; the query and
- * mutation live in the MoneySettings container. Loading and error shells are props-driven so every
- * state renders as a story without a network (ADR-0017).
- */
 export function MoneySettingsView({ settings, isLoading, isError, isSaving, saved, error, onSave }: MoneySettingsViewProps) {
   const { t } = useTranslation()
   return (
@@ -55,7 +44,6 @@ export function MoneySettingsView({ settings, isLoading, isError, isSaving, save
   )
 }
 
-// Error texts sit on a card; red-ink clears 4.5:1 there in both themes.
 const ERROR_CLASS = 'rounded-lg bg-card p-3 text-small text-red-ink'
 const FIELD_ERROR_CLASS = `${ERROR_CLASS} mt-1`
 

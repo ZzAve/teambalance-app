@@ -7,11 +7,9 @@ interface PasskeyLoginViewProps {
   onSignIn: () => void
   isPending?: boolean
   errorMessage?: string
-  /** This is the way this device signed in last: marks the button with a "Last" pill. */
   isLast?: boolean
 }
 
-/** "Sign in with a passkey" under the magic-link form (ADR-0045), after an "or" divider. */
 export function PasskeyLoginView({ onSignIn, isPending = false, errorMessage, isLast = false }: PasskeyLoginViewProps) {
   const { t } = useTranslation()
   const pillId = useId()

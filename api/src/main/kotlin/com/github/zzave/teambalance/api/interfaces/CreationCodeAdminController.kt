@@ -12,11 +12,6 @@ import com.github.zzave.teambalance.api.interfaces.generated.model.CreationCodeL
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 
-/**
- * Platform-admin CRUD over one-time team-creation codes (#154 Slice 4). Resolves the authenticated
- * caller and delegates to [CreationCodeAdminService]; error responses are mapped from the thrown
- * domain exceptions by [GlobalExceptionHandler].
- */
 @RestController
 class CreationCodeAdminController(
     private val creationCodeAdminService: CreationCodeAdminService,
@@ -33,7 +28,6 @@ class CreationCodeAdminController(
 
     override suspend fun createCreationCode(request: CreateCreationCode.Request): CreateCreationCode.Response<*> {
         val callerId = currentUserGateway.requireCurrentUserId()
-        // A malformed expiresAt throws DateTimeParseException → 400 (GlobalExceptionHandler).
         val expiresAt = request.body.expiresAt?.let { Instant.parse(it) }
         val created = creationCodeAdminService.create(callerId, expiresAt)
         return CreateCreationCode.Response201(created.toDto())

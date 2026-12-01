@@ -15,12 +15,6 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RestController
 
-/**
- * Receipts on expenses. Outside the Wirespec contract for the same reason as [PhotoController]: the bodies
- * are image bytes. `Payment.receiptVersion` in the contract says which receipt exists; clients request it as
- * `?v=<receiptVersion>`, so the immutable cache header is safe. Uploads are judged by their content and read
- * up to one byte past the limit.
- */
 @RestController
 class ReceiptController(
     private val receiptService: ReceiptService,

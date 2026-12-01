@@ -17,8 +17,6 @@ interface AffectedPreview {
   total: number
 }
 
-// The inclusive [lo, hi] index range a scope reaches, mirroring the backend split matrix
-// (ADR-0014): THIS is the single occurrence, THIS_AND_FOLLOWING runs to the end, ALL is everything.
 function affectedRange(scope: EventSeriesScope, currentIndex: number, total: number): [number, number] {
   switch (scope) {
     case 'THIS':

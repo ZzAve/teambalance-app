@@ -2,12 +2,8 @@ import type { RecurrenceFrequency, Weekday } from '@shared/api/recurring-events'
 import type { Season } from '@shared/api/season'
 import { formatLocale, i18n } from '@shared/i18n/i18n'
 
-// A single batch materializes at most this many occurrences (ADR-0014). The backend enforces the
-// same cap and hard-rejects over it; the wizard mirrors it so the user sees the wall before submit.
 export const MAX_OCCURRENCES = 200
 
-// Weekday pills, Monday-first (European convention). Value is the contract enum; short is the label,
-// a getter so it is read in the current language at render (ADR-0043).
 export const WEEKDAYS: { value: Weekday; readonly short: string }[] = (
   ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
 ).map((value) => ({
@@ -17,7 +13,6 @@ export const WEEKDAYS: { value: Weekday; readonly short: string }[] = (
   },
 }))
 
-// Contract weekday → JS getUTCDay() index (Sun=0..Sat=6).
 const WEEKDAY_TO_JS: Record<Weekday, number> = {
   SUNDAY: 0,
   MONDAY: 1,
@@ -31,13 +26,10 @@ const WEEKDAY_TO_JS: Record<Weekday, number> = {
 export interface RecurrenceInput {
   frequency: RecurrenceFrequency
   weekdays: Weekday[]
-  startDate: string // 'YYYY-MM-DD'
-  endDate: string // 'YYYY-MM-DD'
+  startDate: string
+  endDate: string
 }
 
-// Parse a 'YYYY-MM-DD' as UTC midnight. Iterating in UTC makes generation independent of the
-// machine timezone and immune to DST jumps (a naive local +1 day can skip or repeat a date across
-// a transition) — the dates are calendar dates, matching the backend's LocalDate generation.
 function parseUtc(iso: string): Date {
   return new Date(`${iso}T00:00:00Z`)
 }
@@ -62,7 +54,6 @@ export function generateOccurrences(rule: RecurrenceInput): string[] {
   const out: string[] = []
 
   const cursor = new Date(start)
-  // Bounded by the date range; a guard keeps a pathological input from spinning forever.
   let guard = 0
   while (cursor.getTime() <= end.getTime() && guard < 4000) {
     guard++
@@ -102,9 +93,9 @@ interface DayCell {
 
 interface MonthGrid {
   year: number
-  month: number // 0-11
-  label: string // 'September 2026'
-  weeks: DayCell[][] // Monday-first rows of 7
+  month: number
+  label: string
+  weeks: DayCell[][]
 }
 
 export interface CalendarPreview {
@@ -118,11 +109,8 @@ export interface CalendarPreview {
   truncated: boolean
 }
 
-// The calendar renders at most this many months; a longer span is truncated with a visible note
-// rather than silently cut, and kept bounded so a pathological range can't render hundreds of grids.
 const MAX_PREVIEW_MONTHS = 18
 
-// Monday-first weekday index (Mon=0..Sun=6) for laying out the calendar grid.
 function mondayIndex(d: Date): number {
   return (d.getUTCDay() + 6) % 7
 }
@@ -164,10 +152,6 @@ export function buildCalendarPreview(rule: RecurrenceInput, season: Season | und
   const occurrences = generateOccurrences(rule)
   const occ = new Set(occurrences)
 
-  // Span from the earliest to the latest of the season bounds and the actual occurrences — NOT the
-  // raw rule dates, so a stray far-future endDate with no occurrences beyond it can't inflate the
-  // grid. With no occurrences yet, fall back to the rule/season dates so the empty calendar still
-  // shows the intended window.
   const anchors: string[] = []
   if (season?.start) anchors.push(season.start)
   if (season?.end) anchors.push(season.end)

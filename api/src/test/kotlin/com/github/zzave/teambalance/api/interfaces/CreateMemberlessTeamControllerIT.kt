@@ -15,12 +15,6 @@ import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 
-// Memberless creation (ADR-0024 §5, #240) is gated on the platform-admin allowlist. The test
-// profile (application-test.yml) lists this admin email; the admin user is seeded with it.
-//
-// The admin identity is a FIXED (id, email) pair, not a per-test random id: the allowlist matches a
-// fixed email, and `public.users.email` is UNIQUE, so a fresh id with that same email would collide.
-// One stable admin, seeded idempotently, is the honest shape — it is the same operator every test.
 private const val ADMIN_ID = "d0000000-0000-0000-0000-000000000240"
 private const val ADMIN_EMAIL = "memberless-admin@test.com"
 
@@ -79,13 +73,11 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Dames 5"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.slug").value("ml-dames-5"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.id").isNotEmpty)
-                // schema_name is never exposed.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.schema_name").doesNotExist())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.schemaName").doesNotExist())
 
             val schema = "team_ml_dames_5"
 
-            // Tenant schema provisioned and migrated to head — a real, usable team, just empty.
             appliedTenantMigrations(schema) shouldBe tenantMigrationsOnClasspath()
 
             val teamId = jdbcTemplate.queryForObject(
@@ -94,22 +86,18 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
                 schema,
             )
 
-            // The teamless invariant (ADR-0024 §3): not one team_members row exists for this team.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_members WHERE team_id = ?::uuid",
                 Long::class.java,
                 teamId,
             ) shouldBe 0L
 
-            // Provenance: the creating admin is recorded on the team row.
             jdbcTemplate.queryForObject(
                 "SELECT created_by::text FROM public.teams WHERE id = ?::uuid",
                 String::class.java,
                 teamId,
             ) shouldBe admin
 
-            // The admin holds no membership and the new team is NOT their Active Team — they enter via
-            // act-as, never as a member.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_members WHERE user_id = ?::uuid",
                 Long::class.java,
@@ -129,7 +117,6 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
             createMemberless(notAdmin, "Nope", "ml-nope")
                 .andExpect(MockMvcResultMatchers.status().isForbidden)
 
-            // Nothing was created.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.teams WHERE slug = ?",
                 Long::class.java,
@@ -149,8 +136,6 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
         }
 
         test("POST /api/admin/teams without an authenticated user returns 401") {
-            // Refused by the SecurityFilterChain, so no handler starts. The CSRF token is valid, so the
-            // 401 is the authentication rule and not the CSRF check.
             mockMvc.perform(
                 MockMvcRequestBuilders.post("/api/admin/teams")
                     .with(csrf())

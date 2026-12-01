@@ -2,13 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import { LanguageSwitchView } from './LanguageSwitchView'
 
-// The language control in Account (ADR-0043). Prop-only and network-free; the container stores the
-// choice on the user and is covered by AccountLanguageIT plus the manual run.
-//
-// Two stories (ADR-0032 §1):
-//   1. Data — English selected, the picture of this View.
-//   2. Interactions — no picture; picking Nederlands reports 'nl', and the control is held while a
-//      choice is being saved.
 const meta = {
   title: 'features/language-switch/LanguageSwitchView',
   component: LanguageSwitchView,

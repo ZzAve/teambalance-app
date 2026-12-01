@@ -4,25 +4,15 @@ import type { CreationCode } from '@shared/api/creation-codes'
 import { Stack } from '@shared/testing/stack'
 import { ManageCreationCodesView } from './ManageCreationCodesView'
 
-// `now` is pinned so status derivation (active / expired / used) is deterministic across the run.
 const NOW = new Date('2026-08-03T12:00:00Z')
 
 const CODES: CreationCode[] = [
-  // Active: no expiry, unconsumed.
   { code: 'AAAA-BBBB-CCCC', createdAt: '2026-08-01T00:00:00Z', expiresAt: undefined, consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: undefined, requestedBy: undefined },
-  // Expired: expiry already in the past, unconsumed → still revocable.
   { code: 'DDDD-EEEE-FFFF', createdAt: '2026-07-01T00:00:00Z', expiresAt: '2026-07-15T00:00:00Z', consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: undefined, requestedBy: undefined },
-  // Minted by approving a team request: names the team and who asked.
   { code: 'KKKK-MMMM-NNNN', createdAt: '2026-08-02T00:00:00Z', expiresAt: '2026-09-01T00:00:00Z', consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: 'VC Testteam', requestedBy: 'nieuw@example.com' },
-  // Used: redeemed → not revocable.
   { code: 'GGGG-HHHH-JJJJ', createdAt: '2026-07-20T00:00:00Z', expiresAt: undefined, consumedAt: '2026-07-21T00:00:00Z', consumedByUserId: 'u1', createdTeamId: 't1', requestedTeamName: undefined, requestedBy: undefined },
 ]
 
-// Three stories (ADR-0032 §1): Data is the populated list and carries the snapshot. Shells stacks
-// every non-data state — loading / error / forbidden / empty / revoke-blocked — in one frame.
-// Interactions has no picture; one play generates a code and drives the confirm-and-revoke flow to
-// its close, keeping every onCreate/onRevoke assertion. Plus one extra picture, RevokeConfirmOpen,
-// for the frame no composite shows: the confirm dialog left open (#263).
 const meta = {
   title: 'features/manage-creation-codes/ManageCreationCodesView',
   component: ManageCreationCodesView,
@@ -40,7 +30,6 @@ export const Data: Story = {
     await expect(canvas.getByText('For VC Testteam · nieuw@example.com')).toBeInTheDocument()
     await expect(canvas.getByText('Expired')).toBeInTheDocument()
     await expect(canvas.getByText('Used')).toBeInTheDocument()
-    // Only the three unconsumed codes (two active + expired) expose a Revoke button.
     await expect(canvas.getAllByRole('button', { name: 'Revoke' })).toHaveLength(3)
   },
 }
@@ -90,8 +79,6 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1). Two instances because generating needs an
-// empty list to stay the Empty picture (ADR-0035 §2) while revoking needs the populated list.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -109,7 +96,6 @@ export const Interactions: Story = {
     await userEvent.click(region('Empty').getByRole('button', { name: 'Generate code' }))
     await expect(args.onCreate).toHaveBeenCalled()
 
-    // Open the confirm dialog from the first (active) code's Revoke button.
     await userEvent.click(region('With items').getAllByRole('button', { name: 'Revoke' })[0])
     await expect(
       await dialog.findByText(/can no longer be used to create a team/),
@@ -120,9 +106,6 @@ export const Interactions: Story = {
   },
 }
 
-// Open-dialog baseline: the first (active) code's Revoke opens the confirm dialog (a portal); we
-// stop with it open — no confirm click — so the open dialog frame gets its own keep-baseline
-// snapshot. Interactions above closes on confirm, so it never pictures the open dialog.
 export const RevokeConfirmOpen: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getAllByRole('button', { name: 'Revoke' })[0])

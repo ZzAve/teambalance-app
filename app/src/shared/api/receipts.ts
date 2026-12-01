@@ -3,8 +3,6 @@ import { ApiError } from './api-error'
 import { csrfHeaders } from './csrf'
 import { moneyPoolQueryOptions } from './money-pool'
 
-// Receipts travel as image bytes, outside the generated client, like photos (ADR-0038). The pool's
-// `Payment.receiptVersion` goes into the URL, so a cached image is replaced when the receipt changes.
 const baseUrl = () => import.meta.env.VITE_API_URL ?? ''
 const receiptPath = (paymentId: string) => `/api/team/money-pool/payments/${encodeURIComponent(paymentId)}/receipt`
 
@@ -37,7 +35,6 @@ async function sendReceipt(method: 'PUT' | 'DELETE', paymentId: string, body?: B
   throw new ReceiptError(res.status === 404 ? 'EXPENSE_NOT_FOUND' : 'FAILED', res.status)
 }
 
-// The receipt's version rides on the pool.
 function useReceiptMutation<T = void>(request: (input: T) => Promise<void>) {
   const queryClient = useQueryClient()
   return useMutation({

@@ -27,26 +27,16 @@ interface CreateEventFormProps {
   initial?: Partial<Pick<EventInput, 'eventTypeId' | 'title' | 'startTime' | 'location' | 'references'>>
 }
 
-// ISO instant → the value a <input type="datetime-local"> expects ('YYYY-MM-DDTHH:mm' in local time).
 function toLocalInput(iso: string): string {
   const d = new Date(iso)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-// Events have a known length rather than an arbitrary end moment, so the form captures a duration
-// and derives endTime = startTime + duration on submit. endTime is required by the API contract, so
-// this guarantees one is always sent (default 2h — the common training/match length).
 const DURATION_OPTIONS = [60, 90, 120, 180] as const
 
 const DEFAULT_DURATION_MINUTES = '120'
 
-/**
- * Presentational create-event form. Owns local form state (type selection + title auto-suggest)
- * and hands a fully-assembled EventInput up via onSubmit. Data fetching, the mutation, and the
- * sheet open/close state live in the CreateEventSheet widget — so every form state (idle,
- * type-selected, submitting, no-types) is renderable in isolation (see CreateEventForm.stories.tsx).
- */
 export function CreateEventForm({
   eventTypes,
   positions = [],
@@ -61,17 +51,13 @@ export function CreateEventForm({
   const [titleTouched, setTitleTouched] = useState(initial?.title !== undefined)
   const [durationMinutes, setDurationMinutes] = useState(DEFAULT_DURATION_MINUTES)
   const [references, setReferences] = useState<ReferenceRow[]>(toReferenceRows(initial?.references))
-  // undefined = inherit the selected type's default, which is the common case and the default here.
   const [rosterOverride, setRosterOverride] = useState<RosterRequirement | undefined>(undefined)
 
   const selectedType = eventTypes.find((t) => t.id === selectedTypeId)
 
   const handleTypeChange = (typeId: string) => {
     setSelectedTypeId(typeId)
-    // A customised roster was seeded from the OLD type's default and is meaningless against the new
-    // one, so changing type drops back to inheriting rather than submitting the wrong shape.
     setRosterOverride(undefined)
-    // Auto-suggest title based on type name — only if user hasn't typed their own title
     if (!titleTouched) {
       const type = eventTypes.find((t) => t.id === typeId)
       if (type) {
@@ -99,11 +85,9 @@ export function CreateEventForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      {/* Event type selector with color preview swatch */}
       <div>
         <Label htmlFor="eventTypeId">{t('eventForm.type')}</Label>
         <div className="flex items-center gap-2">
-          {/* Color preview dot */}
           <div
             className="h-6 w-6 shrink-0 rounded-full border border-border transition-colors"
             style={{ backgroundColor: selectedType?.color ?? 'transparent' }}
@@ -121,7 +105,6 @@ export function CreateEventForm({
         </div>
       </div>
 
-      {/* Title with auto-suggest */}
       <div>
         <Label htmlFor="title">{t('eventForm.title')}</Label>
         <Input
@@ -171,7 +154,6 @@ export function CreateEventForm({
         <Input id="description" name="description" />
       </div>
 
-      {/* Links (References) — repeatable label + url rows. Label optional; blank rows are dropped. */}
       <ReferenceRowsEditor rows={references} onChange={setReferences} />
 
       <RosterOverrideField

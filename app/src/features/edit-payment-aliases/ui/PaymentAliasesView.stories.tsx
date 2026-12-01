@@ -6,10 +6,6 @@ import type { PaymentAlias } from '@shared/api/payment-aliases'
 import { Stack } from '@shared/testing/stack'
 import { PaymentAliasesView } from './PaymentAliasesView'
 
-// PaymentAliasesView is the prop-only alias editor on the member page (ADR-0045), behind the
-// PaymentAliases container. It owns only the form fields and the "adding" toggle; the queries and
-// mutations stay in the container, so every state renders purely from props. Three stories, ADR-0032:
-// Data is the picture, Shells stacks every other state, Interactions walks the wiring with fn() spies.
 const ALIASES: PaymentAlias[] = [
   { id: 'a1', name: 'I.M. VISSER', ibanMasked: undefined, hasIban: false },
   { id: 'a2', name: 'FAM VISSER-DE JONG', ibanMasked: undefined, hasIban: false },
@@ -27,8 +23,6 @@ const pay = (id: string, name: string): Payment => ({
   memberId: undefined,
   counterpartyName: undefined,
 })
-// p1-p4 are unmatched (what the form preview counts). p5-p7 were attributed to u1 by the saved aliases,
-// which is what the saved rows count.
 const mine = (id: string, counterpartyName: string): Payment => ({ ...pay(id, 'Ada Lovelace'), memberId: 'u1', counterpartyName })
 const PAYMENTS = [
   pay('p1', 'I.M. VISSER'),
@@ -40,7 +34,6 @@ const PAYMENTS = [
   mine('p7', 'FAM VISSER-DE JONG'),
 ]
 
-// Holds the container's error the way the real one does: editing a field clears it.
 function RejectedIban(props: React.ComponentProps<typeof PaymentAliasesView>) {
   const [code, setCode] = useState<'INVALID_IBAN' | null>('INVALID_IBAN')
   return (
@@ -69,11 +62,8 @@ type Story = StoryObj<typeof meta>
 export const Data: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('I.M. VISSER')).toBeInTheDocument()
-    // A saved row counts the payments it has attributed to this member, case and extra spaces ignored.
     await expect(canvas.getByText('matches 2 payments')).toBeInTheDocument()
     await expect(canvas.getByText('matches 1 payment')).toBeInTheDocument()
-    // The IBAN is only ever the masked form, read out by its last four characters.
-    // Screen readers get "IBAN ending in 4300"; the dotted mask is hidden from them.
     await expect(canvas.getByText('IBAN ending in 4300')).toBeInTheDocument()
     await expect(canvas.getByText('NL91 •••• •••• ••43 00')).toHaveAttribute('aria-hidden', 'true')
     await expect(canvas.getByRole('button', { name: 'Add a name or IBAN' })).toBeInTheDocument()
@@ -103,7 +93,6 @@ export const Shells: Story = {
     await expect(region('Error').getByText("Couldn't load your payment matching")).toBeInTheDocument()
     await expect(region('Error').getByRole('button', { name: 'Retry' })).toBeInTheDocument()
 
-    // First time: two fields and a Save that waits for something to save.
     await expect(region('First time').getByLabelText('Name on the payment')).toBeInTheDocument()
     await expect(region('First time').getByLabelText('IBAN')).toBeInTheDocument()
     await expect(region('First time').getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -115,7 +104,6 @@ export const Shells: Story = {
   },
 }
 
-// Behavioural only: Data and Shells own the pictures.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -133,7 +121,6 @@ export const Interactions: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     const first = region('First')
 
-    // Live IBAN feedback: a typo blocks Save, the fixed IBAN is grouped and accepted.
     const iban = first.getByLabelText('IBAN')
     await userEvent.type(iban, 'nl92abna0417164300')
     await expect(iban).toHaveValue('NL92 ABNA 0417 1643 00')
@@ -143,38 +130,31 @@ export const Interactions: Story = {
     await userEvent.type(iban, 'nl91abna0417164300')
     await expect(first.getByText('Valid IBAN')).toBeInTheDocument()
 
-    // The name preview counts the visible payments for the typed name.
     await userEvent.type(first.getByLabelText('Name on the payment'), '  i.m. visser ')
     await expect(first.getByText('Payments with this name: 2')).toBeInTheDocument()
     await userEvent.click(first.getByRole('button', { name: 'Save' }))
     await expect(args.onCreate).toHaveBeenCalledWith({ name: 'i.m. visser', iban: 'NL91ABNA0417164300' })
-    // Saved: the form is empty again.
     await expect(first.getByLabelText('Name on the payment')).toHaveValue('')
 
     const list = region('List')
     await userEvent.click(list.getByRole('button', { name: 'Remove I.M. VISSER' }))
     await expect(args.onDelete).toHaveBeenCalledWith(ALIASES[0])
-    // Focus moves to the next row's Remove, since the pressed one goes away.
     await waitFor(() => expect(list.getByRole('button', { name: 'Remove FAM VISSER-DE JONG' })).toHaveFocus())
 
-    // Removing the last row of the list lands on Add.
     await userEvent.click(region('Last').getByRole('button', { name: 'Remove I.M. VISSER' }))
     await waitFor(() => expect(region('Last').getByRole('button', { name: 'Add a name or IBAN' })).toHaveFocus())
 
-    // Cancel closes the form, clears a stale error and returns focus to Add.
     await userEvent.click(list.getByRole('button', { name: 'Add a name or IBAN' }))
     await userEvent.click(list.getByRole('button', { name: 'Cancel' }))
     await expect(args.onDismissError).toHaveBeenCalled()
     await waitFor(() => expect(list.getByRole('button', { name: 'Add a name or IBAN' })).toHaveFocus())
 
-    // Add another: a name alone is enough, the IBAN is left out of the request.
     await userEvent.click(list.getByRole('button', { name: 'Add a name or IBAN' }))
     await userEvent.type(list.getByLabelText('Name on the payment'), 'Tikkie 0391')
     await userEvent.click(list.getByRole('button', { name: 'Save' }))
     await expect(args.onCreate).toHaveBeenLastCalledWith({ name: 'Tikkie 0391', iban: undefined })
     await waitFor(() => expect(list.getByRole('button', { name: 'Add a name or IBAN' })).toHaveFocus())
 
-    // A server IBAN rejection goes away once the field is edited: no longer red or aria-invalid.
     const rejected = region('Rejected')
     await expect(rejected.getByLabelText('IBAN')).toBeInvalid()
     await userEvent.type(rejected.getByLabelText('IBAN'), 'nl91abna0417164300')

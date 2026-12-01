@@ -43,7 +43,6 @@ export async function sendPhoto(method: 'PUT' | 'POST' | 'DELETE', path: string,
   throw new PhotoError('FAILED', i18n.t('photo.error.FAILED'), res.status)
 }
 
-// Team Photo changes show up through the member list's `photoVersion`.
 function useTeamPhotoMutation<T = void>(request: (input: T) => Promise<void>) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -61,7 +60,6 @@ export const useCopyPersonalPhotoToTeam = () =>
 export const useRemoveTeamPhoto = () =>
   useTeamPhotoMutation((userId: string) => sendPhoto('DELETE', `/api/members/${encodeURIComponent(userId)}/photo`))
 
-// The Personal Photo's version rides on /me.
 function usePersonalPhotoMutation<T = void>(request: (input: T) => Promise<void>) {
   const queryClient = useQueryClient()
   return useMutation({

@@ -9,11 +9,6 @@ import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
-/**
- * Asks every team's match feed to check itself while the backend runs (ADR-0047). It does not start the
- * backend: a container that is scaled to zero runs no check, and the next one that runs catches up, because
- * each feed stores when it was last checked and [MatchFeedService.checkIfDue] skips a feed that is not due.
- */
 @Component
 @EnableScheduling
 @ConditionalOnProperty("teambalance.match-feed.scheduler-enabled", havingValue = "true", matchIfMissing = true)

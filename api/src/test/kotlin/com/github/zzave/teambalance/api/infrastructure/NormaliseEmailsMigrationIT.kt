@@ -11,12 +11,6 @@ import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.UUID
 
-/**
- * Runs the body of V018 against a scratch schema holding just the two tables it rewrites, so the
- * duplicate check can be fed case-colliding rows that the real `public.users` could not be put back
- * into once the migration has run there. The migration names its tables unqualified, so it applies
- * to whichever schema the `search_path` points at: `public` under Flyway, the scratch schema here.
- */
 class NormaliseEmailsMigrationIT : FunSpec({
 
     val migration = checkNotNull(javaClass.getResource("/db/migration/V018__normalise_emails.sql")).readText()

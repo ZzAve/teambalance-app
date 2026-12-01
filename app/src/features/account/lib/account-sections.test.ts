@@ -24,7 +24,6 @@ function user(overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser {
 }
 
 describe('accountSections', () => {
-  // The invariant the whole ADR turns on: Log out is present no matter the context.
   it.each([
     ['teamless', user()],
     ['single team', user({ teams: [TEAM], activeTeam: TEAM, role: 'USER' })],
@@ -58,8 +57,6 @@ describe('accountSections', () => {
     expect(accountSections(user({ isPlatformAdmin: true }))).toEqual(['signIn', 'teams', 'preferences', 'platformAdmin', 'logout'])
   })
 
-  // Act-as: an Active Team through a Virtual Member, never a written one (ADR-0024 §2), so there is
-  // no own member page to link to.
   it('act-as: platform admin, but no team profile', () => {
     const sections = accountSections(
       user({ isPlatformAdmin: true, activeTeam: TEAM, role: 'ADMIN', actAs: { team: TEAM, expiresAt: 'x' } }),

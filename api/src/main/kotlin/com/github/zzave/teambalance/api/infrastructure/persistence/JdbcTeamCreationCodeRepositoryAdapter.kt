@@ -14,12 +14,6 @@ import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 
-/**
- * Reads/writes `public.team_creation_codes` over the raw datasource (public-qualified, like the sibling
- * platform adapters) so it works with no tenant resolved. The redeemability peek and the codes-admin
- * list/insert/delete live here; the authoritative *consume* is the conditional UPDATE in
- * [JdbcTeamRegistrationAdapter], which must be atomic with the team/member inserts.
- */
 @Repository
 class JdbcTeamCreationCodeRepositoryAdapter(
     private val jdbcTemplate: JdbcTemplate,

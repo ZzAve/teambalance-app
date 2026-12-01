@@ -6,20 +6,6 @@ import { makeEvent, makeEventType, NO_ROSTER } from '@shared/testing/event-fixtu
 import { Stack } from '@shared/testing/stack'
 import { EditEventDialogView } from './EditEventDialogView'
 
-// EditEventDialogView is the presentational edit-event form behind the EditEventDialog container.
-// It owns all local form state and hands a fully-assembled update request up via onSubmit; the query
-// + mutation stay in the container, so every state renders purely from props (ADR-0017): the
-// pending/error shells that used to live in the container are now the isPending/isError args, and
-// the submit story proves the wiring with a prop-contract spy.
-//
-// Three stories (ADR-0032 §1): Data is the standalone edit — no siblings, no scope prompt — and
-// carries the snapshot, because it is a dialog's content: the page composite can never show it open,
-// so nothing else owns this picture. Shells stacks the series / saving / error states in one frame;
-// its own `play` also switches the Series instance to a bulk scope and leaves it there, so the same
-// frame shows the date-locked layout (time-only inputs + the "keeps its own date" note) that no prop
-// alone can reach. Interactions keeps every onSubmit spy assertion — including the two
-// roster-override carry cases, which are behavioural twins of Data rather than new pictures — in a
-// multi-step play.
 const EVENT_TYPES: EventTypeItem[] = [
   makeEventType({ id: 'et-1', name: 'Training', color: '#22c55e' }),
   makeEventType({ id: 'et-2', name: 'Match', color: '#3b82f6' }),
@@ -52,7 +38,6 @@ const EVENT_WITH_ROSTER_OVERRIDE: EventDetail = {
   },
 }
 
-// A three-occurrence series; the middle one ('evt-1') is the one being edited.
 const SIBLINGS: Event[] = [
   makeEvent({ id: 'evt-0', startTime: '2026-08-25T18:30:00+02:00', recurringGroup: 'g1' }),
   makeEvent({ id: 'evt-1', startTime: '2026-09-01T18:30:00+02:00', recurringGroup: 'g1' }),
@@ -69,7 +54,6 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-// A standalone event (no siblings) shows no scope prompt and submits with the default THIS scope.
 export const Data: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Title')).toHaveValue('Tuesday Training')
@@ -81,8 +65,6 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
-        // A series occurrence surfaces the scope selector so the admin can choose how far the edit
-        // reaches.
         Series: <EditEventDialogView {...args} siblings={SIBLINGS} />,
         Saving: <EditEventDialogView {...args} isPending />,
         Error: <EditEventDialogView {...args} isError />,
@@ -101,8 +83,6 @@ export const Shells: Story = {
       region('Error').getByText('Could not save changes. Please try again.'),
     ).toBeInTheDocument()
 
-    // A bulk scope locks the per-occurrence date: the datetime-local inputs swap for time-only ones
-    // and a lock note appears. Left on this scope — this is the frame the snapshot keeps.
     await userEvent.click(region('Series').getByRole('button', { name: 'This & following' }))
     await expect(region('Series').getByLabelText('Start time')).toHaveAttribute('type', 'time')
     await expect(region('Series').getByLabelText('End time')).toHaveAttribute('type', 'time')
@@ -110,13 +90,6 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1). Submits with the default THIS scope, and
-// proves an inheriting event stays inheriting — the update is a whole replacement, so an omitted
-// rosterOverride reads server-side as "drop back to the type default". A prop-contract spy is the
-// only layer that can catch the omission — a getByText would not see it.
-//
-// Then it moves the date of an event with responses: only then does the form offer to reset them,
-// and the choice reaches onSubmit as `resetResponses`.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   args: { event: { ...EVENT, attendanceSummary: { ...EVENT.attendanceSummary, attending: 2, absent: 1 } } },
@@ -138,10 +111,6 @@ export const Interactions: Story = {
   },
 }
 
-// Behavioural twin of Interactions, in a separate story rather than a Stack instance: the form's
-// fields carry static ids (#edit-title and friends), so two instances side by side would collide on
-// them and mis-pair labels (ADR-0032 §1 "prefer the Stack" — except where a component's own ids rule
-// it out). Renaming an event must not silently drop its customised roster.
 export const InteractionsRosterOverride: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   args: { event: EVENT_WITH_ROSTER_OVERRIDE },

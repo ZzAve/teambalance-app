@@ -11,20 +11,14 @@ import { useNavTabs } from '@shared/ui/BottomNav'
 import { buildPaletteItems, isPaletteShortcut, shortcutHint, type PaletteItem } from '../model/palette-items'
 import { CommandPaletteView } from './CommandPaletteView'
 
-// The sidebar's breakpoint (AppShellFrame's `lg`): below it there is no sidebar, so no palette.
 const DESKTOP = '(min-width: 64rem)'
 
-/**
- * Thin wiring for [CommandPaletteView]: the Cmd/Ctrl+K listener, the items built from the events and
- * members queries (fetched only while open, usually already cached), and running the chosen item.
- */
 export function CommandPalette() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const user = useCurrentUser()
   const { pathname, tabs } = useNavTabs()
-  // useNavTabs drops the Events tab when there is no Team or the member is parked on get-started.
   const slug = tabs.some((tab) => tab.id === 'events') ? (teamSlugFromPath(pathname) ?? user?.activeTeam?.slug ?? null) : null
   const events = useEvents(false, open && slug !== null)
   const members = useMembers(open && slug !== null)
@@ -52,7 +46,6 @@ export function CommandPalette() {
         activeSlug: slug,
         now: new Date(),
       }),
-    // `tabs` is rebuilt every render; its content follows pathname, the user and the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pathname, slug, user, events.data, members.data, t],
   )

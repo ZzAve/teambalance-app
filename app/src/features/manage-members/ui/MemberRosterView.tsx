@@ -7,17 +7,10 @@ import { sortByShirtNumber } from '../lib/roster'
 
 interface MemberRosterViewProps {
   members?: Member[]
-  /** The members query is in flight — render the loading shell instead of the roster. */
   isLoading?: boolean
-  /** The members query failed — render the error shell instead of the roster. */
   isError?: boolean
 }
 
-/**
- * The Team's Roster, heading and all (ADR-0038): round faces with the Shirt Number, ordered by
- * number, each opening that member's page. The same for everyone; an Admin edits a member on their
- * page, not here. Prop-only: the load/error shells render from props as stories (ADR-0017).
- */
 export function MemberRosterView({ members = [], isLoading, isError }: MemberRosterViewProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()
@@ -30,8 +23,6 @@ export function MemberRosterView({ members = [], isLoading, isError }: MemberRos
       {isError && <p className="mt-4 text-small text-red-ink">{t('members.loadFailed')}</p>}
 
       {!isLoading && !isError && (
-        // A team with no members is the state a memberless team sits in until its first Admin
-        // accepts the handover link (ADR-0024 §5).
         members.length === 0 ? (
           <p className="mt-4 rounded-lg border border-dashed border-border px-3 py-6 text-center text-small text-muted-foreground">
             {t('members.empty')}

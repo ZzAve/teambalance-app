@@ -18,7 +18,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
-/** Bulletin Board Posts and their edit audit, tenant-schema rows (ADR-0050). */
 @Repository
 class JooqBulletinPostRepositoryAdapter(
     private val dsl: DSLContext,
@@ -77,13 +76,11 @@ class JooqBulletinPostRepositoryAdapter(
             .fetchOne()
             ?.let { it.toBulletinPost(editsByPost(postIds = listOf(id.value))[id.value].orEmpty()) }
 
-    // ON DELETE CASCADE on bulletin_post_edits takes the edits with the Post.
     override fun removeDeletedBefore(cutoff: Instant): Int =
         dsl.deleteFrom(BULLETIN_POSTS)
             .where(BULLETIN_POSTS.DEACTIVATED_AT.lt(cutoff.atOffset(ZoneOffset.UTC)))
             .execute()
 
-    /** Every Post's edits, oldest first, in one query; [postIds] null reads them all. */
     private fun editsByPost(postIds: List<UUID>?): Map<UUID, List<PostEdit>> =
         dsl.selectFrom(BULLETIN_POST_EDITS)
             .where(postIds?.let { BULLETIN_POST_EDITS.POST_ID.`in`(it) } ?: DSL.noCondition())

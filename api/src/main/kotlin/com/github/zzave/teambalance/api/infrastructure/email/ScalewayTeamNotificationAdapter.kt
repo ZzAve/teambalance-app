@@ -10,12 +10,6 @@ import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 
-/**
- * Production [TeamNotificationGateway]: sends the create-team notifications via the Scaleway TEM API,
- * reusing the same transport as [ScalewayTemEmailAdapter]. Fire-and-forget — every failure is caught and
- * logged so a mail hiccup can never fail a committed team creation. The audit mail goes to the
- * [PlatformAdminAllowlist]; with no admins configured it is silently skipped.
- */
 @Component
 @Primary
 @Profile("prod")
@@ -68,7 +62,6 @@ class ScalewayTeamNotificationAdapter(
                 .retrieve()
                 .toBodilessEntity()
         } catch (e: Exception) {
-            // Fire-and-forget: a failed notification must never fail the (already committed) creation.
             log.warn("Team notification send failed ({}) — ignored", description, e)
         }
     }

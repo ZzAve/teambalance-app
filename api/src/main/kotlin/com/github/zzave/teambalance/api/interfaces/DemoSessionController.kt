@@ -5,7 +5,6 @@ import com.github.zzave.teambalance.api.application.DemoSessionService
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.CreateDemoSession
 import org.springframework.web.bind.annotation.RestController
 
-/** Guest login for the demo team (ADR-0043). Answers 404 like an unknown route while the demo switch is off. */
 @RestController
 class DemoSessionController(private val demoSessionService: DemoSessionService) : CreateDemoSession.Handler {
 

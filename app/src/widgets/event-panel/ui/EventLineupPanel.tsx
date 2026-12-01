@@ -20,60 +20,20 @@ import {
 } from '@entities/event/lib/lineup'
 import { useTranslation } from 'react-i18next'
 
-/**
- * What an event card's roster disclosure opens onto: a row per position, the people who play it as
- * overlapping name chips, and every answer editable from here.
- *
- * It replaces the either/or this panel used to offer — anonymous slot pips *or* a flat member list,
- * chosen once in the page header. Neither answered the question a captain actually has ("which
- * position is short, and who do I chase for it"), because one knew the targets and the other knew
- * the people. This is both: the slots *are* the people.
- *
- * Three things the layout is doing deliberately:
- *
- *   - **The verdict is a colour on the fraction.** "0/1" in red, "1/2" in gold, "2/2" in green;
- *     the word ("nobody yet", "needs 1 more") is the tooltip and the screen-reader text.
- *   - **One run in name order, then the gaps.** The same people stand in the same place whatever
- *     they answer, here and on the event page, so a changed answer recolours a chip and moves
- *     nothing; the open slots come last, after the people.
- *   - **Crowding collapses, it does not shrink.** A cluster caps at [CAP] and hands the rest to a
- *     counter, so a chip only ellipses a name past its width cap (see MemberChip).
- *
- * Prop-only (ADR-0017). `attendances` already carries any optimistic answer from the route, and
- * `onRespond` fires the write — so every state here is reachable from a story, and the mutation and
- * its rollback stay in the container. `onRespond` takes the *target* member's id: a member may set a
- * teammate's answer (ADR-0003), and the sheet says whose answer is being changed.
- */
-
-/** Five, following the avatar groups this borrows from — Atlassian caps at four, Emplifi at five. */
 const CAP = 5
 
 interface EventLineupPanelProps {
-  /** Every current member, non-responders included — the list payload already carries them. */
   attendances: AttendanceEntry[]
   roster: EventRoster
-  /** The viewer, so their own chip is marked and never squeezed out of a crowded row. */
   currentUserId?: string | null
-  /** Substitutes on the event (ADR-0033), shown in their Position row with a "Sub" tag. */
   substitutes?: SubstituteEntry[]
   onRespond: (userId: string, state: LineupState) => void
-  /** Opens the Substitute picker, for one Position when it comes from that Position's open spot. */
   onCallInSubstitutes: (position: PositionRef | null) => void
-  /** Any Member changing a Substitute's state on this event, from their sheet (ADR-0033). */
   onSetSubstituteState: (substituteId: string, state: SubstituteState) => void
-  /** Takes a Substitute off this event; they stay on the Team's list. */
   onTakeOffSubstitute: (substituteId: string) => void
-  /**
-   * Whether the header states the roster's news ("Still open: Libero"). Off where the
-   * surface around the panel already states it — the Next Up hero carries the readiness badge and
-   * its own headcount line (#386) — so a verdict is never printed twice on one card.
-   */
   summary?: boolean
-  /** An attendance write is in flight; the answer control is held. */
   pending?: boolean
-  /** A Substitute write is in flight; the Substitute sheet is held. */
   substitutePending?: boolean
-  /** The team's position labels in its own order, so the rows never reorder (see `lineupRows`). */
   positionOrder?: string[]
 }
 
@@ -94,17 +54,12 @@ export function EventLineupPanel({
   const rows = lineupRows(attendances, roster, currentUserId, substitutes, positionOrder)
   const [answeringFor, setAnsweringFor] = useState<string | null>(null)
   const [openSubstituteId, setOpenSubstituteId] = useState<string | null>(null)
-  // Which positions the viewer unfolded, keyed by row id. Expanding one leaves the rest collapsed
-  // — the point of the cap is that a long row stays short unless you ask it not to.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
 
-  // Members only, whichever path set `answeringFor`: the answer sheet writes Member attendance.
   const member = rows.flatMap((r) => r.members).find((m) => !m.isSubstitute && m.userId === answeringFor) ?? null
   const memberRow = rows.find((r) => r.members.some((m) => !m.isSubstitute && m.userId === answeringFor))
   const openSubstitute = substitutes.find((s) => s.substituteId === openSubstituteId) ?? null
 
-  // A chip routes by who it is: the answer sheet writes Member attendance, so a Substitute's id must
-  // never reach it (ADR-0033); their own sheet sets their state instead.
   const select = (m: LineupMember) => (m.isSubstitute ? setOpenSubstituteId : setAnsweringFor)(m.userId)
 
   const toggleCluster = (key: string) =>
@@ -114,7 +69,6 @@ export function EventLineupPanel({
       return next
     })
 
-  // The header names what is still open; the totals are the badge's ("Full · 13/12", "Lineup set").
   const { t } = useTranslation()
   const news = openLine(rows)
   const coming = comingLine(rows)
@@ -126,7 +80,6 @@ export function EventLineupPanel({
           <SectionLabel as="span">{t('lineup.heading')}</SectionLabel>
           {summary && news && <span className="text-caption font-bold text-foreground/70">{news}</span>}
         </div>
-        {/* How many people we are: the short form of the event page's "Who's coming". */}
         {coming && <p className="mt-1 text-caption text-muted-foreground">{coming}</p>}
       </div>
 
@@ -156,14 +109,12 @@ export function EventLineupPanel({
         {t('lineup.callIn')}
       </button>
 
-      {/* One answer control app-wide — the detail page's attendee list opens this same sheet. */}
       <AnswerSheet
         target={member && { ...member, position: memberRow?.label }}
         pending={pending}
         onRespond={onRespond}
         onClose={() => setAnsweringFor(null)}
       />
-      {/* The same sheet the event page opens for a Substitute. */}
       <SubstituteSheet
         substitute={openSubstitute}
         setBy={openSubstitute && setByName(openSubstitute.changedBy, attendances)}
@@ -192,12 +143,10 @@ function PositionRow({
   const { t } = useTranslation()
   const verdict = verdictWord(row)
 
-  // A light box per position, so the heading, its verdict and its people read as one group.
   return (
     <section aria-label={row.label} className="rounded-md bg-muted/40 px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-display truncate text-small font-bold leading-none">{row.label}</span>
-        {/* The fraction carries the verdict's colour; the word is a tooltip, and read out (WCAG 1.4.1). */}
         <span
           title={verdict ?? undefined}
           className={`shrink-0 text-caption font-bold tabular-nums ${verdict ? VERDICT_TONE[row.tone ?? 'short'] : 'text-muted-foreground'}`}
@@ -207,7 +156,6 @@ function PositionRow({
         </span>
       </div>
 
-      {/* The row gap is the "+" chip's tap band (F7): any smaller and the band reaches the line above. */}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2.5">
         {row.members.length > 0 && (
           <Cluster
@@ -227,11 +175,6 @@ function PositionRow({
   )
 }
 
-/**
- * A position's chips. Wraps rather than clipping, and shows `CAP` before collapsing the rest —
- * `CAP - 1` plus the counter once it does, so adding the counter never makes the row grow. The
- * viewer's own chip is never collapsed away; it keeps its place in the name order.
- */
 function Cluster({
   members,
   label,

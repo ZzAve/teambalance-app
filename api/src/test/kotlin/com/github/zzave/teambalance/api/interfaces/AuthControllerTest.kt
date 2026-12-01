@@ -46,9 +46,6 @@ class AuthControllerTest : TeamBalanceIT() {
             val token = fakeEmailGateway.sentMagicLinks.last { it.first.value == email }.second
             val session = verify(token, expectOk = true)!!
 
-            // No name is collected at magic-link signup, so a first-time sign-in derives a placeholder
-            // from the email's local part. Pin it end to end: the derived name is what got stored in
-            // public.users and what /me reads back.
             val expectedDisplayName = email.substringBefore("@")
             val (_, me) = performAsync(MockMvcRequestBuilders.get("/api/auth/me").cookie(session))
             me.andExpect(MockMvcResultMatchers.status().isOk)
@@ -76,9 +73,6 @@ class AuthControllerTest : TeamBalanceIT() {
             val token = fakeEmailGateway.sentMagicLinks.last { it.first.value == email }.second
             val session = verify(token, expectOk = true)!!
 
-            // The session cookie carries a Base64-encoded session id → the SESSION_ID column. Its
-            // userId lives in a SPRING_SESSION_ATTRIBUTES row in Postgres, not in any JVM-heap
-            // HttpSession — which is exactly why it survives a new pod boot / redeploy / scale-from-zero.
             val sessionId = String(Base64.getDecoder().decode(session.value))
             val primaryId = jdbcTemplate.queryForObject(
                 "SELECT primary_id FROM public.spring_session WHERE session_id = ?",
@@ -179,11 +173,6 @@ class AuthControllerTest : TeamBalanceIT() {
         dispatched.andExpect(MockMvcResultMatchers.status().isAccepted)
     }
 
-    /**
-     * Returns the Spring Session cookie on success — session identity is carried by cookie (default
-     * name `SESSION`), not by a heap-resident HttpSession. Read generically so the test is agnostic
-     * to the cookie name.
-     */
     private fun verify(token: String, expectOk: Boolean): Cookie? {
         val (_, dispatched) = performAsync(
             MockMvcRequestBuilders.post("/api/auth/magic-link/verify")

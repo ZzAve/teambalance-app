@@ -12,11 +12,6 @@ import com.github.zzave.teambalance.api.domain.port.TeamRepository
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
-/**
- * Builds the bunq.me payment link a member follows to top up the pool. Needs a Bunq Connection with an account
- * picked: the connected account is the team's shared money; without it a top-up has nowhere to show (ADR-0048).
- * Refused under Act-as: the description carries the caller's user id, and a Platform Admin is no member.
- */
 class TopUpService(
     private val settingsRepository: MoneyPoolSettingsRepository,
     private val connectionRepository: BunqConnectionRepository,

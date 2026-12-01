@@ -1,12 +1,5 @@
 import { i18n } from '@shared/i18n/i18n'
-/**
- * How far ahead a relative-time label is worth showing, in calendar days.
- *
- * Past this, the card's date chit already says everything ("in 9 days" is just the chit in weaker
- * words), so no label is rendered. The same constant gates the Next Up hero — the hero and the
- * label share one idea of "near". Kept as a single named constant so the window can be re-tuned
- * (7 vs 10) in one edit; we ship 7 because a volleyball team thinks in weeks.
- */
+/** How far ahead a relative-time label is worth showing, in calendar days. */
 export const RELATIVE_WINDOW_DAYS = 7
 
 type RelativeLabelEmphasis = 'solid' | 'quiet'
@@ -23,13 +16,11 @@ const SUNDAY = 0
 
 const toDate = (value: string | Date) => (value instanceof Date ? value : new Date(value))
 
-/** Local midnight of the day `value` falls on. */
 const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate())
 
 /**
  * Calendar days from `now` to `startTime`, counted in the viewer's local zone: how many midnights
- * sit between them, not how many 24-hour blocks. An event 45 minutes away is "1" when those 45
- * minutes cross midnight, which is what "Tomorrow" means to the person reading the card.
+ * sit between them, not how many 24-hour blocks.
  *
  * Rounding absorbs the 23- and 25-hour days a DST transition produces.
  */
@@ -38,11 +29,6 @@ export function calendarDaysUntil(startTime: string | Date, now: Date): number {
   return Math.round(diff / MS_PER_DAY)
 }
 
-/**
- * Days from `now` until the Saturday and Sunday that close the current week (Mon–Sun). On a Sunday
- * both are behind us, so nothing is "this weekend" — the Saturday six days out belongs to the
- * following week and gets a plain "in 6 days" instead.
- */
 function daysToComingWeekend(now: Date): number[] {
   const weekday = now.getDay()
   const daysToSaturday = SATURDAY - weekday
@@ -64,9 +50,6 @@ function daysToComingWeekend(now: Date): number[] {
  * | Beyond the window (or in the past)                    | —               | —                |
  *
  * The text is in the current language (ADR-0043).
- *
- * Pure: `now` is a parameter, never `Date.now()`, so the label is a function of its inputs and
- * every branch above is unit-testable.
  */
 export function relativeEventLabel(startTime: string | Date, now: Date): RelativeLabel | null {
   const days = calendarDaysUntil(startTime, now)

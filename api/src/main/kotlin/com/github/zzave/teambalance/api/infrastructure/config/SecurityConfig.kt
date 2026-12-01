@@ -37,31 +37,13 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher
 import org.springframework.web.filter.OncePerRequestFilter
 import java.net.URI
 
-/**
- * The one SecurityFilterChain (ADR-0012). It wraps the session model rather than replacing it: the
- * app's own filters run inside the chain in the order they always had, and keep owning the
- * `UserContext` / `TenantContext` ThreadLocals the application layer reads. Spring Security adds
- * three things on top: authenticated-by-default, CSRF, and its default response headers. Session-ID
- * rotation on sign-in is done by `AuthSessionGatewayAdapter.startSession`.
- *
- * Nothing here stores state on the session: the security context is rebuilt from the session's
- * `userId` on every request by [SessionUserContextFilter], and the request cache is off, so an
- * unauthenticated call never creates a session row.
- */
 @Configuration
 class SecurityConfig(
-    // `.teambalance.nl` in prod, so the SPA on app.teambalance.nl can read a cookie set by
-    // api.teambalance.nl. Empty (host-only) everywhere else.
     @param:Value("\${teambalance.csrf.cookie-domain:}") private val csrfCookieDomain: String,
-    // The CSRF cookie takes the session cookie's flags: HTTPS-only and SameSite=Lax in prod.
     @param:Value("\${server.servlet.session.cookie.secure:false}") private val secureCookie: Boolean,
-    // Renamed in the demo container, where SPA and API share a host (ADR-0043). The header name stays X-XSRF-TOKEN.
     @param:Value("\${teambalance.csrf.cookie-name:XSRF-TOKEN}") private val csrfCookieName: String,
-    // Non-blank only in the demo container: the SPA's files are served from this same app.
     @param:Value("\${teambalance.spa.static-location:}") private val spaStaticLocation: String,
-    // Passkeys are bound to the SPA's host (the relying party id) and origin (ADR-0045).
     @param:Value("\${teambalance.frontend-base-url}") frontendBaseUrl: String,
-    // Off in the demo container, whose guests share one persona: a passkey there would be everyone's (ADR-0045).
     @param:Value("\${teambalance.passkeys.enabled:true}") private val passkeysEnabled: Boolean,
 ) {
     private val frontendUri = URI(frontendBaseUrl)
@@ -94,7 +76,6 @@ class SecurityConfig(
                             post(MAGIC_LINK_REQUEST),
                             post(MAGIC_LINK_VERIFY),
                             post(DEMO_SESSION),
-                            // Passkey sign-in is the same: pre-session, JSON only (ADR-0045).
                             post(PASSKEY_AUTHENTICATE_OPTIONS),
                             post(PASSKEY_LOGIN),
                         ),
@@ -113,11 +94,7 @@ class SecurityConfig(
         }
         .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
         .requestCache { it.requestCache(NullRequestCache()) }
-        // Sign-out is the Logout endpoint's (AuthController), not Spring Security's `/logout`.
         .logout { it.disable() }
-        // User, then tenant (it needs the user), then the throttle (it keys on the user, and runs before
-        // the feed filter's database lookup), then the feed's tenant. All before
-        // AnonymousAuthenticationFilter, so a session's user is the authentication it sees.
         .addFilterBefore(sessionUserContextFilter, AnonymousAuthenticationFilter::class.java)
         .addFilterAfter(sessionTenantContextFilter, SessionUserContextFilter::class.java)
         .addFilterAfter(rateLimitFilter, SessionTenantContextFilter::class.java)
@@ -133,7 +110,6 @@ class SecurityConfig(
         .build()
         .also { chain -> passkeySignIn(chain, passkeySignInSuccessHandler) }
 
-    /** The demo container serves the SPA: its files answer GET without a session; the API and /internal keep their rules. */
     private fun permitSpaFiles(
         registry: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry,
     ) {
@@ -163,8 +139,6 @@ class SecurityConfig(
     @Bean
     fun calendarFeedTenantFilterRegistration(filter: CalendarFeedTenantFilter) = notAServletFilter(filter)
 
-    // The app's own session is the identity (ADR-0012): the passkey login hands over to `startSession`, keeps nothing.
-    // Both filters share one challenge store, so an anonymous challenge expires in minutes, not with the session timeout.
     private fun passkeySignIn(chain: SecurityFilterChain, successHandler: PasskeySignInSuccessHandler) {
         val challenges = ShortLivedChallengeRepositoryAdapter()
         chain.filters.filterIsInstance<WebAuthnAuthenticationFilter>().forEach {
@@ -204,7 +178,6 @@ class SecurityConfig(
         }
     }
 
-    /** With passkeys switched off nobody may register one: 404, as if the feature did not exist. */
     private class PasskeyRegistrationRefusalFilter(private val enabled: Boolean) : OncePerRequestFilter() {
         override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
             if (!enabled && request.requestURI.startsWith("/webauthn/register")) {
@@ -222,26 +195,13 @@ class SecurityConfig(
         const val PASSKEY_AUTHENTICATE_OPTIONS = "/webauthn/authenticate/options"
         const val PASSKEY_LOGIN = "/login/webauthn"
 
-        /**
-         * Every route that answers without a session. Checked against each controller: these are the
-         * handlers that never call `CurrentUserGateway.requireCurrentUserId()`.
-         * - under `/api/auth/`: magic-link request and verify, `/me` (answers 401 itself), logout.
-         * - under `/api/calendar/`: the webcal feed; the token in the path is the credential (ADR-0039).
-         * - under `/internal/actuator/`: `InternalEndpointGuardFilter` is the boundary for these in prod.
-         * - under `/internal/e2e/`: exists only under the dev and e2e profiles, never next to prod.
-         * - the WebAuthn login endpoints (`/webauthn/authenticate/options`, `/login/webauthn`) are answered by
-         *   their own filters before this check; the register endpoints stay behind `authenticated()` (ADR-0045).
-         */
         val PUBLIC_PATHS = arrayOf(
             "/api/auth/**",
             "/api/ping",
             "/api/calendar/**",
-            // Guest login; answers 404 unless the demo switch is on (ADR-0043).
             "/api/demo/**",
-            // Bunq returns the browser here; the service demands the starting Admin's session and the single-use state (ADR-0042).
             "/api/bunq/oauth/callback",
             "/internal/actuator/**",
-            // Fake Bunq approval page; the bean exists only outside prod, and the prod guard 403s /internal.
             "/internal/fake-bunq/**",
             "/internal/e2e/**",
         )

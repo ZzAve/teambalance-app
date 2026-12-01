@@ -18,11 +18,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 import com.github.zzave.teambalance.api.interfaces.generated.model.CalendarLink as CalendarLinkDto
 
-/**
- * The member-facing management of **Calendar links** (ADR-0039) — create, list, edit, delete your own
- * subscription URLs for your Active Team. The feed those URLs address is [CalendarFeedController]'s,
- * and is the one endpoint in the pair that is not authenticated.
- */
 @RestController
 class CalendarLinkController(
     private val calendarLinkService: CalendarLinkService,
@@ -79,15 +74,12 @@ private fun IssuedCalendarLink.toDto() = CalendarLinkDto(
     expiresAt = expiresAt.toString(),
     expired = expired,
     url = url?.value,
-    // Sorted in the enum's own order, so the response does not depend on a set's iteration order.
     attendanceStates = options.attendanceStates.sorted().map { it.produce() },
     showAttendancePrefix = options.showAttendancePrefix,
     calendarNameSuffix = options.calendarNameSuffix?.value,
-    // Sorted, so the response does not depend on a set's iteration order either.
     eventTypeIds = options.eventTypeIds?.map { it.value.toString() }?.sorted(),
 )
 
-/** An absent option is the Me default, so a body of just { label } keeps working (ADR-0040). */
 private fun CalendarLinkRequest.toOptions(): CalendarLinkOptions {
     val defaults = CalendarLinkOptions()
     return CalendarLinkOptions(

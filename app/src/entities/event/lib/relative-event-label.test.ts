@@ -6,16 +6,12 @@ import {
   relativeEventLabel,
 } from './relative-event-label'
 
-// All dates are built with the local-time Date constructor and handed to the function as ISO
-// strings, so these tests assert the same behaviour in any runner timezone: the function reads
-// calendar days in the viewer's local zone, which is exactly what "Today"/"Tomorrow" mean to a user.
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
   new Date(y, m - 1, d, h, min, 0, 0)
 const iso = (d: Date) => d.toISOString()
 
 const label = (start: Date, now: Date) => relativeEventLabel(iso(start), now)
 
-// 2026-08-10 is a Monday; the week runs Mon 10 → Sun 16, so Sat 15 / Sun 16 are "this weekend".
 const MON = at(2026, 8, 10)
 const TUE = at(2026, 8, 11)
 const THU = at(2026, 8, 13)
@@ -31,9 +27,7 @@ describe('RELATIVE_WINDOW_DAYS', () => {
 
 describe('calendarDaysUntil', () => {
   it('counts midnight boundaries crossed, not 24-hour blocks', () => {
-    // 30 minutes apart, but across midnight — one calendar day.
     expect(calendarDaysUntil(iso(at(2026, 8, 11, 0, 15)), at(2026, 8, 10, 23, 45))).toBe(1)
-    // 23 hours apart, same calendar day — zero.
     expect(calendarDaysUntil(iso(at(2026, 8, 10, 23, 30)), at(2026, 8, 10, 0, 30))).toBe(0)
   })
 
@@ -74,7 +68,6 @@ describe('relativeEventLabel', () => {
 
   describe('next calendar day → Tomorrow (solid)', () => {
     it('labels an event just after midnight tonight', () => {
-      // Only 45 minutes away, but it is tomorrow to a human reading a calendar.
       expect(label(at(2026, 8, 11, 0, 15), at(2026, 8, 10, 23, 30))).toEqual({
         text: 'Tomorrow',
         emphasis: 'solid',
@@ -107,7 +100,6 @@ describe('relativeEventLabel', () => {
     })
 
     it('does not call NEXT weekend "this weekend"', () => {
-      // Seen on Sunday, the Saturday six days out belongs to the following week.
       expect(label(at(2026, 8, 22), SUN)).toEqual({ text: 'in 6 days', emphasis: 'quiet' })
     })
   })

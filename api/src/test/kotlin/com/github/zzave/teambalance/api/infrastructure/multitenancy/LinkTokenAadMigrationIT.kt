@@ -25,10 +25,6 @@ private val TEAM = TeamId(UUID.fromString("a4650000-0000-0000-0000-000000000001"
 private val BROKEN = TeamId(UUID.fromString("a4650000-0000-0000-0000-000000000002"))
 private const val USER = "a4650000-0000-0000-0000-0000000000ad"
 
-/**
- * Issue #465: the invite and calendar links stored without AAD are re-encrypted at startup for their team (and a
- * calendar link for its own id). Values already bound, or bound to something else, are left as they are.
- */
 class LinkTokenAadMigrationIT : TeamBalanceIT() {
 
     @Autowired
@@ -74,7 +70,6 @@ class LinkTokenAadMigrationIT : TeamBalanceIT() {
             calendarLinkTokens.reveal(calendarToken(link), TEAM, link).value shouldBe "legacy-calendar"
         }
 
-        // Startup brings every schema to head first, so this is a broken tenant; it must not stop the others.
         test("a team whose schema cannot be read does not stop the other teams' links from being rebound") {
             jdbcTemplate.update("DELETE FROM public.teams WHERE id = ?", BROKEN.value)
             CalendarLinkFixture.team(jdbcTemplate, BROKEN.value.toString(), "AAD Broken", "aad-broken", "aad_broken_never_provisioned")

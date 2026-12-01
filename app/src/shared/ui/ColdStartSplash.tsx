@@ -2,19 +2,9 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
 
-// The boot splash, but time-aware. The prod backend scales to zero, so a cold first load can stall
-// ~12s while the container wakes. A frozen wordmark for that long reads as a hang, so the splash
-// escalates as it waits — warm loads (<~2.5s) never see anything but the brand mark.
-//
-// Everything here is driven by an injected `elapsedMs` so it stays pure and story-able: the stories
-// pass fixed elapsed values, the pure stage helpers are unit-testable, and only <WakingSplash> owns
-// a real clock. Playful-and-warm voice to match the app (a volleyball team tool).
-
 export type SplashStage = 'brand' | 'waking' | 'warming'
 
-/** Warm loads resolve before this — no "waking" copy for the common case. */
 export const WAKING_AFTER_MS = 2_500
-/** Past this we're clearly in a cold-start; swap the looped motion for a concrete step indicator. */
 export const WARMING_AFTER_MS = 10_000
 
 export function splashStageFor(elapsedMs: number): SplashStage {
@@ -23,20 +13,12 @@ export function splashStageFor(elapsedMs: number): SplashStage {
   return 'brand'
 }
 
-// Stage 2 rotates its line so it reads as motion, not a stuck frame (per the loading-states guidance:
-// prefer changing text over a frozen spinner in the 5–10s band).
 export function wakingMessageFor(elapsedMs: number): string {
   return elapsedMs < 6_000 ? i18n.t('shell.splash.roundingUp') : i18n.t('shell.splash.almostThere')
 }
 
-/** Stage 3 step indicator — honest discrete steps, no fake percentage bar. Catalogue keys. */
 export const WARMING_STEPS = ['shell.splash.wakingServer', 'shell.splash.connecting', 'shell.splash.loadingTeam'] as const
 
-/**
- * Which step is currently in flight. Earlier steps render checked, later ones dim. The final step
- * ("Loading your team") stays active until the route actually resolves and the splash unmounts —
- * so the one milestone we truly know (real completion) is never faked.
- */
 export function activeWarmingStep(elapsedMs: number): number {
   if (elapsedMs < 15_000) return 1
   if (elapsedMs < 22_000) return 2
@@ -90,7 +72,6 @@ function StepIndicator({ elapsedMs }: { elapsedMs: number }) {
   )
 }
 
-/** Presentational splash for a given elapsed time. Pure — no timers, fully controlled by props. */
 export function ColdStartSplash({ elapsedMs = 0 }: { elapsedMs?: number }) {
   const { t } = useTranslation()
   const stage = splashStageFor(elapsedMs)
@@ -126,11 +107,6 @@ export function ColdStartSplash({ elapsedMs = 0 }: { elapsedMs?: number }) {
   )
 }
 
-/**
- * The splash the router mounts while a route is pending. Owns the only real clock: it ticks the
- * elapsed time so the presentational <ColdStartSplash> escalates through its stages. Unmounts the
- * moment the route resolves (the real completion signal), so nothing here needs to fake progress.
- */
 export function WakingSplash() {
   const [elapsedMs, setElapsedMs] = useState(0)
 

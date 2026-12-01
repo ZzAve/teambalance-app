@@ -26,8 +26,6 @@ class RecurringEventController(
     private val currentTeamGateway: CurrentTeamGateway,
 ) : CreateRecurringEvents.Handler {
 
-    // Admin-only, mirroring single-event create — enforced in EventService.createRecurringEvents.
-    // Season/cap/empty violations surface as 422 via the GlobalExceptionHandler; a non-admin as 403.
     override suspend fun createRecurringEvents(request: CreateRecurringEvents.Request): CreateRecurringEvents.Response<*> {
         val teamId = currentTeamGateway.requireCurrentTeamId()
         val userId = currentUserGateway.requireCurrentUserId()
@@ -46,7 +44,6 @@ class RecurringEventController(
             recurrence = body.recurrence.consume(),
         )
 
-        // A series never carries its own roster override: each occurrence inherits its type's default.
         return CreateRecurringEvents.Response201(
             RecurringEventSeries(
                 recurringGroup = series.recurringGroup.toString(),

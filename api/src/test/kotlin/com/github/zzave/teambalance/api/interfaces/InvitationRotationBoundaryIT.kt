@@ -18,20 +18,8 @@ import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
 private const val ADMIN_USER_ID = "b0000000-0000-0000-0000-0000000000f2"
 
-// teams.schema_name is UNIQUE, so every IT that routes to the `public` tenant shares this one team.
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
-/**
- * The one operation in the codebase whose atomicity spans two distinct writes: rotating an invite
- * link expires the team's active links and mints a replacement. `InvitationService` documents the
- * requirement — "a failure to mint rolls the expire back rather than leaving the team with no usable
- * link" — and since the service no longer names a transaction, that guarantee now rests entirely on
- * `InvitationRepository.rotate` being a single, `@Transactional` adapter call.
- *
- * The mint is made to fail; the pre-existing link must still be active afterwards. Verified to be
- * load-bearing by deleting `@Transactional` from `JooqInvitationRepositoryAdapter.rotate`, which
- * leaves the team with an expired link and no replacement — exactly the state the guarantee forbids.
- */
 @AutoConfigureMockMvc
 class InvitationRotationBoundaryIT : TeamBalanceIT() {
 
@@ -51,8 +39,6 @@ class InvitationRotationBoundaryIT : TeamBalanceIT() {
         test("a rotate whose mint fails leaves the existing invite link usable") {
             seedTeamAndAdmin()
             val existing = seedActiveInvitation()
-            // Relative to what's already there: the Testcontainers Postgres is shared by every IT
-            // class with no truncation between them, so an absolute count would be pollutable.
             val activeBefore = activeInvitationCount()
 
             sqlFaultInjector.failWhile(mintFailure) {
@@ -65,19 +51,14 @@ class InvitationRotationBoundaryIT : TeamBalanceIT() {
                     .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
             }
 
-            // The expire must have rolled back with the failed mint: nothing expired, nothing minted,
-            // and the link the team already had is still usable.
             activeInvitationCount() shouldBe activeBefore
             isStillActive(existing) shouldBe true
         }
     }
 
-    // The mint is the only insert into invitations, and it runs after the expire in the same transaction.
     private val mintFailure = SqlFault.onInsertInto(INVITATIONS) {
         IllegalArgumentException("injected persistence failure minting the replacement invitation")
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     // Liveness is judged by the JVM clock, the one the application uses, not by SQL now(): under
     // colima the database runs in a VM whose clock was measured ~100 ms off the host's.

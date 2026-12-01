@@ -1,5 +1,3 @@
-// Pure state for the landing page demo: tallies per event, the visitor's answers, and whether the chat is quiet.
-// No DOM here; landing.js wires it to the page.
 export const initialState = () => ({
   counts: {
     training: { going: 8, maybe: 2, cant: 1, none: 3 },
@@ -27,7 +25,6 @@ export const answer = (state, ev, a) => {
 
 export const showOldWay = (state) => ({ ...state, quiet: false })
 
-// copy: { idle, oldBack, '<event>_<answer>': sentence }
 export const statusText = (state, copy) => {
   if (!state.last) return copy.idle
   if (!state.quiet) return copy.oldBack

@@ -11,10 +11,6 @@ interface ResetAttendanceButtonProps {
   event: EventDetail
 }
 
-/**
- * Container for the admin "Reset responses" action: a button, a confirm step, and the ResetAttendance
- * mutation. Shows nothing when no member has responded, because then there is nothing to reset.
- */
 export function ResetAttendanceButton({ event }: ResetAttendanceButtonProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

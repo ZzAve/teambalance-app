@@ -7,11 +7,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-/**
- * `suspend` handlers that fail in the three ways error reporting must tell apart: an unhandled
- * exception (a 500), an ERROR log line on a request that succeeds, and a domain exception that the
- * GlobalExceptionHandler maps to a 4xx. Outside the app's component scan, as [SuspendLoggingController].
- */
 @RestController
 class FailingController {
     @GetMapping(THROW_PATH)
@@ -34,5 +29,4 @@ class FailingController {
     }
 }
 
-/** Top level, so error tracking names its type `UnhandledTestException`, as it would a real one. */
 class UnhandledTestException(message: String) : RuntimeException(message)

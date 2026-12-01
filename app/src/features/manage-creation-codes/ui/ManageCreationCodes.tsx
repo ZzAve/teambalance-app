@@ -6,11 +6,6 @@ import {
 } from '@shared/api/creation-codes'
 import { ManageCreationCodesView } from './ManageCreationCodesView'
 
-/**
- * Container for creation-codes management: wires the query and mutations to the presentational View.
- * A 403 is surfaced as the distinct `isForbidden` state so a non-admin sees a no-access shell rather
- * than a generic error. Pure wiring, covered by e2e rather than a story (ADR-0017).
- */
 export function ManageCreationCodes() {
   const { data: codes, isLoading, error } = useCreationCodes()
   const createCode = useCreateCreationCode()

@@ -3,16 +3,12 @@ import { i18n } from '@shared/i18n/i18n'
 import { makeAttendee, makeRoster, makeSubstitute } from '@shared/testing/event-fixtures'
 import { comingLine, findSomeone, lineupRows, openLine, verdictWord } from './lineup'
 
-// Pure mapping, so a plain unit is the lowest layer that proves it (CLAUDE.md testing table). What
-// the panel *looks* like in each of these shapes is a story; what the numbers are is here.
-
 const POSITIONS = [
   { id: 'p-setter', label: 'Setter', required: 2, attending: 0, kind: 'PLAYING' as const },
   { id: 'p-libero', label: 'Libero', required: 1, attending: 0, kind: 'PLAYING' as const },
   { id: 'p-coach', label: 'Coach', required: undefined, attending: 0, kind: 'STAFF' as const },
 ]
 
-// No explicit `openSlots`: the fixture derives it from the positions and throws on a contradiction.
 const roster = (positions = POSITIONS) => makeRoster({ positions, totalAttending: 0 })
 
 describe('lineupRows', () => {
@@ -22,8 +18,6 @@ describe('lineupRows', () => {
   })
 
   it('counts attending from the members it renders, not from the server’s position count', () => {
-    // The panel draws these chips beside the fraction, so the two must come from one source — this
-    // is what lets an optimistic answer move the chip and the count together (see lineup.ts).
     const stale = [{ ...POSITIONS[0], attending: 99 }, ...POSITIONS.slice(1)]
     const rows = lineupRows(
       [
@@ -49,7 +43,6 @@ describe('lineupRows', () => {
   })
 
   it('orders rows by the team’s positions, so a row the server starts sending does not move', () => {
-    // The server sent only Coach; Libero comes from an attendee and would otherwise be appended last.
     const rows = lineupRows(
       [makeAttendee('u1', 'Nina', 'Libero', { state: 'ATTENDING' })],
       roster([POSITIONS[2]]),
@@ -68,9 +61,6 @@ describe('lineupRows', () => {
   })
 
   it('keeps a position whose whole group declined — the row worth seeing', () => {
-    // The server drops a position nobody ATTENDS, so without this the people who said no would
-    // vanish into Unassigned and "Libero 0/1, Nina can't" — the row the old pips panel could never
-    // show — would be unreachable. The attendees' own label is what brings the row back.
     const rows = lineupRows(
       [makeAttendee('u1', 'Nina', 'Libero', { state: 'ABSENT' })],
       roster([POSITIONS[0], POSITIONS[2]]),
@@ -78,7 +68,6 @@ describe('lineupRows', () => {
     expect(rows.map((r) => r.label)).toEqual(['Setter', 'Coach', 'Libero'])
     expect(rows.find((r) => r.label === 'Libero')).toMatchObject({
       attending: 0,
-      // Untargeted, because the target only exists on the position the server dropped.
       required: null,
       members: [expect.objectContaining({ displayName: 'Nina', state: 'ABSENT' })],
     })
@@ -121,8 +110,6 @@ describe('lineupRows', () => {
   })
 
   it('falls back to the whole name when a first name would name two people', () => {
-    // The risk this design was validated against, and the first real squad hit it: the seeded team
-    // has an "E2E Tester" beside an "E2E Teammate", which rendered two identical "E2E" chips.
     const rows = lineupRows(
       [
         makeAttendee('u1', 'E2E Tester', 'Setter'),
@@ -132,12 +119,10 @@ describe('lineupRows', () => {
       roster(),
     )
     expect(rows[0].members.map((m) => m.chipName)).toEqual(['E2E Teammate', 'E2E Tester'])
-    // Everyone else keeps the short form — one collision does not cost the whole panel its brevity.
     expect(rows[1].members.map((m) => m.chipName)).toEqual(['Nina'])
   })
 
   it('judges the collision across the whole panel, not within one row', () => {
-    // A member must not change how they are written by moving position.
     const rows = lineupRows(
       [
         makeAttendee('u1', 'Jan Bakker', 'Setter'),
@@ -158,8 +143,6 @@ describe('lineupRows', () => {
     expect(rows[0].members[0].isSelf).toBe(true)
   })
 
-  // ADR-0033: a Substitute sits in their Position group in any state, and an attending one fills a
-  // spot there exactly like a Member, so the row's fraction agrees with the Roster bar.
   it('puts substitutes in their position row, counting the attending ones', () => {
     const rows = lineupRows([makeAttendee('u1', 'Anna', 'Setter')], roster(), null, [
       makeSubstitute('s1', 'Jan de Vries', { position: { id: 'p-setter', label: 'Setter' } }),
@@ -273,7 +256,6 @@ describe('comingLine', () => {
   })
 })
 
-// ADR-0043: the lineup panel's words in the Dutch UI. Position names are the team's own and stay as typed.
 describe('lineup words in Dutch', () => {
   afterEach(() => i18n.changeLanguage('en'))
 

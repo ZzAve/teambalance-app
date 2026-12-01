@@ -1,6 +1,6 @@
 package com.github.zzave.teambalance.api.domain.port
 
-/** Migrates the platform (`public`) schema to head. The demo reset runs it on the schema it has just recreated. */
+/** Migrates the platform (`public`) schema to head. */
 interface PlatformProvisioningGateway {
     fun provisionPlatformSchema()
 }

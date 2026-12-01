@@ -13,10 +13,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.request
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
-/**
- * The guest login is unauthenticated and starts a session, so it is throttled per client IP like the magic-link
- * pair. Own context with the production capacity (the shared test profile raises it) and a unique client IP.
- */
 @AutoConfigureMockMvc
 @TestPropertySource(
     properties = [

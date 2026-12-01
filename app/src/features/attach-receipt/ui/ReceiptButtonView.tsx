@@ -21,11 +21,6 @@ interface ReceiptButtonViewProps {
   onRemove: () => void
 }
 
-/**
- * The receipt on one expense: an icon button that opens a dialog with the receipt, or with a way to
- * add one. Any member adds, replaces or removes it. Shrinking happens here in the browser, so a phone
- * camera photo fits the server's limit.
- */
 export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, onPicked, onRemove }: ReceiptButtonViewProps) {
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)

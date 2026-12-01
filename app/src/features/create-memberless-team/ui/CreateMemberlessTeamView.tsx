@@ -16,12 +16,6 @@ interface CreateMemberlessTeamViewProps {
   onSubmit: (values: { name: string; slug: string }) => void
 }
 
-/**
- * Presentational memberless-create form for the platform console (ADR-0024 §5). Prop-only
- * (isPending / error / createdName / onSubmit) so every state renders from props with no network; the
- * mutation and the team-list refresh live in the container. No creation code field — the platform-admin
- * allowlist on `/admin` is the gate — and no member is created, so there is no founder to name.
- */
 export function CreateMemberlessTeamView({
   isPending,
   error,

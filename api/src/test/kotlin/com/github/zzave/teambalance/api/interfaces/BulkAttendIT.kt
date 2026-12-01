@@ -15,15 +15,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-/**
- * Bulk Attend (ADR-0020) is defined entirely by what the server *refuses* to touch, so the guard is
- * what these tests pin down: it may only ever INSERT — never UPDATE — and only for events that have
- * not started. The client names the ids ("currently shown"); everything else is the server's job.
- *
- * Follows AttendanceAuthorizationIT's cross-team pattern: the caller's team id comes from their own
- * membership while the events live in the `public`-pinned schema (`loginAs(..., tenant = "public")`), so the
- * membership gate can be exercised independently of tenant routing.
- */
 @AutoConfigureMockMvc
 class BulkAttendIT : TeamBalanceIT() {
 
@@ -41,10 +32,8 @@ class BulkAttendIT : TeamBalanceIT() {
 
             val futureBlankA = insertEvent(caller, FUTURE)
             val futureBlankB = insertEvent(caller, FUTURE)
-            // A deliberate Absent (injury, holiday) — a real row, so it must survive untouched.
             val futureAnswered = insertEvent(caller, FUTURE)
             insertAttendance(futureAnswered, caller, "ABSENT")
-            // Already started: skipped even though the member never responded.
             val pastBlank = insertEvent(caller, PAST)
 
             val created = bulkAttend(
@@ -57,9 +46,7 @@ class BulkAttendIT : TeamBalanceIT() {
 
             stateOf(futureBlankA, caller) shouldBe "ATTENDING"
             stateOf(futureBlankB, caller) shouldBe "ATTENDING"
-            // Non-destructive: the deliberate Absent was never overwritten.
             stateOf(futureAnswered, caller) shouldBe "ABSENT"
-            // Future-only: nothing written for an event that already started.
             stateOf(pastBlank, caller) shouldBe null
         }
 
@@ -70,7 +57,6 @@ class BulkAttendIT : TeamBalanceIT() {
             val event = insertEvent(caller, FUTURE)
 
             bulkAttend(caller, caller, listOf(event)) shouldBe setOf(event.toString())
-            // The button stays safe to re-tap: the second pass finds a row and skips it.
             bulkAttend(caller, caller, listOf(event)) shouldBe emptySet()
             attendanceRowCount(event, caller) shouldBe 1
         }
@@ -87,12 +73,10 @@ class BulkAttendIT : TeamBalanceIT() {
             val created = bulkAttend(caller, caller, listOf(blank, answered))
             created shouldBe setOf(blank.toString())
 
-            // Undo carries back only what was created, so the pre-existing Maybe is out of its reach.
             bulkUndo(caller, caller, created.map(UUID::fromString)) shouldBe setOf(blank.toString())
             stateOf(blank, caller) shouldBe null
             stateOf(answered, caller) shouldBe "MAYBE"
 
-            // Idempotent: a repeated Undo deletes nothing and still succeeds.
             bulkUndo(caller, caller, created.map(UUID::fromString)) shouldBe emptySet()
             stateOf(blank, caller) shouldBe null
             stateOf(answered, caller) shouldBe "MAYBE"
@@ -105,10 +89,8 @@ class BulkAttendIT : TeamBalanceIT() {
             val teammate = joinTeam(teamId, "bulk-mate@test.com", "Tina Teammate")
             val event = insertEvent(caller, FUTURE)
 
-            // No self-only check: the target may be any active member of the caller's team.
             bulkAttend(caller, teammate, listOf(event)) shouldBe setOf(event.toString())
             stateOf(event, teammate) shouldBe "ATTENDING"
-            // Attribution stays with the caller who pressed the button.
             changedByOf(event, teammate) shouldBe caller
         }
 
@@ -119,7 +101,6 @@ class BulkAttendIT : TeamBalanceIT() {
             val outsider = newTeamMember(UUID.randomUUID(), "bulk-out@test.com", "Otto Outsider")
             val event = insertEvent(caller, FUTURE)
 
-            // Trust-based stops at the team boundary — requireMember still gates the batch path.
             val result = perform(
                 MockMvcRequestBuilders.post(BATCH_PATH),
                 caller,

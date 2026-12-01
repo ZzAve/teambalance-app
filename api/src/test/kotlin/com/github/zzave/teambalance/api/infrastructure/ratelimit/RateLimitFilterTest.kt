@@ -83,7 +83,6 @@ class RateLimitFilterTest : FunSpec({
 
         val blocked = f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1")
         blocked.status shouldBe 429
-        // capacity 2 / 60s ⇒ one token every 30s, so the next is ~30s out.
         blocked.getHeader("Retry-After") shouldBe "30"
         blocked.contentType shouldContain "application/json"
         blocked.contentAsString shouldContain "\"code\":\"rate_limited\""
@@ -102,7 +101,6 @@ class RateLimitFilterTest : FunSpec({
 
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 200
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 429
-        // A different client IP has its own fresh allowance.
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.9").status shouldBe 200
     }
 
@@ -111,7 +109,6 @@ class RateLimitFilterTest : FunSpec({
 
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 200
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 429
-        // Exhausting request must not throttle verify.
         f.call(path = VERIFY_PATH, forwardedFor = "203.0.113.1").status shouldBe 200
     }
 
@@ -120,7 +117,6 @@ class RateLimitFilterTest : FunSpec({
         val alice = UUID.randomUUID()
         val bob = UUID.randomUUID()
 
-        // Same shared IP, but two different users each keep their own allowance.
         f.call(path = ACCEPT_PATH, forwardedFor = "203.0.113.1", userId = alice).status shouldBe 200
         f.call(path = ACCEPT_PATH, forwardedFor = "203.0.113.1", userId = alice).status shouldBe 429
         f.call(path = ACCEPT_PATH, forwardedFor = "203.0.113.1", userId = bob).status shouldBe 200
@@ -136,7 +132,6 @@ class RateLimitFilterTest : FunSpec({
     test("uses remoteAddr when X-Forwarded-For is not trusted") {
         val f = filter(props(trustForwardedFor = false, capacity = 1))
 
-        // XFF is ignored, so both requests key on the same remoteAddr and the second is throttled.
         f.call(path = REQUEST_PATH, remoteAddr = "10.0.0.5", forwardedFor = "203.0.113.1").status shouldBe 200
         f.call(path = REQUEST_PATH, remoteAddr = "10.0.0.5", forwardedFor = "203.0.113.2").status shouldBe 429
     }

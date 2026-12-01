@@ -1,18 +1,3 @@
-/**
- * Local preferences (ADR-0030 §4) — the pure half of "remember how I left this".
- *
- * Nothing here reads a global: storage is an argument, so a whole preference round trip is a plain
- * unit under test. Modelled on `shared/theme` deliberately, and for the same reasons: a preference
- * is never worth breaking the app over, so every path swallows and falls back rather than throwing.
- *
- * The consumer supplies its own `parse`, because a preference read back off disk is untrusted input:
- * it may have been written by an older build, a newer one, or a member poking at devtools.
- *
- * This is the shared *mechanism*. Each consumer owns its own shape and its own plain zustand store
- * (no `persist` middleware — see `shared/theme/theme-store.ts` for the precedent).
- */
-
-/** The slice of `Storage` this module needs — so a test can hand it a Map and nothing else. */
 export interface PreferenceStorage {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
@@ -20,26 +5,10 @@ export interface PreferenceStorage {
 
 const PREFIX = 'tb.pref'
 
-/**
- * A per-team key. Preferences are per team, not per member-across-teams: someone who plays in two
- * teams must not carry one team's event-type filter into the other (ADR-0030 §4).
- *
- * The `tb` prefix is the same convention as the existing client-side keys (`tb-theme`); the `pref`
- * segment keeps this namespace apart from them.
- */
 export function teamPreferenceKey(teamSlug: string, name: string): string {
   return `${PREFIX}.${teamSlug}.${name}`
 }
 
-/**
- * An app-wide key, for a preference that is a *taste* rather than a position.
- *
- * The distinction is ADR-0030 §3's, and it decides the scope as well as the storage: filter state is
- * "where was I", which is genuinely per team — someone who plays in two teams must not carry one
- * team's event-type filter into the other. A display preference is "how do I like this", which
- * follows the member everywhere, the same way `tb-theme` always has. Nobody wants roster pips in one
- * team and names in the other; being asked to set it again per team is the bug, not the feature.
- */
 export function appPreferenceKey(name: string): string {
   return `${PREFIX}.${name}`
 }

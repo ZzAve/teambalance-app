@@ -27,11 +27,6 @@ private const val OTHER_SCHEMA = "team_demo_iso_other"
 private const val OTHER_TEAM_ID = "a0000000-0000-0000-0000-0000000000d1"
 private const val EVENT_ID = "d0000000-0000-0000-0000-000000000031"
 
-/**
- * The guest login end to end through the real filter chain: the seeded persona gets a normal session whose tenant is
- * pinned to the demo team, and nothing it does reaches another team's schema. The XSRF cookie is renamed, as in
- * the demo container, which also proves the renamed cookie round-trips.
- */
 @AutoConfigureMockMvc
 @TestPropertySource(
     properties = [
@@ -177,7 +172,6 @@ class DemoSessionIT : TeamBalanceIT() {
     private fun createSession(persona: String = "MEMBER"): Cookie = createSessionResponse(persona).also { it.status shouldBe 204 }
         .getCookie("SESSION").shouldNotBeNull()
 
-    // No cookie, no CSRF token: the first request a visitor's browser makes.
     private fun createSessionResponse(persona: String) = perform(
         post("/api/demo/session").contentType(MediaType.APPLICATION_JSON).content("""{"persona":"$persona"}"""),
     )

@@ -45,7 +45,6 @@ class JooqTenantRoutingTest : TeamBalanceIT() {
         }
 
         test("with no tenant resolved, jOOQ tenant-table access fails closed instead of silently hitting public") {
-            // public carries the tenant tables here: a failure proves __no_tenant__ routing, not a missing table.
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema(TenantContext.PUBLIC_SCHEMA)
 
@@ -122,7 +121,6 @@ class JooqTenantRoutingTest : TeamBalanceIT() {
         }
 
         test("in a transaction with no tenant, public tables are reachable and tenant tables fail closed") {
-            // public carries the tenant tables here: a failure proves __no_tenant__ routing, not a missing table.
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema(TenantContext.PUBLIC_SCHEMA)
             TenantContext.clear()

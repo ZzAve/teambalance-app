@@ -2,10 +2,6 @@ package com.github.zzave.teambalance.api.infrastructure.bunq
 
 import org.springframework.boot.context.properties.ConfigurationProperties
 
-/**
- * The platform's OAuth client at Bunq, bound from `teambalance.bunq.*`. With [BunqEnvironment.SANDBOX] or
- * [BunqEnvironment.PRODUCTION] the client id and secret must be set, so a half-configured deploy stops at startup.
- */
 @ConfigurationProperties(prefix = "teambalance.bunq")
 class BunqClientProperties(
     environment: BunqEnvironment?,

@@ -27,19 +27,6 @@ interface GenerateInviteContentProps {
   onExpire: () => void
 }
 
-/**
- * Presentational body of the invite dialog. Renders exactly one of: loading / error / just-expired /
- * no-link / the active link with copy+rotate+expire actions. The mutations, dialog open/close state,
- * and the copied flag all live in the GenerateInviteDialog container — so each state is renderable in
- * isolation as a story (see GenerateInviteContent.stories.tsx). The outer Dialog chrome (trigger +
- * header) stays in the container; this component owns only its own local confirm-revoke dialog.
- *
- * The no-link state is what the dialog shows instead of silently minting on open: generating is now
- * something the admin asks for, not a side effect of looking (ADR-0025).
- *
- * Revoking asks for confirmation first (issue #341): it is irreversible and offers no replacement,
- * unlike rotate which lands on a new link in the same click.
- */
 export function GenerateInviteContent({
   isLoading,
   isError,

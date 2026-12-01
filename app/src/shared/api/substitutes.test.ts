@@ -13,8 +13,6 @@ const femke: SubstituteEntry = {
   updatedAt: '2026-08-01T10:00:00Z',
 }
 
-// The keys and shapes the events reads cache under: `useEvents` keeps the raw `{ events }` response
-// (its `select` unwraps on read), `useEvent` keeps the bare detail. The list one was missed before.
 const LIST_KEY = ['events', { includePast: false }]
 const DETAIL_KEY = ['events', 'evt-1']
 

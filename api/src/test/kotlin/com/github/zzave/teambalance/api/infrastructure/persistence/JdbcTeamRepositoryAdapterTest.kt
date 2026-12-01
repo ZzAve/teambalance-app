@@ -13,10 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 
-/**
- * The platform-level reads behind the Team switcher and the authorized switch (ADR-0023): a user
- * with several Teams gets *all* of them, and a slug resolves without saying who may have it.
- */
 class JdbcTeamRepositoryAdapterTest : TeamBalanceIT() {
 
     @Autowired
@@ -53,8 +49,6 @@ class JdbcTeamRepositoryAdapterTest : TeamBalanceIT() {
             teamRepository.findTeamsOf(seedUser()).shouldBeEmpty()
         }
 
-        // Team names are deliberately not unique, so the order must be TOTAL. Which one comes first
-        // is not asserted; that it is the same one every time is.
         test("findTeamsOf orders stably when two teams share a name") {
             val userId = seedUser()
             seedMembership(userId, seedTeam("Heren 3"))

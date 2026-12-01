@@ -33,10 +33,6 @@ import java.util.UUID
 private const val OPERATOR_ID = "b8320000-0000-0000-0000-0000000000f2"
 private const val OPERATOR_EMAIL = "money-operator@test.com"
 
-/**
- * A Platform Admin acting as a team holds the Virtual Member, a synthesized ADMIN (ADR-0024 §2), so
- * the admin-only money pool settings are open to them like to a real Admin.
- */
 @AutoConfigureMockMvc
 class MoneyPoolActAsIT : TeamBalanceIT() {
 
@@ -107,7 +103,6 @@ class MoneyPoolActAsIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.code").value("ACT_AS_NOT_PERMITTED"))
         }
 
-        // The Virtual Member has no team_members row, so an alias for their own id would attribute payments to a non-member.
         test("a Platform Admin acting as the team cannot create an alias for themselves: 404 and nothing is stored") {
             enterActAs()
 

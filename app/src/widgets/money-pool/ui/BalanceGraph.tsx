@@ -4,7 +4,6 @@ import { formatEuro } from '@entities/payment/lib/format-euro'
 import { formatPaymentDate } from '../lib/format'
 
 interface BalanceGraphProps {
-  /** Oldest first, at least one. */
   points: BalancePoint[]
 }
 
@@ -12,7 +11,6 @@ const W = 326
 const H = 48
 const PAD = 4
 
-/** The pot balance as a static step line (ADR-0042: rebuilt from the payment list, nothing stored). */
 export function BalanceGraph({ points }: BalanceGraphProps) {
   const { t } = useTranslation()
   const first = points[0]

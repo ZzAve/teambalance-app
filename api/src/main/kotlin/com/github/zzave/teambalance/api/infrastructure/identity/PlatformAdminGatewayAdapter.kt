@@ -8,15 +8,6 @@ import com.github.zzave.teambalance.api.domain.port.UserRepository
 import org.springframework.stereotype.Component
 import java.util.UUID
 
-/**
- * The [PlatformAdminGateway] adapter: authorizes a caller as a platform admin by resolving their email
- * (via [UserRepository]) and checking it against the [PlatformAdminAllowlist] — so the application
- * layer (codes-admin CRUD, #154 Slice 4) can gate on the port without reaching into infrastructure.
- *
- * Fail-closed: an unknown user or an empty allowlist (the default) forbids everyone. The no-arg
- * [requirePlatformAdmin] convenience reads the caller from [UserContext], mirroring how
- * `SessionTenantContextFilter` reads the authenticated user.
- */
 @Component
 class PlatformAdminGatewayAdapter(
     private val userRepository: UserRepository,

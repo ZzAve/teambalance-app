@@ -22,7 +22,6 @@ function stub(status: number, json = '') {
 
 const run = <T,>(options: { queryFn?: unknown }) => (options.queryFn as () => Promise<T>)()
 
-// The authorize url is navigated to, so only an http(s) address from a 201 may become one.
 describe('bunqAuthorizeUrlOf', () => {
   it('returns the url of a 201', () => {
     expect(bunqAuthorizeUrlOf({ status: 201, body: { url: 'https://oauth.bunq.com/auth?state=s' } })).toBe(
@@ -60,8 +59,6 @@ describe('bunqAuthorizeUrlOf', () => {
   })
 })
 
-// Through the real client, with the payloads the API sends. The status has no optional fields, so there
-// is nothing to normalise; these prove the contract's shapes and statuses are read as the app expects.
 describe('the Bunq connection through the real client', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -101,8 +98,6 @@ describe('the Bunq connection through the real client', () => {
   })
 })
 
-// The account endpoints, through the real client. A refusal carries its status, which keeps the shared
-// retry policy from retrying a 4xx as if the backend were still waking up.
 describe('the Bunq accounts through the real client', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

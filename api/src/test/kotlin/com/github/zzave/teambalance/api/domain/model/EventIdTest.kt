@@ -5,13 +5,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.util.UUID
 
-/**
- * The value-object edge contract (ADR-0018), pinned at the lowest layer that proves it. [EventId] is
- * an internal representation only: the wire contract and the database column are both still a UUID,
- * so the two edges (JPA mapper, Wirespec mapper) must be able to wrap and unwrap it losslessly, and
- * an unwrapped id must be byte-for-byte the UUID that went in. The end-to-end round trip through the
- * REST + persistence edges is covered by the existing event ITs, which this change leaves untouched.
- */
 class EventIdTest : FunSpec({
 
     test("wrapping and unwrapping is lossless - the edges can convert either way") {
@@ -32,11 +25,6 @@ class EventIdTest : FunSpec({
         EventId.random() shouldNotBe EventId.random()
     }
 
-    /**
-     * The wire edge converts explicitly (`value.toString()`), so this override is for diagnostics
-     * only — an interpolated id in an exception message must read as a bare UUID rather than
-     * Kotlin's default `EventId(value=…)`.
-     */
     test("toString is the bare UUID, so interpolated messages stay readable") {
         val raw = UUID.randomUUID()
 

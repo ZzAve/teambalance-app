@@ -12,12 +12,6 @@ import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
-/**
- * Reads `public.teams` over the raw datasource (via [JdbcTemplate]). The startup
- * runner queries this with no tenant resolved, where tenant-routed jOOQ access fails closed; the
- * explicit `public.` qualification keeps the read reachable regardless of the connection's search_path
- * — the same approach the sibling platform-boot code (TenantSchemaAdapter) uses.
- */
 @Repository
 class JdbcTeamRepositoryAdapter(
     private val jdbcTemplate: JdbcTemplate,
@@ -35,8 +29,6 @@ class JdbcTeamRepositoryAdapter(
             slug.value,
         ) ?: false
 
-    // A presentation order for the switcher, nothing more. `t.id` breaks ties because team names are
-    // deliberately not unique (ADR-0019 §2), so two Teams called "Heren 3" would otherwise reshuffle.
     override fun findTeamsOf(userId: UUID): List<TeamSummary> =
         jdbcTemplate.query(
             "SELECT t.id, t.name, t.slug FROM public.teams t " +
@@ -57,8 +49,6 @@ class JdbcTeamRepositoryAdapter(
         jdbcTemplate.query("SELECT t.id, t.name, t.slug FROM public.teams t WHERE t.id = ?", teamSummaryRow, teamId.value)
             .firstOrNull()
 
-    // No `team_members` in the FROM clause at all — the membership check is not omitted here, it is
-    // inexpressible, which is what makes the name honest. Act-as only (ADR-0024); see the port.
     override fun findTenantRoutingUnchecked(teamId: TeamId): TenantRouting? =
         jdbcTemplate.query(
             "SELECT t.id, t.schema_name FROM public.teams t WHERE t.id = ?",
@@ -71,7 +61,6 @@ class JdbcTeamRepositoryAdapter(
             teamId.value,
         ).firstOrNull()
 
-    // Same tie-break as findTeamsOf, for the same reason: team names are deliberately not unique.
     override fun findAll(): List<TeamSummary> =
         jdbcTemplate.query("SELECT t.id, t.name, t.slug FROM public.teams t ORDER BY t.name, t.id", teamSummaryRow)
 

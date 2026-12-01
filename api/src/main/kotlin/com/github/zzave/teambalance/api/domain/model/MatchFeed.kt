@@ -5,18 +5,12 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-/**
- * A Nevobo poule programme feed (`programma.rss`). Only `https://api.nevobo.nl/export/poule/.../programma.rss`
- * is constructible, because the server fetches this URL: any other host or path would let an admin make the
- * server call an address of their choice.
- */
 @JvmInline
 value class NevoboFeedUrl(val value: String) {
     init {
         require(PATTERN.matches(value)) { "Not a Nevobo poule programme feed: $value" }
     }
 
-    /** The last path segment before `programma.rss`, for example `regio-west-h2j-12`. */
     val poule: String get() = URI(value).path.split('/').dropLast(1).last()
 
     companion object {
@@ -24,7 +18,6 @@ value class NevoboFeedUrl(val value: String) {
     }
 }
 
-/** A team's name as the Nevobo feed spells it, for example `Tovo HS 4`. */
 @JvmInline
 value class NevoboTeamName(val value: String) {
     init {
@@ -39,7 +32,6 @@ value class NevoboTeamName(val value: String) {
     }
 }
 
-/** A match's code within its poule, for example `EA`. */
 @JvmInline
 value class MatchCode(val value: String) {
     init {
@@ -51,19 +43,15 @@ value class MatchCode(val value: String) {
     }
 }
 
-/** A match's Nevobo permalink, for example `https://api.nevobo.nl/permalink/wedstrijd/2017987`. */
 @JvmInline
 value class MatchLink(val value: String)
 
-/** Where a match is played, as the feed names the hall, for example `De Mammoet`. */
 @JvmInline
 value class MatchVenue(val value: String)
 
-/** The hall with its address, for example `De Mammoet, Calslaan 101, 2804RT Gouda`. */
 @JvmInline
 value class MatchAddress(val value: String)
 
-/** The team's match feed: which feed, which team in it, and when the server last read it. */
 data class MatchFeedSettings(
     val url: NevoboFeedUrl,
     val teamName: NevoboTeamName,
@@ -71,7 +59,6 @@ data class MatchFeedSettings(
     val lastCheckFailed: Boolean,
 )
 
-/** One match in the feed. [code] is the match code within the poule (`EA`), [link] the Nevobo permalink. */
 data class FeedMatch(
     val code: MatchCode,
     val link: MatchLink,
@@ -81,10 +68,8 @@ data class FeedMatch(
     val venue: MatchVenue?,
     val address: MatchAddress? = null,
 ) {
-    /** The title an event for this match gets, in the feed's own form: `Home - Away`. */
     val title: EventTitle get() = EventTitle("${homeTeam.value} - ${awayTeam.value}")
 
-    /** The Reference to this match that an event for it carries. */
     val reference: EventReference get() = EventReference.of("Nevobo", link.value)
 
     fun involves(team: NevoboTeamName) = team.isNamed(homeTeam) || team.isNamed(awayTeam)
@@ -104,11 +89,6 @@ data class FeedMatch(
 enum class MatchDifference { START_TIME, LOCATION, OPPONENT }
 
 data class MatchMismatch(val event: Event, val match: FeedMatch, val differences: Set<MatchDifference>) {
-    /**
-     * The event with the feed's values for what differs: the start time (the event keeps its length), the
-     * location (the address, else the hall) and the title (`Home - Away`). The event also gets a Reference to
-     * the match when it has none, so it links exactly from then on.
-     */
     fun corrected(): Event {
         val start = if (MatchDifference.START_TIME in differences) match.startTime else event.startTime
         val location = match.address?.value ?: match.venue?.value
@@ -129,14 +109,6 @@ data class MatchMismatch(val event: Event, val match: FeedMatch, val differences
 
 data class MatchFeedFindings(val mismatches: List<MatchMismatch>, val missing: List<FeedMatch>)
 
-/**
- * Compares the team's upcoming feed matches with its events.
- *
- * A match is linked to an event by a Reference to the match first. Without one, an event on the same local
- * date whose title names the opponent is linked. Each event is linked to one match at most. A linked event is
- * compared on start time, location (it must contain the venue name) and opponent (the title must name it).
- * A match that has not started and has no linked event is missing.
- */
 object MatchFeedComparison {
 
     fun compare(

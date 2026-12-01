@@ -8,10 +8,8 @@ import com.github.zzave.teambalance.api.domain.port.EmailGateway
 class FakeEmailGateway : EmailGateway {
     val sentMagicLinks = mutableListOf<Pair<Email, String>>()
 
-    /** The email as the real adapters would render it, so an IT can read what the recipient got. */
     val renderedMagicLinks = mutableListOf<Pair<Email, RenderedEmail>>()
 
-    /** Every team-request mail as the real adapter would render it, keyed by the recipient address. */
     val renderedTeamRequestMails = java.util.concurrent.CopyOnWriteArrayList<Pair<String, RenderedEmail>>()
 
     private val baseUrl = "http://localhost"

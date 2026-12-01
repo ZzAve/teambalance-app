@@ -19,6 +19,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -109,14 +110,13 @@ private class HeldExecutor : Executor {
 private fun fresh(pool: MoneyPool) = CachedMoneyPool(pool, refreshing = false)
 private fun refreshing(pool: MoneyPool) = CachedMoneyPool(pool, refreshing = true)
 
-/** True once [condition] holds, within 5 seconds. */
-private fun within5Seconds(condition: () -> Boolean): Boolean {
-    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-    while (System.nanoTime() < deadline) {
-        if (condition()) return true
-        Thread.sleep(5)
-    }
-    return condition()
+/**
+ * Returns once the reload running on this one-thread executor is done, together with Caffeine's write of its result,
+ * which Caffeine does on the same thread. A test reads after this instead of polling: a read that races that write
+ * can start a second reload inside Caffeine.
+ */
+private fun ExecutorService.awaitReload() {
+    submit {}.get(10, TimeUnit.SECONDS)
 }
 
 class CaffeineMoneyPoolCacheAdapterTest : FunSpec({
@@ -157,12 +157,12 @@ class CaffeineMoneyPoolCacheAdapterTest : FunSpec({
      * The first load runs on the calling thread: Caffeine notes the time of a load in a callback of that load, and
      * on another thread that callback can still be on its way when the test moves the clock.
      */
-    fun staleCacheThatReloadsFrom(first: MoneyPool, then: () -> MoneyPool): CaffeineMoneyPoolCacheAdapter {
+    fun staleCacheThatReloadsFrom(first: MoneyPool, reloadOn: Executor = threads, then: () -> MoneyPool): CaffeineMoneyPoolCacheAdapter {
         var load: () -> MoneyPool = { first }
         var executor: Executor = background
         val cache = cache({ executor.execute(it) }) { _, _ -> load() }
         cache.read(ALPHA, TEAMKAS)
-        executor = threads
+        executor = reloadOn
         load = then
         clock.advance(PAST_REFRESH)
         return cache
@@ -208,15 +208,19 @@ class CaffeineMoneyPoolCacheAdapterTest : FunSpec({
 
     test("a read after the refresh interval does not wait for Bunq") {
         val slow = SlowBunq(balance(200))
-        val cache = staleCacheThatReloadsFrom(balance(100), slow::load)
+        val reloads = Executors.newSingleThreadExecutor()
+        val cache = staleCacheThatReloadsFrom(balance(100), reloads, slow::load)
         try {
             cache.read(ALPHA, TEAMKAS) shouldBe refreshing(balance(100))
             slow.entered.await(10, TimeUnit.SECONDS) shouldBe true
+            slow.release.countDown()
+            reloads.awaitReload()
         } finally {
             slow.release.countDown()
+            reloads.shutdown()
         }
 
-        within5Seconds { cache.read(ALPHA, TEAMKAS) == fresh(balance(200)) } shouldBe true
+        cache.read(ALPHA, TEAMKAS) shouldBe fresh(balance(200))
         slow.loads shouldBe 1
     }
 
@@ -402,18 +406,22 @@ class CaffeineMoneyPoolCacheAdapterTest : FunSpec({
 
     test("while a refresh is on its way, more reads get the last known value without a second Bunq call") {
         val slow = SlowBunq(balance(200))
-        val cache = staleCacheThatReloadsFrom(balance(100), slow::load)
+        val reloads = Executors.newSingleThreadExecutor()
+        val cache = staleCacheThatReloadsFrom(balance(100), reloads, slow::load)
         try {
             cache.read(ALPHA, TEAMKAS)
             slow.entered.await(10, TimeUnit.SECONDS) shouldBe true
 
             cache.read(ALPHA, TEAMKAS) shouldBe refreshing(balance(100))
             cache.read(ALPHA, TEAMKAS) shouldBe refreshing(balance(100))
+            slow.release.countDown()
+            reloads.awaitReload()
         } finally {
             slow.release.countDown()
+            reloads.shutdown()
         }
 
-        within5Seconds { cache.read(ALPHA, TEAMKAS) == fresh(balance(200)) } shouldBe true
+        cache.read(ALPHA, TEAMKAS) shouldBe fresh(balance(200))
         slow.loads shouldBe 1
     }
 
@@ -425,6 +433,8 @@ class CaffeineMoneyPoolCacheAdapterTest : FunSpec({
         val reader = reader { answer.set(cache.read(ALPHA, TEAMKAS).pool) }
         try {
             slow.entered.await(10, TimeUnit.SECONDS) shouldBe true
+            // The load can start before Caffeine has put its entry in the map; an evict before that finds nothing.
+            waitsInsideCaffeine(reader) shouldBe true
             cache.evict(ALPHA)
         } finally {
             slow.release.countDown()

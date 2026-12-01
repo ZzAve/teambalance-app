@@ -39,6 +39,8 @@ describe('switching to another team', () => {
   it('sends a lapsed session to the login page', async () => {
     vi.mocked(activateTeam).mockResolvedValue('unauthenticated')
     expect(redirectTarget(await enter('other').catch((e: unknown) => e))).toBe(LOGIN_PATH)
+    // The cached /me still said signed in; left there, the login page would send them straight back.
+    expect(queryClient.getQueryState(authMeQueryOptions.queryKey)).toBeUndefined()
   })
 
   it('lets a network error through to the error fallback', async () => {

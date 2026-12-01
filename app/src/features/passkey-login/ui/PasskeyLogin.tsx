@@ -6,10 +6,9 @@ import {
   readLastSignInMethod,
   shouldAutoStartPasskey,
   takeSkipPasskeyAutoStart,
-  writeLastSignInMethod,
 } from '@shared/api/last-sign-in-method'
 import { passkeyErrorKey, passkeysOffered, passkeysSupported, usePasskeyLogin } from '@shared/api/passkeys'
-import { resetCacheForNewTenant } from '@shared/api/session-cache'
+import { startSignedInSession } from '@shared/api/sign-in'
 import { browserPreferenceStorage } from '@shared/preferences/preferences'
 import { PasskeyLoginView } from './PasskeyLoginView'
 
@@ -17,9 +16,7 @@ export function PasskeyLogin() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const login = usePasskeyLogin(() => {
-    writeLastSignInMethod(browserPreferenceStorage(), 'passkey')
-    // Drops every cached read, /me included: the previous user's events must not show for this one.
-    void resetCacheForNewTenant()
+    void startSignedInSession('passkey')
     void navigate({ to: '/' })
   })
   const [lastMethod] = useState(() => readLastSignInMethod(browserPreferenceStorage()))

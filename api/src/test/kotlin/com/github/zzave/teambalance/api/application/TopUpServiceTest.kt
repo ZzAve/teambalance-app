@@ -8,19 +8,25 @@ import com.github.zzave.teambalance.api.domain.model.ActorKind
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
 import com.github.zzave.teambalance.api.domain.model.BunqConnection
 import com.github.zzave.teambalance.api.domain.model.BunqMeLink
+import com.github.zzave.teambalance.api.domain.model.CachedMoneyPool
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
+import com.github.zzave.teambalance.api.domain.model.Money
+import com.github.zzave.teambalance.api.domain.model.MoneyPool
 import com.github.zzave.teambalance.api.domain.model.MoneyPoolSettings
 import com.github.zzave.teambalance.api.domain.model.Role
+import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TopUpAmount
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.BunqConnectionRepository
+import com.github.zzave.teambalance.api.domain.port.MoneyPoolCacheGateway
 import com.github.zzave.teambalance.api.domain.port.MoneyPoolSettingsRepository
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
+import java.time.LocalDate
 
 private val MEMBER = UserId.random()
 
@@ -40,7 +46,14 @@ class TopUpServiceTest : FunSpec({
         connectedAt = Instant.EPOCH,
     )
 
-    fun service(settings: MoneyPoolSettings, actAs: ActAs? = null, connection: BunqConnection? = connected) = TopUpService(
+    val readable = MoneyPool.Connected(Money(0), emptyList(), LocalDate.EPOCH)
+
+    fun service(
+        settings: MoneyPoolSettings,
+        actAs: ActAs? = null,
+        connection: BunqConnection? = connected,
+        pool: MoneyPool = readable,
+    ) = TopUpService(
         settingsRepository = object : MoneyPoolSettingsRepository {
             override fun get() = settings
             override fun save(settings: MoneyPoolSettings) = settings
@@ -48,8 +61,13 @@ class TopUpServiceTest : FunSpec({
         connectionRepository = object : BunqConnectionRepository {
             override fun find() = connection
             override fun save(connection: BunqConnection) = error("not used")
+            override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
             override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
             override fun delete() = error("not used")
+        },
+        cache = object : MoneyPoolCacheGateway {
+            override fun read(teamId: TeamId, account: BunqAccountId) = CachedMoneyPool(pool, refreshing = false)
+            override fun evict(teamId: TeamId) = error("not used")
         },
         teamRepository = directory.teamRepository(),
         teamMemberRepository = members,
@@ -79,6 +97,14 @@ class TopUpServiceTest : FunSpec({
         shouldThrow<TopUpUnavailableException> {
             service(MoneyPoolSettings(true, bunqMeLink = link), connection = connected.copy(accountId = null))
                 .topUpLink(MEMBER, team, TopUpAmount(20))
+        }
+    }
+
+    test("is unavailable when the pool is not Connected, the same rule as canTopUp") {
+        listOf(MoneyPool.Rejected, MoneyPool.Unavailable).forEach { pool ->
+            shouldThrow<TopUpUnavailableException> {
+                service(MoneyPoolSettings(true, bunqMeLink = link), pool = pool).topUpLink(MEMBER, team, TopUpAmount(20))
+            }
         }
     }
 

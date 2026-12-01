@@ -183,6 +183,8 @@ private class ChangingConnections(private val first: BunqConnection?, private va
 
     override fun save(connection: BunqConnection) = error("not used")
 
+    override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
+
     override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
 
     override fun delete() = error("not used")
@@ -241,6 +243,8 @@ class MoneyPoolServiceTest : FunSpec({
             }
 
             override fun save(connection: BunqConnection) = error("not used")
+
+            override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
 
             override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
 

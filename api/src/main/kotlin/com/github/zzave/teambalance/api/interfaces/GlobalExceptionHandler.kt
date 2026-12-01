@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.interfaces
 
 import com.github.zzave.teambalance.api.domain.exception.BadRequestException
+import com.github.zzave.teambalance.api.domain.exception.BunqUnavailableException
 import com.github.zzave.teambalance.api.domain.exception.ConflictException
 import com.github.zzave.teambalance.api.domain.exception.ForbiddenException
 import com.github.zzave.teambalance.api.domain.exception.MatchFeedUnavailableException
@@ -46,7 +47,7 @@ class GlobalExceptionHandler {
         ResponseEntity.status(HttpStatus.CONFLICT)
             .body(mapOf("error" to (ex.message ?: "Conflict"), "code" to ex.code))
 
-    @ExceptionHandler(MoneyPoolUnavailableException::class, MatchFeedUnavailableException::class)
+    @ExceptionHandler(MoneyPoolUnavailableException::class, MatchFeedUnavailableException::class, BunqUnavailableException::class)
     fun handleUnavailable(ex: TeambalanceException): ResponseEntity<Map<String, String>> =
         ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(mapOf("error" to (ex.message ?: "Unavailable")))
 

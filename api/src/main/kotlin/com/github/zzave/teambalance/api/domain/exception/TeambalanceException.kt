@@ -53,6 +53,12 @@ class InvalidPaymentAliasException(message: String) : BadRequestException(messag
 
 class MoneyPoolUnavailableException : TeambalanceException("Bunq is unavailable")
 
+class BunqUnavailableException(message: String, cause: Throwable? = null) : TeambalanceException(message) {
+    init {
+        cause?.let(::initCause)
+    }
+}
+
 class MatchFeedUnavailableException(message: String, cause: Throwable? = null) : TeambalanceException(message) {
     init {
         cause?.let(::initCause)

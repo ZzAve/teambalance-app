@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.interfaces
 
 import com.github.zzave.teambalance.api.domain.exception.BunqGrantRejectedException
+import com.github.zzave.teambalance.api.domain.exception.BunqUnavailableException
 import com.github.zzave.teambalance.api.domain.model.BunqAccount
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
 import com.github.zzave.teambalance.api.domain.model.BunqAuthorizationCode
@@ -26,6 +27,10 @@ class SwitchableBunqGateway(private val delegate: BunqGateway) : BunqGateway {
     @Volatile
     var rejecting = false
 
+    /** Listing the grant's accounts fails the way the real adapter fails when Bunq does not answer. */
+    @Volatile
+    var listingUnavailable = false
+
     private val balanceCalls = AtomicInteger()
     val reads get() = balanceCalls.get()
 
@@ -34,7 +39,8 @@ class SwitchableBunqGateway(private val delegate: BunqGateway) : BunqGateway {
     override fun exchangeCode(code: BunqAuthorizationCode, redirectUri: String): BunqGrant =
         delegate.exchangeCode(code, redirectUri)
 
-    override fun listAccounts(grant: BunqGrant): List<BunqAccount> = delegate.listAccounts(grant)
+    override fun listAccounts(grant: BunqGrant): List<BunqAccount> =
+        if (listingUnavailable) throw BunqUnavailableException("injected Bunq outage") else delegate.listAccounts(grant)
 
     override fun fetchBalance(grant: BunqGrant, account: BunqAccountId): Money {
         balanceCalls.incrementAndGet()

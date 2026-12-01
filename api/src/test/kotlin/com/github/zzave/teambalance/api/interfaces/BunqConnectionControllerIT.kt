@@ -79,6 +79,9 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
     lateinit var moneyPoolCache: MoneyPoolCacheGateway
 
     @Autowired
+    lateinit var bunqGateway: SwitchableBunqGateway
+
+    @Autowired
     @Qualifier(BunqGrantCipherConfiguration.BEAN_NAME)
     lateinit var grantCipher: TokenCipher
 
@@ -88,6 +91,7 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
         beforeTest { CalendarLinkFixture.seed(jdbcTemplate, tenantSchemaAdapter) }
 
         afterTest {
+            bunqGateway.listingUnavailable = false
             listOf(ALPHA_TEAM, BETA_TEAM).forEach { team -> moneyPoolCache.evict(TeamId(UUID.fromString(team))) }
             listOf(ALPHA_SCHEMA, BETA_SCHEMA).forEach { schema -> jdbcTemplate.update("DELETE FROM $schema.bunq_connection") }
             jdbcTemplate.update("DELETE FROM public.bunq_oauth_states WHERE team_id IN (?::uuid, ?::uuid)", ALPHA_TEAM, BETA_TEAM)
@@ -189,6 +193,17 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
             api(pick(TEAMKAS), ALPHA_MEMBER)
                 .andExpect(status().isUnprocessableEntity)
                 .andExpect(jsonPath("$.code").value("BUNQ_REJECTED"))
+        }
+
+        test("listing and picking are 503 while Bunq does not answer, and the pick is left as it was") {
+            connect(newLogin())
+            api(pick(TEAMKAS), ALPHA_MEMBER).andExpect(status().isNoContent)
+            bunqGateway.listingUnavailable = true
+
+            api(get(ACCOUNT), ALPHA_MEMBER).andExpect(status().isServiceUnavailable)
+            api(pick(PRIVE), ALPHA_MEMBER).andExpect(status().isServiceUnavailable)
+
+            pickedAccount(ALPHA_SCHEMA) shouldBe TEAMKAS
         }
 
         test("a revoked grant is noticed by list and pick, which evict the cached balance; connecting again repairs it") {

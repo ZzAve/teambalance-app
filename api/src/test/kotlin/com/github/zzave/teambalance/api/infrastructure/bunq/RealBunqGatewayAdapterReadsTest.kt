@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.bunq
 
+import com.github.zzave.teambalance.api.domain.exception.BunqUnavailableException
 import com.bunq.sdk.BUNQ_SANDBOX_OAUTH
 import com.github.zzave.teambalance.api.application.TokenCipher
 import com.github.zzave.teambalance.api.application.TokenCipher.Purpose

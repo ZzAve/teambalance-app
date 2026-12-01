@@ -46,7 +46,7 @@ export async function startBunqConnection(): Promise<string> {
   return bunqAuthorizeUrlOf(await api.startBunqConnection())
 }
 
-/** A Bunq connection request the API refused (400, 403, 404, 422). */
+/** A Bunq connection request the API refused (400, 403, 404, 422), or Bunq did not answer (503). */
 export class BunqConnectionError extends ApiError {
   constructor(status: number) {
     super(status, 'FAILED', `The Bunq connection request failed with status ${status}`)

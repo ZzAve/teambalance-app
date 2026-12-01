@@ -116,11 +116,28 @@ private class TenantScopedConnections : TenantScopeGateway, BunqConnectionReposi
         }
     }
 
-    override fun find() = perSchema[scope ?: error("no tenant in scope")]
+    /** Runs once, right after the next read, to let something else happen to the team between a read and a write. */
+    var afterNextFind: () -> Unit = {}
+
+    override fun find(): BunqConnection? {
+        val found = perSchema[scope ?: error("no tenant in scope")]
+        val hook = afterNextFind
+        afterNextFind = {}
+        hook()
+        return found
+    }
 
     override fun save(connection: BunqConnection) {
         check(!failSaves) { "database down" }
         perSchema[scope ?: error("no tenant in scope")] = connection
+    }
+
+    override fun replace(expected: BunqConnection?, connection: BunqConnection): Boolean {
+        check(!failSaves) { "database down" }
+        val schema = scope ?: error("no tenant in scope")
+        if (perSchema[schema] != expected) return false
+        perSchema[schema] = connection
+        return true
     }
 
     override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken): Boolean {
@@ -585,6 +602,29 @@ class BunqConnectionServiceTest : FunSpec() {
 
                 f.pickedAccount() shouldBe null
                 f.grantIn(f.teamSchema) shouldBe "token-for-second"
+            }
+
+            test("a pick between the reconnect's read and its write wins: the reconnect fails and changes nothing") {
+                val f = Fixture()
+                f.connected("first")
+                val state = f.startFlow()
+                f.tenants.afterNextFind = { f.service.pickAccount(admin, f.team, BunqAccountId("acc-2")) }
+
+                f.complete(state, "second", null).result shouldBe BunqConnectResult.FAILED
+
+                f.pickedAccount() shouldBe BunqAccountId("acc-2")
+                f.grantIn(f.teamSchema) shouldBe "token-for-first"
+            }
+
+            test("a Disconnect between the reconnect's read and its write wins: the reconnect fails and connects nothing") {
+                val f = Fixture()
+                f.connected("first")
+                val state = f.startFlow()
+                f.tenants.afterNextFind = { f.service.disconnect(admin, f.team) }
+
+                f.complete(state, "second", null).result shouldBe BunqConnectResult.FAILED
+
+                f.tenants.hasNoConnections() shouldBe true
             }
         }
 

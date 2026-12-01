@@ -50,7 +50,7 @@ class MoneyPoolService(
             CachedMoneyPool(MoneyPool.Off, refreshing = false)
         }
         val pool = cached.pool.withBeerFigures(settings).withMembers(teamId, viewerId)
-        val canTopUp = pool is MoneyPool.Connected && settings.topUpLink != null
+        val canTopUp = settings.canTopUp(pool)
         if (pool == MoneyPool.Off) return MoneyPoolOverview(pool, canTopUp, cached.refreshing)
 
         val connected = pool as? MoneyPool.Connected

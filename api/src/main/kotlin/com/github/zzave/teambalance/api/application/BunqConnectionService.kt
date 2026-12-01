@@ -213,15 +213,17 @@ class BunqConnectionService(
             // Bound to the team the grant is for, which is the team whose schema [routing] points at. The tenant of the
             // callback request itself may be another team's.
             tenantScopeGateway.within(routing) {
-                val kept = connectionRepository.find()?.accountId?.takeIf { picked -> accounts.any { it.id == picked } }
-                connectionRepository.save(
-                    BunqConnection(
-                        accountId = kept,
-                        grant = config.grantSeal.seal(grant, pending.teamId),
-                        connectedBy = pending.adminUserId,
-                        connectedAt = now,
-                    ),
+                val current = connectionRepository.find()
+                val kept = current?.accountId?.takeIf { picked -> accounts.any { it.id == picked } }
+                val next = BunqConnection(
+                    accountId = kept,
+                    grant = config.grantSeal.seal(grant, pending.teamId),
+                    connectedBy = pending.adminUserId,
+                    connectedAt = now,
                 )
+                // A pick, disconnect or other connect since the read wins, so a disconnect is never undone; no retry,
+                // the Admin connects again.
+                if (!connectionRepository.replace(current, next)) throw BunqConnectionChangedException()
                 moneyPoolCache.evict(pending.teamId)
             }
             BunqConnectOutcome(BunqConnectResult.CONNECTED, teamSlug)

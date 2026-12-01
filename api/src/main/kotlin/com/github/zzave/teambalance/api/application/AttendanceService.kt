@@ -34,6 +34,7 @@ class AttendanceService(
         changedBy: UserId,
     ): Attendance? {
         authorizationService.requireMember(userId, teamId)
+        requireAnswer(state)
         if (eventRepository.findById(eventId) == null) return null
 
         val existing = attendanceRepository.findByEventIdAndUserId(eventId, userId)
@@ -78,9 +79,8 @@ class AttendanceService(
         changedBy: UserId,
     ): List<EventId> {
         authorizationService.requireMember(userId, teamId)
-        // A NOT_RESPONDED row would contradict the rule that not-responded *is* the missing row, and
-        // would then block the very re-tap this feature exists for. There is no such thing to create.
-        if (eventIds.isEmpty() || state == AttendanceState.NOT_RESPONDED) return emptyList()
+        requireAnswer(state)
+        if (eventIds.isEmpty()) return emptyList()
 
         val now = clock.instant()
         val answered = attendanceRepository.findByUserIdAndEventIds(userId, eventIds).map { it.eventId }.toSet()
@@ -128,6 +128,11 @@ class AttendanceService(
         attendanceRepository.deleteByEventId(eventId)
         return true
     }
+
+    // A NOT_RESPONDED row would contradict the rule that not-responded *is* the missing row, and would make
+    // Bulk Attend skip the event. IllegalArgumentException is a 400 at the edge.
+    private fun requireAnswer(state: AttendanceState) =
+        require(state != AttendanceState.NOT_RESPONDED) { "Not responded is not an answer" }
 
     fun findMember(teamId: TeamId, userId: UserId): TeamMember? =
         teamMemberRepository.findMembersByUserIds(teamId, setOf(userId)).values.firstOrNull()

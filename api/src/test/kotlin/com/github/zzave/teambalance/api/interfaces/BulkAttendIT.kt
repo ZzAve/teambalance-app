@@ -91,6 +91,33 @@ class BulkAttendIT : TeamBalanceIT() {
             stateOf(answered, caller) shouldBe "MAYBE"
         }
 
+        // Not responded is the absence of a row: a stored NOT_RESPONDED row would read as a blank yet make
+        // Bulk Attend skip the event.
+        test("not responded is refused as an answer, singly and in bulk, and stores no row") {
+            provision()
+            val teamId = UUID.randomUUID()
+            val caller = newTeamMember(teamId, "bulk-blank@test.com", "Bo Blank")
+            val event = insertEvent(caller, FUTURE)
+
+            val single = perform(
+                MockMvcRequestBuilders.put("/api/events/$event/attendances/$caller"),
+                caller,
+                """{"state":"NOT_RESPONDED"}""",
+            )
+            mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(single))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest)
+            val bulk = perform(
+                MockMvcRequestBuilders.post(BATCH_PATH),
+                caller,
+                """{"userId":"$caller","eventIds":["$event"],"state":"NOT_RESPONDED"}""",
+            )
+            mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(bulk))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest)
+
+            attendanceRowCount(event, caller) shouldBe 0
+            bulkAttend(caller, caller, listOf(event)) shouldBe setOf(event.toString())
+        }
+
         test("bulk attend for a fellow team member succeeds (trust-based, ADR-0003)") {
             provision()
             val teamId = UUID.randomUUID()

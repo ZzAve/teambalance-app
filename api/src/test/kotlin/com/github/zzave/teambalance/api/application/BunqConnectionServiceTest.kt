@@ -217,7 +217,7 @@ class BunqConnectionServiceTest : FunSpec() {
                 directory.join(member, team, Role.USER)
                 directory.join(otherAdmin, otherTeam, Role.ADMIN)
                 val actAsGrant = actingOperator?.let { ActAs.enter(it, team, START) }
-                episodes = InMemoryActAsRepository().also { repo -> actAsGrant?.let(repo::save) }
+                episodes = InMemoryActAsRepository().also { repo -> actAsGrant?.let(repo::enter) }
                 actAsGateway = FakeActAsGateway(actAsGrant)
                 service = buildService(connectEnabled)
                 tenants.requestSchema(directory.schemaOf(otherTeam))

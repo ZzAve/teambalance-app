@@ -179,7 +179,7 @@ class AuthServiceTest : FunSpec() {
             val directory = TeamDirectory()
             val episodes = InMemoryActAsRepository()
             val team = directory.addTeam("Dames 5", "dames-5")
-            episodes.save(ActAs.enter(userId = userId, teamId = team, now = Instant.EPOCH))
+            episodes.enter(ActAs.enter(userId = userId, teamId = team, now = Instant.EPOCH))
 
             serviceWith(gateway, directory, episodes = episodes).startSession(userId)
 

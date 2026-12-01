@@ -75,6 +75,16 @@ class JooqInvitationRepositoryAdapterIT : TeamBalanceIT() {
             invitations.consume(link.id, now()) shouldBe false
         }
 
+        test("an ADMIN link revoked after it was read can no longer be consumed") {
+            val link = invitation(Role.ADMIN)
+            invitations.save(link)
+            invitations.findById(link.id) shouldBe link
+
+            invitations.expireActive(TEAM, Role.ADMIN, now())
+
+            invitations.consume(link.id, now().plusSeconds(1)) shouldBe false
+        }
+
         test("expiring one role leaves the other role's live link alone") {
             val user = invitation(Role.USER)
             val admin = invitation(Role.ADMIN)

@@ -53,8 +53,8 @@ runs:
 
     # The Chromium binary only changes when Playwright's version does, so cache
     # ~/.cache/ms-playwright keyed on that version (not the whole lockfile, which every
-    # dependency bump changes). On a hit we skip the (slow) browser download and only re-run
-    # install-deps, which installs the apt system libraries that live outside the cached directory.
+    # dependency bump changes). On a hit there is no install at all: the GitHub runner image already
+    # carries the system libraries Chromium needs, so `install-deps` only spent ~35 s in apt.
     - name: Read Playwright version
       if: ${{ inputs.playwright == 'true' }}
       id: playwright-version
@@ -73,10 +73,4 @@ runs:
       if: ${{ inputs.playwright == 'true' && steps.playwright-cache.outputs.cache-hit != 'true' }}
       shell: bash
       run: npx playwright install --with-deps chromium
-      working-directory: app
-
-    - name: Install Playwright system deps (cached browser)
-      if: ${{ inputs.playwright == 'true' && steps.playwright-cache.outputs.cache-hit == 'true' }}
-      shell: bash
-      run: npx playwright install-deps chromium
       working-directory: app

@@ -111,7 +111,7 @@ private class EventFakeMemberRepo(private val admins: Set<UserId>) : TeamMemberR
         teamId: TeamId,
         userId: UserId,
         displayName: DisplayName,
-        role: Role,
+        role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,

@@ -106,19 +106,23 @@ private class FakeMembershipRepo(
         teamId: TeamId,
         userId: UserId,
         displayName: DisplayName,
-        role: Role,
+        role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: java.time.Instant?,
     ) {
+        editedRoles += role
         userRepo.findById(userId)?.let { userRepo.save(it.copy(displayName = displayName)) }
         store[teamId to userId]?.apply {
-            this.role = role
+            role?.let { this.role = it }
             this.positionId = positionId
             this.shirtNumber = shirtNumber
             if (markOnboardedAt != null) onboarded = true
         }
     }
+    // The role each applyMemberEdit was given, null meaning "leave it".
+    val editedRoles = mutableListOf<Role?>()
+
     override fun countAdmins(teamId: TeamId): Int =
         store.count { it.key.first == teamId && it.value.active && it.value.role == Role.ADMIN }
 
@@ -403,6 +407,13 @@ class MemberServiceTest : FunSpec() {
             val (service, _, memberRepo) = newService(lisaRole = Role.ADMIN)
             service.completeOnboarding(lisaId, teamId, "Lisa Nova", null)
             memberRepo.findRole(teamId, lisaId) shouldBe Role.ADMIN
+        }
+
+        // Writing back the role read earlier would revert a promotion committed in between.
+        test("completeOnboarding does not write the role at all") {
+            val (service, _, memberRepo) = newService()
+            service.completeOnboarding(lisaId, teamId, "Lisa Nova", null)
+            memberRepo.editedRoles shouldBe listOf(null)
         }
     }
 }

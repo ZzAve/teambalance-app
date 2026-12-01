@@ -107,7 +107,7 @@ private class FakeAdminRepo(private val admins: Set<UserId>) : TeamMemberReposit
         teamId: TeamId,
         userId: UserId,
         displayName: DisplayName,
-        role: Role,
+        role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,

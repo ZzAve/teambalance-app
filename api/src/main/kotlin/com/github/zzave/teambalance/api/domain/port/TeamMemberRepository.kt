@@ -41,7 +41,10 @@ interface TeamMemberRepository {
 
     fun updateRole(teamId: TeamId, userId: UserId, role: Role)
 
-    /** Soft-removes a member from the team by setting active=false. */
+    /**
+     * Soft-removes a member from the team by setting active=false. Throws LastAdminException, checked
+     * in the same transaction as the write, when the member is the team's only active admin.
+     */
     fun deactivate(teamId: TeamId, userId: UserId)
 
     /** Assigns [positionId] to an active member, or clears the assignment when null. */
@@ -50,13 +53,15 @@ interface TeamMemberRepository {
     /**
      * Applies a validated member edit — display name, [role], [positionId], [shirtNumber], and (when
      * [markOnboardedAt] is non-null) the one-time onboarding stamp — as ONE unit. All guards are the
-     * caller's responsibility and run before this.
+     * caller's responsibility and run before this, except the last-admin rule: demoting the team's
+     * only active admin throws LastAdminException, checked in the same transaction as the write. A
+     * null [role] leaves the role untouched.
      */
     fun applyMemberEdit(
         teamId: TeamId,
         userId: UserId,
         displayName: DisplayName,
-        role: Role,
+        role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant? = null,

@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.TeamBalanceIT
+import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.ShirtNumber
@@ -10,7 +11,9 @@ import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantContext
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.public_.Tables.TEAM_MEMBERS
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.jooq.ExecuteContext
 import org.jooq.impl.QOM
 import org.springframework.beans.factory.annotation.Autowired
@@ -57,6 +60,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
         test("deactivate flips active to false so the member drops from findRole and findByTeamId") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = true)
+            seedMemberOnTeam(teamId, role = "ADMIN", active = true) // the last admin cannot leave
             teamMemberRepository.deactivate(teamId, userId)
             teamMemberRepository.findRole(teamId, userId) shouldBe null
             teamMemberRepository.findByTeamId(teamId).any { it.userId == userId } shouldBe false
@@ -140,6 +144,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
         test("a removed admin re-joins as a plain USER, not as an admin") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = true)
+            seedMemberOnTeam(teamId, role = "ADMIN", active = true) // the last admin cannot leave
             teamMemberRepository.deactivate(teamId, userId)
 
             teamMemberRepository.addMember(teamId, userId)
@@ -256,6 +261,40 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
                 Int::class.java, teamId.value, newcomer.value,
             ) shouldBe 1
         }
+
+        test("deactivate refuses to remove the team's last admin") {
+            val (teamId, adminId) = seedMember(role = "ADMIN", active = true)
+            shouldThrow<LastAdminException> { teamMemberRepository.deactivate(teamId, adminId) }
+            teamMemberRepository.countAdmins(teamId) shouldBe 1
+        }
+
+        test("applyMemberEdit refuses to demote the team's last admin") {
+            val (teamId, adminId) = seedMember(role = "ADMIN", active = true)
+            shouldThrow<LastAdminException> { editRole(teamId, adminId, Role.USER) }
+            teamMemberRepository.findRole(teamId, adminId) shouldBe Role.ADMIN
+        }
+
+        // Two admins remove/demote each other at the same time: one must win and one must fail.
+        test("two admins removing and demoting each other concurrently leave one admin") {
+            val (teamId, adminA) = seedMember(role = "ADMIN", active = true)
+            val adminB = seedMemberOnTeam(teamId, role = "ADMIN", active = true)
+
+            val failures = runConcurrently(
+                { teamMemberRepository.deactivate(teamId, adminA) },
+                { editRole(teamId, adminB, Role.USER) },
+            )
+
+            teamMemberRepository.countAdmins(teamId) shouldBe 1
+            failures.size shouldBe 1
+            failures.single().shouldBeInstanceOf<LastAdminException>()
+        }
+
+        // Onboarding passes no role, so a promotion committed meanwhile is not written back.
+        test("applyMemberEdit with a null role leaves the member's role untouched") {
+            val (teamId, userId) = seedMember(role = "ADMIN", active = true)
+            editRole(teamId, userId, role = null)
+            teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN
+        }
     }
 
     private fun seedRemovedMember(): Pair<TeamId, UserId> {
@@ -275,6 +314,16 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             role = Role.USER,
             positionId = null,
             shirtNumber = shirtNumber,
+        )
+
+    private fun editRole(teamId: TeamId, userId: UserId, role: Role?) =
+        teamMemberRepository.applyMemberEdit(
+            teamId = teamId,
+            userId = userId,
+            displayName = DisplayName("Test Member"),
+            role = role,
+            positionId = null,
+            shirtNumber = null,
         )
 
     private fun shirtNumberOf(teamId: TeamId, userId: UserId) =

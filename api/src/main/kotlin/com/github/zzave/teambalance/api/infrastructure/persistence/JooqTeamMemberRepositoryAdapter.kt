@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.persistence
 
+import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.PhotoVersion
 import com.github.zzave.teambalance.api.domain.model.PositionId
@@ -131,6 +132,7 @@ class JooqTeamMemberRepositoryAdapter(
     // re-joins starts without either.
     @Transactional
     override fun deactivate(teamId: TeamId, userId: UserId) {
+        requireAnotherAdmin(teamId, userId)
         dsl.update(TEAM_MEMBERS)
             .set(TEAM_MEMBERS.ACTIVE, false)
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
@@ -200,7 +202,7 @@ class JooqTeamMemberRepositoryAdapter(
         teamId: TeamId,
         userId: UserId,
         displayName: DisplayName,
-        role: Role,
+        role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,
@@ -208,7 +210,10 @@ class JooqTeamMemberRepositoryAdapter(
         // The platform name is deliberately NOT written here (ADR-0026): it is the teamless fallback
         // and the onboarding seed, and a team-scoped edit updating it is exactly the cross-team
         // rename that multi-team membership turned into a bug.
-        setRole(teamId, userId, role)
+        if (role != null) {
+            if (role != Role.ADMIN) requireAnotherAdmin(teamId, userId)
+            setRole(teamId, userId, role)
+        }
         writeProfile(userId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
         if (markOnboardedAt != null) {
             markOnboarded(teamId, userId, markOnboardedAt)
@@ -222,6 +227,23 @@ class JooqTeamMemberRepositoryAdapter(
             .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
             .execute()
+    }
+
+    /**
+     * Throws [LastAdminException] when [userId] is the team's only active admin. Locks the team's
+     * active admin rows first, so concurrent removals and demotions run this check one after another;
+     * under READ COMMITTED a waiting lock re-reads a row once its holder commits, so it sees the
+     * other's result. The caller must write in the same transaction.
+     */
+    private fun requireAnotherAdmin(teamId: TeamId, userId: UserId) {
+        val admins = dsl.select(TEAM_MEMBERS.USER_ID)
+            .from(TEAM_MEMBERS)
+            .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+            .and(TEAM_MEMBERS.ROLE.eq(Role.ADMIN.toDbValue()))
+            .and(TEAM_MEMBERS.ACTIVE.isTrue)
+            .forUpdate()
+            .fetch(TEAM_MEMBERS.USER_ID)
+        if (admins == listOf(userId.value)) throw LastAdminException(teamId)
     }
 
     override fun countAdmins(teamId: TeamId): Int =

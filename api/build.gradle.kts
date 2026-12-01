@@ -134,7 +134,8 @@ tasks.withType<Test> {
     maxHeapSize = "1g"
     // Each fork starts its own Testcontainers Postgres (TeamBalanceIT's companion object) and its own
     // Spring context cache, so forks share no state. Four matches the 4 vCPUs of a GitHub runner.
-    maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+    maxParallelForks = providers.gradleProperty("testForks").map(String::toInt)
+        .getOrElse(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
 }
 
 // Spring AOT bean-definition generation must see the SAME bean set that prod runs with, because

@@ -1,10 +1,40 @@
 package com.github.zzave.teambalance.api.domain.model
 
 import com.github.zzave.teambalance.api.domain.exception.InvalidTeamRequestTextException
+import com.github.zzave.teambalance.api.domain.exception.TeamRequestNotPendingException
 import java.time.Instant
 import java.util.UUID
 
-enum class TeamRequestStatus { PENDING, APPROVED, REJECTED }
+/**
+ * Where a team request stands (ADR-0047). A request starts [Pending]; a Platform Admin decides it once,
+ * into [Approved] or [Rejected], and a decision is final. [TeamRequestEntry.approve] and
+ * [TeamRequestEntry.reject] are the only transitions.
+ */
+sealed interface TeamRequestState {
+    /** True while the request blocks a new one: pending, or approved with a code that can still be used. */
+    fun isOpen(now: Instant): Boolean
+
+    fun usableCode(now: Instant): CreationCode? = null
+
+    data object Pending : TeamRequestState {
+        override fun isOpen(now: Instant) = true
+    }
+
+    /**
+     * [code] is the minted code row as it is now (usable, consumed or expired). It is null only for a request
+     * whose code was revoked before V020 made a request's code impossible to revoke.
+     */
+    data class Approved(val decidedAt: Instant, val code: TeamCreationCode?) : TeamRequestState {
+        override fun isOpen(now: Instant) = usableCode(now) != null
+
+        override fun usableCode(now: Instant): CreationCode? =
+            code?.takeIf { it.consumedAt == null && (it.expiresAt == null || it.expiresAt > now) }?.code
+    }
+
+    data class Rejected(val decidedAt: Instant, val reason: TeamRequestReason?) : TeamRequestState {
+        override fun isOpen(now: Instant) = false
+    }
+}
 
 data class TeamRequestEntry(
     val id: UUID,
@@ -12,14 +42,18 @@ data class TeamRequestEntry(
     val requesterEmail: Email,
     val teamName: TeamName,
     val purpose: TeamRequestPurpose,
-    val status: TeamRequestStatus,
-    val rejectReason: TeamRequestReason?,
     val requestedAt: Instant,
-    val decidedAt: Instant?,
-    val creationCode: TeamCreationCode?,
+    val state: TeamRequestState,
 ) {
-    fun usableCode(now: Instant): CreationCode? =
-        creationCode?.takeIf { it.consumedAt == null && (it.expiresAt == null || it.expiresAt > now) }?.code
+    fun approve(decidedAt: Instant, code: TeamCreationCode): TeamRequestState.Approved = when (state) {
+        TeamRequestState.Pending -> TeamRequestState.Approved(decidedAt, code)
+        is TeamRequestState.Approved, is TeamRequestState.Rejected -> throw TeamRequestNotPendingException(id)
+    }
+
+    fun reject(decidedAt: Instant, reason: TeamRequestReason?): TeamRequestState.Rejected = when (state) {
+        TeamRequestState.Pending -> TeamRequestState.Rejected(decidedAt, reason)
+        is TeamRequestState.Approved, is TeamRequestState.Rejected -> throw TeamRequestNotPendingException(id)
+    }
 
     companion object {
         const val CODE_VALIDITY_DAYS = 30L

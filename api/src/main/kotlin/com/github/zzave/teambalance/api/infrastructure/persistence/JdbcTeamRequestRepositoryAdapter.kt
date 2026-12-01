@@ -10,7 +10,7 @@ import com.github.zzave.teambalance.api.domain.model.TeamName
 import com.github.zzave.teambalance.api.domain.model.TeamRequestEntry
 import com.github.zzave.teambalance.api.domain.model.TeamRequestPurpose
 import com.github.zzave.teambalance.api.domain.model.TeamRequestReason
-import com.github.zzave.teambalance.api.domain.model.TeamRequestStatus
+import com.github.zzave.teambalance.api.domain.model.TeamRequestState
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.TeamCreationCodeRepository
 import com.github.zzave.teambalance.api.domain.port.TeamRequestRepository
@@ -126,11 +126,17 @@ class JdbcTeamRequestRepositoryAdapter(
                 requesterEmail = Email(rs.getString("email")),
                 teamName = TeamName(rs.getString("team_name")),
                 purpose = TeamRequestPurpose(rs.getString("purpose")),
-                status = TeamRequestStatus.valueOf(rs.getString("status")),
-                rejectReason = rs.getString("reject_reason")?.let(TeamRequestReason::ofOrNull),
                 requestedAt = rs.getTimestamp("requested_at").toInstant(),
-                decidedAt = rs.getTimestamp("decided_at")?.toInstant(),
-                creationCode = rs.getString("code")?.let {
+                state = stateOf(rs),
+            )
+        }
+
+        // team_requests_decision_check guarantees decided_at on every decided row.
+        private fun stateOf(rs: ResultSet): TeamRequestState = when (val status = rs.getString("status")) {
+            "PENDING" -> TeamRequestState.Pending
+            "APPROVED" -> TeamRequestState.Approved(
+                decidedAt = rs.getTimestamp("decided_at").toInstant(),
+                code = rs.getString("code")?.let {
                     TeamCreationCode(
                         code = CreationCode(it),
                         createdAt = rs.getTimestamp("code_created_at").toInstant(),
@@ -141,6 +147,11 @@ class JdbcTeamRequestRepositoryAdapter(
                     )
                 },
             )
+            "REJECTED" -> TeamRequestState.Rejected(
+                decidedAt = rs.getTimestamp("decided_at").toInstant(),
+                reason = rs.getString("reject_reason")?.let(TeamRequestReason::ofOrNull),
+            )
+            else -> error("Unknown team request status '$status'")
         }
     }
 }

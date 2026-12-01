@@ -1,10 +1,13 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.CreationCodeConsumedException
+import com.github.zzave.teambalance.api.domain.exception.CreationCodeFromTeamRequestException
 import com.github.zzave.teambalance.api.domain.exception.CreationCodeNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.NotPlatformAdminException
 import com.github.zzave.teambalance.api.domain.model.CreationCode
+import com.github.zzave.teambalance.api.domain.model.Email
 import com.github.zzave.teambalance.api.domain.model.TeamCreationCode
+import com.github.zzave.teambalance.api.domain.model.TeamName
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.PlatformAdminGateway
 import com.github.zzave.teambalance.api.domain.port.TeamCreationCodeRepository
@@ -107,6 +110,14 @@ class CreationCodeAdminServiceTest : FunSpec() {
 
             shouldThrow<CreationCodeConsumedException> { service(codes).revoke(admin, CreationCode("USED")) }
             codes.findByCode(CreationCode("USED")).shouldNotBeNull()
+        }
+
+        test("revoking a code minted by approving a team request throws conflict and keeps it") {
+            val minted = TeamCreationCode(CreationCode("REQ"), now, null, null, null, null, TeamName("Spikers"), Email("a@b.nl"))
+            val codes = FakeCodes(listOf(minted))
+
+            shouldThrow<CreationCodeFromTeamRequestException> { service(codes).revoke(admin, CreationCode("REQ")) }
+            codes.findByCode(CreationCode("REQ")).shouldNotBeNull()
         }
 
         test("every operation is forbidden for a non-admin") {

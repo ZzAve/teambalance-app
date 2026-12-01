@@ -31,8 +31,9 @@ export const Data: Story = {
     await expect(canvas.getByText('For VC Testteam · nieuw@example.com')).toBeInTheDocument()
     await expect(canvas.getByText('Expired')).toBeInTheDocument()
     await expect(canvas.getByText('Used')).toBeInTheDocument()
-    // Only the three unconsumed codes (two active + expired) expose a Revoke button.
-    await expect(canvas.getAllByRole('button', { name: 'Revoke' })).toHaveLength(3)
+    // Only the unconsumed hand-made codes (one active + expired) expose a Revoke button; a code minted
+    // for a team request cannot be revoked (the backend 409s).
+    await expect(canvas.getAllByRole('button', { name: 'Revoke' })).toHaveLength(2)
   },
 }
 

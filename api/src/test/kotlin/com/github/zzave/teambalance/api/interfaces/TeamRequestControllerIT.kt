@@ -14,6 +14,7 @@ import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
@@ -272,6 +273,60 @@ class TeamRequestControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.codes[?(@.code == '$code')].requestedTeamName").value("Blockers"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.codes[?(@.code == '$code')].requestedBy").value(user.email))
+        }
+
+        test("a code minted by approving a request cannot be revoked: the API answers 409, the database refuses the delete") {
+            val user = newRequester()
+            val id = idOf(submit(user.id))
+            val code = json.readTree(
+                post("/api/admin/team-requests/$id/approve", admin).andReturn().response.contentAsString,
+            )["creationCode"].asText()
+
+            dispatch(MockMvcRequestBuilders.delete("/api/admin/creation-codes/$code").with(loginAs(admin)))
+                .andExpect(MockMvcResultMatchers.status().isConflict)
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("CREATION_CODE_FROM_REQUEST"))
+            shouldThrow<DataIntegrityViolationException> {
+                jdbcTemplate.update("DELETE FROM public.team_creation_codes WHERE code = ?", code)
+            }
+
+            dispatch(MockMvcRequestBuilders.get("/api/team-requests/mine").with(loginAs(user.id)))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.status").value("APPROVED"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.creationCode").value(code))
+        }
+
+        test("the database refuses a pending request with a decision and a decided request without decided_at") {
+            val user = newRequester()
+            fun insert(status: String, decidedAt: Instant?, decidedBy: String?) = jdbcTemplate.update(
+                "INSERT INTO public.team_requests (user_id, team_name, purpose, status, requested_at, decided_at, " +
+                    "decided_by_user_id) VALUES (?::uuid, 'T', 'p', ?, now(), ?, ?::uuid)",
+                user.id,
+                status,
+                decidedAt?.let { Timestamp.from(it) },
+                decidedBy,
+            )
+
+            shouldThrow<DataIntegrityViolationException> { insert("PENDING", Instant.now(), null) }
+            shouldThrow<DataIntegrityViolationException> { insert("PENDING", null, admin) }
+            shouldThrow<DataIntegrityViolationException> { insert("REJECTED", null, admin) }
+            shouldThrow<DataIntegrityViolationException> { insert("APPROVED", null, null) }
+            insert("PENDING", null, null) shouldBe 1
+        }
+
+        test("deleting the deciding admin's account keeps the decided request valid") {
+            val user = newRequester()
+            val decider = newRequester()
+            jdbcTemplate.update(
+                "INSERT INTO public.team_requests (user_id, team_name, purpose, status, requested_at, decided_at, " +
+                    "decided_by_user_id) VALUES (?::uuid, 'T', 'p', 'REJECTED', now(), now(), ?::uuid)",
+                user.id,
+                decider.id,
+            )
+
+            jdbcTemplate.update("DELETE FROM public.users WHERE id = ?::uuid", decider.id)
+
+            dispatch(MockMvcRequestBuilders.get("/api/team-requests/mine").with(loginAs(user.id)))
+                .andExpect(MockMvcResultMatchers.status().isOk)
+                .andExpect(MockMvcResultMatchers.jsonPath("$.status").value("REJECTED"))
         }
 
         test("a plain user is forbidden from every admin endpoint, an anonymous caller is unauthorized") {

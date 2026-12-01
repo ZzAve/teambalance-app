@@ -1,14 +1,13 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.TeamRequestNotFoundException
-import com.github.zzave.teambalance.api.domain.exception.TeamRequestNotPendingException
 import com.github.zzave.teambalance.api.domain.exception.TeamRequestPendingException
 import com.github.zzave.teambalance.api.domain.model.PlatformAdminAllowlist
+import com.github.zzave.teambalance.api.domain.model.TeamCreationCode
 import com.github.zzave.teambalance.api.domain.model.TeamNaming
 import com.github.zzave.teambalance.api.domain.model.TeamRequestEntry
 import com.github.zzave.teambalance.api.domain.model.TeamRequestPurpose
 import com.github.zzave.teambalance.api.domain.model.TeamRequestReason
-import com.github.zzave.teambalance.api.domain.model.TeamRequestStatus
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.EmailGateway
 import com.github.zzave.teambalance.api.domain.port.PlatformAdminGateway
@@ -42,7 +41,7 @@ class TeamRequestService(
         val purpose = TeamRequestPurpose(rawPurpose)
         // An approved, still-usable code counts as open too: ask again only once it is used or expired (ADR-0047).
         // shortcut: check-then-insert, not race-proof; a double submit in that window only adds a second request.
-        if (repository.findLatestByUser(callerId)?.usableCode(clock.instant()) != null) {
+        if (repository.findLatestByUser(callerId)?.state?.isOpen(clock.instant()) == true) {
             throw TeamRequestPendingException()
         }
         val request = repository.insertPending(callerId, teamName, purpose, clock.instant())
@@ -66,20 +65,16 @@ class TeamRequestService(
 
     fun approve(callerId: UserId, id: UUID): TeamRequestEntry {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
-        requirePending(id)
         val now = clock.instant()
-        val approved = repository.approve(
-            id = id,
-            decidedBy = callerId,
-            code = CreationCodeAdminService.generateCode(),
-            now = now,
-            codeExpiresAt = now.plus(TeamRequestEntry.CODE_VALIDITY_DAYS, ChronoUnit.DAYS),
-        )
+        val code = CreationCodeAdminService.generateCode()
+        val expiresAt = now.plus(TeamRequestEntry.CODE_VALIDITY_DAYS, ChronoUnit.DAYS)
+        find(id).approve(now, TeamCreationCode(code, now, expiresAt, null, null, null))
+        val approved = repository.approve(id = id, decidedBy = callerId, code = code, now = now, codeExpiresAt = expiresAt)
         bestEffort("approved mail for $id") {
             emailGateway.sendTeamRequestApproved(
                 approved.requesterEmail,
                 approved.teamName.value,
-                checkNotNull(approved.creationCode).code,
+                code,
                 languageOf(approved),
             )
         }
@@ -89,8 +84,9 @@ class TeamRequestService(
     fun reject(callerId: UserId, id: UUID, rawReason: String?): TeamRequestEntry {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
         val reason = TeamRequestReason.ofOrNull(rawReason)
-        requirePending(id)
-        val rejected = repository.reject(id, callerId, reason, clock.instant())
+        val now = clock.instant()
+        find(id).reject(now, reason)
+        val rejected = repository.reject(id, callerId, reason, now)
         bestEffort("rejected mail for $id") {
             emailGateway.sendTeamRequestRejected(
                 rejected.requesterEmail,
@@ -102,14 +98,9 @@ class TeamRequestService(
         return rejected
     }
 
-    // 404 for an unknown id; the not-pending 409 is raised by the repository's conditional update, so a
-    // decision racing this check is refused too.
-    private fun requirePending(id: UUID) {
-        val request = repository.findById(id) ?: throw TeamRequestNotFoundException(id)
-        if (request.status != TeamRequestStatus.PENDING) {
-            throw TeamRequestNotPendingException(id)
-        }
-    }
+    // The domain transition refuses a decided request (409); the repository's conditional update refuses
+    // it too, so a decision racing this read is refused as well.
+    private fun find(id: UUID): TeamRequestEntry = repository.findById(id) ?: throw TeamRequestNotFoundException(id)
 
     private fun languageOf(request: TeamRequestEntry) =
         emailLanguage(userRepository.findLanguage(request.requesterId), null)

@@ -50,21 +50,20 @@ class JdbcTeamCreationCodeRepositoryAdapter(
             LEFT JOIN public.users u ON u.id = r.user_id
             ORDER BY c.created_at DESC
             """.trimIndent(),
-        ) { rs, n ->
-            ROW_MAPPER.mapRow(rs, n)!!.copy(
-                requestedTeamName = rs.getString("requested_team_name")?.let(::TeamName),
-                requestedBy = rs.getString("requested_by")?.let { Email(it) },
-            )
-        }
+            REQUESTED_ROW_MAPPER,
+        )
 
     override fun findByCode(code: CreationCode): TeamCreationCode? =
         jdbcTemplate.query(
             """
-            SELECT code, created_at, expires_at, consumed_at, consumed_by_user_id, created_team_id
-            FROM public.team_creation_codes
-            WHERE code = ?
+            SELECT c.code, c.created_at, c.expires_at, c.consumed_at, c.consumed_by_user_id, c.created_team_id,
+                   r.team_name AS requested_team_name, u.email AS requested_by
+            FROM public.team_creation_codes c
+            LEFT JOIN public.team_requests r ON r.creation_code_id = c.id
+            LEFT JOIN public.users u ON u.id = r.user_id
+            WHERE c.code = ?
             """.trimIndent(),
-            ROW_MAPPER,
+            REQUESTED_ROW_MAPPER,
             code.value,
         ).firstOrNull()
 
@@ -90,6 +89,14 @@ class JdbcTeamCreationCodeRepositoryAdapter(
     }
 
     private companion object {
+        // Joined with the team request (if any) the code was minted for.
+        private val REQUESTED_ROW_MAPPER = RowMapper { rs: ResultSet, n: Int ->
+            ROW_MAPPER.mapRow(rs, n)!!.copy(
+                requestedTeamName = rs.getString("requested_team_name")?.let(::TeamName),
+                requestedBy = rs.getString("requested_by")?.let { Email(it) },
+            )
+        }
+
         private val ROW_MAPPER = RowMapper { rs: ResultSet, _: Int ->
             TeamCreationCode(
                 code = CreationCode(rs.getString("code")),

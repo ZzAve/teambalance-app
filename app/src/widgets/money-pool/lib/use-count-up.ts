@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 
 interface CountUpOptions {
-  /** Off: the text is the target at once, and a run in progress stops there. */
   active: boolean
-  /** Count from here; without it, from the value shown last. */
   from?: number
   duration: number
   delay?: number
@@ -21,10 +19,6 @@ const browserFrames: Frames = {
   cancel: (id) => cancelAnimationFrame(id),
 }
 
-/**
- * One run from `start` to `target` with an exponential ease-out, written through `write` once a frame.
- * Inactive, or with nothing to count, it writes the target once. Returns the cancel; the last frame is exactly the target.
- */
 export function countUp(
   write: (value: number) => void,
   { start, target, active, duration, delay = 0 }: { start: number; target: number; active: boolean; duration: number; delay?: number },

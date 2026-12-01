@@ -37,7 +37,6 @@ const SAMPLE_EVENTS = [
   { type: 'Training', title: 'Training', start: inDays(9, 20), hours: 2, location: 'Sporthal De Vliet' },
   { type: 'Other', title: 'Teametentje', start: inDays(12, 18), hours: 3, location: 'Café Balans' },
 ]
-// One answer per member per event, spread so the overview shows every attendance colour.
 const RESPONSES = ['ATTENDING', 'ATTENDING', 'MAYBE', 'ATTENDING', 'ABSENT', 'ATTENDING']
 
 const ok = async (response, what) => {
@@ -45,7 +44,6 @@ const ok = async (response, what) => {
   return response
 }
 
-// Same login as e2e-real/helpers.ts: request a magic link, read its token back, verify it.
 async function signIn(request, email) {
   await ok(await request.post(`${APP_URL}/api/auth/magic-link/request`, { data: { email } }), `magic-link request for ${email}`)
   const { token } = await (await ok(await request.get(`${BACKEND_URL}/internal/e2e/magic-link-token`, { params: { email } }), `token for ${email}`)).json()

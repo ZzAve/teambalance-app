@@ -1,4 +1,3 @@
-# Keep the build context lean — the API image only needs the Gradle build + api/design-tokens modules.
 .git
 .github
 .claude

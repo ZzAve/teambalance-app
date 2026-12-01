@@ -14,10 +14,6 @@ import { queryClient } from '@shared/api/query-client'
 import { browserPreferenceStorage } from '@shared/preferences/preferences'
 import { PasskeyLoginView } from './PasskeyLoginView'
 
-/**
- * Thin container: signs in with a passkey, then lets the root gate route as after a magic link (ADR-0045).
- * When a passkey was this device's last sign-in, the ceremony starts once on mount (not right after a logout).
- */
 export function PasskeyLogin() {
   const navigate = useNavigate()
   const { t } = useTranslation()
@@ -35,8 +31,6 @@ export function PasskeyLogin() {
     // simulated unmount, which detaches the mutation observer for good, so `isPending` would never update and the
     // button would stay enabled. The timer is cleared by that unmount and set again by the remount, so it fires
     // once; `started` stops a later re-run. No retry on error, so a cancel cannot loop.
-    // No Vitest/story layer renders StrictMode with a real mutation (it would be a new RTL render test); the e2e
-    // reload step proves the auto-start end to end, and the dev server (StrictMode on) runs it.
     if (started.current) return
     const timer = setTimeout(() => {
       started.current = true

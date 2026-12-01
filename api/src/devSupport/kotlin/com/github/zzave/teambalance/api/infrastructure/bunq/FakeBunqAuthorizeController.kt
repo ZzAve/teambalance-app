@@ -65,7 +65,6 @@ class FakeBunqAuthorizeController(
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(back.build().encode().toUriString())).build()
     }
 
-    /** Withdraws the login's access at the fake Bunq, as the user would in the bunq app. */
     @GetMapping(REVOKE_PATH)
     fun revoke(@RequestParam login: String): ResponseEntity<Void> {
         bunq.revoke(login)

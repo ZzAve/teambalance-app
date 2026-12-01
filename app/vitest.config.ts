@@ -7,10 +7,6 @@ import viteConfig from './vite.config.ts'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
-// One Vitest run, two projects:
-//  - `unit`      : pure-logic units in jsdom (mappers, adapters, stores)
-//  - `storybook` : every *.stories.tsx rendered + asserted in a headless browser
-// `make test-app` (npm test -> vitest run) executes both in a single process.
 export default mergeConfig(
   viteConfig,
   defineConfig({

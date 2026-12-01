@@ -1,7 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.multitenancy
 
 object TenantContext {
-    /** The platform schema holding cross-team tables (users, teams, ...). */
     const val PUBLIC_SCHEMA = "public"
 
     /**
@@ -22,7 +21,6 @@ object TenantContext {
      */
     fun get(): String = current.get() ?: PUBLIC_SCHEMA
 
-    /** The schema connections are routed to: the resolved tenant, or [NO_TENANT_SCHEMA] when none is set (fail closed). */
     fun routingSchema(): String = current.get() ?: NO_TENANT_SCHEMA
 
     fun isSet(): Boolean = current.get() != null

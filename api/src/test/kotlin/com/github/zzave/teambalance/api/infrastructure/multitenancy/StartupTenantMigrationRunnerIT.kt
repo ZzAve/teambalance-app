@@ -11,19 +11,6 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 
-/**
- * Slice 1 — the startup tenant-migration runner iterates `public.teams` and migrates every tenant
- * schema to head on boot, so no team schema drifts behind (retires the manual docker-Flyway step).
- *
- * This test owns only the runner's unique behavior: that it reaches into `public.teams` and brings
- * *each* team's schema to head. The "a provisioned schema has all the right tables" contract is owned
- * one layer down by [TenantSchemaAdapterTest] (the runner delegates to the same provisioning path),
- * so we don't re-assert table structure here.
- *
- * The behavior is driven through the runner's public entry point (not full boot) so the same harness
- * carries the isolate-and-continue / fail-fast cases; provisioning is idempotent so re-invoking is
- * safe. A separate case asserts the boot wiring: that the runner actually ran during context refresh.
- */
 class StartupTenantMigrationRunnerIT : TeamBalanceIT() {
 
     @Autowired
@@ -61,7 +48,6 @@ class StartupTenantMigrationRunnerIT : TeamBalanceIT() {
         }
     }
 
-    /** Inserts a memberless team with a fresh, unique schema name and returns that schema name. */
     private fun seedTeam(): String {
         val token = UUID.randomUUID().toString().replace("-", "").take(12)
         val schema = "team_s1_$token"

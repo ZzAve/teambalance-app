@@ -4,13 +4,9 @@
 /** An amount with two decimals, comma or point. Not part of a longer number or of a date such as 25.12.2018, and not a percentage. */
 const AMOUNT = /(?<![\d.,/-])(\d{1,5})\s?[.,]\s?(\d{2})(?![.,/-]?\d)(?!\s?%)/g
 
-/** The line names what is paid in the end. */
 const FINAL_TOTAL = /te betalen|totaal te|eindtotaal|grand total|amount due|total due|balance due|total payable|total amount|tota+l.{0,12}(incl|round|afgerond)|net+ tota+l/
-/** The line names a total. */
 const TOTAL = /tota+l|totaa+l/
-/** The line names the payment by card, which is the total. */
 const CARD_PAYMENT = /\bpin\b|pinnen|pinbetaling|betaald|maestro|v ?pay|mastercard|\bvisa\b|debit|credit card|bankpas|\bkaart\b/
-/** A total of something else (part of the goods, the tax, a count), or money handed over and given back. */
 const NOT_THE_TOTAL = /sub ?tota|excl|btw|b\.t\.w|\bvat\b|\bgst\b|\btax\b|korting|discount|saving|bespaar|voordeel|\bqty\b|quantity|items?\b|artikelen|aantal|wisselgeld|\bchange\b|contant|\bcash\b|retour|punten|points/
 
 /** Letters as text recognition confuses them, undone for matching words: T0TAAL and TOTAA1 are TOTAAL. */

@@ -45,7 +45,6 @@ internal fun moneyOf(amount: Amount?): Money {
 
 private fun unusable(what: String, cause: Throwable? = null): Nothing = throw BunqUnavailableException("Bunq reported $what", cause)
 
-/** The day [created] falls on in [zone]. */
 internal fun dateOf(created: String?, zone: ZoneId): LocalDate =
     try {
         LocalDateTime.parse(created, BUNQ_TIME).atOffset(ZoneOffset.UTC).atZoneSameInstant(zone).toLocalDate()
@@ -53,9 +52,7 @@ internal fun dateOf(created: String?, zone: ZoneId): LocalDate =
         unusable("a time that is not a time", e)
     }
 
-/** What the three kinds of monetary account listing have in common, as far as the money pool lists them. */
 internal class AccountRow(val id: Long?, val description: String?, val status: String?, val currency: String?) {
-    /** Only an active euro account can be read as euros; any other is left out of the Admin's choice. */
     fun toAccount(): BunqAccount? =
         if (id != null && status == ACTIVE && currency == EURO) {
             BunqAccount(BunqAccountId(id.toString()), BunqAccountName(description.orEmpty()))
@@ -70,7 +67,6 @@ internal class AccountRow(val id: Long?, val description: String?, val status: S
  */
 internal fun isBunqError(body: String): Boolean = runCatching { json.readTree(body).get("Error")?.isArray == true }.getOrDefault(false)
 
-/** The body of a read that Bunq answered with 200; any other answer is Bunq not giving us what we asked for. */
 @Suppress("UNCHECKED_CAST")
 internal fun <B> Wirespec.Response<*>.ok(): B {
     if (status != HTTP_OK) throw BunqUnavailableException("Bunq answered $status to a read: ${body.toString().take(ERROR_TEXT_LENGTH)}")

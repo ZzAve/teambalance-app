@@ -19,7 +19,6 @@ const check = (description, condition) => {
 
 const read = (file) => (existsSync(resolve(dist, file)) ? readFileSync(resolve(dist, file), 'utf8') : null)
 
-// 1. Service worker + its registration.
 const sw = read('sw.js')
 check('dist/sw.js is missing — the app has no service worker', sw !== null)
 // Registration is bundled into the app itself (SwUpdateManager → virtual:pwa-register/react), not a
@@ -45,7 +44,6 @@ if (sw) {
   check('an install-dialog screenshot is precached — the shell never renders them, keep them out of every install', !precached.some((url) => url.startsWith('screenshots/')))
 }
 
-// 2. Web manifest, linked from the shell.
 const manifest = read('manifest.webmanifest')
 check('dist/manifest.webmanifest is missing — the app is not installable', manifest !== null)
 
@@ -58,7 +56,6 @@ if (manifest) {
   check('the manifest declares no maskable icon', icons.some((icon) => icon.purpose === 'maskable'))
 }
 
-// 3. Every image the shell points at is actually in the build.
 for (const file of [...icons.map((icon) => icon.src), 'apple-touch-icon-180x180.png', 'favicon.ico', 'tb-monogram.svg']) {
   check(`dist/${file} is missing — regenerate with \`npm run generate-pwa-assets\``, existsSync(resolve(dist, file)))
 }
@@ -66,7 +63,6 @@ for (const file of screenshots.map((shot) => shot.src)) {
   check(`dist/${file} is missing — recapture with \`npm run generate-pwa-screenshots\``, existsSync(resolve(dist, file)))
 }
 
-// 4. The shell wires it all together.
 const html = read('index.html')
 check('dist/index.html is missing', html !== null)
 if (html) {

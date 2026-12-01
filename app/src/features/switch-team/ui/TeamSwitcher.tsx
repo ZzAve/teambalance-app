@@ -4,8 +4,8 @@ import { teamRoutes } from '@shared/lib/team-routes'
 import { TeamSwitcherView } from './TeamSwitcherView'
 
 /**
- * Thin wiring for [TeamSwitcherView]. Switching is an ordinary navigation to `/t/:slug` rather than a
- * call to the switch endpoint, so a tap and a shared link go through one door (ADR-0023 §2).
+ * Switching is an ordinary navigation to `/t/:slug` rather than a call to the switch endpoint, so a
+ * tap and a shared link go through one door (ADR-0023 §2).
  */
 export function TeamSwitcher() {
   const navigate = useNavigate()

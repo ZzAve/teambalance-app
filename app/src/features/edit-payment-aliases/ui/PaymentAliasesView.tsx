@@ -35,10 +35,7 @@ const HINT = 'text-caption text-muted-foreground'
 const lastFour = (masked: string) => masked.replace(/\s+/g, '').slice(-4)
 
 /**
- * How a member shows up on Bunq payments (ADR-0045), on the member page: a name and/or an IBAN that
- * attribute incoming payments to them. Starts as two fields; once one alias exists it is a list with
- * Remove and an "Add a name or IBAN" button. The IBAN is write-only: the list only ever shows what the
- * API returns, the masked form. Prop-only; the container owns the queries and mutations.
+ * The IBAN is write-only: the list only ever shows what the API returns, the masked form.
  */
 export function PaymentAliasesView({
   userId,

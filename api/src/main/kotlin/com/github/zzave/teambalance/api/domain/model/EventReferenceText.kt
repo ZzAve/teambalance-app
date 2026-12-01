@@ -1,6 +1,5 @@
 package com.github.zzave.teambalance.api.domain.model
 
-/** The optional label on an [EventReference] ("Nevobo", "Digital match form"). */
 @JvmInline
 value class EventReferenceText(val value: String) {
     init {

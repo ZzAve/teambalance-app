@@ -15,7 +15,6 @@ private const val CALLBACK = "/api/bunq/oauth/callback"
 
 private val shellAvailable = runCatching { ProcessBuilder("sh", "-c", "true").start().waitFor(1, TimeUnit.MINUTES) }.getOrDefault(false)
 
-/** What `sh` reads back for [name] after sourcing an `export` line made with [shellQuoted] from [value]. */
 private fun sourcedBy(dir: File, name: String, value: String): String {
     val envFile = File(dir, "env").apply { writeText("export $name=${shellQuoted(value)}\n") }
     val shell = ProcessBuilder("sh", "-c", ". \"\$0\" && printf %s \"\$$name\"", envFile.path).redirectErrorStream(true).start()

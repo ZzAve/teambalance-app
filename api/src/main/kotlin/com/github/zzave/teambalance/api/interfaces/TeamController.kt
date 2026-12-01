@@ -17,9 +17,6 @@ import org.springframework.web.bind.annotation.RestController
  *
  * Neither resolves the current tenant: create-team's caller may have no Active Team, and switching
  * exists to *change* it. Both resolve only the current user and let [ActiveTeamService] decide.
- *
- * Create-team's error mapping (400 / opaque 403 / 409) comes from the thrown domain exceptions via
- * [GlobalExceptionHandler]; only the 201 branch is produced here.
  */
 @RestController
 class TeamController(

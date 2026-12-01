@@ -59,7 +59,6 @@ class AccountLanguageIT : TeamBalanceIT() {
         return if (result.request.isAsyncStarted) mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result)) else first
     }
 
-    // Signs in through a real magic link, so /api/auth/me is answered for the session that link starts.
     private fun meAs(userId: String): ResultActions {
         val email = jdbcTemplate.queryForObject("SELECT email FROM public.users WHERE id = ?::uuid", String::class.java, userId)
         val token = "language-it-${UUID.randomUUID()}"

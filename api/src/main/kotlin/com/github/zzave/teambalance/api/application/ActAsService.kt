@@ -131,10 +131,8 @@ class ActAsService(
     }
 }
 
-/** A grant together with the Team it names — the banner is useless without the name (ADR-0024 §4). */
 data class EnteredActAs(val actAs: ActAs, val team: TeamSummary)
 
-/** What act-as says about the current request — the three answers the request pipeline branches on. */
 sealed interface ActAsResolution {
     /** An entered, unexpired grant. [routing] is where its work lands. */
     data class Active(val actAs: ActAs, val routing: TenantRouting) : ActAsResolution
@@ -142,6 +140,5 @@ sealed interface ActAsResolution {
     /** Entered, then ran out. Resolves to no tenant, and reports `ACT_AS_EXPIRED`. */
     data class Lapsed(val actAs: ActAs) : ActAsResolution
 
-    /** No act-as at all — the ordinary Member path (the overwhelming majority of requests). */
     data object None : ActAsResolution
 }

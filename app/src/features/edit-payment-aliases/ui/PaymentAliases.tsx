@@ -3,10 +3,9 @@ import { useMoneyPool } from '@shared/api/money-pool'
 import { PaymentAliasesView } from './PaymentAliasesView'
 
 /**
- * Container for one member's payment aliases: the list query and the create/delete mutations behind
- * the prop-only PaymentAliasesView. Rendered only for the member and Admins (the list is 403 for
- * anyone else), so it fetches unconditionally. The "matches N payments" preview reads the money-pool
- * query the Money tab already fills. Pure wiring, covered by e2e rather than a story (ADR-0017).
+ * Rendered only for the member and Admins (the list is 403 for anyone else), so it fetches
+ * unconditionally. The "matches N payments" preview reads the money-pool query the Money tab already
+ * fills.
  */
 export function PaymentAliases({ userId }: { userId: string }) {
   const aliases = usePaymentAliases(userId)

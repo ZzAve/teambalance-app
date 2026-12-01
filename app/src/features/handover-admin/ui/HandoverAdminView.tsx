@@ -30,11 +30,6 @@ interface HandoverAdminViewProps {
 }
 
 /**
- * Presentational body of the admin handover control (ADR-0024 §5), mirroring the shareable-link
- * dialog: it renders exactly one of loading / error / just-revoked / no-link / the active link with
- * copy + rotate + revoke. The read, the mutations, and the copied/just-revoked flags live in the
- * HandoverAdmin container, so each state renders from props as a no-network story (ADR-0017).
- *
  * The link is read on load and survives a page refresh (ADR-0025's recoverability, extended here);
  * rotating replaces it (if it leaked) and revoking removes it — the same lifecycle as the player link,
  * but this link grants **Admin** and is spent on first accept, so the copy has to say both.

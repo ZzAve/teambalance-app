@@ -18,14 +18,12 @@ class OccurrenceScheduleTest : FunSpec({
     val eight30pm = LocalTime.of(20, 30)
 
     test("the same wall-clock time before and after the autumn DST change keeps 20:30 local") {
-        // 2026-10-20 is CEST (+02:00); 2026-10-27 is CET (+01:00) — the change is 2026-10-25.
         val before = OccurrenceSchedule.startInstant(LocalDate.of(2026, 10, 20), eight30pm, amsterdam)
         val after = OccurrenceSchedule.startInstant(LocalDate.of(2026, 10, 27), eight30pm, amsterdam)
 
-        before shouldBe Instant.parse("2026-10-20T18:30:00Z") // 20:30 +02:00
-        after shouldBe Instant.parse("2026-10-27T19:30:00Z") // 20:30 +01:00
+        before shouldBe Instant.parse("2026-10-20T18:30:00Z")
+        after shouldBe Instant.parse("2026-10-27T19:30:00Z")
 
-        // Both render back to 20:30 in the civil zone despite the offset shift.
         before.atZone(amsterdam).toLocalTime() shouldBe eight30pm
         after.atZone(amsterdam).toLocalTime() shouldBe eight30pm
     }

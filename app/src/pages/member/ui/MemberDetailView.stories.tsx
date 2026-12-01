@@ -7,9 +7,6 @@ import { PaymentAliasesView } from '@features/edit-payment-aliases/ui/PaymentAli
 import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { MemberDetailView } from './MemberDetailView'
 
-// One Member's page as a phone shows it (ADR-0038): face with Shirt Number, then number, Position
-// and Role, inside the real app shell on the Team tab. Editing is a controlled flag owned by the
-// route container, so both the read and the edit frame render from props.
 const POSITIONS: Position[] = [
   { id: 'p1', label: 'Setter', kind: 'PLAYING' },
   { id: 'p2', label: 'Libero', kind: 'PLAYING' },
@@ -59,7 +56,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
-  // The container-supplied alias editor sits under the profile card; its own states live in its View's stories.
   args: {
     paymentAliases: (
       <PaymentAliasesView
@@ -77,7 +73,6 @@ export const Data: Story = {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument()
     await expect(canvas.getByLabelText('Shirt number 12')).toBeInTheDocument()
     await expect(canvas.getByText('Admin')).toBeInTheDocument()
-    // Back to the roster through the shared sticky header, as on an event's detail page.
     await expect(canvas.getByRole('link', { name: 'Back to team' })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { level: 2, name: 'Ada Lovelace' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
@@ -89,7 +84,6 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
-        // Somebody else's page, seen by a plain member: details only, no Edit.
         'Read only': (
           <MemberDetailView
             {...args}
@@ -100,13 +94,9 @@ export const Shells: Story = {
             member={{ ...ADA, userId: 'u3', displayName: 'Alan Turing', role: 'USER', position: undefined, shirtNumber: null as unknown as undefined }}
           />
         ),
-        // An Admin on someone else's page: the photo can only be removed. (No network in stories, so
-        // the photo falls back to initials.)
-        // Also the Admin group (ADR-0013): Position, Make member, Remove from team.
         'Admin, their photo': (
           <MemberDetailView {...args} canEdit canChangePhoto={false} canAdminister member={{ ...ADA, photoVersion: 'v1' }} />
         ),
-        // The backend refused to demote the team's only Admin; the refusal shows in the group.
         'Last admin refused': (
           <MemberDetailView
             {...args}
@@ -120,7 +110,6 @@ export const Shells: Story = {
           <MemberDetailView {...args} personalPhotoUrl={undefined} photoErrorMessage="That photo is too large. Please pick another one." />
         ),
         Editing: <MemberDetailView {...args} isEditing errorCode="NUMBER_TAKEN" />,
-        // A failure the form has no field for, e.g. the member was removed meanwhile.
         'Save failed': <MemberDetailView {...args} isEditing errorCode="NOT_FOUND" errorMessage="Member not found." />,
         Loading: <MemberDetailView {...args} member={undefined} isLoading />,
         Error: <MemberDetailView {...args} member={undefined} isError />,
@@ -145,11 +134,9 @@ export const Shells: Story = {
     await expect(region('Admin, their photo').getByRole('button', { name: /^Make member/ })).toBeInTheDocument()
     await expect(region('Admin, their photo').getByRole('button', { name: 'Remove from team' })).toBeInTheDocument()
     await expect(region('Last admin refused').getByRole('alert')).toHaveTextContent('The team must keep at least one admin.')
-    // A member's own page, or a plain member's view, has no Admin group.
     await expect(region('Read only').queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
     await expect(region('Photo upload failed').queryByRole('button', { name: 'Remove from team' })).not.toBeInTheDocument()
 
-    // Nothing to copy and nothing to remove: only the upload.
     await expect(region('Photo upload failed').getByRole('button', { name: 'Upload photo' })).toBeInTheDocument()
     await expect(region('Photo upload failed').queryByRole('button', { name: 'Use my personal photo' })).not.toBeInTheDocument()
     await expect(region('Photo upload failed').queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument()
@@ -167,7 +154,6 @@ export const Shells: Story = {
   },
 }
 
-// No picture: proves the photo buttons, the Edit button, the number field's validation and the submit/cancel wiring.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -189,7 +175,6 @@ export const Interactions: Story = {
   play: async ({ canvas, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    // The personal photo is shown first; Cancel keeps the current one.
     await userEvent.click(region('Reading').getByRole('button', { name: 'Use my personal photo' }))
     let preview = within(await screen.findByRole('dialog'))
     await expect(preview.getByRole('img', { name: 'Your personal photo' })).toBeInTheDocument()
@@ -199,7 +184,6 @@ export const Interactions: Story = {
     preview = within(await screen.findByRole('dialog'))
     await userEvent.click(preview.getByRole('button', { name: 'Use this photo' }))
     await expect(args.onUsePersonalPhoto).toHaveBeenCalledOnce()
-    // Removing asks first; Cancel leaves the photo alone.
     await userEvent.click(region('Reading').getByRole('button', { name: 'Remove photo' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     await expect(args.onRemovePhoto).not.toHaveBeenCalled()
@@ -223,7 +207,6 @@ export const Interactions: Story = {
     await userEvent.click(editing.getByRole('button', { name: 'Save' }))
     await expect(args.onSubmit).toHaveBeenCalledWith('Ada Lovelace', 'p1', 7)
 
-    // Emptying the field clears the number.
     await userEvent.clear(number)
     await userEvent.click(editing.getByRole('button', { name: 'Save' }))
     await expect(args.onSubmit).toHaveBeenLastCalledWith('Ada Lovelace', 'p1', null)
@@ -231,7 +214,6 @@ export const Interactions: Story = {
     await userEvent.click(editing.getByRole('button', { name: 'Cancel' }))
     await expect(args.onCancelEdit).toHaveBeenCalledOnce()
 
-    // The Admin group: change the Position, promote, and remove only after the confirm.
     const administering = region('Administering')
     await userEvent.click(administering.getByLabelText('Position for Alan Turing'))
     await userEvent.click(await screen.findByRole('option', { name: 'Libero' }))

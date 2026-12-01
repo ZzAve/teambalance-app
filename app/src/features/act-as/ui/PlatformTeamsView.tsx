@@ -18,9 +18,6 @@ interface PlatformTeamsViewProps {
  * The platform console's team list (ADR-0024 §6): **every** team, because restricting the list would
  * be theatre — a Platform Admin owns the database. What makes it defensible is that entering is
  * explicit, time-boxed and recorded.
- *
- * Presentational; the query and the enter mutation live in the container, so every state is a
- * no-network story (ADR-0017).
  */
 export function PlatformTeamsView({
   teams = [],

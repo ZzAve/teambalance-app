@@ -19,8 +19,6 @@ interface TabConfig {
   sideOnly?: boolean
 }
 
-// Built from the slug in the URL rather than a store, so switching Team makes every tab follow.
-// Only the team-independent routes (/account) carry no slug; there the Active Team stands in.
 function tabsFor(routes: TeamRoutes, showMoney: boolean): TabConfig[] {
   const exact = (path: string) => (p: string) => p.replace(/\/$/, '') === path
   const prefix = (path: string) => (p: string) => p === path || p.startsWith(`${path}/`)
@@ -36,9 +34,6 @@ function tabsFor(routes: TeamRoutes, showMoney: boolean): TabConfig[] {
     { id: 'season', icon: CalendarRange, label: i18n.t('nav.season'), to: routes.season, isActive: prefix(routes.season), sideOnly: true },
     { id: 'team', icon: Users, label: i18n.t('nav.team'), to: routes.team, isActive: prefix(routes.team) },
     ...(showMoney ? [{ id: 'money' as const, icon: PiggyBank, label: i18n.t('nav.money'), to: routes.money, isActive: prefix(routes.money) }] : []),
-    // Profile points at the team-independent /account (ADR-0027 §1) — a constant, not a slug-built
-    // destination — so it resolves and logout stays reachable on every in-shell screen, teamless
-    // and mid-onboarding included.
     { id: 'profile', icon: User, label: i18n.t('nav.profile'), to: ACCOUNT_PATH, isActive: prefix(ACCOUNT_PATH) },
   ]
 }
@@ -55,9 +50,6 @@ export function useNavTabs() {
   const slug = teamSlugFromPath(pathname) ?? me?.activeTeam?.slug ?? null
   const routes = teamRoutes(slug)
   const allTabs = tabsFor(routes, me?.moneyPoolEnabled !== false)
-  // With no Team, or not yet onboarded (parked on get-started), Events, Team and Money would only bounce
-  // back to where the caller is, so they get Profile alone: the way to Log out stays (ADR-0027), the dead
-  // tabs go (as Money does, ADR-0042).
   const parked = slug === null || pathname.replace(/\/$/, '') === routes.getStarted
   return { pathname, tabs: parked ? allTabs.filter((tab) => tab.id === 'profile') : allTabs }
 }
@@ -69,8 +61,6 @@ export function BottomNav() {
     <nav
       data-app-chrome="nav"
       className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/40 bg-card/88 backdrop-blur-lg"
-      // Fixed to the viewport bottom, so pad past the home-indicator inset (viewport-fit=cover) to
-      // keep the tabs tappable above it. Zero on devices without an inset.
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex max-w-2xl items-center justify-around px-2 py-1">

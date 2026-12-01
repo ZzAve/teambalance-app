@@ -40,7 +40,6 @@ import java.time.ZoneOffset
 private val TODAY = LocalDate.of(2026, 10, 11)
 private val CLOCK = Clock.fixed(Instant.parse("2026-10-11T10:00:00Z"), ZoneOffset.UTC)
 
-// The season start, so it is the first day the pool covers with and without a Bunq connection.
 private val HISTORY_START = LocalDate.of(2026, 9, 1)
 private val BUNQ_EXPENSE = Payment(PaymentId("102"), LocalDate.of(2026, 10, 2), PaymentName("Sporthal"), Money(4_500), PaymentDirection.OUT)
 

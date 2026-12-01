@@ -10,11 +10,7 @@ import { i18n } from '@shared/i18n/i18n'
 import { accountsShell } from '../lib/accounts-shell'
 import { BunqAccountsView } from './BunqAccountsView'
 
-/**
- * Container for a connected team's account pick and Disconnect: wires the accounts read and the two
- * mutations to the prop-only BunqAccountsView. Mounted only while connected, since the accounts are a
- * 404 otherwise. Pure wiring, covered by the View's stories and e2e (ADR-0017).
- */
+/** Mounted only while connected, since the accounts are a 404 otherwise. */
 export function BunqAccounts({ onDisconnected }: { onDisconnected: () => void }) {
   const accounts = useBunqAccounts()
   // The parent reads the status; this only observes whether the read after a disconnect failed.

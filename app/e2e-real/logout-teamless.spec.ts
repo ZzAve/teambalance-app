@@ -17,12 +17,9 @@ const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 const RUN = Date.now()
 const TEAMLESS_EMAIL = `logout-teamless-${RUN}@example.com`
 
-// Start unauthenticated — this spec mints its own throwaway teamless session, overriding the
-// project-wide storageState.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('log out from a teamless session returns to login and ends the session', async ({ page, request }) => {
-  // 1. Sign in a brand-new email → verify will create the user teamless (no invite, no team).
   await page.goto('/login')
   await page.getByLabel('Email').fill(TEAMLESS_EMAIL)
   await page.getByRole('button', { name: 'Send magic link' }).click()
@@ -39,17 +36,13 @@ test('log out from a teamless session returns to login and ends the session', as
   await page.goto(`/auth/verify?token=${token}`)
   await expect(page.getByRole('heading', { name: /Welcome to TeamBalance/ })).toBeVisible({ timeout: 10_000 })
 
-  // 3. The BottomNav Profile tab points at the team-independent /account even with no team (ADR-0027
-  //    §1), so Log out is reachable from this teamless state — the gap this ADR closes.
   await page.getByRole('link', { name: 'Profile' }).click()
   await expect(page).toHaveURL('/account')
 
-  // 4. Log out → a clean server-side teardown, then a hard-redirect to /login.
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page).toHaveURL('/login')
   await expect(page.getByRole('heading', { name: 'TeamBalance' })).toBeVisible()
 
-  // 5. The session is gone server-side: /auth/me no longer resolves to a user.
   const me = await page.request.get('/api/auth/me')
   expect(me.status()).toBe(401)
 })

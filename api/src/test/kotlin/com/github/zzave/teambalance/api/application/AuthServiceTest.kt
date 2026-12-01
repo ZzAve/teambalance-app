@@ -73,7 +73,6 @@ private class FakeMagicLinkTokenRepository(
         if (consumedByConcurrentVerify) null else resolvesTo ?: error("no user configured for this test")
 }
 
-/** Captures the token that was emailed, so a test can click the link it just asked for. */
 private class FakeEmailGateway : EmailGateway {
     val sentTokens = mutableListOf<String>()
     val lastToken: String? get() = sentTokens.lastOrNull()
@@ -82,7 +81,6 @@ private class FakeEmailGateway : EmailGateway {
         sentTokens += token
     }
 
-    // The team-request mails are not part of sign-in.
     override fun sendTeamRequested(adminEmail: String, requesterEmail: Email, teamName: String, purpose: String) = Unit
     override fun sendTeamRequestReceived(to: Email, teamName: String, purpose: String, language: Language) = Unit
     override fun sendTeamRequestApproved(to: Email, teamName: String, code: CreationCode, language: Language) = Unit
@@ -160,8 +158,6 @@ class AuthServiceTest : FunSpec() {
             routingGateway.lastPinned shouldBe null
         }
 
-        // A Member of several Teams with none remembered is signed in but *unrouted*: the session
-        // exists, no tenant is pinned, and the frontend asks them which Team they mean.
         test("startSession pins nothing when several Teams are open and none is remembered") {
             val gateway = FakeAuthSessionGateway()
             val routingGateway = RecordingTenantRoutingGateway()
@@ -199,8 +195,6 @@ class AuthServiceTest : FunSpec() {
                 .map { it.name.value } shouldBe listOf("Setpoint VT", "Tovo Heren 5")
         }
 
-        // The Role reported to the caller is the Role in the Team they are *in*, not a property of the
-        // user: the same person is an Admin in one Team and a plain User in another.
         test("findRoleIn answers per Team, not per user") {
             val directory = TeamDirectory()
             val setpoint = directory.addTeam("Setpoint VT", "setpoint-vt")
@@ -273,7 +267,6 @@ class AuthServiceTest : FunSpec() {
 
             service.requestMagicLink(user.email, inviteToken = "the-invite-token") shouldBe true
 
-            // The record carries the invitation, and the emailed URL carries only the login token.
             magicLinks.saved.single().invitationId shouldNotBe null
 
             val signIn = service.verifyMagicLink(emails.lastToken!!)
@@ -322,7 +315,6 @@ class AuthServiceTest : FunSpec() {
             )
             service.requestMagicLink(user.email, inviteToken = "the-invite-token") shouldBe true
 
-            // Rotated or expired in the 15 minutes between the request and the click.
             invitations.put(null)
             val signIn = service.verifyMagicLink(emails.lastToken!!)
 

@@ -31,9 +31,6 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.Environment
 import java.time.Clock
 
-/**
- * Composition root for the **money pool** area (ADR-0042), sibling to [SeasonCompositionRoot].
- */
 @Configuration
 class MoneyPoolCompositionRoot {
 

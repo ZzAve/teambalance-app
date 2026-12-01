@@ -11,7 +11,6 @@ import com.github.zzave.teambalance.api.domain.port.BulletinPostRepository
 import java.time.Clock
 import java.time.Instant
 
-/** The Team's Bulletin Board (ADR-0050): Admins post, edit, delete and restore; every Member reads. */
 class BulletinService(
     private val bulletinPostRepository: BulletinPostRepository,
     private val authorizationService: AuthorizationService,
@@ -56,7 +55,6 @@ class BulletinService(
         if (!bulletinPostRepository.delete(id, clock.instant())) throw BulletinPostNotFoundException(id)
     }
 
-    /** Admin-only. Shows a deleted Post again. */
     fun restorePost(callerId: UserId, teamId: TeamId, id: BulletinPostId): BulletinPost {
         authorizationService.requireAdmin(callerId, teamId)
         return bulletinPostRepository.restore(id) ?: throw BulletinPostNotFoundException(id)

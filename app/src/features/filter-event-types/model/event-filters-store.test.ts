@@ -2,11 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { defaultEventFilters } from './filter-preferences'
 import { useEventFiltersStore } from './event-filters-store'
 
-// The store's job is small but load-bearing: hold the four filter dimensions, persist every change,
-// and restore the right team's on entry. The reconciliation rules it leans on are unit-tested next
-// door in filter-preferences.test.ts; what is proved here is the wiring — that nothing mutates
-// without being written, and that a team switch does not leak a filter across.
-
 const TYPES = ['et-1', 'et-2', 'et-3']
 
 beforeEach(() => {
@@ -24,11 +19,9 @@ describe('event-filters-store', () => {
 
   it('persists a type filter and restores it on the next visit', () => {
     state().openTeam('setpoint-vt')
-    // Isolate-first from the all-on default (ADR-0029 §3): one tap leaves only the tapped type.
     state().toggleType('et-2', TYPES)
     expect(state().hiddenTypeIds).toEqual(new Set(['et-1', 'et-3']))
 
-    // A fresh page load: nothing in memory, everything in storage.
     useEventFiltersStore.setState({ teamSlug: null, ...defaultEventFilters() })
     state().openTeam('setpoint-vt')
 
@@ -49,8 +42,6 @@ describe('event-filters-store', () => {
     expect(state().showPast).toBe(true)
   })
 
-  // Navigating to an event and back re-runs the effect that opens the team. That must not disturb
-  // the very state it exists to preserve — which is the whole point of the reversal (ADR-0030 §1).
   it('is a no-op when re-entering the team it is already on', () => {
     state().openTeam('setpoint-vt')
     state().toggleType('et-2', TYPES)
@@ -85,8 +76,6 @@ describe('event-filters-store', () => {
     expect(state()).toMatchObject(defaultEventFilters())
   })
 
-  // Before a team is opened there is nowhere to write to. Toggling anyway must not throw or invent
-  // a key — it simply is not persisted.
   it('holds a change made before a team is open without persisting it', () => {
     state().setShowPast(true)
 

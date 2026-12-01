@@ -14,28 +14,16 @@ import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.EventTypeRepository
 import com.github.zzave.teambalance.api.domain.port.PositionRepository
 
-/**
- * Event types and the roster defaults they carry (#219).
- *
- * Framework-free like its siblings (ADR-0018): one call to a port method is one transaction, so a
- * use case that must write several rows as a unit hands them over in a single call.
- */
 class EventTypeService(
     private val eventTypeRepository: EventTypeRepository,
     private val positionRepository: PositionRepository,
     private val authorizationService: AuthorizationService,
 ) {
-    /**
-     * The team's event types. Archived ones are excluded unless [includeArchived] — that exclusion is
-     * the whole mechanism of archiving: the type vanishes from every picker while the events holding
-     * it keep rendering with it.
-     */
     fun findAll(includeArchived: Boolean = false): List<EventType> =
         eventTypeRepository.findAll().filter { includeArchived || !it.archived }
 
     fun findById(id: EventTypeId): EventType? = eventTypeRepository.findById(id)
 
-    /** Admin-only. Names are unique per team, case-insensitively — the same rule positions follow. */
     fun createEventType(
         callerId: UserId,
         teamId: TeamId,
@@ -50,11 +38,6 @@ class EventTypeService(
         return eventTypeRepository.create(name = name, color = color, rosterDefault = rosterDefault)
     }
 
-    /**
-     * Admin-only. A whole replacement of the type's editable fields. Editing the roster default here
-     * is what moves every *inheriting* event with it — the events resolve their requirement on read,
-     * so nothing is rewritten and nothing needs to be.
-     */
     fun updateEventType(
         callerId: UserId,
         teamId: TeamId,
@@ -71,17 +54,6 @@ class EventTypeService(
         return eventTypeRepository.update(id = id, name = name, color = color, rosterDefault = rosterDefault)
     }
 
-    /**
-     * Admin-only. Archives a type, optionally moving its events onto another **active** type first.
-     *
-     * Archiving is destructive in the sense that matters to a team — the type disappears from the
-     * pickers — but never to data: an [com.github.zzave.teambalance.api.domain.model.Event]'s type is
-     * non-null, so this can neither orphan nor cascade-delete an event. Without a migration target
-     * the existing events simply keep the archived type and keep rendering with it.
-     *
-     * The last active type cannot be archived: with none left, creating an event becomes impossible
-     * and the team is stuck with no way out through the UI.
-     */
     fun archiveEventType(
         callerId: UserId,
         teamId: TeamId,
@@ -101,7 +73,6 @@ class EventTypeService(
         return eventTypeRepository.archive(id = id, migrateEventsTo = migrateEventsTo)
     }
 
-    /** Admin-only. Puts an archived type back in the pickers — the counterpart that makes it a soft delete. */
     fun unarchiveEventType(callerId: UserId, teamId: TeamId, id: EventTypeId): EventType {
         authorizationService.requireAdmin(callerId, teamId)
         val existing = eventTypeRepository.findById(id) ?: throw EventTypeNotFoundException(id)
@@ -111,8 +82,6 @@ class EventTypeService(
         return eventTypeRepository.unarchive(id)
     }
 
-    // The length cap lives on EventTypeName itself (so it holds however a name arrives); "not blank"
-    // is a write-path rule, exactly as it is for a position label.
     private fun requireNotBlank(name: EventTypeName) {
         require(name.value.isNotBlank()) { "Event type name must not be blank" }
     }
@@ -128,8 +97,6 @@ class EventTypeService(
     private fun requireValidMigrationTarget(target: EventTypeId, from: EventTypeId, activeTypes: List<EventType>) {
         if (target == from) throw MigrationTargetInvalidException("an event type cannot be migrated to itself")
         if (activeTypes.none { it.id == target }) {
-            // Unknown or archived, which are the same thing to an admin picking from a list of active
-            // types: either way the events would land somewhere they cannot be found again.
             throw MigrationTargetInvalidException("the migration target must be an active event type")
         }
     }

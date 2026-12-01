@@ -14,10 +14,8 @@ interface JoinTeamViewProps {
 }
 
 /**
- * Presentational paste-your-invite UI (the /onboarding/join fork branch). value/onChange are
- * controlled by the route container rather than owned locally, so a failed submit can be retried
- * without losing what was pasted. Accepts a full invite URL or a bare token — parsed via the pure
- * parseInviteToken before onSubmit ever sees it.
+ * value/onChange are controlled by the route container rather than owned locally, so a failed submit can be
+ * retried without losing what was pasted.
  */
 export function JoinTeamView({ value, onChange, onSubmit, submitting, error }: JoinTeamViewProps) {
   const { t } = useTranslation()

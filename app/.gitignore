@@ -1,17 +1,13 @@
-# TypeScript project-reference build outputs (generated-client typecheck)
 .tsbuild/
 
-# Storybook build output
 storybook-static/
 
 # Chromatic CLI log; untracked files get hashed for the build, and this one is gone by then
 chromatic.log
 
-# Playwright
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
 
-# Real-e2e auth fixture (session cookie)
 /e2e-real/.auth/

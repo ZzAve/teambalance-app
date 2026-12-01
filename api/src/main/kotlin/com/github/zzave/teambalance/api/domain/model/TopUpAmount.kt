@@ -1,6 +1,5 @@
 package com.github.zzave.teambalance.api.domain.model
 
-/** A top-up in whole euros. */
 @JvmInline
 value class TopUpAmount(val euros: Int) {
     init {

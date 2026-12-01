@@ -9,7 +9,6 @@ import {
 import { filterEvents } from '@features/filter-event-types/model/filter-events'
 import { eligibleEvents } from './eligible-event-ids'
 
-// "Now" is fixed so the future/past split is decided by the fixtures, never by the wall clock.
 const NOW = new Date('2026-06-01T12:00:00Z')
 const FUTURE = '2026-07-01T18:00:00Z'
 const PAST = '2026-05-01T18:00:00Z'
@@ -45,7 +44,6 @@ describe('eligibleEvents', () => {
     const events = [
       makeEvent({ id: 'answered', eventType: TRAINING, startTime: FUTURE, myState: 'ATTENDING' }),
       makeEvent({ id: 'blank-1', eventType: TRAINING, startTime: FUTURE, myState: 'NOT_RESPONDED' }),
-      // A deliberate Absent is a real answer and must never be swept up.
       makeEvent({ id: 'absent', eventType: MATCH, startTime: FUTURE, myState: 'ABSENT' }),
       makeEvent({ id: 'blank-2', eventType: MATCH, startTime: FUTURE, myState: 'NOT_RESPONDED' }),
     ]
@@ -72,7 +70,6 @@ describe('eligibleEvents', () => {
       makeEvent({ id: 'training', eventType: TRAINING, startTime: FUTURE, myState: 'NOT_RESPONDED' }),
       makeEvent({ id: 'match', eventType: MATCH, startTime: FUTURE, myState: 'NOT_RESPONDED' }),
     ]
-    // Filter to Training, Bulk Attend only the trainings (ADR-0020: the pills are the selector).
     expect(eligibleEventIds(events, new Set([TRAINING.id]), NOW)).toEqual(['training'])
   })
 
@@ -111,8 +108,6 @@ describe('eligibleEvents under the answer filter', () => {
     expect(shown(new Set<AttendanceState>(['NOT_RESPONDED']))).toEqual(['blank'])
   })
 
-  // The Turnout chips narrow the bar the same way (#311): both fixtures are socials, so isolating
-  // any other band empties the list and with it the bar.
   it('follows the turnout dimension too', () => {
     const covered = filterEvents(EVENTS, ALL_TYPES, ALL_STATES, new Set<TurnoutBucket>(['covered']))
     expect(eligibleEventIds(covered, ALL_TYPES, NOW)).toEqual([])

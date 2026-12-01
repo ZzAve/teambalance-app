@@ -20,7 +20,6 @@ export interface ErrorReportingEnv {
 const ENVIRONMENT = 'prod'
 const INVITE_TOKEN = /\/invite\/[^/?#]+/
 
-/** Drops the query string, the hash and the token of an invite path. */
 export function withoutSecrets(url: string): string {
   return url.replace(/[?#].*$/, '').replace(INVITE_TOKEN, '/invite/:token')
 }

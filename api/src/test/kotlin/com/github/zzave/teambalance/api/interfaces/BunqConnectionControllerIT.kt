@@ -387,12 +387,10 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
 
     private fun newLogin() = "it-${UUID.randomUUID()}"
 
-    /** Connects [ALPHA_MEMBER]'s team through the whole flow as [login]. */
     private fun connect(login: String) {
         callback(approve(start(ALPHA_MEMBER), login)).andExpect(header().string("Location", "$ALPHA_SETTINGS?bunq=connected"))
     }
 
-    /** Starts as [userId] and returns the plaintext state, read from the Bunq page URL the API answers with. */
     private fun start(userId: String): String {
         val url = api(post(CONNECTION), userId)
             .andExpect(status().isCreated)
@@ -401,7 +399,6 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
         return UriComponentsBuilder.fromUriString(url).build().queryParams.getFirst("state")!!
     }
 
-    /** The callback URL Bunq would send the browser to after [login] approved. */
     private fun approve(state: String, login: String): String = decide(state, "approve", login)
 
     private fun decline(state: String): String = decide(state, "decline", "unused")

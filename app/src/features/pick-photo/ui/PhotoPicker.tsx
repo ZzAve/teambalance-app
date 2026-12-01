@@ -8,14 +8,12 @@ import { useTranslation } from 'react-i18next'
 interface PhotoPickerProps {
   label: string
   disabled?: boolean
-  /** The cropped 256×256 photo, ready to upload. */
   onPicked: (photo: Blob) => void
 }
 
 /**
- * A button that opens the file chooser, then a round crop with drag and zoom, and hands back the
- * square the member chose (ADR-0038). Cropping and scaling happen here in the browser, so the server
- * only ever receives a small finished image.
+ * Cropping and scaling happen here in the browser, so the server only ever receives a small finished
+ * image.
  */
 export function PhotoPicker({ label, disabled, onPicked }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null)

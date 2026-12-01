@@ -2,7 +2,6 @@ import { teamPhotoUrl } from '@shared/api/photos'
 import { Avatar } from '@shared/ui/avatar'
 import { useTranslation } from 'react-i18next'
 
-/** A Member's Team Photo (or initials) with their Shirt Number as a badge on its lower edge (ADR-0038). */
 export function MemberFace({
   userId,
   name,

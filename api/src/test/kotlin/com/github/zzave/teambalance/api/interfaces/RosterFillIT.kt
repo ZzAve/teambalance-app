@@ -16,9 +16,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-// This spec owns its fixtures — its own team, positions and event type — because every IT runs
-// against the one shared `public` schema and the one demo team. It puts members on positions and
-// answers attendance for them, which the demo roster's own specs assert on.
 // Fixture user ids are namespaced `b2190000-…` after this feature's issue (#219). Every IT shares
 // one `public` schema and `tb_add_member` is ON CONFLICT DO NOTHING, so two specs claiming the same
 // id silently share a member — and whichever seeds first decides their role. That is not
@@ -75,7 +72,6 @@ class RosterFillIT : TeamBalanceIT() {
             attend(id, SETTER_USER_ID)
             attend(id, LIBERO_USER_ID)
 
-            // One of two setters: short, but nobody is missing entirely.
             detail(id)
                 .andExpect(jsonPath("$.roster.state").value("SPOTS_OPEN"))
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
@@ -114,7 +110,6 @@ class RosterFillIT : TeamBalanceIT() {
             detail(id)
                 .andExpect(jsonPath("$.roster.state").value("SPOTS_OPEN"))
                 .andExpect(jsonPath("$.roster.openSlots").value(2))
-                // Still the override's own axes: no headcount, one targeted position.
                 .andExpect(jsonPath("$.roster.totalTarget").doesNotExist())
                 .andExpect(jsonPath("$.roster.positions.length()").value(1))
         }
@@ -132,7 +127,6 @@ class RosterFillIT : TeamBalanceIT() {
 
             attend(id, SETTER_USER_ID, state = "MAYBE")
             attend(id, SETTER_USER_2_ID, state = "ABSENT")
-            // LIBERO_USER_ID never answers at all.
 
             detail(id)
                 .andExpect(jsonPath("$.roster.state").value("CRITICAL"))
@@ -192,7 +186,6 @@ class RosterFillIT : TeamBalanceIT() {
             detail(id)
                 .andExpect(jsonPath("$.roster.unassignedAttending").value(1))
                 .andExpect(jsonPath("$.roster.totalAttending").value(2))
-                // The unpositioned attendee cannot cover the second setter slot.
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
                 .andExpect(jsonPath("$.roster.positions.length()").value(1))
         }
@@ -255,7 +248,6 @@ class RosterFillIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.roster.state").value("OFF"))
                 .andExpect(jsonPath("$.roster.trackRoster").value(false))
                 .andExpect(jsonPath("$.roster.positions.length()").value(0))
-                // Still reports who is coming; it is the panel that is suppressed, not the count.
                 .andExpect(jsonPath("$.roster.totalAttending").value(1))
         }
 
@@ -271,10 +263,8 @@ class RosterFillIT : TeamBalanceIT() {
             attend(id, SETTER_USER_2_ID)
 
             detail(id)
-                // Two setters for one slot: covered, +1 surplus…
                 .andExpect(jsonPath("$.roster.positions[?(@.label == '$SETTER')].required").value(1))
                 .andExpect(jsonPath("$.roster.positions[?(@.label == '$SETTER')].attending").value(2))
-                // …but the empty libero still decides the status. Surplus never pays for a gap.
                 .andExpect(jsonPath("$.roster.state").value("CRITICAL"))
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
         }
@@ -317,11 +307,6 @@ class RosterFillIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
         }
 
-        // ── staff do not fill a headcount (#281) ────────────────────────────
-
-        // The reported bug, end to end through the real payload: two attendees, one of them staff,
-        // against a headcount of 2. Before the kind existed this answered HEADCOUNT_FULL and the card
-        // said "Full" while the team was a player short.
         test("a staff attendee is shown but does not fill the headcount") {
             seedTeam()
             positionId(SETTER)
@@ -336,7 +321,6 @@ class RosterFillIT : TeamBalanceIT() {
             detail(id)
                 .andExpect(jsonPath("$.roster.state").value("HEADCOUNT_SHORT"))
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
-                // Excluded from the target, not hidden: both counts are reported and both rows show.
                 .andExpect(jsonPath("$.roster.totalAttending").value(2))
                 .andExpect(jsonPath("$.roster.playingAttending").value(1))
                 .andExpect(jsonPath("$.roster.staffAttending").value(1))
@@ -362,8 +346,6 @@ class RosterFillIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.roster.staffAttending").value(0))
         }
 
-        // Marking a position staff is an admin action whose effect is felt on every event at once —
-        // the roster is derived on read, so no event has to be touched for its verdict to change.
         test("marking a position staff turns a Full training back into a short one") {
             seedTeam()
             positionId(SETTER)
@@ -389,13 +371,11 @@ class RosterFillIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.roster.openSlots").value(1))
         }
 
-        // There is deliberately no IT for "a stale target naming a deleted position": since ADR-0025
+        // There is deliberately no IT for "a stale target naming a deleted position": since ADR-0026
         // the targets and the positions share one schema, so event_type_position_targets.position_id
         // is a foreign key with ON DELETE CASCADE and the row cannot outlive the position it names.
         // RosterFillTest still proves the domain ignores an unknown target, as defence in depth.
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun perform(builder: MockHttpServletRequestBuilder, userId: String) =
         mockMvc.perform(builder.with(loginAs(userId, tenant = "public")))
@@ -450,8 +430,6 @@ class RosterFillIT : TeamBalanceIT() {
         )!!
     }
 
-    // No authoring endpoint yet (step 4), so the type's default is seeded directly; every read of it
-    // back out goes through the real resolution path.
     private fun setTypeDefault(trackRoster: Boolean, totalTarget: Int?, targets: Map<UUID, Int>) {
         fixtureTypeId()
         jdbcTemplate.update(
@@ -476,7 +454,7 @@ class RosterFillIT : TeamBalanceIT() {
         }
     }
 
-    // Positions are tenant rows since ADR-0025, and this spec's team routes to `public`, so that is
+    // Positions are tenant rows since ADR-0026, and this spec's team routes to `public`, so that is
     // where a position has to exist for a target to reference it — event_type_position_targets
     // .position_id is a real foreign key now, and seeding only the platform table would be rejected.
     private fun positionId(label: String, kind: String = "PLAYING"): UUID {

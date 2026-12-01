@@ -7,33 +7,21 @@ package com.github.zzave.teambalance.api.domain.model
  * counting of its own.
  */
 enum class RosterState {
-    /** Tracking is off. Not a roster event — the client renders no panel at all. */
     OFF,
 
-    /** Tracking on, nothing required. A tally: who is coming, per position, with nothing to fall short of. */
     TALLY_ONLY,
 
-    /** Only a headcount is required, and it is not met yet. */
     HEADCOUNT_SHORT,
 
-    /** Only a headcount is required, and it is met (or exceeded). */
     HEADCOUNT_FULL,
 
-    /** Positions are required and every one of them is covered. */
     LINEUP_SET,
 
-    /** Positions are required, some are short, but none is empty. */
     SPOTS_OPEN,
 
-    /** Positions are required and at least one has nobody at all — the one to chase. */
     CRITICAL,
 }
 
-/**
- * How many attending people something has — a whole roster, or one position within it. Distinct from
- * [PositionSlots], which is how many are *wanted*: confusing the two is the bug this separation
- * exists to make impossible.
- */
 @JvmInline
 value class AttendingCount(val value: Int) {
     init {
@@ -43,7 +31,6 @@ value class AttendingCount(val value: Int) {
     override fun toString(): String = value.toString()
 }
 
-/** How many more attending people a target still needs. Zero once it is met; never negative. */
 @JvmInline
 value class OpenSlots(val value: Int) {
     init {
@@ -53,45 +40,24 @@ value class OpenSlots(val value: Int) {
     override fun toString(): String = value.toString()
 }
 
-/**
- * One row of the roster panel: a position, how many it needs ([required], null when untargeted) and
- * how many attending members hold it.
- */
 data class RosterPositionFill(
     val position: Position,
     val required: PositionSlots?,
     val attending: AttendingCount,
 ) {
-    /** Unmet slots at this position — zero when untargeted or over-filled. Never negative. */
     val openSlots: OpenSlots get() = OpenSlots(((required?.value ?: 0) - attending.value).coerceAtLeast(0))
 
-    /**
-     * Attending beyond required — the "+N" the panel shows on an over-filled position. Zero when
-     * untargeted or short, so a surplus is only ever reported where there is a target to exceed.
-     */
     val surplus: Int get() = if (required == null) 0 else (attending.value - required.value).coerceAtLeast(0)
 
-    /** True when this position is targeted and has nobody at all: the "one to chase". */
     val isEmptyAndRequired: Boolean get() = required != null && attending.value == 0
 }
 
-/**
- * The computed roster of one event.
- *
- * [openSlots] is "how many more people are needed to satisfy the driving target", whichever axis is
- * driving — the sum of unmet position slots when positions are targeted, otherwise the headcount
- * shortfall. It is the number the collapsed chip renders in both cases.
- */
 data class RosterFill(
     val trackRoster: Boolean,
     val totalTarget: HeadcountTarget?,
-    /** How many people are coming, whoever they are. [playingAttending] + [staffAttending]. */
     val totalAttending: AttendingCount,
-    /** The number [totalTarget] is measured against: everyone coming who is not staff (#281). */
     val playingAttending: AttendingCount,
-    /** Coming, shown in their own row, and deliberately counted toward no headcount (#281). */
     val staffAttending: AttendingCount,
-    /** How many of [totalAttending] are Substitutes (ADR-0033): the Roster bar's "+ N substitutes". */
     val substituteAttending: AttendingCount,
     val positions: List<RosterPositionFill>,
     val unassignedAttending: AttendingCount,
@@ -190,8 +156,7 @@ data class RosterFill(
          * headcount set alongside them still shows in the panel as a secondary "X/Y going"; it just
          * does not decide the chip.
          *
-         * Unchanged in shape by #281 — it simply receives an honest [playingAttending] rather than a
-         * total with the coaches folded in. A target on a STAFF position is still a target and still
+         * A target on a STAFF position is still a target and still
          * drives the position axis: an admin who explicitly asked for a Trainer gets a Trainer row
          * that behaves like any other.
          */

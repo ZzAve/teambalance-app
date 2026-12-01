@@ -25,24 +25,17 @@ plugins {
 }
 
 dependencies {
-    // Spring Boot
     implementation("org.springframework.boot:spring-boot-starter-web")
     // RestClient auto-configuration (the RestClient.Builder bean + spring.http.client.* timeouts).
     // Boot 4 split this out of starter-web; the prod ScalewayTemEmailAdapter needs the builder bean.
     implementation("org.springframework.boot:spring-boot-restclient")
     implementation("org.springframework.boot:spring-boot-starter-jooq")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    // Micrometer metrics pushed over OTLP (micrometer-registry-otlp) to Scaleway Cockpit.
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
-    // Error events to Bugsink (a Sentry-compatible receiver) through the official Sentry SDK: unhandled
-    // request exceptions and ERROR log lines. Off unless SENTRY_DSN is set (application-prod.yml).
     val sentryVersion = project.property("sentryVersion") as String
     implementation("io.sentry:sentry-spring-boot-4-starter:$sentryVersion")
     implementation("io.sentry:sentry-logback:$sentryVersion")
-    // One SecurityFilterChain around the session model: session-ID rotation on sign-in, CSRF, and the
-    // authenticated-by-default rule (ADR-0012).
     implementation("org.springframework.boot:spring-boot-starter-security")
-    // Passkeys (ADR-0045): Spring Security's WebAuthn module; pulls webauthn4j-core transitively.
     implementation("org.springframework.security:spring-security-webauthn")
 
     // Spring Session backed by JDBC (Postgres): keeps authenticated sessions out of the JVM heap so
@@ -52,20 +45,16 @@ dependencies {
     // spring-boot-session-jdbc auto-config that registers the session repository filter.
     implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
 
-    // Flyway
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
 
-    // Database
     runtimeOnly("org.postgresql:postgresql")
 
-    // Kotlin
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 
-    // Caching
     implementation("com.github.ben-manes.caffeine:caffeine")
 
     // Rate limiting — in-memory token-bucket algorithm (no external store). The jdk17 line is the
@@ -73,34 +62,28 @@ dependencies {
     val bucket4jVersion = project.property("bucket4jVersion") as String
     implementation("com.bucket4j:bucket4j_jdk17-core:$bucket4jVersion")
 
-    // Wirespec runtime
     implementation("community.flock.wirespec.integration:spring-jvm:$wirespecVersion")
     // Wirespec's Spring integration uses Jackson 3; Spring Boot ships Jackson 3
     // databind but not its Kotlin module, which WirespecJackson3Configuration requires.
     implementation("tools.jackson.module:jackson-module-kotlin")
 
-    // Bunq SDK (OAuth code exchange and the signed API client), published on JitPack
     val bunqSdkVersion = project.property("bunqSdkVersion") as String
     implementation("com.github.flock-community.bunq-sdk:kotlin:$bunqSdkVersion")
 
-    // Testing — Kotest
     val kotestVersion = project.property("kotestVersion") as String
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
-    // The OTLP registry and payload types, to read what the metrics push sends (OtlpMetricsExportIT).
     testImplementation("io.micrometer:micrometer-registry-otlp")
     val opentelemetryProtoVersion = project.property("opentelemetryProtoVersion") as String
     testImplementation("io.opentelemetry.proto:opentelemetry-proto:$opentelemetryProtoVersion")
     testImplementation("io.kotest:kotest-extensions-spring:$kotestVersion")
 
-    // Testing — Spring + Testcontainers
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation(platform("org.testcontainers:testcontainers-bom:$testcontainersVersion"))
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.security:spring-security-test")
 
-    // Hexagonal-architecture rulesets for detekt (ADR-0018)
     detektPlugins("community.flock:hexagonal-detekt-rules:$flockDetektVersion")
 }
 
@@ -155,7 +138,6 @@ tasks.named<ProcessAot>("processAot") {
 // dev profile. AOT is purely a packaging concern for us (bootJar → prod container), so strip the
 // AOT output from the dev-run classpath to keep the inner loop fast and unmistakably non-AOT.
 tasks.named<BootRun>("bootRun") {
-    // Rebuild the run classpath from just the plain main output + resolved runtime dependencies.
     // (main.runtimeClasspath carries a task dependency on `processAot`, and FileCollection.minus
     // would keep that `builtBy` edge — so we reconstruct instead of subtract.)
     classpath = files(
@@ -178,7 +160,6 @@ detekt {
     )
 }
 
-// Wirespec code generation
 tasks.register<CompileWirespecTask>("wirespec-kotlin") {
     description = "Compile Wirespec to Kotlin"
     group = "wirespec"
@@ -281,7 +262,6 @@ configurations["devSupportRuntimeOnly"].extendsFrom(configurations.runtimeOnly.g
 kotlin.target.compilations.named("devSupport") { associateWith(kotlin.target.compilations.getByName("main")) }
 dependencies { testImplementation(sourceSets["devSupport"].output) }
 
-// Proves the devSupport classes stay out of the prod jar: fails the build if bootJar packages any of them.
 val verifyBootJarHasNoDevSupport by tasks.registering {
     description = "Fails if a devSupport class is packaged in bootJar"
     group = "verification"

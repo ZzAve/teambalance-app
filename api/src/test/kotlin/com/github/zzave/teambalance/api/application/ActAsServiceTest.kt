@@ -20,7 +20,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
-/** A clock the test moves by hand, so the 60-minute box is exercised rather than waited out. */
 private class MovableClock(var now: Instant) : Clock() {
     override fun instant(): Instant = now
     override fun getZone() = ZoneOffset.UTC
@@ -231,8 +230,6 @@ class ActAsServiceTest : FunSpec() {
                 f.service.resolve(operator) shouldBe ActAsResolution.None
             }
 
-            // The record has to say what happened, not when the operator got round to admitting it:
-            // an episode that lapsed at lunchtime did not run until the evening.
             test("closing a lapsed episode ends it at its last activity, not at the moment of closing") {
                 val f = fixture()
                 val dames5 = f.directory.addTeam("Dames 5", "dames-5")

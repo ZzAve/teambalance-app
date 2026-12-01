@@ -67,23 +67,16 @@ export default tseslint.config(
       // string literals (className="text-[11px]") and template-literal chunks (the many
       // conditional `className={`...text-[11px]...`}` call sites) containing the arbitrary form.
       'no-restricted-syntax': ['error', ...tokenSyntaxRules],
-      // FSD: layers can only import from same layer or layers below
       'boundaries/dependencies': [
         'error',
         {
           default: 'disallow',
           rules: [
-            // app can import from anything
             { from: { type: 'app' }, allow: [{ to: { type: 'app' } }, { to: { type: 'pages' } }, { to: { type: 'widgets' } }, { to: { type: 'features' } }, { to: { type: 'entities' } }, { to: { type: 'shared' } }] },
-            // pages can import from widgets, features, entities, shared
             { from: { type: 'pages' }, allow: [{ to: { type: 'pages' } }, { to: { type: 'widgets' } }, { to: { type: 'features' } }, { to: { type: 'entities' } }, { to: { type: 'shared' } }] },
-            // widgets can import from features, entities, shared
             { from: { type: 'widgets' }, allow: [{ to: { type: 'widgets' } }, { to: { type: 'features' } }, { to: { type: 'entities' } }, { to: { type: 'shared' } }] },
-            // features can import from entities, shared
             { from: { type: 'features' }, allow: [{ to: { type: 'features' } }, { to: { type: 'entities' } }, { to: { type: 'shared' } }] },
-            // entities can import from shared only
             { from: { type: 'entities' }, allow: [{ to: { type: 'entities' } }, { to: { type: 'shared' } }] },
-            // shared can only import from shared
             { from: { type: 'shared' }, allow: [{ to: { type: 'shared' } }] },
           ],
         },

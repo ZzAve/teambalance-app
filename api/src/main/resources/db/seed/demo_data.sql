@@ -1,6 +1,4 @@
--- Demo team and users for local development only. Loaded at startup by DemoDataSeeder, which is
--- @Profile("dev") — so `make api` shows realistic data while prod and test never run this. Kept
--- idempotent (ON CONFLICT DO NOTHING) so a dev restart against an existing DB is a no-op.
+-- Kept idempotent (ON CONFLICT DO NOTHING) so a dev restart against an existing DB is a no-op.
 -- The test-fixture equivalent is src/test/resources/db/migration/V1_1__seed_demo_data.sql.
 
 INSERT INTO teams (id, name, slug, schema_name) VALUES

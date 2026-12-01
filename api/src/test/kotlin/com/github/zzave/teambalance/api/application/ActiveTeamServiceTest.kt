@@ -61,7 +61,6 @@ class ActiveTeamServiceTest : FunSpec() {
                 service.resolveLanding(member)?.teamId shouldBe tovo
             }
 
-            // Sessions slide for four weeks (ADR-0015), long enough to outlive the membership.
             test("a remembered Team whose membership was revoked is not trusted") {
                 val (directory, gateway, service) = fixture()
                 val setpoint = directory.addTeam("Setpoint VT", "setpoint-vt")

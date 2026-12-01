@@ -12,8 +12,6 @@ export type { AuthenticatedUser } from './generated/model/AuthenticatedUser'
 export const INVITE_UNAVAILABLE = 'invite-unavailable'
 
 /**
- * Requests a magic link, naming the Invite Link it was started from when there is one (#342).
- *
  * The invite travels with the request rather than being stashed in this browser, because the emailed
  * link is routinely opened somewhere else — a laptop, Safari after a tap in WhatsApp's in-app browser
  * — and nothing written here reaches those. The server remembers it against the magic-link record and
@@ -27,7 +25,6 @@ export const INVITE_UNAVAILABLE = 'invite-unavailable'
 export function useRequestMagicLink() {
   return useMutation({
     mutationFn: async ({ email, inviteToken }: { email: string; inviteToken?: string }) => {
-      // The page's language, for the email when the recipient has stored none (ADR-0043 §4).
       const language = i18n.language === 'nl' ? 'NL' : 'EN'
       const res = await api.requestMagicLink({ body: { email, inviteToken, language } })
       if (res.status === 404) throw apiErrorOf(res, INVITE_UNAVAILABLE)
@@ -35,11 +32,6 @@ export function useRequestMagicLink() {
   })
 }
 
-/**
- * Verifies a magic link. The reply carries the signed-in user plus, for a sign-in that came from an
- * Invite Link, what became of that invite — the server joins the team itself, so nothing about the
- * join is this browser's to remember or to do (#342).
- */
 export function useVerifyMagicLink() {
   return useMutation({
     mutationFn: async (token: string) => {

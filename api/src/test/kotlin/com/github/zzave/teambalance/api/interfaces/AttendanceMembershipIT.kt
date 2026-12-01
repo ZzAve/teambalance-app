@@ -36,10 +36,8 @@ class AttendanceMembershipIT : TeamBalanceIT() {
             seedTeam()
             val admin = addMember("late-admin@test.com", "Late Admin", "ADMIN", "Setter")
 
-            // Event created while only the current members exist (no row for anyone who joins later).
             val eventId = insertEvent(admin)
 
-            // A brand-new member joins AFTER the event was created.
             val latecomer = addMember("latecomer@test.com", "Nora Newbie", "USER", "Libero")
 
             val expectedNotResponded = activeMemberCount()
@@ -51,9 +49,7 @@ class AttendanceMembershipIT : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // Everyone currently on the team is not-responded — including the latecomer.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.notResponded").value(expectedNotResponded))
-                // The latecomer appears in the roster despite having no pre-created attendance row.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$latecomer')].state").value("NOT_RESPONDED"))
         }
 
@@ -67,7 +63,6 @@ class AttendanceMembershipIT : TeamBalanceIT() {
             val eventId = insertEvent(admin)
             insertAttendance(eventId, leaver, "ATTENDING")
 
-            // The member leaves the team (deactivated).
             jdbcTemplate.execute("UPDATE public.team_members SET active = false WHERE user_id = '$leaver'::uuid")
 
             val result = mockMvc.perform(
@@ -77,9 +72,7 @@ class AttendanceMembershipIT : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // The ex-member's stale ATTENDING response must not be counted.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.attending").value(0))
-                // …nor should they appear in the roster.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$leaver')]").doesNotExist())
         }
     }

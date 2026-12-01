@@ -25,7 +25,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
-/** A hand-cranked clock so expiry is asserted without sleeping. */
 private class MutableClock(var now: Instant = Instant.EPOCH) : Clock() {
     override fun getZone(): ZoneId = ZoneOffset.UTC
     override fun withZone(zone: ZoneId?): Clock = this
@@ -35,7 +34,6 @@ private class MutableClock(var now: Instant = Instant.EPOCH) : Clock() {
     }
 }
 
-/** Stands in for Bunq: answers [answer] and counts how often it was asked. */
 private class Bunq(var answer: MoneyPool) {
     private val asked = AtomicInteger()
     val loads get() = asked.get()
@@ -46,7 +44,6 @@ private class Bunq(var answer: MoneyPool) {
     }
 }
 
-/** A Bunq that holds every read until [release], so a test can do something while a read is in flight. */
 private class SlowBunq(private val answer: MoneyPool) {
     val entered = CountDownLatch(1)
     val release = CountDownLatch(1)
@@ -64,7 +61,6 @@ private class SlowBunq(private val answer: MoneyPool) {
 /** Daemon, so a failed assertion cannot keep the JVM alive; the tests release and join in a finally. */
 private fun reader(block: () -> Unit) = thread(isDaemon = true, block = block)
 
-/** True once [thread] waits inside Caffeine's compute for a read that is on its way, within 5 seconds. */
 private fun waitsInsideCaffeine(thread: Thread): Boolean {
     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
     while (System.nanoTime() < deadline) {
@@ -109,7 +105,6 @@ private class HeldExecutor : Executor {
 private fun fresh(pool: MoneyPool) = CachedMoneyPool(pool, refreshing = false)
 private fun refreshing(pool: MoneyPool) = CachedMoneyPool(pool, refreshing = true)
 
-/** True once [condition] holds, within 5 seconds. */
 private fun within5Seconds(condition: () -> Boolean): Boolean {
     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
     while (System.nanoTime() < deadline) {
@@ -146,7 +141,6 @@ class CaffeineMoneyPoolCacheAdapterTest : FunSpec({
 
     fun cacheOver(bunq: Bunq) = cache { _, _ -> bunq.load() }
 
-    /** What a read of ALPHA's TEAMKAS returns before the background work it started has run; that work runs afterwards. */
     fun CaffeineMoneyPoolCacheAdapter.readBeforeBackgroundWork(): CachedMoneyPool {
         background.holding = true
         return read(ALPHA, TEAMKAS).also { background.release() }

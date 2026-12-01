@@ -37,13 +37,10 @@ function EventDetailPage() {
   const currentUserId = useCurrentUser()?.id ?? null
   const isAdmin = useCurrentUser()?.role === 'ADMIN'
   const isActingAs = !!useCurrentUser()?.actAs
-  // The calendar prompt is for a member who has not subscribed yet; once they have a link, the
-  // calendar icon on the events list is the way back in.
   const calendarLinks = useCalendarLinks({ enabled: !isActingAs })
   const offerCalendar = calendarLinks.isSuccess && calendarLinks.data.length === 0
   const { mutate, isPending } = useSetAttendance()
   const { data: positions } = usePositions()
-  // Only load the full list to find series siblings when this event actually belongs to a group.
   const { data: allEvents } = useEvents(true, !!event?.recurringGroup)
   // The picker's Position outlives `open`, so the sheet can animate out.
   const [picker, setPicker] = useState<{ open: boolean; position: PositionRef | null }>({
@@ -75,7 +72,6 @@ function EventDetailPage() {
     }
   }
 
-  // "Part of a series" peek: siblings are every event sharing this occurrence's recurring group.
   const siblings = event?.recurringGroup
     ? (allEvents ?? []).filter((e) => e.recurringGroup === event.recurringGroup)
     : []

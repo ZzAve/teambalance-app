@@ -8,28 +8,16 @@ import { PaymentListView } from './PaymentListView'
 import { ToppersView } from './ToppersView'
 
 interface MemberExpensesProps {
-  /** The out-of-pocket expenses, newest first; at least one. */
   payments: Payment[]
-  /** A Bunq Connection exists but cannot be read now, so the bank's payments are absent from the list and the ranking. */
   bankPaymentsMissing: boolean
-  /** The control that changes or deletes an expense (null for none), supplied by the container. */
   editExpense?: (expense: Payment) => ReactNode
-  /** The receipt control on each expense, supplied by the container. */
   receipt?: (expense: Payment) => ReactNode
-  /** Whether the expenses run from the team's season start (true) or the last 90 days (false); undefined until the season is known. */
   seasonSet?: boolean
-  /** ISO calendar date of today, for the Toppers' Last 30 days. */
   today: string
-  /** Undefined until the roster is loaded: the Toppers wait for it. */
   members: Member[] | undefined
-  /** The viewer's member id; absent when the viewer is not a member. */
   youId?: string
 }
 
-/**
- * What the money pool shows without a working Bunq connection (ADR-0048): what members paid with their own
- * money, and who paid most. There is no balance: only Bunq knows it.
- */
 export function MemberExpenses({ payments, bankPaymentsMissing, editExpense, receipt, seasonSet, today, members, youId }: MemberExpensesProps) {
   const { t } = useTranslation()
   const total = payments.reduce((sum, p) => sum + p.amount, 0)

@@ -9,8 +9,6 @@ export interface EligibleTypeGroup {
 }
 
 /**
- * Splits already-eligible events into one bucket per event type (ADR-0021).
- *
  * Bulk Attend is offered per type rather than as a single action over everything shown: a standing
  * commitment is "I'm at every training", not "I'm at everything on this page", and a lone button
  * spanning types made the member narrow the Event Type filter first just to express that. One
@@ -21,9 +19,6 @@ export interface EligibleTypeGroup {
  *
  * Ordered by size, then name: the biggest commitment is the one most worth a single tap, and the
  * name tie-break keeps the row from reshuffling between two equally-sized types.
- *
- * Eligibility itself is decided upstream by [eligibleEvents], so this stays a pure regrouping of
- * whatever the page decided to show.
  */
 export function groupByType(events: Event[]): EligibleTypeGroup[] {
   const byType = new Map<string, EligibleTypeGroup>()

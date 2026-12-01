@@ -33,14 +33,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * Reproduces the production "intermittent 500 on the first authenticated burst" symptom
  * (tenant-scoped endpoints 500, retries succeed).
  *
- * Root cause: after login the session holds only USER_ID; the tenant routing (tenantSchema /
- * tenantTeamId) is memoized onto the session lazily by SessionTenantContextFilter on the first
- * authenticated request(s). When the SPA fires a concurrent burst, several requests cache-miss at
- * once and each `setAttribute` the same not-yet-persisted attributes; Spring Session JDBC then issues
- * a plain INSERT per request in `commitSession()`, so all but the first collide on
- * `spring_session_attributes_pk` → DuplicateKeyException. That escapes in the servlet commit phase,
- * below @RestControllerAdvice, as a raw empty-body 500.
- *
  * This needs a REAL servlet container (RANDOM_PORT) driving the real filter + Spring Session commit:
  * MockMvc runs each request on one thread with no concurrent commit, so it cannot exhibit the race.
  * That is the justification for the only real-server IT in the suite (see docs/testing.md PR gate).
@@ -122,7 +114,6 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
         }
     }
 
-    /** Fires a burst of tenant-scoped GETs on one session at once; answers the 5xx statuses seen, by count. */
     private fun burstServerErrors(cookie: String): Map<Int, Int> {
         val port = env.getProperty("local.server.port")!!.toInt()
         val client = HttpClient.newHttpClient()
@@ -163,8 +154,6 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
         return statusCounts.filterKeys { it >= 500 }.mapValues { it.value.get() }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
     private fun request(method: String, path: String, cookie: String, hold: Boolean = false): HttpRequest {
         val port = env.getProperty("local.server.port")!!.toInt()
         return HttpRequest.newBuilder()
@@ -183,7 +172,6 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
     private fun sendAsync(method: String, path: String, cookie: String, hold: Boolean): CompletableFuture<HttpResponse<String>> =
         HttpClient.newHttpClient().sendAsync(request(method, path, cookie, hold), HttpResponse.BodyHandlers.ofString())
 
-    /** The Active Team as `/api/auth/me` reports it: what the next request on this session is routed to. */
     private fun activeTeamSlugOnMe(cookie: String): String? =
         Regex("\"activeTeam\":\\{[^}]*\"slug\":\"([^\"]+)\"")
             .find(send("GET", "/api/auth/me", cookie).body())?.groupValues?.get(1)

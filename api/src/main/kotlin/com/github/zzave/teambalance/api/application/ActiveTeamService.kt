@@ -11,10 +11,6 @@ import com.github.zzave.teambalance.api.domain.port.TenantRoutingGateway
 import com.github.zzave.teambalance.api.domain.port.UserRepository
 
 /**
- * The Active Team (ADR-0023): the one Team a request is scoped to, explicitly selected and never
- * inferred. The single tenant-resolution seam — every path deciding which Team a caller works in
- * comes through here.
- *
  * Every "may they have it?" answers null for both "not yours" and "no such Team", so the Team id
  * space cannot be probed.
  */

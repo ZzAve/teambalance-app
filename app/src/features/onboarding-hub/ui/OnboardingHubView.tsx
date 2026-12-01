@@ -3,21 +3,12 @@ import { Trans, useTranslation } from 'react-i18next'
 
 interface OnboardingHubViewProps {
   onChooseJoin: () => void
-  /** The request-a-team card; a slot so this View stays free of network wiring. */
   requestTeam: ReactNode
-  /**
-   * They signed in from an Invite Link that had expired or been rotated by the time they clicked it
-   * (#342). Naming it is the whole point: the sign-in worked, so without this they would be told only
-   * that they have no team, and would have no idea the invite was the part that failed.
-   */
   inviteUnavailable?: boolean
 }
 
 /**
- * Presentational onboarding fork for a signed-in, teamless user — replaces the old hard redirect
- * onto the create-team form. Deliberately not personalized (displayName is an email-derived
- * placeholder for new users). The route container owns navigation to /onboarding/join; the
- * request-a-team card (ADR-0047) owns the way on to /create-team.
+ * Deliberately not personalized (displayName is an email-derived placeholder for new users).
  */
 export function OnboardingHubView({ onChooseJoin, requestTeam, inviteUnavailable }: OnboardingHubViewProps) {
   const { t } = useTranslation()

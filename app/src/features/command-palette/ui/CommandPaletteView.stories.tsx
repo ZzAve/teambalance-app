@@ -4,9 +4,6 @@ import { expect, fn, screen, userEvent, within } from 'storybook/test'
 import type { PaletteItem } from '../model/palette-items'
 import { CommandPaletteView } from './CommandPaletteView'
 
-// The sidebar search field and the Cmd/Ctrl+K palette it opens (desktop only, from `lg`). The
-// container builds the items from React Query and runs them; this View filters, moves the active
-// option and reports the chosen item through onRun. Three stories per ADR-0032.
 const ITEMS: PaletteItem[] = [
   { id: 'event:e1', group: 'events', label: 'Training', hint: 'Wed 18 Nov, 20:00', action: { kind: 'navigate', to: '/t/setpoint/events/e1' } },
   { id: 'event:e2', group: 'events', label: 'Match vs Dynamo', hint: 'Sat 21 Nov, 14:00', keywords: 'Sporthal Oost', action: { kind: 'navigate', to: '/t/setpoint/events/e2' } },
@@ -37,7 +34,6 @@ export const Data: Story = {
   },
 }
 
-// Load failure (Go to and Actions still listed), then a query with no match.
 export const Shells: Story = {
   args: { isError: true, items: ITEMS.filter((i) => i.group === 'goto') },
   play: async () => {
@@ -79,7 +75,6 @@ export const Interactions: Story = {
     await userEvent.keyboard('{Enter}')
     await expect(args.onRun).toHaveBeenCalledWith(ITEMS[3])
 
-    // Wraps from the last option to the first.
     await userEvent.keyboard('{ArrowDown}{Enter}')
     await expect(args.onRun).toHaveBeenLastCalledWith(ITEMS[2])
 

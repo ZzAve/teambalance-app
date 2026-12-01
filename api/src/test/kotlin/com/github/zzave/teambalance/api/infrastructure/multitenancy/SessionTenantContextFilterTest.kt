@@ -54,7 +54,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             val schemaName = "team_${teamId.toString().replace("-", "")}"
             seedMember(userId, teamId, schemaName)
 
-            // SessionUserContextFilter (order +2) would have set UserContext before this filter runs.
             UserContext.set(userId)
             val resolved = runFilter()
 
@@ -74,7 +73,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             val session = MockHttpSession()
             activate(userId, teamId, session)
 
-            // Remove the backing row so a DB lookup would now resolve to nothing.
             jdbcTemplate.update("DELETE FROM public.team_members WHERE user_id = ?", userId)
 
             // Only possible from the memo: a hit is trusted, not re-verified.
@@ -109,8 +107,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             runFilter(session).wasSet shouldBe false
         }
 
-        // With no memo to trust, every request re-verifies the remembered Team, so a removal takes
-        // effect on the next request instead of lasting for the life of the session.
         test("a session with no memo is not routed to a remembered Team its user no longer belongs to") {
             tenantSchemaAdapter.provisionPlatformSchema()
             val userId = UUID.randomUUID()
@@ -140,7 +136,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
 
             val session = MockHttpSession()
 
-            // Land in `first` explicitly, which pins it, and take one request through the filter.
             activate(userId, first, session)
             UserContext.set(userId)
             runFilter(session).schema shouldBe schemaFor(first)
@@ -153,8 +148,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             afterSwitch.teamId shouldBe second
         }
 
-        // The other half of the same guarantee: a refused switch must not disturb the memo either, or
-        // a probe for someone else's Team would knock the caller out of their own.
         test("a refused switch leaves the memo - and the Active Team - exactly as it was") {
             tenantSchemaAdapter.provisionPlatformSchema()
             val userId = UUID.randomUUID()
@@ -200,12 +193,10 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             seedTeam(teamId, schemaFor(teamId))
             enterActAs(operator, teamId)
 
-            // Take one request through the filter...
             val session = MockHttpSession()
             UserContext.set(operator)
             runFilter(session).schema shouldBe schemaFor(teamId)
 
-            // ...then let the box run out. Only the grant knows; the memo is unchanged.
             expireGrant(operator)
 
             UserContext.set(operator)
@@ -269,7 +260,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
         )
     }
 
-    /** A Platform Admin: on the allowlist, and a Member of nothing (ADR-0024 §3). */
     private fun seedPlatformAdmin(): UUID {
         // One allowlisted email, several tests: reuse the row rather than colliding on it.
         jdbcTemplate.queryForList("SELECT id FROM public.users WHERE email = ?", UUID::class.java, PLATFORM_ADMIN_EMAIL)
@@ -289,7 +279,6 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
     private fun enterActAs(operator: UUID, teamId: UUID) =
         inBoundRequest(MockHttpSession()) { actAsService.enter(UserId(operator), TeamId(teamId)) }
 
-    /** Runs the 60-minute box out without waiting for it — the grant's own expiry, not the session's. */
     private fun expireGrant(operator: UUID) {
         jdbcTemplate.update(
             "UPDATE public.act_as_sessions SET expires_at = now() - interval '1 minute' " +

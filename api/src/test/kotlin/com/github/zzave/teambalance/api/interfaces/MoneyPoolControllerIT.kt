@@ -177,7 +177,6 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                     .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].name").value(memberName))
                     .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].counterpartyName").value("Tom Bakker"))
             }
-            // A payment nobody claims keeps the counterparty name for everyone and has no counterpartyName.
             getMoneyPool()
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[1].name").value("Sporthal De Kuil"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[1].counterpartyName").doesNotExist())
@@ -819,7 +818,6 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
             updateExpense(ADMIN_USER_ID, id, expenseJson(ADMIN_USER_ID)).andExpect(MockMvcResultMatchers.status().isOk)
             getMoneyPool().andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(ADMIN_USER_ID))
-            // It is the Admin's now, so the member who recorded it can no longer change it.
             updateExpense(MEMBER_USER_ID, id, expenseJson(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isForbidden)
         }
 

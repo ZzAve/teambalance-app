@@ -153,8 +153,6 @@ class BunqSessionsPersistenceIT : TeamBalanceIT() {
             }
         }
 
-        // A write in one tenant must leave the other tenant's row alone: the one test the PR that introduced
-        // the Context storage was missing.
         test("a session stored in Alpha's scope leaves Beta's row as it was") {
             FakeBunqServer().use { fake ->
                 connect(ROUTING, grantOf(ALPHA))
@@ -205,7 +203,6 @@ class BunqSessionsPersistenceIT : TeamBalanceIT() {
         test("a grant made for the API context in the grant column gets no session written, and the read does not fail") {
             FakeBunqServer().use { fake ->
                 connect(ROUTING, grantOf(ALPHA))
-                // No stored Context, so the session the read sets up is one that wants to be stored.
                 setColumns(cipher.encrypt(ACCESS_TOKEN, TokenCipher.aadOf(ALPHA, Purpose.BUNQ_API_CONTEXT)), null)
                 val before = rowIn(ROUTING)
 

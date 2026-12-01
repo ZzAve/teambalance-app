@@ -32,7 +32,6 @@ function isAccountRoute(pathname: string): boolean {
   return pathname === '/account' || pathname.startsWith('/account/')
 }
 
-// The screens an authenticated caller can reach without being in a Team.
 function isTeamlessRoute(pathname: string): boolean {
   const path = pathname.replace(/\/$/, '')
   return (
@@ -110,14 +109,11 @@ function RootLayout() {
 
   return (
     <Providers>
-      {/* The frame itself (header, main column, tab bar) is a shared component so the Storybook
-          app-shell decorator renders page composites in the identical chrome (ADR-0031 §3). */}
       {/* No tab bar on the sign-in routes: signed out, every tab would only bounce back to /login. */}
       <AppShellFrame
         teamSwitcher={<TeamSwitcher />}
         banner={
           <>
-            {/* Demo build only (VITE_DEMO); its own element, outside the act-as banner, so the two share no state. */}
             {IS_DEMO_BUILD && <DemoBanner />}
             <ActAsBanner />
             {!isAuthRoute(pathname) && <PinnedPostsStrip />}
@@ -140,8 +136,6 @@ function RootLayout() {
           resolved theme rather than sonner's own "system" so it follows the in-app preference —
           a user on Light with a dark OS must not get dark toasts. */}
       <Toaster position="top-center" richColors theme={theme} containerAriaLabel={t('toasts.label')} />
-      {/* Service-worker update lifecycle (caching plan Phase 3): auto-applies a new version by
-          default and only shows a reload prompt when a deploy lands mid-session with unsaved work. */}
       <SwUpdateManager />
       {/* Offers a passkey to a signed-in person who has none (ADR-0045); not on the sign-in routes, and not on
           the Account screens: /account/sign-in already offers it, and on /account the prompt would cover Log out. */}

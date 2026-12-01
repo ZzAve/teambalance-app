@@ -59,8 +59,6 @@ class EventHistoryCapIT : TeamBalanceIT() {
             listPastEvents()
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events.length()").value(CAP))
-                // Event 0 is the newest and Event ${SEEDED_EVENTS - 1} the oldest, so this pins both
-                // the ordering and which end of the history the cap cuts off.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].title").value("Event 0"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[${CAP - 1}].title").value("Event ${CAP - 1}"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[?(@.title == 'Event $CAP')]").doesNotExist())
@@ -78,8 +76,6 @@ class EventHistoryCapIT : TeamBalanceIT() {
         }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
     private fun listPastEvents() =
         mockMvc.perform(
             MockMvcRequestBuilders.get("/api/events?include-past=true")
@@ -89,7 +85,6 @@ class EventHistoryCapIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    /** Event rows fetched from the `events` table while [block] ran — the whole point of the fix. */
     private fun countingEventRowLoads(block: () -> Unit): Int =
         statementRecorder.recording(block)
             .filter { EVENTS_SELECT.containsMatchIn(it.sql) }
@@ -114,7 +109,6 @@ class EventHistoryCapIT : TeamBalanceIT() {
         )
         jdbcTemplate.execute("SELECT public.tb_add_member('$TEAM_ID'::uuid, '$USER_ID'::uuid, 'ADMIN', 'Setter')")
 
-        // Rebuilt every test so the exact counts below hold whichever tests ran before.
         jdbcTemplate.update("DELETE FROM $SCHEMA.events")
         jdbcTemplate.update(
             """

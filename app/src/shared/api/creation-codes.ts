@@ -2,11 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 
-// Re-export the generated contract type so the app has a single source of truth.
 export type { CreationCode } from './generated/model/CreationCode'
 
-// Carries the backend discriminator so the UI can branch: FORBIDDEN → no-access shell (not a retry),
-// CONSUMED → revoke refused, NOT_FOUND → revoke raced a delete. Mirrors PositionError in positions.ts.
 export class CreationCodeError extends ApiError {
   declare readonly code: 'FORBIDDEN' | 'CONSUMED' | 'NOT_FOUND'
   constructor(code: CreationCodeError['code'], message: string, status: number) {
@@ -15,7 +12,6 @@ export class CreationCodeError extends ApiError {
   }
 }
 
-// A 403 throws FORBIDDEN so the container renders the no-access shell.
 export function useCreationCodes() {
   return useQuery({
     queryKey: ['creation-codes'],
@@ -30,7 +26,6 @@ export function useCreationCodes() {
 export function useCreateCreationCode() {
   const queryClient = useQueryClient()
   return useMutation({
-    // expiresAt is an optional ISO-8601 instant; omit for a code that never expires.
     mutationFn: async ({ expiresAt }: { expiresAt?: string | null } = {}) => {
       const res = await api.createCreationCode({ body: { expiresAt: expiresAt ?? undefined } })
       if (res.status === 403) throw new CreationCodeError('FORBIDDEN', 'You do not have access to creation codes.', res.status)

@@ -28,11 +28,6 @@ import java.time.Instant
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 import java.util.UUID
 
-/**
- * The member-facing management of Calendar links (ADR-0039), against a real tenant schema — which is
- * where the rules that matter actually live: the cap counts rows in one team's schema, and ownership
- * is a predicate on a delete rather than a check somebody remembered to write.
- */
 @AutoConfigureMockMvc
 class CalendarLinkControllerIT : TeamBalanceIT() {
 
@@ -62,8 +57,6 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
                 Regex("http://localhost:8080/api/calendar/$ALPHA_SLUG/[A-Za-z0-9_-]{43}\\.ics")
         }
 
-        // The point of storing the token encrypted as well as hashed (ADR-0025's pattern): a member
-        // who closes the dialog can come back to the URL they already put in their calendar.
         test("the same URL comes back on a later read, rather than being show-once") {
             val created = createAs(ALPHA_MEMBER).andExpect(status().isCreated).andReturn().urlOf()
 
@@ -76,14 +69,11 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
             createAs(ALPHA_MEMBER).andExpect(status().isCreated).andExpect(jsonPath("$.label").doesNotExist())
         }
 
-        // Three otherwise identical URLs are indistinguishable without one, which is the whole job of
-        // the label — so a blank one is no label rather than an empty string on screen.
         test("a blank label is treated as no label at all") {
             createAs(ALPHA_MEMBER, label = "   ").andExpect(status().isCreated)
                 .andExpect(jsonPath("$.label").doesNotExist())
         }
 
-        // ADR-0040: a link's options round-trip, and a body that names none gets the Me shape.
         context("the options a link is created with") {
             test("every option round-trips") {
                 createAs(
@@ -197,7 +187,6 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
             }
         }
 
-        // ADR-0040: an edit replaces the label and every option, and nothing that identifies the link.
         context("editing a link") {
             fun created(body: String = "{}"): Map<String, Any?> =
                 json.readValue(
@@ -312,7 +301,6 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
 
                 deleteAs(CalendarLinkFixture.LEAVER, theirs).andExpect(status().isNotFound)
 
-                // And it really is still there.
                 listAs(ALPHA_MEMBER).andReturn().links().size shouldBe 1
             }
 
@@ -345,16 +333,12 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
             }
         }
 
-        // The rows live in the team's own schema, so a member of two teams has two separate sets and
-        // neither counts against the other's cap.
         test("links are scoped to the team they were created in") {
             createAs(ALPHA_MEMBER).andExpect(status().isCreated)
 
             listAs(BETA_MEMBER).andExpect(status().isOk).andReturn().links().size shouldBe 0
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     // The Wirespec handlers are suspend → the request dispatches asynchronously; complete it.
     private fun dispatch(builder: MockHttpServletRequestBuilder): ResultActions =

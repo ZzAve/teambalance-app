@@ -8,10 +8,6 @@ import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoCon
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 
-/**
- * The demo guard as the Spring context applies it: the real property names, with application.yml loaded, reach
- * [demoBootRefusal]. [DemoGuardTest] covers the decision itself; this proves it is fed the right values.
- */
 class DemoGuardWiringTest : FunSpec({
 
     val safe = arrayOf(

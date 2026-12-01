@@ -81,7 +81,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.substitutes[0].changedBy").value(MEMBER_USER_ID))
         }
 
-        // The picker lists everyone the Team has called in before, so Teams reuse the same few people.
         test("any member reads the team's substitutes, with their position") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -110,7 +109,6 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.substitutes.length()").value(0))
                 .andExpect(jsonPath("$.roster.totalAttending").value(0))
                 .andExpect(jsonPath("$.roster.substituteAttending").value(0))
-            // Nothing left to take off.
             perform(MockMvcRequestBuilders.delete("/api/events/$eventId/substitutes/$substituteId"), MEMBER_USER_ID)
                 .andExpect(status().isNotFound)
         }
@@ -179,7 +177,6 @@ class SubstituteIT : TeamBalanceIT() {
             detail(eventId).andExpect(jsonPath("$.substitutes[0].name").value("After Rename"))
         }
 
-        // Only Admins keep the list (ADR-0033); a plain Member gets the refusal every admin endpoint gives.
         test("a plain member cannot rename, move, count or remove a substitute") {
             seedTeam()
             val setter = positionId(SETTER)
@@ -296,7 +293,6 @@ class SubstituteIT : TeamBalanceIT() {
             detail(upcoming).andExpect(jsonPath("$.substitutes.length()").value(0))
             perform(MockMvcRequestBuilders.get("/api/substitutes"), MEMBER_USER_ID)
                 .andExpect(jsonPath("$.substitutes[?(@.id == '$substituteId')]").isEmpty)
-            // There is no restore: a second removal finds nothing.
             perform(MockMvcRequestBuilders.delete("/api/substitutes/$substituteId"), ADMIN_USER_ID)
                 .andExpect(status().isNotFound)
         }
@@ -308,8 +304,6 @@ class SubstituteIT : TeamBalanceIT() {
             postSubstitute("x".repeat(101), asUser = MEMBER_USER_ID).andExpect(status().isBadRequest)
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun <T> inPublicTenant(block: () -> T): T {
         TenantContext.set("public")

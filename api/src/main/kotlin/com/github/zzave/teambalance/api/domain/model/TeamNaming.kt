@@ -3,7 +3,6 @@ package com.github.zzave.teambalance.api.domain.model
 import com.github.zzave.teambalance.api.domain.exception.InvalidSlugException
 import com.github.zzave.teambalance.api.domain.exception.InvalidTeamNameException
 
-/** A validated team name with its user-chosen URL slug and the derived tenant schema identifier. */
 data class TeamNames(
     val name: TeamName,
     val slug: Slug,
@@ -11,10 +10,6 @@ data class TeamNames(
 )
 
 /**
- * Pure, framework-free validation of a team's name and *user-supplied* slug (#158: the slug is
- * validated, not derived — the caller owns the address). The tenant schema name is the one thing still
- * derived, from the already-validated slug.
- *
  * The schema name is interpolated into `CREATE SCHEMA` / `SET search_path`, so the slug is the injection
  * boundary: it is accepted only if it matches the strict whitelist `^[a-z0-9]+(-[a-z0-9]+)*$`, so
  * `team_` + slug (hyphens → underscores) can only ever be `[a-z0-9_]`. The slug is capped at 58 chars so
@@ -44,8 +39,6 @@ object TeamNaming {
         return TeamNames(name = name, slug = slug, schemaName = SchemaName(schemaName))
     }
 
-    // The name's three clauses stay together here rather than moving onto [TeamName]: they are one
-    // rule set (trim, then non-blank, then the column cap) raising one typed failure. See TeamName.
     fun validatedName(rawName: String): TeamName {
         val name = rawName.trim()
         if (name.isBlank()) {

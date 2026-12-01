@@ -4,10 +4,6 @@ import com.github.zzave.teambalance.api.domain.exception.DemoPersonaProtectedExc
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
 
-/**
- * The write blocks of the demo team (ADR-0043): its personas stay on the roster with their role. Scoped to the demo team
- * id, so the same user ids in another team are ordinary members. Only built while `teambalance.demo.enabled` is on.
- */
 class DemoProtection(private val teamId: TeamId, private val protectedUsers: Set<UserId>) {
     fun protects(team: TeamId, user: UserId) = team == teamId && user in protectedUsers
 

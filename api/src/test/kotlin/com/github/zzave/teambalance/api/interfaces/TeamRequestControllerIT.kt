@@ -170,7 +170,6 @@ class TeamRequestControllerIT : TeamBalanceIT() {
             mail.subject shouldBe "Your request for Net & Co is approved"
             mail.text shouldContain "http://localhost/create-team?code=${row["code"]}&name=Net+%26+Co"
 
-            // Approving a decided request is a 409.
             post("/api/admin/team-requests/$id/approve", admin).andExpect(MockMvcResultMatchers.status().isConflict)
         }
 

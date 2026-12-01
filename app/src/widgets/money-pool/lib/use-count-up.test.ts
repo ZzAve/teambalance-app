@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { countUp } from './use-count-up'
 
-// A hand-driven animation clock: `step(ms)` runs the pending frame at that time.
 function clock() {
   let now = 0
   let pending: ((t: number) => void) | null = null

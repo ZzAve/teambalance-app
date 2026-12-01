@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// #337: four independent animation systems stacked with no prefers-reduced-motion escape hatch.
 // This is the lowest layer that proves the CSS fix landed — jsdom doesn't evaluate @media queries
 // against a real UA, so we assert on the text of the block itself rather than computed style.
 const cssPath = join(dirname(fileURLToPath(import.meta.url)), 'global.css')
@@ -20,8 +19,6 @@ describe('global.css prefers-reduced-motion', () => {
   })
 })
 
-// The events page's list motion (useViewTransitionValue) is switched on only for users who have not
-// asked for less motion: every rule naming `.list-motion` sits inside that media block.
 describe('global.css list motion', () => {
   it('keeps every .list-motion rule inside the no-preference block', () => {
     const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -79,7 +76,6 @@ describe('global.css ink tokens', () => {
     return (lighter + 0.05) / (darker + 0.05)
   }
 
-  // Green-ink and orange-ink colour money in and out on the payment list, by the same rule.
   it.each(
     ['--color-red-ink', '--color-green-ink', '--color-orange-ink'].flatMap((ink) =>
       (['light', 'dark'] as const).flatMap((mode) => (['background', 'card'] as const).map((surface) => [ink, mode, surface] as const)),

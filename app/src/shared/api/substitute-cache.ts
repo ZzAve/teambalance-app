@@ -6,7 +6,6 @@ type SubstituteState = SubstituteEntry['state']
 type WithSubstitutes = { id: string; substitutes: SubstituteEntry[] }
 type CachedEvents = CachedEventShapes<WithSubstitutes>
 
-/** Applies [patch] to the substitutes of the event with [eventId], whichever cached shape holds it. */
 function patchEvent<T extends CachedEvents>(
   cached: T,
   eventId: string,

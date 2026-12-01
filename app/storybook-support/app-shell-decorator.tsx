@@ -21,11 +21,6 @@ export const SHELL_ROUTES = {
 } as const
 
 /**
- * Renders a page composite inside the real app frame — the context bar (monogram, the page's title, the team name),
- * the centred main column, the bottom tab bar — so its snapshot is what a phone actually shows
- * (ADR-0032 §3). The frame is the same `AppShellFrame` the root route uses; only the two live slots
- * are swapped for prop-only stand-ins (a single-team `TeamSwitcherView`, no act-as banner).
- *
  * Needs a router below it for BottomNav's links and active-tab derivation, so use it as
  * `decorators: [withAppShell, withRouter]` and point `parameters.router.initialEntries` at the
  * matching SHELL_ROUTES entry — `appShell(tab)` bundles both, plus the `fullscreen` layout so the
@@ -49,7 +44,6 @@ export const withAppShell: Decorator = (Story, { parameters }) => (
         sideNav={<SideNav />}
         wide={parameters.shellWide}
       >
-        {/* A page whose title its container sets (the Account route) names it here instead. */}
         {parameters.shellPageTitle && <PageHeader title={parameters.shellPageTitle} />}
         <Story />
       </AppShellFrame>
@@ -57,10 +51,6 @@ export const withAppShell: Decorator = (Story, { parameters }) => (
   </div>
 )
 
-/**
- * The decorator stack + router start for a page composite on the given tab. Pass `pageTitle` when the
- * View does not render its own PageHeader because its route does (Account).
- */
 export function appShell(tab: keyof typeof SHELL_ROUTES, pageTitle?: string) {
   return {
     decorators: [withAppShell, withRouter] as Decorator[],

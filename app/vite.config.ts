@@ -23,7 +23,6 @@ export default defineConfig({
     // its WebAssembly engine (one build per CPU feature set; the worker picks one) and its language data are
     // served by the app under /ocr instead of from a CDN, and are fetched only when a photo is read.
     viteStaticCopy({
-      // stripBase: the files go into /ocr itself, without their node_modules path.
       targets: [
         'node_modules/tesseract.js/dist/worker.min.js',
         'node_modules/tesseract.js-core/tesseract-core*-lstm.wasm.js',
@@ -71,7 +70,6 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      // Spring Security's passkey endpoints (ADR-0045).
       '/webauthn': {
         target: 'http://localhost:8080',
         changeOrigin: true,
@@ -80,7 +78,6 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
-      // Dev-profile magic-link token for the login page's dev link (DevMagicLink).
       '/internal/e2e': {
         target: 'http://localhost:8080',
         changeOrigin: true,

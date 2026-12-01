@@ -23,7 +23,6 @@ import java.util.Base64
  * shared with them: one leaked secret must not read the other kind of link.
  */
 class CalendarLinkTokens(
-    // App-wide secret mixed into the stored hash, from teambalance.calendar-link.token-salt.
     private val salt: String,
     private val cipher: TokenCipher,
 ) {
@@ -50,7 +49,6 @@ class CalendarLinkTokens(
     fun reveal(encrypted: EncryptedToken, teamId: TeamId, linkId: CalendarLinkId): CalendarToken =
         CalendarToken(cipher.decrypt(encrypted, aad(teamId, linkId)))
 
-    /** See [TokenCipher.rebindLegacy]. */
     fun rebindLegacy(encrypted: EncryptedToken, teamId: TeamId, linkId: CalendarLinkId): EncryptedToken? =
         cipher.rebindLegacy(encrypted, aad(teamId, linkId))
 

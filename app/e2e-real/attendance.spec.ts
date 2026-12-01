@@ -9,7 +9,6 @@ import { test, expect } from '@playwright/test'
 // absolute state — re-runs against a warm local DB stay green.
 
 test('change attendance: toggle a response and it persists across a reload', async ({ page }) => {
-  // 1. Authenticated user lands on the events list directly (no login UI)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Events' })).toBeVisible()
 
@@ -22,7 +21,6 @@ test('change attendance: toggle a response and it persists across a reload', asy
   const maybe = response.getByRole('button', { name: 'Maybe', exact: true })
   await expect(going).toBeVisible()
 
-  // 3. Toggle to a state different from the current one
   const goingIsActive = (await going.getAttribute('aria-pressed')) === 'true'
   const target = goingIsActive ? maybe : going
   const targetName = goingIsActive ? 'Maybe' : 'Going'

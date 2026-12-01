@@ -12,12 +12,6 @@ import { appShell, SHELL_ROUTES } from '../../../../storybook-support/app-shell-
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { EventDetailView } from './EventDetailView'
 
-// The event-detail page as a phone shows it (ADR-0032 §3): sticky sub-header, the info card
-// (identity, date, time, location, description, references), roster bar, the viewer's response,
-// the attendance list, the series peek and the admin actions, inside the real app shell. This composite owns the pixels for PageHeader,
-// EventTypeBadge/Icon, WhoIsComing, AttendanceToggle, ReferenceChips, RoleBreakdown, AttendeeList and
-// SeriesPeek in context; those keep their own snapshots only as galleries or for states this frame
-// cannot show.
 const TEAM = [
   makeAttendee('u-me', 'Julius', 'Setter'),
   makeAttendee('u-2', 'Sanne', 'Setter'),
@@ -50,7 +44,6 @@ const EVENT: EventDetail = makeEvent({
   ],
   recurringGroup: SERIES,
   attendances: TEAM,
-  // One called in and confirmed, one only asked, which the UI says as Maybe (ADR-0033).
   substitutes: [
     makeSubstitute('sub-1', 'Jan de Vries', { position: { id: 'pos-libero', label: 'Libero' }, changedBy: 'u-2' }),
     makeSubstitute('sub-2', 'Mila Jansen', { state: 'MAYBE' }),
@@ -124,10 +117,8 @@ type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
   decorators: shell.decorators,
-  // The page's picture, in dark and once at desktop width too (ADR-0032 §4-§5), and in Dutch (ADR-0043 §8).
   parameters: { chromatic: { modes: { ...pageModes, ...dutchMode } } },
   play: async ({ canvas, globals }) => {
-    // Chromatic runs this play in every mode. In the Dutch one it proves the translated screen (#464).
     if (globals.locale === 'nl') {
       await expect(canvas.getByRole('link', { name: 'Terug naar events' })).toHaveAttribute('href', SHELL_ROUTES.events)
       await expect(canvas.getByText('woensdag 12 augustus 2026')).toBeInTheDocument()
@@ -141,22 +132,18 @@ export const Data: Story = {
       'href',
       'https://maps.google.com/?q=Sporthal%20De%20Toekomst',
     )
-    // The viewer's own answer is the pressed one in the primary control.
     const mine = within(canvas.getByRole('group', { name: 'Your response' }))
     await expect(mine.getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true')
     await expect(canvas.getByText('Serve-receive drills first, then six-on-six. Bring both kits.')).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Nevobo' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Match form' })).toBeInTheDocument()
-    // A pointer to the member's calendar links, so the events reach their phone's calendar.
     await expect(canvas.getByRole('link', { name: /Add your team's events to your calendar/ })).toHaveAttribute(
       'href',
       `${SHELL_ROUTES.events}/calendar`,
     )
-    // Everyone is listed, non-responders included (ADR-0030 §8).
     for (const name of ['Julius', 'Sanne', 'Lars', 'Sofia', 'Tim', 'Noor']) {
       await expect(canvas.getByText(name)).toBeInTheDocument()
     }
-    // Who's coming: substitutes are counted apart from the Members playing (ADR-0033).
     const coming = within(canvas.getByRole('heading', { name: "Who's coming" }).parentElement!.parentElement!)
     await expect(coming.getByText('Sub')).toBeInTheDocument()
     await expect(coming.getByText('1', { selector: 'dd' })).toBeInTheDocument()
@@ -166,19 +153,14 @@ export const Data: Story = {
     await expect(substitutes.getByText('Jan de Vries')).toBeInTheDocument()
     await expect(substitutes.getByText('Libero · set by Sanne')).toBeInTheDocument()
     await expect(substitutes.getByText('Mila Jansen')).toBeInTheDocument()
-    // They also sit in their Position group, tagged, in any state; without a Position, under Unassigned.
     await expect(canvas.getByRole('button', { name: /^Jan de Vries, substitute — Going/ })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /^Mila Jansen, substitute — Maybe/ })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Edit event' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
-    // The shell around it: the Events tab stays current on a detail route under it.
     await expect(canvas.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
   },
 }
 
-// The page's other frames, stacked: the two shells, the missing event, and a member (no admin
-// actions) on a social — no roster, so the per-role fallback shows — whose answer a teammate set.
-//
 // Hosted in the app column rather than the real shell (unlike Data/Interactions): one header and
 // one tab bar around a Stack of four pages would frame them as a single page. Data already proves
 // the real shell renders this View correctly; this story's job is the four prop shapes, not the
@@ -219,7 +201,6 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1).
 export const Interactions: Story = {
   decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },
@@ -235,23 +216,18 @@ export const Interactions: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     const page = region('Event')
 
-    // The viewer changing their own answer goes through the primary control.
     await userEvent.click(within(page.getByRole('group', { name: 'Your response' })).getByRole('button', { name: 'Maybe' }))
     await expect(args.onToggleMine).toHaveBeenCalledWith('MAYBE')
 
-    // Changing a teammate's answer goes through their row into the answer sheet, which names them
-    // and says you are answering for them (ADR-0003, trust-based; awareness, not friction).
     await userEvent.click(page.getByRole('button', { name: /Sofia — Maybe/ }))
     const sheet = within(await within(document.body).findByRole('dialog'))
     await expect(sheet.getByText(/Middle · currently maybe · you are answering for them/)).toBeInTheDocument()
     await userEvent.click(sheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespond).toHaveBeenCalledWith('u-4', 'ABSENT')
 
-    // Any Member moves a Substitute from asked to going inline, and calls more in (ADR-0033).
     const substitutes = within(page.getByRole('region', { name: 'Substitutes' }))
     await userEvent.click(within(substitutes.getByRole('group', { name: 'Mila Jansen' })).getByRole('button', { name: 'Going' }))
     await expect(args.onSetSubstituteState).toHaveBeenCalledWith('sub-2', 'ATTENDING')
-    // The pill stays small, but a tap anywhere in a 44px band around it lands on it (F7).
     const pill = within(substitutes.getByRole('group', { name: 'Jan de Vries' })).getByRole('button', { name: 'Maybe' })
     pill.scrollIntoView({ block: 'center' })
     const box = pill.getBoundingClientRect()
@@ -262,8 +238,6 @@ export const Interactions: Story = {
     await userEvent.click(substitutes.getByRole('button', { name: 'Call in substitutes' }))
     await expect(args.onCallInSubstitutes).toHaveBeenCalledWith(null)
 
-    // Tapping a Substitute, in their Position group or in the block, opens their sheet, which can also
-    // take them off the event.
     await userEvent.click(page.getByRole('button', { name: /^Jan de Vries, substitute/ }))
     let subSheet = within(await within(document.body).findByRole('dialog', { name: 'Jan de Vries' }))
     await expect(subSheet.getByText('Substitute · Libero · set by Sanne')).toBeInTheDocument()
@@ -275,7 +249,6 @@ export const Interactions: Story = {
     await userEvent.click(subSheet.getByRole('button', { name: "Can't" }))
     await expect(args.onSetSubstituteState).toHaveBeenCalledWith('sub-2', 'ABSENT')
 
-    // The error shell's retry reaches the query.
     await userEvent.click(region('Error').getByRole('button', { name: /try again|retry/i }))
     await expect(args.onRetry).toHaveBeenCalled()
   },

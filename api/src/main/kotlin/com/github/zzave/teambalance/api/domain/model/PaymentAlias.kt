@@ -13,7 +13,6 @@ value class PaymentAliasId(val value: UUID) {
     }
 }
 
-/** A name a payer shows up under on Bunq: trimmed, 1..[MAX_LENGTH] characters. Compared without regard to case. */
 @JvmInline
 value class PaymentAliasName private constructor(val value: String) {
     override fun toString(): String = "PaymentAliasName"
@@ -22,7 +21,6 @@ value class PaymentAliasName private constructor(val value: String) {
         const val MAX_LENGTH = 100
         private val WHITE_SPACE = Regex("\\s+")
 
-        /** What two names are compared by: capitals and the amount of white space do not matter. */
         fun keyOf(raw: String): String = raw.trim().replace(WHITE_SPACE, " ").lowercase(Locale.ROOT)
 
         fun parse(raw: String): PaymentAliasName =
@@ -33,7 +31,6 @@ value class PaymentAliasName private constructor(val value: String) {
     }
 }
 
-/** How a member appears on Bunq payments (ADR-0046): a name, an IBAN or both. */
 data class PaymentAlias(
     val id: PaymentAliasId,
     val userId: UserId,

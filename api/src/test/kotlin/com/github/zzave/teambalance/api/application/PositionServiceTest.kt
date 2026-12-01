@@ -58,11 +58,6 @@ private class PosFakePositionRepo : PositionRepository {
     override fun exists(positionId: PositionId): Boolean = store.containsKey(positionId)
 }
 
-// Fixed usage counts, so the delete-warning assertions read as the numbers the dialog would show.
-// There is deliberately no fake for the delete *cascade* any more: since ADR-0025 the positions and
-// the rows naming them share one schema, so clearing them is a foreign key (ON DELETE CASCADE for
-// the two target tables, SET NULL for member_profiles), not an ordered sequence of service calls.
-// A constraint can only be proven against a real database — RosterRequirementPersistenceIT does it.
 private const val TYPE_TARGETS = 2
 private const val EVENT_TARGETS = 5
 private const val MEMBERS_ON_POSITION = 3
@@ -96,7 +91,6 @@ private class CountingEventRepo : EventRepository {
     override fun deleteAllById(ids: List<EventId>) = error("unused")
 }
 
-// Reports whichever role was seeded for a (team, user); everyone else is a plain member.
 private class FakeAdminRepo(private val admins: Set<UserId>) : TeamMemberRepository {
     override fun findRole(teamId: TeamId, userId: UserId): Role? = if (userId in admins) Role.ADMIN else Role.USER
     override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
@@ -199,7 +193,6 @@ class PositionServiceTest : FunSpec() {
             service.listPositions().single().kind shouldBe PositionKind.PLAYING
         }
 
-        // The kind is not part of a position's identity, so two may share it — unlike the label.
         test("setPositionKind of an unknown id returns 404") {
             val (service, _) = newService()
             shouldThrow<PositionNotFoundException> {
@@ -229,8 +222,6 @@ class PositionServiceTest : FunSpec() {
             }
         }
 
-        // The three numbers the delete confirmation reads out (#219). It is a warning, not a veto,
-        // so what matters is that each count comes from its own surface and none is silently zero.
         test("positionUsage reports the type defaults, event overrides and members that name it") {
             val (service, _) = newService()
             val created = service.createPosition(adminId, teamId, "Setter")

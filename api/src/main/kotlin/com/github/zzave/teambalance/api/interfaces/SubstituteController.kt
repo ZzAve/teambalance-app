@@ -120,7 +120,6 @@ private fun Substitute.produce() = SubstituteDto(
     shirtNumber = shirtNumber?.value?.toLong(),
 )
 
-// internal: EventController's event payloads embed these entries.
 internal fun SubstituteAttendance.produce() = SubstituteEntry(
     substituteId = substitute.id.value.toString(),
     name = substitute.name.value,

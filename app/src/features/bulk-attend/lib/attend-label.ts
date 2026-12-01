@@ -13,10 +13,6 @@ export function pluralizeType(noun: string): string {
   return `${lower}s`
 }
 
-/**
- * The "Attend N <type>" button label. The count and the type together are the pre-tap confirmation
- * (ADR-0020, ADR-0021): each button covers exactly one event type, so its scope is named.
- */
 export function attendLabel(count: number, typeName: string): string {
   // Dutch leaves the team's own name unpluralized ("Aanwezig bij 3× training"); English pluralizes it.
   return i18n.t('bulk.attend', { count, type: typeName.toLowerCase(), types: pluralizeType(typeName) })

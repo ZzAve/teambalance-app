@@ -14,10 +14,6 @@ import { CommandPaletteView } from './CommandPaletteView'
 // The sidebar's breakpoint (AppShellFrame's `lg`): below it there is no sidebar, so no palette.
 const DESKTOP = '(min-width: 64rem)'
 
-/**
- * Thin wiring for [CommandPaletteView]: the Cmd/Ctrl+K listener, the items built from the events and
- * members queries (fetched only while open, usually already cached), and running the chosen item.
- */
 export function CommandPalette() {
   const { t } = useTranslation()
   const navigate = useNavigate()

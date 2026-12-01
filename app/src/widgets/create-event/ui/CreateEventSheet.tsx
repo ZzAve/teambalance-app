@@ -16,14 +16,6 @@ import { useTranslation } from 'react-i18next'
 
 type Mode = 'closed' | CreateEventMode
 
-/**
- * The admin's single entry point for adding events, presented as a bottom sheet (prototype A):
- * "New Event" opens a Single / Recurring chooser, and the chosen flow renders in the same sheet with
- * a back step. A widget, since it composes two feature slices; data + both mutations live here and
- * are wired to the presentational CreateEventSheetView. Pure wiring — the mode-dependent body and
- * its states live in the View (props-driven), so this seam is covered by e2e, not a story. The sheet
- * chrome (trigger + open/close) stays here. See ADR-0017.
- */
 export function CreateEventSheet() {
   const [mode, setMode] = useState<Mode>('closed')
   const { data: eventTypes } = useEventTypes()

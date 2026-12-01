@@ -9,7 +9,6 @@ import com.github.zzave.teambalance.api.domain.model.Payment
 import com.github.zzave.teambalance.api.domain.port.BunqGateway
 import java.time.LocalDate
 
-/** Production gateway while no Bunq environment is set: every call fails, so the pool reads as unavailable. */
 class UnconfiguredBunqGatewayAdapter : BunqGateway {
 
     override fun authorizationUrl(state: String, redirectUri: String): String = unavailable()

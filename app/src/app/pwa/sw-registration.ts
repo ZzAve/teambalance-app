@@ -12,12 +12,8 @@ import { decideUpdateAction } from '@shared/lib/update-decision'
 // sits unactivated forever, and the client is stranded on the broken build that can no longer
 // update itself. A crashed/error-fallback load is always a fresh, pre-interaction one, so the
 // decision table below resolves it to `auto`/`activate` and we self-heal.
-//
-// The richer, in-shell refinements (prompt-when-dirty, defer-to-next-navigation) still live in the
-// React layer (sw-update.tsx) and feed signals in through the setters here — but they only ever
-// apply once the user has interacted, which means the shell did render and that layer is present.
 
-const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000 // hourly — page load + regained visibility do the rest.
+const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
 let hasInteracted = false
 let isDirty = false
@@ -36,24 +32,20 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', mark, { once: true })
 }
 
-/** Apply a waiting worker now (SKIP_WAITING → controllerchange → reload). Used by the prompt's Reload. */
 export function applyUpdate(): void {
   void updateSW(true)
 }
 
-/** Mirror pending mutations in so a deploy landing mid-work prompts instead of auto-reloading. */
 export function setDirty(dirty: boolean): void {
   isDirty = dirty
 }
 
-/** A safe seam arrived (a route navigation, or the tab going hidden) — apply a deferred update. */
 export function applyDeferredUpdate(): void {
   if (!deferred) return
   deferred = false
   void updateSW(true)
 }
 
-/** The React UX layer subscribes to learn when to show the reload prompt. */
 export function onUpdatePrompt(listener: (show: boolean) => void): () => void {
   promptListener = listener
   return () => {
@@ -61,10 +53,6 @@ export function onUpdatePrompt(listener: (show: boolean) => void): () => void {
   }
 }
 
-/**
- * Register the worker and own its update lifecycle. Called once from bootstrap (index.tsx), outside
- * the router, so it runs on every load no matter what — or whether — the app renders.
- */
 export function registerAppServiceWorker(): void {
   if (registered) return
   registered = true
@@ -72,8 +60,6 @@ export function registerAppServiceWorker(): void {
     immediate: true,
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return
-      // Re-check on regaining visibility and on a long periodic interval (the initial load check is
-      // the registration itself). Backgrounding is also a safe seam to apply a deferred update.
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') void registration.update()
         else applyDeferredUpdate()

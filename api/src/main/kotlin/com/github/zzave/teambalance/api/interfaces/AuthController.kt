@@ -129,15 +129,10 @@ class AuthController(
 // The Wirespec edge for a Team's public identity; the tenant schema is deliberately absent.
 internal fun TeamSummary.produce() = TeamRef(id = id.produce(), name = name.value, slug = slug.value)
 
-// The Wirespec edge for a user's identity — the contract, and the session attribute the auth filter
-// reads back, both still carry a bare UUID string. internal so every controller that names a user
-// (member, attendance) converts the same way.
 internal fun String.consumeUserId(): UserId = UserId(UUID.fromString(this))
 
 internal fun UserId.produce(): String = value.toString()
 
-// The Wirespec edge for an email address — the contract carries it as a plain string, and this is
-// the only place a caller hands one in or reads one back.
 private fun String.consumeEmail(): Email = Email(this)
 
 private fun Email.produce(): String = value

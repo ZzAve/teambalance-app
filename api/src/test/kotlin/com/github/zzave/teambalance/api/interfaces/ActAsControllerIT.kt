@@ -94,14 +94,12 @@ class ActAsControllerIT : TeamBalanceIT() {
         }
 
         context("working inside the Team") {
-            // The Virtual Member is the whole point: full write, as an Admin (ADR-0024 §1).
             test("a Platform Admin who entered writes as an Admin of that Team") {
                 enterAs(OPERATOR_ID, TEAM_ID).andExpect(status().isOk)
 
                 createPositionAs(OPERATOR_ID, "Libero").andExpect(status().isCreated)
             }
 
-            // The keystone (ADR-0024 §2): being on the allowlist is not being in a team.
             test("a Platform Admin who has NOT entered is nobody, and reaches no tenant at all") {
                 createPositionAs(OPERATOR_ID, "Outside Hitter")
                     .andExpect(status().isForbidden)
@@ -241,7 +239,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                     .andExpect(jsonPath("$.code").value("NOT_TEAM_ADMIN"))
             }
 
-            // The operator reads the record they are writing, through their Virtual Member.
             test("is readable by the Platform Admin currently inside the Team") {
                 enterAs(OPERATOR_ID, TEAM_ID).andExpect(status().isOk)
 
@@ -344,7 +341,6 @@ class ActAsControllerIT : TeamBalanceIT() {
                 "('$OTHER_TEAM_ID'::uuid, 'Act-as IT Other', 'act-as-it-other', '$OTHER_TEAM_SCHEMA') " +
                 "ON CONFLICT DO NOTHING",
         )
-        // Shared DB, no per-test rollback — reset to a known state before each case.
         jdbcTemplate.execute("DELETE FROM public.act_as_sessions WHERE created_by = '$OPERATOR_ID'::uuid")
         // Positions live in each team's own schema since ADR-0026, so the reset is per schema. It has
         // to happen: these cases assert exact counts, and without it a position written by an earlier

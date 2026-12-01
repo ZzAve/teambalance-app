@@ -27,14 +27,12 @@ const JOINER_EMAIL = `cross-browser-joiner-${RUN}@example.com`
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('an invite survives the emailed link being opened in a different browser', async ({ page, request, browser }) => {
-  // 1. As the seeded admin: mint a fresh invite link.
   const admin = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
   const inviteRes = await postAsSharedAdmin(admin, '/api/invitations')
   expect(inviteRes.status()).toBe(201)
   const { token: inviteToken } = await inviteRes.json()
   await admin.dispose()
 
-  // 2. Browser one — the group chat. Tap the invite link and ask for a magic link.
   await page.goto(`/invite/${inviteToken}`)
   await expect(page.getByRole('heading', { name: "You're invited" })).toBeVisible()
   await page.getByLabel('Email').fill(JOINER_EMAIL)
@@ -47,7 +45,6 @@ test('an invite survives the emailed link being opened in a different browser', 
   expect(tokenResponse.ok()).toBeTruthy()
   const { token } = await tokenResponse.json()
 
-  // 3. Browser two — the mail app. A separate context: nothing browser one wrote is readable here.
   const mailApp = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const mailPage = await mailApp.newPage()
 

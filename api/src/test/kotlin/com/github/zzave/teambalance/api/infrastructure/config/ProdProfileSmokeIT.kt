@@ -35,10 +35,7 @@ import java.util.UUID
 /**
  * Boots the real, PURE `prod` profile (inheritProfiles = false, so TeamBalanceIT's "test" profile
  * is dropped) — this is the context the live Scaleway container flips to, so a prod-only wiring
- * defect or an application-prod.yml typo fails here, not on deploy. Secrets that fail-fast in prod
- * (token-salt, token-encryption-key, TEM api-key/project-id) are supplied by the test; the
- * datasource comes from
- * TeamBalanceIT's Testcontainers Postgres. Covers the split-origin CORS contract, the hardened
+ * defect or an application-prod.yml typo fails here, not on deploy. Covers the split-origin CORS contract, the hardened
  * session cookie, and the prod email-sender selection against the real prod configuration.
  */
 @ActiveProfiles("prod", inheritProfiles = false)
@@ -88,13 +85,10 @@ class ProdProfileSmokeIT : TeamBalanceIT() {
             applicationContext.getBean(EmailGateway::class.java).shouldBeInstanceOf<ScalewayTemEmailAdapter>()
         }
 
-        // With no TEAMBALANCE_BUNQ_ENVIRONMENT; the production environment is asserted by ProdProfileRealBunqIT.
         test("prod profile wires the unconfigured Bunq gateway, never the fake") {
             applicationContext.getBean(BunqGateway::class.java).shouldBeInstanceOf<UnconfiguredBunqGatewayAdapter>()
         }
 
-        // Connecting is off in prod unless switched on explicitly, and then only with the production Bunq environment.
-        // An unset flag is its default.
         test("prod profile keeps Bunq connecting switched off") {
             environment.getProperty("teambalance.bunq.connect-enabled") shouldBe "false"
 
@@ -174,9 +168,6 @@ class ProdProfileSmokeIT : TeamBalanceIT() {
             cookie.isHttpOnly shouldBe false
         }
 
-        // Blocker #5 — proves InternalEndpointGuardFilter is registered and active in the prod
-        // profile. The guard's path-matching logic (alternate spellings, traversal) is proven at the
-        // unit layer in InternalEndpointGuardFilterTest; these two assertions cover the wiring seam.
         test("the health probe stays publicly reachable in prod (Scaleway health check)") {
             mockMvc.perform(MockMvcRequestBuilders.get("/internal/actuator/health"))
                 .andExpect(MockMvcResultMatchers.status().isOk)
@@ -206,10 +197,6 @@ class ProdProfileSmokeIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.build.sha").value("smoke-sha"))
         }
 
-        // The startup timing endpoint is exposed in prod (application-prod.yml) but a perf-testing
-        // tool gated behind teambalance.startup.actuator.enabled (default false), so the guard blocks
-        // it with 403 like any other /internal path. The flag-on path (guard opens) is proven by
-        // StartupActuatorEnabledIT.
         test("the startup timing endpoint is blocked in prod by default (flag off)") {
             mockMvc.perform(MockMvcRequestBuilders.get("/internal/actuator/startup"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden)

@@ -43,8 +43,6 @@ interface AttendanceToggleProps {
   disabled?: boolean
 }
 
-// Presentational: current response + callback come in as props; the mutation lives in the
-// page container. Idle/pending/selected states are pure render args (Storybook-ready).
 export function AttendanceToggle({ value, onToggle, disabled = false }: AttendanceToggleProps) {
   return (
     <div className="flex gap-2">

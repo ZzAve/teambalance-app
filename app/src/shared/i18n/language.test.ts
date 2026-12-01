@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { i18n } from './i18n'
 import { applyUserLanguage, resolveLanguage } from './language'
 
-// ADR-0043 §3: the user's stored choice, then the device's, then the browser, then English.
 describe('resolveLanguage', () => {
   it("takes the signed-in user's choice over everything else", () => {
     expect(resolveLanguage({ user: 'NL', stored: 'en', browser: ['en-GB'] })).toBe('nl')
@@ -24,8 +23,6 @@ describe('resolveLanguage', () => {
   })
 })
 
-// What /api/auth/me does with the user's choice: show it, and keep it on this device for the next
-// logged-out page (login, invite).
 describe('applyUserLanguage', () => {
   afterEach(async () => {
     localStorage.clear()

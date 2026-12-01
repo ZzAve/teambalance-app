@@ -12,7 +12,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 
-/** The magic-link email goes out in the recipient's stored language, else the page's (ADR-0043 §4). */
 @AutoConfigureMockMvc
 class MagicLinkLanguageIT : TeamBalanceIT() {
 

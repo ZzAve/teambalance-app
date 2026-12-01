@@ -22,10 +22,6 @@ interface EventFiltersViewProps {
   activeStates: Set<AttendanceState>
   /** Turnout bands currently shown. Every band active = no turnout filter in effect. */
   activeTurnouts: Set<TurnoutBucket>
-  /**
-   * Whether the list spans two or more Turnout bands (ADR-0029 §5). False hides the whole group:
-   * for a team that sets no targets it would be four chips that provably filter nothing.
-   */
   showTurnout: boolean
   showPast: boolean
   /** How many events survive the current filter — announced, never shown (ADR-0029). */
@@ -113,22 +109,6 @@ function Divider() {
   return <div className="-mx-3.5 my-3.5 h-px bg-border/60" />
 }
 
-/**
- * The events page's single filter control: an icon button that opens an inline section below the
- * page header, holding the event-type chips, the answer chips, the Turnout chips, the "Show past
- * events" switch and, as its last row, the page's view switch — plus a `Clear filters` button beside
- * it whenever any filter is in effect (ADR-0030 §2, §3). It replaces the old Upcoming/Past segmented tab bar — past events are a filter, not a mode, and the
- * page no longer spends a band of chrome on a control that only flipped which way the same list grew.
- *
- * Each chip group is a total partition of the list, so "all chips on" is the unfiltered default and
- * can never hide anything (ADR-0029 §1). Selection is isolate-first and lives in the route, which
- * owns the one toggler every group shares. Groups come from the data: the type chips render only
- * when the team has types, and the Turnout group only when the list spans two of its bands (§5).
- *
- * Prop-only apart from the section's own open/closed state, which is local view state: the three
- * selections and the show-past flag live in the route so they can drive `useEvents`, the hero and
- * Bulk Attend.
- */
 export function EventFiltersView({
   eventTypes,
   activeTypeIds,
@@ -248,8 +228,7 @@ export function EventFiltersView({
           something is filtered; this says how to undo it — the one thing a member who did not set
           the filter this visit actually needs. Deliberately not a summary chip row naming the active
           filters: variable height above a list on a phone is the cost a closed filter control
-          avoids (ADR-0029 §4). It replaces the button that used to sit on the empty state, which
-          could only be reached once the filter had already emptied the list. */}
+          avoids (ADR-0029 §4). */}
       {hasActiveFilter && (
         <button
           onClick={onClearFilters}

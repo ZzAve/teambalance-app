@@ -4,10 +4,6 @@ import { i18n } from '@shared/i18n/i18n'
 export type AttendanceState = AttendanceEntry['state']
 
 /**
- * The four Attendance States in the member's own words — CONTEXT.md's "Attendance State" entry and
- * its UI words per language — and the one place surfaces read them from, so none can drift from
- * another (#335). The words themselves live in the `attendance` section of the catalogues.
- *
  * `word` is the answer as a control, a filter chip, a row or a lineup chip says it. `pill` is the
  * card's answer pill: three statements and one prompt. `status` is the same answer mid-sentence,
  * for the hero's "10 going · you're in" line.

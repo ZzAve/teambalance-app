@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import en from './locales/en.json'
 import nl from './locales/nl.json'
 
-/** Every leaf key as a dotted path, plural suffixes included ("hero.going_one"). */
 function keys(catalogue: object, prefix = ''): string[] {
   return Object.entries(catalogue).flatMap(([key, value]) =>
     typeof value === 'object' && value !== null ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`],

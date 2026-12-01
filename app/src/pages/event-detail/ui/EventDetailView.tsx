@@ -29,47 +29,25 @@ interface EventDetailViewProps {
   isLoading?: boolean
   isError?: boolean
   onRetry?: () => void
-  /** Where "Back to events" goes. */
   backTo: string
-  /** The member's calendar-links page; omitted for a Platform Admin acting as the team (ADR-0024). */
   calendarHref?: string
   event: EventDetail | null
   currentUserId: string | null
   myState: AttendanceState
-  /** Who last set the viewer's own answer, when it was a teammate (⑪). */
   myAttribution: string | null
   isPending?: boolean
-  /** A Substitute write is in flight; the Substitute controls are held. */
   isSubstitutePending?: boolean
-  /** The viewer changing their own answer. */
   onToggleMine: (state: AttendanceState) => void
-  /** Any row in the list, the viewer's included — a teammate's change raises the Undo toast upstream. */
   onRespond: (userId: string, state: AttendanceState) => void
-  /** Any Member changing a Substitute's state on this event (ADR-0033). */
   onSetSubstituteState: (substituteId: string, state: SubstituteState) => void
-  /** Takes a Substitute off this event; they stay on the Team's list. */
   onTakeOffSubstitute: (substituteId: string) => void
-  /** Opens the picker for calling Substitutes in: for one Position from its nudge, else unfiltered. */
   onCallInSubstitutes: (position: PositionRef | null) => void
   seriesPeek: SeriesPeekModel | null
-  /**
-   * The team's positions in its own order: fixes the order of the attendee sections, and lets "Who's
-   * coming" show every staff role, 0 included. Absent while loading.
-   */
   positions?: { id: string; label: string; kind: string }[]
-  /** Scoped series edit/delete (ADR-0014 Phase 3); absent for members. */
   adminActions?: ReactNode
-  /** Where this event differs from the team's match feed (ADR-0047); absent for members. */
   adminNotice?: ReactNode
 }
 
-/**
- * The event-detail page laid out (ADR-0032 §3): load and error shells, then one card with the
- * event's identity, description and references, the viewer's response, who's coming, the
- * attendance list, the series peek and the admin actions. Prop-only — the mutation, its
- * cross-member Undo toast and the sibling lookup stay in the route; the story renders every
- * section with zero network.
- */
 export function EventDetailView({
   isLoading,
   isError,
@@ -93,7 +71,6 @@ export function EventDetailView({
   adminNotice,
 }: EventDetailViewProps) {
   const { t, i18n } = useTranslation()
-  // Which Substitute's sheet is open. Both their Position-group row and the block open it.
   const [openSubstituteId, setOpenSubstituteId] = useState<string | null>(null)
 
   // The bar keeps its back link while the event loads, fails or is missing, so it doesn't jump
@@ -131,8 +108,6 @@ export function EventDetailView({
     )
 
   const date = new Date(event.startTime)
-  // RoleBreakdown is the per-role fallback for a list without position targets: there the groups carry
-  // no verdict, and the breakdown says who plays where (#271 ⑥).
   const hasPositionTargets = event.roster.positions.some((p) => p.required != null)
   const openSubstitute = event.substitutes.find((s) => s.substituteId === openSubstituteId)
 
@@ -140,7 +115,6 @@ export function EventDetailView({
     <div>
       {header}
 
-      {/* Event info — identity, then one icon-marked row per detail */}
       <div className="mt-2 rounded-lg border border-border/40 bg-card p-5 shadow-sm">
         <div className="flex items-start gap-4">
           <EventTypeIcon type={event.eventType} size="md" />
@@ -178,7 +152,6 @@ export function EventDetailView({
               <p className="leading-relaxed text-muted-foreground">{event.description}</p>
             </InfoRow>
           )}
-          {/* The event's References (Nevobo, match form, …), shown in full */}
           {event.references.length > 0 && (
             <InfoRow icon={Link2} label={t('eventDetail.additionalInfo')}>
               <ReferenceChips references={event.references} max={event.references.length} />
@@ -200,7 +173,6 @@ export function EventDetailView({
 
       {adminNotice && <div className="mt-4">{adminNotice}</div>}
 
-      {/* Your Response */}
       {currentUserId && (
         <div className="mt-6">
           <SectionLabel as="p" className="mb-3">
@@ -241,7 +213,6 @@ export function EventDetailView({
         </div>
       </div>
 
-      {/* Substitutes — directly under the Position groups (ADR-0033). */}
       <SubstitutesBlock
         substitutes={event.substitutes}
         members={event.attendances}
@@ -259,10 +230,8 @@ export function EventDetailView({
         pending={isSubstitutePending}
       />
 
-      {/* Part of a series peek */}
       {seriesPeek && <SeriesPeek peek={seriesPeek} />}
 
-      {/* Admin Actions — scoped series edit/delete (ADR-0014 Phase 3); standalone events skip the prompt */}
       {adminActions && (
         <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border/40 pt-5">{adminActions}</div>
       )}

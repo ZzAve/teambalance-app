@@ -20,9 +20,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /**
- * **Act-as** (ADR-0024): the platform console's team list, entering and leaving a Team, and the
- * **Act-as Record** a Team's Admins can read.
- *
  * Every gate is delegated — the platform-admin allowlist to [ActAsService], the team-scoped read to
  * [AuthorizationService] — so this controller decides nothing; error responses are mapped from the
  * thrown domain exceptions by [GlobalExceptionHandler].
@@ -70,8 +67,6 @@ class ActAsController(
     }
 }
 
-// The Wirespec edge for act-as. `expiresAt` is the only part of the grant the caller needs: it drives
-// nothing on the client but tells the operator how long they have.
 internal fun EnteredActAs.produce() = ActAs(team = team.produce(), expiresAt = actAs.expiresAt.toString())
 
 // The Admin-readable projection. Deliberately no user id and no email: the actor is the platform, and

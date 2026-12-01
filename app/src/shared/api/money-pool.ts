@@ -5,7 +5,6 @@ import type { MoneyPoolSettings } from './generated/model/MoneyPoolSettings'
 import { topUpUrlOf } from './top-up-link'
 import { api } from './wirespec-client'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { MoneyPool } from './generated/model/MoneyPool'
 export type { MoneyPoolState } from './generated/model/MoneyPoolState'
 export type { MoneyPoolSettings } from './generated/model/MoneyPoolSettings'
@@ -19,9 +18,6 @@ export function nullsToUndefined<T extends object>(body: T): T {
 
 const REFRESHING_REFETCH_MS = 3_000
 
-// The current team's money pool. Readable by any member; `state` says whether the pool is switched
-// off, not connected, unreachable, or connected (then balance and payments are set).
-//
 // `refreshing` means the server answered with older figures and is asking Bunq again. A screen that
 // shows such an answer fetches again every few seconds until the server has the new figures.
 export const moneyPoolQueryOptions = queryOptions({

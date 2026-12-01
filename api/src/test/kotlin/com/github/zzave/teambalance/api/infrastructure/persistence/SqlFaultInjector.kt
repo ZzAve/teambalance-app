@@ -47,7 +47,6 @@ class SqlFaultInjector : ExecuteListener {
         }
     }
 
-    /** Fails every statement matching [fault] while [block] runs, and stops failing it afterwards. */
     fun <T> failWhile(fault: SqlFault, block: () -> T): T {
         rules += fault
         try {

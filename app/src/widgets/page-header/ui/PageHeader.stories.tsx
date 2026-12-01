@@ -8,12 +8,6 @@ import { Button } from '@shared/ui/button'
 import { TeamSwitcherView } from '@features/switch-team/ui/TeamSwitcherView'
 import { PageHeader } from './PageHeader'
 
-// PageHeader fills the app header (the context bar, #505): it renders nothing in place and portals
-// its title, back link and actions into AppShellFrame's header. A page without `backTo` is a
-// top-level (tab) page: the bar keeps the monogram and the team chip around its title. A page with
-// `backTo` is nested: the bar shows back + title + actions, and the monogram and team chip leave.
-//
-// Each case below gets its own frame (no tab bar), so the play can read the bar the page produced.
 // Behavioural only: the pixels are owned by the page composites under the app shell (ADR-0032 §3).
 const onEdit = fn()
 const TEAM = { id: 't1', name: 'Setpoint VT', slug: 'setpoint-vt' }
@@ -26,7 +20,6 @@ function Frame({ children }: { children: ReactNode }) {
   )
 }
 
-// Leaving a nested page must hand the bar back: monogram and team chip return.
 function LeaveNested() {
   const [nested, setNested] = useState(true)
   return (
@@ -76,8 +69,6 @@ export const Interactions: Story = {
             />
           </Frame>
         ),
-        // Event titles are user-authored and unbounded: the title must cut off on one line so the
-        // back link and the action keep their space.
         'Long title': (
           <Frame>
             <PageHeader
@@ -95,15 +86,12 @@ export const Interactions: Story = {
   play: async ({ canvas, userEvent }) => {
     const bar = (name: string) => within(within(canvas.getByRole('region', { name })).getByRole('banner'))
 
-    // Top level: monogram home link, the title as the page's h1, the team chip; no back link.
     const top = bar('Top level')
     await expect(top.getByRole('link', { name: 'TeamBalance' })).toHaveAttribute('href', '/')
     await expect(top.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument()
     await expect(top.getByText('Setpoint VT')).toBeInTheDocument()
     await expect(top.queryByRole('link', { name: 'Back to events' })).not.toBeInTheDocument()
 
-    // Nested: back link to the parent, the title, the caller's action wired to its handler; the
-    // monogram and the team chip are gone.
     const nested = bar('Nested with action')
     await expect(nested.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/t/setpoint-vt')
     await expect(nested.getByRole('heading', { name: 'Training — Tuesday' })).toBeInTheDocument()
@@ -113,14 +101,12 @@ export const Interactions: Story = {
     await userEvent.click(nested.getByRole('button', { name: 'Edit' }))
     await expect(onEdit).toHaveBeenCalledWith('event-1')
 
-    // Long title: actually cut off (wider than its box), with back and action still in the bar.
     const long = bar('Long title')
     const title = long.getByRole('heading')
     await expect(title).toHaveClass('truncate')
     await expect(title.scrollWidth).toBeGreaterThan(title.clientWidth)
     await expect(long.getByRole('button', { name: 'Edit' })).toBeVisible()
 
-    // Leaving the nested page restores the top-level bar.
     const region = within(canvas.getByRole('region', { name: 'Leave nested' }))
     await userEvent.click(region.getByRole('button', { name: 'Leave' }))
     const left = bar('Leave nested')

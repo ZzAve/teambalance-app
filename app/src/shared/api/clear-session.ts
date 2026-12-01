@@ -8,9 +8,8 @@ import { queryClient } from './query-client'
  * hard-redirect to `/login` — with **no** `api.logout()` round-trip, so it still works when the
  * backend is the thing that is down.
  *
- * The in-shell logout calls `api.logout()` first (a clean server-side teardown) and **then** this;
- * the out-of-shell escape hatch (later slice) calls this alone. Because it touches only the cache and the
- * location, it makes zero network calls — the unit test pins that.
+ * Because it touches only the cache and the location, it makes zero network calls — the unit test
+ * pins that.
  */
 export function clearSession() {
   // An explicit logout must not bounce the person straight into a passkey prompt on /login (once).

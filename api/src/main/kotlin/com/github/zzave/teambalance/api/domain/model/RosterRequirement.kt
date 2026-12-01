@@ -2,13 +2,13 @@ package com.github.zzave.teambalance.api.domain.model
 
 import com.github.zzave.teambalance.api.domain.exception.UnknownRosterPositionException
 
+@JvmInline
 /**
  * How many attending people one position needs — the number the panel draws as slot pips.
  *
  * Zero is not a value here: no target and a target of nothing are the same thing to a reader, and
  * only the first is true, so the absence is modelled by the absence of a [PositionTarget].
  */
-@JvmInline
 value class PositionSlots(val value: Int) {
     init {
         require(value in 1..MAX) { "A position needs between 1 and $MAX people, was $value" }
@@ -23,7 +23,6 @@ value class PositionSlots(val value: Int) {
     }
 }
 
-/** How many attending people an event needs in total, whoever they are. */
 @JvmInline
 value class HeadcountTarget(val value: Int) {
     init {
@@ -75,15 +74,12 @@ data class RosterRequirement(
         }
     }
 
-    /** The slots required at [positionId], or null when that position carries no target. */
     fun targetFor(positionId: PositionId): PositionSlots? =
         positionTargets.firstOrNull { it.positionId == positionId }?.slots
 
-    /** Drops any target for [positionId] — how a deleted position leaves the requirements it is in. */
     fun withoutPosition(positionId: PositionId): RosterRequirement =
         copy(positionTargets = positionTargets.filterNot { it.positionId == positionId })
 
-    /** Rejects a target on any position outside [known], naming the first such position. */
     fun requireKnownPositions(known: Set<PositionId>) {
         positionTargets.firstOrNull { it.positionId !in known }
             ?.let { throw UnknownRosterPositionException(it.positionId) }
@@ -92,7 +88,6 @@ data class RosterRequirement(
     companion object {
         const val MAX_POSITION_TARGETS = 50
 
-        /** Tracking off: no chip, no panel. The default for a type nobody has configured. */
         val OFF = RosterRequirement(trackRoster = false)
     }
 }

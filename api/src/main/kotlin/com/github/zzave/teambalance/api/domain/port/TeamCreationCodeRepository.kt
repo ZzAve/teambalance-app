@@ -22,7 +22,6 @@ interface TeamCreationCodeRepository {
     /** Every code, newest-created first — the codes-admin list view. */
     fun findAll(): List<TeamCreationCode>
 
-    /** The code with this value, or null if none exists. */
     fun findByCode(code: CreationCode): TeamCreationCode?
 
     /** Inserts a fresh, unconsumed code and returns it. [expiresAt] null = never expires. */

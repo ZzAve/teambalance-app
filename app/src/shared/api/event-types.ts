@@ -2,9 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 
-// Re-export the generated contract types so consumers have a single source of truth. The roster
-// types live here rather than in events.ts because the event type is where a team *authors* them;
-// an event only ever carries an override of one (see events.ts).
 export type { EventTypeItem } from './generated/model/EventTypeItem'
 export type { RosterRequirement } from './generated/model/RosterRequirement'
 export type { PositionTarget } from './generated/model/PositionTarget'
@@ -12,9 +9,6 @@ export type { PositionTarget } from './generated/model/PositionTarget'
 import type { EventTypeItem } from './generated/model/EventTypeItem'
 import type { RosterRequirement } from './generated/model/RosterRequirement'
 
-// An event-type mutation can fail in ways the UI must tell apart: a taken name is recoverable and
-// shown inline, archiving the last active type is a rule the admin needs explained, and a bad
-// migration target means the picker offered something stale. Mirrors PositionError in positions.ts.
 export class EventTypeError extends ApiError {
   declare readonly code: 'EVENT_TYPE_NAME_TAKEN' | 'LAST_EVENT_TYPE' | 'INVALID_REQUEST' | 'FORBIDDEN' | 'NOT_FOUND'
   constructor(code: EventTypeError['code'], message: string, status: number) {
@@ -36,10 +30,6 @@ const forbidden = () => new EventTypeError('FORBIDDEN', 'You are not allowed to 
 const notFound = () => new EventTypeError('NOT_FOUND', 'Event type not found.', 404)
 
 /**
- * The team's event types. Archived ones are excluded unless asked for, so every picker gets exactly
- * the types a team can still choose; the admin screen passes `includeArchived`, and so do calendar
- * links, which still name an archived type a link lists.
- *
  * Keyed by that flag so the two lists cache separately — an admin screen showing archived types must
  * not poison the picker's cache with rows it should never offer.
  */
@@ -91,8 +81,6 @@ export function useUpdateEventType() {
 }
 
 /**
- * Archive (soft delete), optionally moving this type's events onto another active one first.
- *
  * A 409 here is the last-active-type rule rather than a name clash — archiving carries no name — and
  * a 400 means the migration target went stale between the picker rendering and the click.
  */
@@ -109,7 +97,6 @@ export function useArchiveEventType() {
       if (res.status === 404) throw notFound()
       return res.body
     },
-    // Archiving moves events onto another type, so the events cache is stale too.
     onSuccess: () => invalidate(queryClient),
   })
 }

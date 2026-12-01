@@ -72,7 +72,6 @@ class CalendarLinkTokensTest : FunSpec({
         tokens(salt = "one").hash(token.value) shouldNotBe tokens(salt = "two").hash(token.value)
     }
 
-    // Issue #465: a ciphertext copied into another team's row, or into another link's row, must not open there.
     test("a token concealed for one link reveals neither in another team nor in another link") {
         val tokens = tokens()
         val concealed = tokens.conceal(CalendarToken("a-fixed-token"), team, link)

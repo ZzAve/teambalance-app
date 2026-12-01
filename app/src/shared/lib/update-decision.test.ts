@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { decideUpdateAction, type UpdateSignals } from './update-decision'
 
-// The plan's decision table IS the test matrix: each row is one situation → one action.
 const base: UpdateSignals = {
   hasController: true,
   hasInteracted: false,
@@ -12,7 +11,6 @@ const base: UpdateSignals = {
 describe('decideUpdateAction', () => {
   it('activates on a first install — no existing controller, nothing to prompt', () => {
     expect(decideUpdateAction({ ...base, hasController: false })).toBe('activate')
-    // First install wins even over dirty state: there is no prior version to preserve work against.
     expect(
       decideUpdateAction({ ...base, hasController: false, isDirty: true, hasInteracted: true }),
     ).toBe('activate')

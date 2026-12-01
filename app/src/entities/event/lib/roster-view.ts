@@ -37,14 +37,11 @@ export function rosterChip(roster: EventRoster): RosterChip | null {
     // and only gold-vs-red told them apart, which is unavailable to anyone who cannot distinguish
     // the two and absent from the accessible name — WCAG 1.4.1. The open-slot count is also the
     // wrong news here: what makes this "chase now" is a position sitting at nobody, not how far the
-    // rest of the lineup is off. The wording is the Turnout filter's own band (#311) rather than a
-    // third phrasing for the same distinction; the panel's `chaseNudge` names the positions, which
-    // is where there is room for them.
+    // rest of the lineup is off.
     case 'CRITICAL': {
       const empty = emptyPositions(roster).length
       return { text: empty > 1 ? i18n.t('roster.missingPositions', { count: empty }) : i18n.t('roster.missingPosition'), tone: 'critical' }
     }
-    // The fraction rides along in the chip, so the lineup panel need not repeat it in its header.
     case 'HEADCOUNT_FULL':
       return { text: i18n.t('roster.full', { attending: roster.playingAttending, target: roster.totalTarget }), tone: 'covered' }
     case 'HEADCOUNT_SHORT':
@@ -87,8 +84,6 @@ export function rosterRows(roster: EventRoster): RosterRow[] {
 
 function pipsFor(position: RosterPosition): PipState[] {
   if (position.required == null) return []
-  // A pip per required slot, filled left to right. Surplus attendees get no pip of their own — they
-  // are the "+N", not an extra slot the team asked for.
   return Array.from({ length: position.required }, (_, i) =>
     i < position.attending ? 'filled' : position.attending === 0 ? 'missing' : 'open',
   )
@@ -100,9 +95,6 @@ function rowTone(position: RosterPosition): RosterTone | null {
   return position.attending >= position.required ? 'covered' : 'short'
 }
 
-/** The chase callout, split so the caller can bold the subject without owning any of the copy. */
-
-
 /** The targeted positions with nobody at all — the fact that separates a critical roster from a short one. */
 function emptyPositions(roster: EventRoster): RosterRow[] {
   return rosterRows(roster).filter((row) => row.pips.length > 0 && row.pips.every((p) => p === 'missing'))
@@ -112,7 +104,6 @@ function emptyPositions(roster: EventRoster): RosterRow[] {
 /**
  * What a roster disclosure opens onto, for its "Show …" / "Hide …" label: a tracked roster has
  * positions, so its panel is a lineup; an untracked social has none, so its panel is its people.
- * One rule for the card row and the Next Up hero, which share a page.
  */
 export function panelNoun(roster: EventRoster): string {
   return roster.trackRoster ? i18n.t('roster.lineup') : i18n.t('roster.whoIsComing')

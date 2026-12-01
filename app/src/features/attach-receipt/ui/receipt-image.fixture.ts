@@ -1,4 +1,3 @@
-// A drawn till receipt for stories, so they show an image without a network.
 export const RECEIPT_IMAGE =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(

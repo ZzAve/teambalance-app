@@ -23,7 +23,6 @@ import java.time.Instant
 import java.util.UUID
 
 private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserId>, Role>) : TeamMemberRepository {
-    /** Every roster-mutating call, so "the synthesis writes nothing" is observable, not assumed. */
     val writes = mutableListOf<String>()
 
     override fun findByTeamId(teamId: TeamId) = emptyList<TeamMember>()
@@ -73,7 +72,6 @@ class AuthorizationServiceTest : FunSpec() {
         )
         val service = AuthorizationService(roster, FakeActAsGateway())
 
-        /** The Platform Admin — structurally a Member of nothing (ADR-0024 §3). */
         val operator = UserId.random()
         val now = Instant.parse("2026-08-23T10:00:00Z")
 
@@ -138,8 +136,6 @@ class AuthorizationServiceTest : FunSpec() {
                 actingAs(teamId).requireAdmin(operator, teamId)
             }
 
-            // The synthesis is asked for, never inherited: this same operator, this same session,
-            // is nobody in a team they did not enter.
             test("a grant on one team says nothing about another") {
                 actingAs(teamId).isAdmin(operator, otherTeamId) shouldBe false
                 shouldThrow<NotTeamAdminException> { actingAs(teamId).requireAdmin(operator, otherTeamId) }

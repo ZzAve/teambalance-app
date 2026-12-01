@@ -95,7 +95,6 @@ private class ExplodingSeasonRepo : SeasonRepository {
     override fun save(season: com.github.zzave.teambalance.api.domain.model.Season) = error("unused")
 }
 
-// USER for everyone except the seeded admins — models "a real member who simply isn't an admin".
 private class EventFakeMemberRepo(private val admins: Set<UserId>) : TeamMemberRepository {
     override fun findRole(teamId: TeamId, userId: UserId): Role = if (userId in admins) Role.ADMIN else Role.USER
     override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
@@ -181,7 +180,6 @@ private class RecordingEventRepo(private val available: Int) : EventRepository {
     override fun deleteAllById(ids: List<EventId>) = error("unused")
     override fun countTargetsForPosition(positionId: PositionId): Int = error("unused")
 
-    // Index 0 is the newest, so "the oldest row is the one dropped" is observable by title.
     private fun historyEvent(index: Int) = Event(
         id = EventId(UUID.randomUUID()),
         eventType = EventType(EventTypeId(UUID.randomUUID()), EventTypeName("Training"), null),
@@ -267,8 +265,6 @@ class EventServiceTest : FunSpec() {
                 )
             }
         }
-
-        // --- archived event types (#483) -------------------------------------------------------
 
         val admin = UserId.random()
         val activeType = EventType(EventTypeId(UUID.randomUUID()), EventTypeName("Training"), null)
@@ -397,8 +393,6 @@ class EventServiceTest : FunSpec() {
 
             events.saved.single().eventType shouldBe activeType
         }
-
-        // --- the include-past cap (#310) -------------------------------------------------------
 
         fun serviceOverHistoryOf(available: Int): Pair<EventService, RecordingEventRepo> {
             val repo = RecordingEventRepo(available)

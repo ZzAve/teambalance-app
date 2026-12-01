@@ -6,9 +6,6 @@ import { Stack } from '@shared/testing/stack'
 import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { SubstituteDetailView } from './SubstituteDetailView'
 
-// One Substitute's page as a phone shows it (ADR-0033), inside the real app shell on the Team tab.
-// Three stories (ADR-0032): Data is the Admin's page, Shells the other states, Interactions the
-// Admin group's wiring with no picture.
 const POSITIONS: Position[] = [
   { id: 'p1', label: 'Setter', kind: 'PLAYING' },
   { id: 'p2', label: 'Libero', kind: 'PLAYING' },
@@ -57,7 +54,6 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
-        // A member's view: the details, no Admin group.
         Member: <SubstituteDetailView {...args} canManage={false} substitute={{ ...JAN, position: undefined, shirtNumber: null as unknown as undefined }} />,
         'Name taken': <SubstituteDetailView {...args} errorMessage="Sam Bakker is already on the list." />,
         Loading: <SubstituteDetailView {...args} substitute={undefined} isLoading />,
@@ -79,8 +75,6 @@ export const Shells: Story = {
   },
 }
 
-// One play through the Admin group: Position, Rename, Shirt number (with its validation), and Remove
-// only after the confirm, whose line says how many Events it touches.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (

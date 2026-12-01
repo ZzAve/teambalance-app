@@ -3,7 +3,6 @@ package com.github.zzave.teambalance.api.infrastructure.bunq
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
 
-/** How long the money pool answers from memory, bound from `teambalance.bunq.read-cache.*`. */
 @ConfigurationProperties(prefix = "teambalance.bunq.read-cache")
 data class BunqReadCacheProperties(
     /** After this long the next read has Bunq asked again, in the background. */

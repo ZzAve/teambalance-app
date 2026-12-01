@@ -12,14 +12,12 @@ internal object ImageFormat {
     private val WEBP = "WEBP".toByteArray()
     private val JPEG_SOI = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
 
-    /** WebP or JPEG, or null for anything else. */
     fun contentTypeOf(bytes: ByteArray): String? = when {
         bytes.startsWithAt(0, RIFF) && bytes.startsWithAt(WEBP_OFFSET, WEBP) -> WEBP_TYPE
         bytes.startsWithAt(0, JPEG_SOI) -> JPEG_TYPE
         else -> null
     }
 
-    /** Derived from the content, so it changes exactly when the image does; clients put it in the image URL. */
     fun versionOf(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).take(VERSION_BYTES).joinToString("") { "%02x".format(it) }
 

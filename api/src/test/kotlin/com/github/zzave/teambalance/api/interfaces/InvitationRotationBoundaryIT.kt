@@ -65,8 +65,6 @@ class InvitationRotationBoundaryIT : TeamBalanceIT() {
                     .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
             }
 
-            // The expire must have rolled back with the failed mint: nothing expired, nothing minted,
-            // and the link the team already had is still usable.
             activeInvitationCount() shouldBe activeBefore
             isStillActive(existing) shouldBe true
         }
@@ -76,8 +74,6 @@ class InvitationRotationBoundaryIT : TeamBalanceIT() {
     private val mintFailure = SqlFault.onInsertInto(INVITATIONS) {
         IllegalArgumentException("injected persistence failure minting the replacement invitation")
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     // Liveness is judged by the JVM clock, the one the application uses, not by SQL now(): under
     // colima the database runs in a VM whose clock was measured ~100 ms off the host's.

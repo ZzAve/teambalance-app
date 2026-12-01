@@ -17,15 +17,6 @@ import javax.sql.DataSource
  * is set: dev sets it in application-dev.yml, stg via TEAMBALANCE_DEMO_DATA_ENABLED. A runtime switch,
  * not a profile, because Spring AOT fixes the profile-conditional beans at build time and stg runs the
  * prod jar.
- *
- * Provisions the demo team's tenant schema through the real code path
- * ([TenantProvisioningGateway.provisionTenant]) and applies the idempotent seed. Runs as an
- * [ApplicationRunner] so it executes after context initialization — i.e. after
- * PlatformSchemaInitializer has run the platform migrations. Ordering: Flyway → provision → seed.
- *
- * Prod never seeds: the switch is off there and the seed SQL lives under db/seed (not in the
- * db/migration path that provisionPlatformSchema applies). The Kotest ITs get the same fixture via
- * src/test/resources/db/migration/V1_1__seed_demo_data.sql (test-classpath overlay).
  */
 @Component
 class DemoDataSeeder(

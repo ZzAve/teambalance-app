@@ -10,10 +10,6 @@ import java.util.UUID
  * for the tracer. Wrapping, unwrapping and equality come free from `@JvmInline`; what does not is
  * the [toString] override, which a future edit could delete without breaking compilation, and the
  * `random()` factory. Both are pinned here once for all of them rather than in a spec per type.
- *
- * The edges themselves — request -> VO -> persistence -> VO -> response, with the wire format and
- * the database column unchanged — are proven by the existing controller ITs, which this refactor
- * leaves untouched.
  */
 class ValueObjectTest : FunSpec({
 

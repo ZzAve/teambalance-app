@@ -6,12 +6,6 @@ import { withRouter } from '@shared/testing/router-decorator'
 import { Stack } from '@shared/testing/stack'
 import { MatchFeedView } from './MatchFeedView'
 
-// MatchFeedView is the presentational match feed settings behind the MatchFeed container (ADR-0047).
-//
-// Three stories (ADR-0032 §1):
-//   1. Data — a connected feed with one event that differs and one match without an event.
-//   2. Shells — loading, error, no feed yet, a lookup that failed, a feed in sync, a failed last check.
-//   3. Interactions — no picture; enter a feed, find its teams, pick one, save; apply, create, remove.
 const FEED = 'https://api.nevobo.nl/export/poule/regio-west/regio-west-h2j-12/programma.rss'
 
 const STATUS: MatchFeedStatus = {
@@ -98,7 +92,6 @@ export const Shells: Story = {
   },
 }
 
-// Stands in for the container: a lookup answers with the feed's team names.
 function LookupRoundTrip(args: ComponentProps<typeof MatchFeedView>) {
   const [teams, setTeams] = useState<string[] | undefined>()
   return (

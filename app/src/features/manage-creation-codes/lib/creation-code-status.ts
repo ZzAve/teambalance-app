@@ -4,9 +4,8 @@ import { i18n } from '@shared/i18n/i18n'
 export type CreationCodeStatus = 'active' | 'expired' | 'consumed'
 
 /**
- * Derives a code's lifecycle status from its raw fields. `consumed` wins over `expired` — a code
- * redeemed before its expiry is reported as used, not expired. `now` is injected (not read from the
- * clock) so the mapper stays pure and testable. Only `active` codes are revocable.
+ * `consumed` wins over `expired` — a code redeemed before its expiry is reported as used, not expired.
+ * `now` is injected (not read from the clock) so the mapper stays pure and testable.
  */
 export function deriveCreationCodeStatus(code: CreationCode, now: Date): CreationCodeStatus {
   if (code.consumedAt) return 'consumed'

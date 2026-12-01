@@ -8,10 +8,6 @@ import { Button } from '@shared/ui/button'
 import { readReceiptTotal } from '../lib/read-receipt-total'
 import { ExpenseSheetView } from './ExpenseSheetView'
 
-/**
- * Container for recording an out-of-pocket expense: the button and the sheet it opens. A member records
- * for themselves; an Admin picks the member. Pure wiring (ADR-0017), covered by the prop-only sheet's story.
- */
 export function RecordExpense({ today }: { today: string }) {
   const { t } = useTranslation()
   const user = useCurrentUser()

@@ -13,10 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 
-/**
- * The platform-level reads behind the Team switcher and the authorized switch (ADR-0023): a user
- * with several Teams gets *all* of them, and a slug resolves without saying who may have it.
- */
 class JdbcTeamRepositoryAdapterTest : TeamBalanceIT() {
 
     @Autowired

@@ -44,12 +44,6 @@ interface CalendarLinksViewProps {
   onRetry: () => void
 }
 
-/**
- * The member's calendar links for this team: a short explainer, the list with its per-link actions
- * and in-place edit, and the generate form. Prop-only; the queries, the mutations, the clipboard
- * write and the copied flag live in the CalendarLinks container (ADR-0017). Owns only the create
- * form's reset key, which row is being edited, and the delete-confirm target.
- */
 export function CalendarLinksView({
   teamName,
   links = [],

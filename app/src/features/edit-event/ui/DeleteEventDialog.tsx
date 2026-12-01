@@ -22,11 +22,7 @@ interface DeleteEventDialogProps {
 }
 
 /**
- * Container for deleting an event: wires the DeleteEvent mutation and the post-delete navigation to
- * the presentational DeleteEventDialogView, and owns the dialog open/close state. Pure wiring — the
- * scope state and the pending/error shells live in the View (props-driven), so this seam is covered
- * by e2e, not a story. On success it navigates back to the event list, since the detail route may be
- * gone. The dialog chrome (title + description) stays here, so the View is Radix-free. See ADR-0017.
+ * On success it navigates back to the event list, since the detail route may be gone.
  */
 export function DeleteEventDialog({ eventId, title, siblings = [] }: DeleteEventDialogProps) {
   const { t } = useTranslation()

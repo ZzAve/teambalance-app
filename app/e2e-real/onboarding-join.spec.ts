@@ -18,7 +18,6 @@ const JOINER_EMAIL = `joiner-${RUN}@example.com`
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('a teamless user joins by pasting an invite link on /onboarding/join', async ({ page, request }) => {
-  // 1. As the seeded admin: mint a fresh invite link.
   const admin = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
   const inviteRes = await postAsSharedAdmin(admin, '/api/invitations')
   expect(inviteRes.status()).toBe(201)
@@ -41,14 +40,11 @@ test('a teamless user joins by pasting an invite link on /onboarding/join', asyn
   await page.goto(`/auth/verify?token=${token}`)
   await expect(page.getByRole('heading', { name: /Welcome to TeamBalance/ })).toBeVisible({ timeout: 10_000 })
 
-  // 3. Choose the join path and paste the full invite URL (not the bare token).
   await page.getByRole('button', { name: 'I have an invite' }).click()
   await expect(page).toHaveURL(/\/onboarding\/join\/?$/)
   await page.getByLabel('Invite link').fill(`${BASE_URL}/invite/${inviteToken}`)
   await page.getByRole('button', { name: 'Join' }).click()
 
-  // 4. Joining hands them to a team; the onboarding gate then carries the not-yet-onboarded member
-  //    on to /get-started — the same landing the direct-click invite flow reaches.
   await expect(page.getByRole('heading', { name: 'Welcome to TeamBalance' })).toBeVisible({ timeout: 10_000 })
   await expect(page).toHaveURL(/\/get-started\/?$/)
 })

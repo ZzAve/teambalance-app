@@ -1,6 +1,5 @@
 // Fills {{key}} placeholders. Text and attributes get HTML-escaped values; placeholders inside the
-// <script type="application/json" id="copy"> block get JSON-escaped values (and `<` as `<` so the
-// value can never close the script element).
+// <script type="application/json" id="copy"> block get JSON-escaped values.
 const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const json = (s) => JSON.stringify(s).slice(1, -1).replace(/</g, '\\u003c')
 

@@ -11,12 +11,8 @@ interface BulkAttendBarViewProps {
 }
 
 /**
- * One "Attend N <type>" button per event type with blanks left (ADR-0021). The label is the
- * confirmation: there is no modal, so the count and the type are visible before the tap.
- *
- * Presentational: the groups and the callback come in as props, the mutation and the Undo toast
- * live in the container. Renders nothing when there are no groups, so a fully-answered list reserves
- * no empty row.
+ * The label is the confirmation: there is no modal, so the count and the type are visible before
+ * the tap.
  *
  * Wraps rather than scrolls: a team with several event types gets a second line instead of buttons
  * sliding out of reach off the edge, which on a phone is the difference between an action you can

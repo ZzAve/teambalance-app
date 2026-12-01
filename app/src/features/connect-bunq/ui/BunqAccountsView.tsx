@@ -10,7 +10,6 @@ interface BunqAccountsViewProps {
   /** The account the Money page reads; undefined until the Admin picks one. */
   selectedAccountId?: string
   isLoading?: boolean
-  /** The accounts could not be read. */
   isError?: boolean
   /** A pick or a disconnect is in flight. */
   isSaving?: boolean
@@ -37,12 +36,6 @@ const RADIO_CLASS = [
 // Error texts sit on a card; red-ink clears 4.5:1 there in both themes.
 const ERROR_CLASS = 'rounded-lg bg-card p-3 text-small text-red-ink'
 
-/**
- * Presentational account picker and Disconnect for a connected team: one list of the accounts the
- * Money page can read, with the picked one checked. Owns only the choice that has not been saved yet and
- * the Disconnect confirmation. The reads and the mutations live in the BunqAccounts container; the
- * loading, error and rejected shells are props-driven so they render as stories without a network.
- */
 export function BunqAccountsView({
   accounts,
   selectedAccountId,

@@ -32,7 +32,6 @@ import java.util.UUID
 
 private const val CONNECTION = "/api/team/money-pool/connection"
 
-/** With `connect-enabled` off (the default everywhere but dev and test), the whole feature is unreachable over HTTP. */
 @AutoConfigureMockMvc
 @TestPropertySource(properties = ["teambalance.bunq.connect-enabled=false"])
 class BunqConnectDisabledIT : TeamBalanceIT() {
@@ -73,8 +72,6 @@ class BunqConnectDisabledIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.connected").value(false))
         }
 
-        // With a real code Bunq would accept, the only thing standing between this callback and a connection
-        // is the flag: the state must stay unspent too, since a callback with connecting off does nothing at all.
         test("a callback with a live state and a code Bunq would accept connects nothing and spends nothing") {
             val state = UUID.randomUUID().toString()
             states.save(

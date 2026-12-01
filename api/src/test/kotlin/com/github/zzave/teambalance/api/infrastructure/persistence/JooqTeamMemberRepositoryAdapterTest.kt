@@ -42,8 +42,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN
         }
 
-        // The security boundary: a deactivated admin must NOT count as an admin. The active=true
-        // filter lives in the JPA query, so this can only be proven against a real database.
         test("findRole returns null for a deactivated admin (active = false)") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = false)
             teamMemberRepository.findRole(teamId, userId) shouldBe null
@@ -69,9 +67,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.countAdmins(teamId) shouldBe 1
         }
 
-        // A freshly-seeded member has onboarded_at NULL (onboarded=false); markOnboarded stamps it so the
-        // mapped onboarded flag flips to true. The NULL/NOT-NULL mapping lives in the query, so it can
-        // only be proven against a real database.
         test("markOnboarded stamps onboarded_at so the member maps to onboarded=true") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.onboarded shouldBe false
@@ -163,7 +158,6 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             shirtNumberOf(teamId, userId) shouldBe ShirtNumber(7)
         }
 
-        // ADR-0038: leaving the team frees the number, so a member who re-joins starts without one.
         test("a member who leaves and re-joins has no shirt number") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             editShirtNumber(teamId, userId, ShirtNumber(7))

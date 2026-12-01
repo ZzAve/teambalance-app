@@ -1,7 +1,6 @@
 /** Backend `code` (GlobalExceptionHandler) for a request whose act-as grant had run out. */
 export const ACT_AS_EXPIRED_CODE = 'ACT_AS_EXPIRED'
 
-/** Where a Platform Admin belongs once they are inside no Team: the console, never `/onboarding`. */
 const PLATFORM_CONSOLE_PATH = '/admin/teams'
 
 /**
@@ -11,9 +10,6 @@ const PLATFORM_CONSOLE_PATH = '/admin/teams'
 const ACT_AS_EXPIRED_FLAG = 'actAsExpired'
 
 /**
- * Whether an API response means the caller's act-as ran out. Kept pure (no window/router) so it is
- * unit-testable; the effectful redirect lives in [returnToConsole].
- *
  * The backend answers `ACT_AS_EXPIRED` rather than a generic 403 precisely so this can be told apart
  * from "you may not do this" — the first is a lapse to recover from, the second an error to read.
  */

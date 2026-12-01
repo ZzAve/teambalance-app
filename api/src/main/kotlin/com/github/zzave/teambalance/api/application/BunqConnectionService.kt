@@ -213,7 +213,6 @@ class BunqConnectionService(
             // Bound to the team the grant is for, which is the team whose schema [routing] points at. The tenant of the
             // callback request itself may be another team's.
             tenantScopeGateway.within(routing) {
-                // A reconnect keeps the picked account only while the new grant still covers it.
                 val kept = connectionRepository.find()?.accountId?.takeIf { picked -> accounts.any { it.id == picked } }
                 connectionRepository.save(
                     BunqConnection(

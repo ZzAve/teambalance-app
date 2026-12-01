@@ -44,7 +44,6 @@ private val GRANT_AAD = TokenCipher.aadOf(TEAM, Purpose.BUNQ_GRANT)
 internal val CONTEXT_AAD = TokenCipher.aadOf(TEAM, Purpose.BUNQ_API_CONTEXT)
 private val json = JsonMapper.builder().build()
 
-/** The file store stands for one team's row, so that team is always the one in scope. */
 private object TeamInScope : CurrentTeamGateway {
     override fun requireCurrentTeamId(): TeamId = TEAM
 
@@ -74,16 +73,13 @@ internal class FileContexts(private val file: File, private val rowGrant: Encryp
 /** A sandbox user as the sandbox answers its creation. [apiKey] is a secret; the rest is dummy data of a sandbox. */
 internal class SandboxUser(val apiKey: String, val loginCode: String, val displayName: String, val aliases: Map<String, String>)
 
-/** The elements of a JSON array node (a missing node has none). */
 internal fun JsonNode.items(): List<JsonNode> = (0 until size()).map { get(it) }
 
-/** A sandbox answer: the status, and the JSON body (a missing node when there is none). */
 internal class SandboxReply(val status: Int, val body: JsonNode) {
     /** Bunq's own description of a refusal. It names no secret. */
     fun errorDescription(): String = body.path("Error").path(0).path("error_description").asString("no description")
 }
 
-/** Creates a sandbox user (doc page "Creating a sandbox user and getting an API key"). */
 internal fun createSandboxUser(requestLabel: String): SandboxUser {
     val request = HttpRequest.newBuilder(URI(SANDBOX_API + "sandbox-user-person"))
         .header("Content-Type", "application/json")

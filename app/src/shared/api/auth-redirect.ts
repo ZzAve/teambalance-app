@@ -21,9 +21,6 @@ export const NO_TEAM_MEMBERSHIP_CODE = 'NO_TEAM_MEMBERSHIP'
 const TENANT_RESOLVING_PATHS = ['/select-team', '/onboarding', '/create-team', '/account', '/account/sign-in']
 
 /**
- * Whether an API response means we should bounce the user to the login screen. Kept pure (no
- * window/router) so it is unit-testable; the effectful redirect lives in [redirectToLogin].
- *
  * A 403 with the "no team membership" code means the request resolved to no tenant — a
  * session-shaped problem everywhere except on the screens that exist to fix it. Other 403s (e.g.
  * "not a team admin") are genuine permission errors and stay inline. The 401 case is the route

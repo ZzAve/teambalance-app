@@ -4,7 +4,6 @@ import { nullsToUndefined } from './money-pool'
 import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { PaymentAlias } from './generated/model/PaymentAlias'
 export type { PaymentAliasRequest } from './generated/model/PaymentAliasRequest'
 

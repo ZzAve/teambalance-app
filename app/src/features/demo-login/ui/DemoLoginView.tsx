@@ -8,7 +8,6 @@ interface DemoLoginViewProps {
   isError?: boolean
 }
 
-/** The demo entry page (ADR-0043): two buttons that sign the visitor in as the demo team's player or its coach (admin). */
 export function DemoLoginView({ onPlay, isPending = false, isError = false }: DemoLoginViewProps) {
   const { t } = useTranslation()
   return (

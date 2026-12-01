@@ -32,8 +32,6 @@ function loadGoldenFixture(): GoldenFixture {
   throw new Error('golden fixture contracts/recurrence-rules.golden.json not found')
 }
 
-// Built from the shared fixture so a new field on the generated Event contract lands in one place.
-// Series logic reads only ids and times; the rest is here to satisfy the type.
 const event = (id: string, startTime: string): Event =>
   makeEvent({
     id,

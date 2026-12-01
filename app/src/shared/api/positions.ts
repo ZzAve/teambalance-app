@@ -3,13 +3,10 @@ import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 import type { PositionKind } from './generated/model/PositionKind'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { Position } from './generated/model/Position'
 export type { PositionKind } from './generated/model/PositionKind'
 export type { PositionUsage } from './generated/model/PositionUsage'
 
-// A position mutation can fail in ways the UI must distinguish: a taken label is recoverable and
-// shown inline; a 403/404 is not. Mirrors MemberUpdateError in members.ts.
 export class PositionError extends ApiError {
   declare readonly code: 'POSITION_LABEL_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND'
   constructor(code: PositionError['code'], message: string, status: number) {
@@ -18,10 +15,6 @@ export class PositionError extends ApiError {
   }
 }
 
-// The per-team position vocabulary. Readable by any member (GET has no 403). Keyed ['positions'] so
-// a create/rename/delete mutation invalidating that prefix refreshes every picker.
-// `enabled` lets a caller hold the fetch off when there is no tenant to resolve it against — the
-// Account container passes `enabled: !!activeTeam`, since positions are a per-team vocabulary.
 export function usePositions(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['positions'],
@@ -82,10 +75,6 @@ export function useRenamePosition() {
 }
 
 /**
- * Marks a position as played or staffed (#281) — whether the people holding it count toward an
- * event's headcount target. Its own mutation rather than a wider rename: the toggle applies at
- * once, while a label is typed and then saved.
- *
  * Invalidates events too, because the roster arithmetic every card renders is computed server-side
  * from these kinds: reclassifying a position changes the verdict on every event without any event
  * itself having changed.

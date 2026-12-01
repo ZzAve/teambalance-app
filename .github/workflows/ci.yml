@@ -58,8 +58,6 @@ jobs:
 
       - run: make test-www
 
-      # Frontend tests (Vitest: jsdom units + headless-Chromium Storybook project).
-      #
       # Vitest's browser-mode project intermittently fails to tear down its headless
       # Chromium after an otherwise-passing run: every test reports ✓, but the browser
       # (and its esbuild/provider handles) never close, so the Node process never exits
@@ -82,7 +80,6 @@ jobs:
           echo "::error::vitest failed on both attempts"
           exit 1
 
-      # Landing page smoke test (www/): builds the page and drives it at 390 and 1440 px.
       - name: Landing page smoke test
         run: npm run e2e:www
         working-directory: app
@@ -123,8 +120,6 @@ jobs:
         with:
           playwright: true
 
-      # Real full-stack e2e: backend via bootRun (e2e profile) against the job's Postgres
-      # service container, health-gated by scripts/e2e.sh.
       - name: Real full-stack e2e
         run: make e2e
 
@@ -168,7 +163,6 @@ jobs:
         run: |
           set -euo pipefail
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
-          # No usable baseline (e.g. a branch's first push): nothing to diff against, so pass.
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
             echo "No base commit to diff against — skipping append-only check."
             exit 0
@@ -335,13 +329,12 @@ jobs:
           VITE_BUGSINK_DSN: ${{ vars.BUGSINK_SPA_DSN }}
           VITE_BUGSINK_RELEASE: ${{ github.sha }}
           BUGSINK_SOURCEMAPS: 'true'
-          # Plausible page analytics (see docs/ops/deploy.md). Unset: no tracker is loaded.
           VITE_PLAUSIBLE_DOMAIN: ${{ vars.PLAUSIBLE_DOMAIN }}
           VITE_PLAUSIBLE_ENDPOINT: ${{ vars.PLAUSIBLE_ENDPOINT }}
 
       # Bugsink matches a minified frame to its source map by debug ID. `inject` writes the ID into each
       # chunk and its map; hashed chunks are precached with `revision: null`, so the edit after the
-      # build does not change the service worker. Skipped while the token or the URL is not set up.
+      # build does not change the service worker.
       - name: Upload source maps to Bugsink
         working-directory: app
         env:
@@ -377,7 +370,6 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.SCW_S3_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.SCW_S3_SECRET_KEY }}
           AWS_DEFAULT_REGION: fr-par
-          # Plausible site of the landing page (see docs/ops/deploy.md). Unset: no tracker on www.
           PLAUSIBLE_WWW_DOMAIN: ${{ vars.PLAUSIBLE_WWW_DOMAIN }}
         run: |
           set -euo pipefail
@@ -400,19 +392,15 @@ jobs:
             --exclude "sw.js" --exclude "manifest.webmanifest" \
             --cache-control "public,max-age=86400"
           # The service worker and the manifest must never be cached: a stale sw.js pins every
-          # installed client to the previous deploy's precache. Registration is now bundled into the
-          # app entry (vite-plugin-pwa injectRegister: null), so there is no separate registerSW.js
-          # to upload — the SW is emitted, self-registered by a hashed app chunk, nothing else.
+          # installed client to the previous deploy's precache.
           aws --endpoint-url "$S3_ENDPOINT" s3 cp app/dist/sw.js "s3://${SPA_BUCKET}/sw.js" \
             --cache-control no-cache
           # .webmanifest is not in the AWS CLI's mime table, so it would land as
           # application/octet-stream and be rejected as a manifest — set the type explicitly.
           aws --endpoint-url "$S3_ENDPOINT" s3 cp app/dist/manifest.webmanifest "s3://${SPA_BUCKET}/manifest.webmanifest" \
             --cache-control no-cache --content-type application/manifest+json
-          # Landing page (#464, #152): Dutch at /, English at /en/, plus privacy pages, stylesheet,
-          # script, fonts and images, all built into www/dist. Only www/dist is uploaded, so
-          # nothing else under www/ can reach the bucket. No --delete (same reasoning as the SPA
-          # block); the bucket root holds nothing else.
+          # Only www/dist is uploaded, so nothing else under www/ can reach the bucket. No --delete
+          # (same reasoning as the SPA block); the bucket root holds nothing else.
           node www/build.mjs
           # Content types are set explicitly where a wrong one breaks the page: a browser refuses an
           # ES module that is not served as a JavaScript type, and woff2 is not in every mime table.

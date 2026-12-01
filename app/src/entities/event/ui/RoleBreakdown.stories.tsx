@@ -4,10 +4,6 @@ import { expect, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { RoleBreakdown } from './RoleBreakdown'
 
-// Presentational breakdown of attending members grouped by role, rendered as chips. Renders nothing
-// when no role has attendees.
-//
-// One gallery story (ADR-0032 §2): every variant side by side, one picture, every branch asserted.
 const VARIANTS = {
   populated: {
     breakdown: [
@@ -17,8 +13,6 @@ const VARIANTS = {
     ],
   },
   empty: { breakdown: [] },
-  // The backend groups the attending summary by position and includes an "Unassigned" bucket for
-  // members with no position; the component renders whatever the API returns, verbatim.
   withUnassigned: {
     breakdown: [
       { role: 'Setter', attending: 2 },
@@ -59,7 +53,6 @@ export const Gallery: Story = {
     await expect(variant('populated').getByText('3 Outside Hitter')).toBeInTheDocument()
     await expect(variant('populated').getByText('1 Libero')).toBeInTheDocument()
 
-    // Nothing to break down -> the component renders nothing at all.
     await expect(canvas.getByTestId('variant-empty')).toBeEmptyDOMElement()
 
     await expect(variant('withUnassigned').getByText('2 Setter')).toBeInTheDocument()

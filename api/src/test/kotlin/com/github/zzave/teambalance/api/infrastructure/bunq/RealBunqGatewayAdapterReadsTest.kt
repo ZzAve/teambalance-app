@@ -57,10 +57,8 @@ private val CIPHER = TokenCipher.fromBase64Key(CONTEXT_KEY, "test")
 private val TEAM = TeamId(UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"))
 private val OTHER_TEAM = TeamId(UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"))
 
-/** The grant the store holds for [team]: encrypted with the key and the AAD of that team and of a grant. */
 private fun sealedGrant(plain: String, team: TeamId = TEAM) = CIPHER.encrypt(plain, TokenCipher.aadOf(team, Purpose.BUNQ_GRANT))
 
-/** The API context the store holds for [team]: the same, with the AAD of a context. */
 private fun sealedContext(plain: String, team: TeamId = TEAM) = CIPHER.encrypt(plain, TokenCipher.aadOf(team, Purpose.BUNQ_API_CONTEXT))
 
 /**
@@ -330,7 +328,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
             }
         }
 
-        // With no team in scope there is no AAD to open a row with, and no row to find: the store is left alone.
         test("made with no team in scope does not touch the store at all") {
             withFake { s ->
                 s.contexts.inTenantScope = false
@@ -612,7 +609,6 @@ class RealBunqGatewayAdapterReadsTest : FunSpec({
             }
         }
 
-        // Same key, same team, other purpose.
         test("a read does not write over a row whose grant column holds a value made for the API context") {
             withFake { s ->
                 s.contexts.rowGrant = CIPHER.encrypt(ACCESS_TOKEN, TokenCipher.aadOf(TEAM, Purpose.BUNQ_API_CONTEXT))

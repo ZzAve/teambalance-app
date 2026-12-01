@@ -7,10 +7,6 @@ import { useRouterState } from '@tanstack/react-router'
  */
 const TEAM_PREFIX = '/t/'
 
-/**
- * The Account tab is team-independent (ADR-0027 §1): a single constant, never built from a slug, so
- * it resolves on every in-shell screen and the BottomNav Profile tab points here unconditionally.
- */
 export const ACCOUNT_PATH = '/account'
 
 /** Null for a path that is not team-scoped. Strict: the segment right after `/t/` and nothing else. */
@@ -20,26 +16,18 @@ export function teamSlugFromPath(pathname: string): string | null {
   return slug === '' ? null : decodeURIComponent(slug)
 }
 
-/** The Team settings hub's sub-pages, each one setting under /team/settings/. */
 export type TeamSettingsSection = 'positions' | 'event-types' | 'match-feed' | 'season' | 'money' | 'bunq' | 'handover' | 'access'
 
 export interface TeamRoutes {
-  /** The Team's home — the events list. */
   events: string
   event: (eventId: string) => string
   team: string
-  /** A Member's detail page, opened from the roster. */
   member: (userId: string) => string
-  /** A Substitute's page, opened from the roster (ADR-0033). */
   substitute: (substituteId: string) => string
-  /** The admin settings hub. */
   teamSettings: string
   teamSetting: (section: TeamSettingsSection) => string
-  /** The shared-money pool. */
   money: string
-  /** The member's own calendar links (webcal subscriptions) for this Team. */
   calendar: string
-  /** The season grid, a desktop page reached from the sidebar only. */
   season: string
   getStarted: string
 }

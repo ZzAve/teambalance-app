@@ -34,17 +34,9 @@ function Occurrence({ entry }: { entry: SeriesPeekEntry }) {
       )}
     </div>
   )
-  // The current occurrence is the page you're on — the rest link to their own detail.
   return entry.isCurrent ? content : <Link to={routes.event(entry.id)}>{content}</Link>
 }
 
-/**
- * A "part of a series" disclosure on the event-detail route (ADR-0014). The membership line is
- * usually incidental context, so the card is **collapsed by default** — showing only "Part of a
- * series · Occurrence X of Y" — and expands on click to reveal the first-two + last-two occurrences
- * (with a "+N more" gap) and the current one highlighted. Purely presentational; the peek model is
- * built by buildSeriesPeek.
- */
 export function SeriesPeek({ peek }: SeriesPeekProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

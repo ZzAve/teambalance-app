@@ -8,10 +8,6 @@ import { Button } from '@shared/ui/button'
 import { i18n } from '@shared/i18n/i18n'
 import { TopUpSheetView } from './TopUpSheetView'
 
-/**
- * Container for topping up the pool: the button, and the sheet it opens. Picking an amount fetches
- * the bunq.me link and leaves the app for it. Pure wiring, covered by the prop-only sheet's story.
- */
 export function TopUp() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

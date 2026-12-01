@@ -25,7 +25,6 @@ const USER: AuthenticatedUser = {
   email: 'jan@example.com',
   displayName: 'Jan',
   role: 'USER',
-  // A confirmed Member with an Active Team, so this stays focused on the auth-confirmation seam.
   teams: [TEAM],
   activeTeam: TEAM,
   isPlatformAdmin: false,
@@ -94,7 +93,6 @@ describe('auth gate', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'), { timeout: 5000 })
     await waitFor(() => expect(screen.getByText(/create an account/i)).toBeInTheDocument(), { timeout: 5000 })
-    // Gated: the events route never mounted, so its protected data fetch never fired.
     expect(eventsFetched).toBe(false)
     expect(screen.queryByRole('heading', { name: 'Events' })).not.toBeInTheDocument()
   })
@@ -109,7 +107,6 @@ describe('auth gate', () => {
       timeout: 5000,
     })
     expect(router.state.location.pathname).not.toBe('/login')
-    // Still gated: the protected route never mounted, so its data fetch never fired.
     expect(eventsFetched).toBe(false)
     expect(screen.queryByRole('heading', { name: 'Events' })).not.toBeInTheDocument()
   })

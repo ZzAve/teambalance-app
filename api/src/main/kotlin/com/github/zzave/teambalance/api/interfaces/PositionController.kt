@@ -30,7 +30,6 @@ class PositionController(
     GetPositionUsage.Handler {
 
     override suspend fun listPositions(request: ListPositions.Request): ListPositions.Response<*> {
-        // Any authenticated member may read the vocabulary; requireCurrentUserId fails closed with 401.
         currentUserGateway.requireCurrentUserId()
         // Kept for its effect, not its value: since ADR-0026 the tenant schema scopes the rows, but
         // this still refuses a caller with no Active Team — a clean 403 rather than a query against
@@ -99,9 +98,6 @@ class PositionController(
 
 private fun Position.toDto() = PositionDto(id = id.produce(), label = label.value, kind = kind.produce())
 
-// The Wirespec edge for a position's identity — the contract still carries a bare UUID string,
-// unchanged by PositionId (ADR-0018). internal so MemberController, which reads a position off
-// a member request, converts the same way.
 internal fun String.consumePositionId(): PositionId = PositionId(UUID.fromString(this))
 
 internal fun PositionId.produce(): String = value.toString()

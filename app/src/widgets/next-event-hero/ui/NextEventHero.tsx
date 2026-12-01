@@ -6,11 +6,6 @@ import type { ReactNode } from 'react'
 import { NextEventHeroView } from './NextEventHeroView'
 
 /**
- * Container for the Next Up hero. Thin wiring: the route decides *whether* there is a hero
- * (`selectHeroEvent`) and hands the event down; this only resolves the viewer's own response and
- * the RSVP mutation. Per ADR-0017 the View owns every rendered state, so this seam is covered by
- * the existing attendance e2e rather than a story.
- *
  * The viewer's response is not on the list payload, so it comes from the event detail read — the
  * same query the detail page already uses and the same one `useSetAttendance` updates optimistically,
  * so a tap here reflects instantly and stays consistent with the detail page. Until it resolves the
@@ -28,9 +23,7 @@ export function NextEventHero({
 }: {
   event: Event
   now?: Date
-  /** The lineup panel for an event — built by the route, which owns the page's Substitute picker. */
   lineup: (event: Event) => ReactNode
-  /** The member's `Keep panels open` preference, which the hero's lineup follows like every card's. */
   defaultRosterOpen?: boolean
 }) {
   const { data: detail } = useEvent(event.id)

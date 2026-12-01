@@ -27,10 +27,8 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
-// Fixed, so the assertion reads as the number the remove dialog would show.
 private const val EVENTS_PER_SUBSTITUTE = 4
 
-// The Team's list only; attendance is proven against real rows in SubstituteIT.
 private class FakeSubstituteRepository : SubstituteRepository {
     private val store = linkedMapOf<SubstituteId, Substitute>()
 
@@ -68,7 +66,6 @@ private class FakeSubstituteRepository : SubstituteRepository {
         error("unused")
 }
 
-// Only `exists` is read: the service checks a Position id before saving it.
 private class NoPositions : PositionRepository {
     override fun exists(positionId: PositionId): Boolean = false
     override fun list(): List<Position> = error("unused")
@@ -121,7 +118,6 @@ class SubstituteServiceTest : FunSpec() {
             }
         }
 
-        // The picker and the settings list tell Substitutes apart by name, so the list keeps names unique.
         test("a name already on the list is refused, whatever its case") {
             val service = newService()
             service.createSubstitute(memberId, teamId, "Jan", positionId = null)
@@ -160,7 +156,6 @@ class SubstituteServiceTest : FunSpec() {
             }
         }
 
-        // Read by the remove dialog only, so it is an Admin read like the removal itself.
         test("an admin reads how many events a substitute is on; a plain member cannot") {
             val service = newService()
             val jan = service.createSubstitute(memberId, teamId, "Jan", positionId = null)

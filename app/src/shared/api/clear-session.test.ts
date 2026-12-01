@@ -33,9 +33,7 @@ describe('clearSession', () => {
       configurable: true,
       value: { ...originalLocation, assign },
     })
-    // A real fetch would prove a network call slipped in; there is no api client on this path.
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null))
-    // Start from a signed-in state so the clear is observable.
     queryClient.setQueryData(authMeQueryOptions.queryKey, USER)
   })
 
@@ -81,7 +79,6 @@ describe('hasClearableSession', () => {
   })
 
   it('fails open: shows the hatch while the session is indeterminate', () => {
-    // Cache never populated — the probe has not resolved, so we cannot rule out a session.
     expect(hasClearableSession()).toBe(true)
   })
 })

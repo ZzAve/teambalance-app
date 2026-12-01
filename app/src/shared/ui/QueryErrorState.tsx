@@ -12,11 +12,6 @@ interface QueryErrorStateProps {
   children?: ReactNode
 }
 
-/**
- * The shell shown when a query fails to load — distinct from an empty state, so a real failure
- * never reads as "there's nothing here". Always offers a Retry that re-runs the query; callers pass
- * any secondary action (a Back link, say) as children.
- */
 export function QueryErrorState({
   title,
   description,

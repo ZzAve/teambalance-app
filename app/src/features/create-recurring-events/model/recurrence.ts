@@ -17,7 +17,6 @@ export const WEEKDAYS: { value: Weekday; readonly short: string }[] = (
   },
 }))
 
-// Contract weekday → JS getUTCDay() index (Sun=0..Sat=6).
 const WEEKDAY_TO_JS: Record<Weekday, number> = {
   SUNDAY: 0,
   MONDAY: 1,
@@ -62,7 +61,6 @@ export function generateOccurrences(rule: RecurrenceInput): string[] {
   const out: string[] = []
 
   const cursor = new Date(start)
-  // Bounded by the date range; a guard keeps a pathological input from spinning forever.
   let guard = 0
   while (cursor.getTime() <= end.getTime() && guard < 4000) {
     guard++
@@ -103,7 +101,7 @@ interface DayCell {
 interface MonthGrid {
   year: number
   month: number // 0-11
-  label: string // 'September 2026'
+  label: string
   weeks: DayCell[][] // Monday-first rows of 7
 }
 
@@ -122,7 +120,6 @@ export interface CalendarPreview {
 // rather than silently cut, and kept bounded so a pathological range can't render hundreds of grids.
 const MAX_PREVIEW_MONTHS = 18
 
-// Monday-first weekday index (Mon=0..Sun=6) for laying out the calendar grid.
 function mondayIndex(d: Date): number {
   return (d.getUTCDay() + 6) % 7
 }

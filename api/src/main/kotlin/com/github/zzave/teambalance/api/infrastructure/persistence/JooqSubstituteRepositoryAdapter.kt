@@ -25,10 +25,6 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
-/**
- * Substitutes and their attendance, tenant-schema rows (ADR-0033). Reads join the Substitute's name
- * and Position label in, so a caller gets a whole [SubstituteAttendance] from one query.
- */
 @Repository
 class JooqSubstituteRepositoryAdapter(
     private val dsl: DSLContext,

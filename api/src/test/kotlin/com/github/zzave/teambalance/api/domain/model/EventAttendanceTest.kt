@@ -7,12 +7,6 @@ import io.kotest.matchers.shouldBe
 import java.time.Instant
 import java.util.UUID
 
-/**
- * Pure folds over the resolved attendance picture of an event (the EventAttendance projection).
- * No Spring, no DB — the lowest layer that proves the "response-row-state, else NOT_RESPONDED" rule
- * and the summary / roster / role-breakdown derivations that used to be transcribed three times in
- * AttendanceService (and re-queried per event, causing the listing N+1).
- */
 class EventAttendanceTest : FunSpec({
 
     val eventId = EventId(UUID.randomUUID())
@@ -112,8 +106,6 @@ class EventAttendanceTest : FunSpec({
         projection.entries.first { it.member == responded }.responseId shouldBe row.id
         projection.entries.first { it.member == silent }.responseId shouldBe null
     }
-
-    // ── Substitutes (ADR-0033) ────────────────────────────────────────────
 
     val setterId = PositionId(UUID.randomUUID())
 

@@ -30,7 +30,6 @@ describe('accountsShell', () => {
     expect(accountsShell({ ...failed, isFetching: true }, idle, statusLoaded)).toEqual({ isLoading: true, isError: false })
   })
 
-  // The refetch after a Disconnect is a 404, which must not show up as a failure before the section goes.
   it.each([failed, { ...failed, isFetching: true }, loading, loaded])(
     'shows neither shell while a disconnect is pending (%j)',
     (query) => {
@@ -46,7 +45,6 @@ describe('accountsShell', () => {
     },
   )
 
-  // Without the status the section stays, so the shells have to say what the accounts read says.
   it('shows the accounts shells again once the status read after a disconnect failed', () => {
     expect(accountsShell(failed, done, statusFailed)).toEqual({ isLoading: false, isError: true })
     expect(accountsShell(loaded, done, statusFailed)).toEqual({ isLoading: false, isError: false })
@@ -56,8 +54,6 @@ describe('accountsShell', () => {
     expect(accountsShell(failed, pending, statusFailed)).toEqual({ isLoading: false, isError: false })
   })
 
-  // The disconnect went through but the status read that followed still says connected (another tab connected
-  // again): the section stays, and a mask that never ends would hide a failing accounts read for good.
   it('shows the accounts shells again when the status read after a disconnect still says connected', () => {
     expect(accountsShell(failed, done, statusStillConnected)).toEqual({ isLoading: false, isError: true })
     expect(accountsShell(loaded, done, statusStillConnected)).toEqual({ isLoading: false, isError: false })

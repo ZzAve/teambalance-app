@@ -10,11 +10,6 @@ import { ExpenseError, useDeleteExpense, useUpdateExpense } from '@shared/api/ou
 import { Button } from '@shared/ui/button'
 import { ExpenseSheetView } from './ExpenseSheetView'
 
-/**
- * Container for changing or deleting one out-of-pocket expense: the pencil button on its row and the sheet
- * it opens. Rendered by MoneyPool for the member who paid and for an Admin. Pure wiring (ADR-0017), covered
- * by the prop-only sheet's story.
- */
 export function EditExpense({ expense, today }: { expense: Payment; today: string }) {
   const { t } = useTranslation()
   const isAdmin = useCurrentUser()?.role === 'ADMIN'

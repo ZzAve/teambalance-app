@@ -26,11 +26,9 @@ import { test, expect } from '@playwright/test'
 const TEAM_SLUG = 'e2e-test-team'
 
 test('admin configures an event type roster default and it persists', async ({ page }) => {
-  // 1. The admin-only settings screen — a route guard, not merely a hidden button.
   await page.goto(`/t/${TEAM_SLUG}/team/settings/event-types`)
   await expect(page.getByRole('heading', { name: 'Event types' })).toBeVisible()
 
-  // 2. Open the seeded Training type's editor — Edit sits in the row's ⋯ menu (#341).
   await page.getByRole('button', { name: 'Actions for Training' }).click()
   await page.getByRole('menuitem', { name: 'Edit' }).click()
 
@@ -41,14 +39,11 @@ test('admin configures an event type roster default and it persists', async ({ p
   }
   await expect(trackSwitch).toHaveAttribute('aria-checked', 'true')
 
-  // 4. Set a headcount and save — the tenant-schema write this flow exists for.
   await page.getByLabel(/People needed in total/).fill('99')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
-  // 5. The row summarises the new default, so the write round-tripped through the API.
   await expect(page.getByText('99 total')).toBeVisible({ timeout: 10_000 })
 
-  // 6. …and it survives a full reload, i.e. it was persisted rather than left in local state.
   await page.reload()
   await expect(page.getByText('99 total')).toBeVisible({ timeout: 10_000 })
 

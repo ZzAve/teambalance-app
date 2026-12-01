@@ -100,7 +100,6 @@ private fun GeneratedRole.consume(): Role = when (this) {
     GeneratedRole.ADMIN -> Role.ADMIN
 }
 
-// internal so AuthController renders the caller's role the same way.
 internal fun Role.produce(): GeneratedRole = when (this) {
     Role.USER -> GeneratedRole.USER
     Role.ADMIN -> GeneratedRole.ADMIN

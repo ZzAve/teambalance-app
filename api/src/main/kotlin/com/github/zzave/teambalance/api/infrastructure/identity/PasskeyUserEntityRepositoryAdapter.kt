@@ -22,7 +22,6 @@ class PasskeyUserEntityRepositoryAdapter(
         runCatching { UserId(UUID.fromString(username)) }.getOrNull()?.let(::entityOf)
 
     override fun findById(id: Bytes): PublicKeyCredentialUserEntity? =
-        // A handle of the wrong length is not one of ours.
         id.bytes.takeIf { it.size == USER_HANDLE_BYTES }?.let { entityOf(id.toUserId()) }
 
     // Every session user exists, so Spring never has a new entity to store; failing loudly beats writing a stray id.

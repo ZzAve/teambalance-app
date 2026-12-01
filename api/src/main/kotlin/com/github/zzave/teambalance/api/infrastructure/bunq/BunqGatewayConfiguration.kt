@@ -14,10 +14,6 @@ import org.springframework.context.annotation.Profile
 import java.time.Clock
 
 /**
- * Picks the [BunqGateway] from `teambalance.bunq.environment`: the real adapter for `sandbox` and `production`,
- * and for `none` the fake Bunq outside prod ([FakeBunqGatewayAdapter]) and the unconfigured gateway in prod.
- * `fake` is the fake Bunq everywhere, but in prod only while `teambalance.demo.enabled` is on.
- *
  * In prod the choice is made when the bean is created, not by a condition: Spring AOT evaluates conditions while the
  * image is built, where the environment is not set, and would freeze the unconfigured gateway into every image.
  */

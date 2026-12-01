@@ -64,7 +64,6 @@ class InvitationControllerTest : TeamBalanceIT() {
         )
     }
 
-    /** Inserts an invitation row directly (bypassing generateInviteLink) so tests control its expiry. */
     private fun seedInvitation(plaintextToken: String, expiresAt: String = "2099-01-01T00:00:00Z") {
         jdbcTemplate.execute(
             "INSERT INTO public.invitations (team_id, token, created_by, expires_at) " +
@@ -72,7 +71,6 @@ class InvitationControllerTest : TeamBalanceIT() {
         )
     }
 
-    /** An ADMIN-granting handover link (ADR-0024 §5), seeded directly so accept can be exercised. */
     private fun seedAdminInvitation(plaintextToken: String, expiresAt: String = "2099-01-01T00:00:00Z") {
         jdbcTemplate.execute(
             "INSERT INTO public.invitations (team_id, token, created_by, expires_at, role) " +
@@ -161,7 +159,6 @@ class InvitationControllerTest : TeamBalanceIT() {
             )
             hashRows shouldBe 1L
 
-            // ...and the row carries the ciphertext that makes the link re-showable.
             val ciphertext = jdbcTemplate.queryForObject(
                 "SELECT token_encrypted FROM public.invitations WHERE token = ?",
                 String::class.java,
@@ -379,14 +376,12 @@ class InvitationControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.token").isNotEmpty)
 
-            // The old admin link is now expired...
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.invitations WHERE token = ? AND expires_at > ?",
                 Long::class.java,
                 sha256Hex(TEST_SALT, "plaintext-admin-to-rotate"),
                 jvmNow(),
             ) shouldBe 0L
-            // ...and exactly one live unspent admin link remains (the replacement).
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.invitations " +
                     "WHERE team_id = ?::uuid AND role = 'ADMIN' AND consumed_at IS NULL AND expires_at > ?",
@@ -442,7 +437,6 @@ class InvitationControllerTest : TeamBalanceIT() {
                 JOINER_USER_ID,
             ) shouldBe 1L
 
-            // Single-use: the link is now spent.
             jdbcTemplate.queryForObject(
                 "SELECT consumed_at FROM public.invitations WHERE token = ?",
                 java.sql.Timestamp::class.java,
@@ -455,8 +449,6 @@ class InvitationControllerTest : TeamBalanceIT() {
             expireAllInvitations()
             seedAdminInvitation("plaintext-admin-survives-rotate")
 
-            // Rotate the (absent) shareable USER link — this mints a new USER link and expires the old
-            // USER one, but must not touch the independent single-use ADMIN handover link.
             mockMvc.perform(
                 MockMvcRequestBuilders.post("/api/invitations/rotate")
                     .with(loginAs(JAN_USER_ID, tenant = "public")),
@@ -466,7 +458,6 @@ class InvitationControllerTest : TeamBalanceIT() {
                 .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
                 .andExpect(MockMvcResultMatchers.status().isCreated)
 
-            // The ADMIN link is still active (unexpired) and unspent.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.invitations " +
                     "WHERE token = ? AND role = 'ADMIN' AND consumed_at IS NULL AND expires_at > ?",

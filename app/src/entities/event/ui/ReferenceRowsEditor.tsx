@@ -12,11 +12,7 @@ interface ReferenceRowsEditorProps {
   hint?: string
 }
 
-/**
- * Repeatable label + URL rows for an event's links (references, ADR-0016). Purely presentational:
- * it owns no state, just renders the current rows and reports edits up. Blank rows and URL
- * normalization are handled by cleanReferences at submit time, not here.
- */
+/** Blank rows and URL normalization are handled by cleanReferences at submit time, not here. */
 export function ReferenceRowsEditor({ rows, onChange, hint }: ReferenceRowsEditorProps) {
   const { t } = useTranslation()
   const update = (index: number, field: 'title' | 'url', value: string) =>

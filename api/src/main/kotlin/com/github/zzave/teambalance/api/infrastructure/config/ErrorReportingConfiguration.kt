@@ -13,10 +13,6 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.Ordered
 import org.springframework.web.filter.OncePerRequestFilter
 
-/**
- * Error events to Bugsink through the Sentry SDK (only when `SENTRY_DSN` is set, see
- * application-prod.yml; without it every call here is a no-op).
- */
 @Configuration
 class ErrorReportingConfiguration {
 

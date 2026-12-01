@@ -42,7 +42,6 @@ test('a member crops and uploads a team photo, and the roster shows it', async (
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'Upload a different photo' })).toBeVisible()
 
-  // The roster face is the stored photo, served back at the size the browser cropped it to.
   await page.getByRole('link', { name: 'Team', exact: true }).first().click()
   const face = page.getByRole('link', { name: 'E2E Tester' }).locator('img')
   await expect(face).toHaveAttribute('src', /\/api\/members\/[^/]+\/photo\?v=/)

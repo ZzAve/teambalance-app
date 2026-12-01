@@ -74,7 +74,6 @@ class BunqConnectConfigTest : FunSpec({
 
         test("is required at startup: without it the context does not start") {
             runner().run { ctx ->
-                // The unresolved placeholder names the env var an operator has to set.
                 ctx.startupFailure.shouldNotBeNullAndMention("TEAMBALANCE_BUNQ_TOKEN_ENCRYPTION_KEY")
             }
         }

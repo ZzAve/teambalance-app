@@ -51,7 +51,6 @@ object CalendarLinkFixture {
     const val SEEDED_AT = "2026-01-02T09:00:00Z"
     const val TRAINING_START = "2099-01-06T18:30:00Z"
 
-    /** Fixed, so a spec can assert on the VEVENT's UID without reading it back first. */
     const val TRAINING_ID = "c8320000-0000-0000-0000-0000000000e1"
 
     fun seed(jdbc: JdbcTemplate, schemas: TenantSchemaAdapter) {
@@ -73,7 +72,6 @@ object CalendarLinkFixture {
         seedTraining(jdbc)
     }
 
-    /** One far-future training in Alpha, so the feed always has exactly one event to assert on. */
     private fun seedTraining(jdbc: JdbcTemplate) {
         jdbc.execute("DELETE FROM $ALPHA_SCHEMA.attendances")
         jdbc.execute("DELETE FROM $ALPHA_SCHEMA.events")
@@ -95,7 +93,6 @@ object CalendarLinkFixture {
     }
 
 
-    /** An extra Alpha event at [startsAt], for specs that need the schedule to be near or already past. */
     fun extraEvent(
         jdbc: JdbcTemplate,
         startsAt: Instant,
@@ -217,11 +214,6 @@ object CalendarLinkFixture {
         )
     }
 
-    /**
-     * Re-activates and re-roles on every seed: `tb_add_member` is ON CONFLICT DO NOTHING, so whichever
-     * spec touched this id first would otherwise decide both. A spec that proves a departure stops the
-     * feed must not strand the next one, and the feed spec drives a real admin event edit.
-     */
     private fun teamOf(schema: String) = when (schema) {
         ALPHA_SCHEMA -> ALPHA_TEAM
         BETA_SCHEMA -> BETA_TEAM

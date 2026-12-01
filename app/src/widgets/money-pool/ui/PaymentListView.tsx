@@ -9,24 +9,16 @@ import { formatPaymentWeekday } from '../lib/format'
 import { MemberAvatar } from './MemberAvatar'
 
 interface PaymentListViewProps {
-  /** Newest first, as the pool returns them. */
   payments: Payment[]
-  /** The team roster, for the face and name on a top-up; undefined while it loads. */
   members: Member[] | undefined
-  /** The viewer's member id, marked "(you)"; absent when the viewer is not a member. */
   youId?: string
-  /** The receipt control shown on each expense, supplied by the container. */
   receipt?: (expense: Payment) => ReactNode
-  /** The claim control on an incoming payment (null for none), supplied by the container. */
   claim?: (payment: Payment) => ReactNode
-  /** The control that changes or deletes an out-of-pocket expense (null for none), supplied by the container. */
   editExpense?: (expense: Payment) => ReactNode
 }
 
-/** The payments shown before "Show all". */
 const PAYMENTS_SHOWN = 15
 
-/** The pool's payments in one card, newest first. */
 export function PaymentListView({ payments, members, youId, receipt, claim, editExpense }: PaymentListViewProps) {
   const { t } = useTranslation()
   const [showAll, setShowAll] = useState(false)
@@ -65,20 +57,16 @@ function PaymentRow({
   const { t } = useTranslation()
   const isIncoming = payment.direction === 'In'
   const memberName = member && (member.userId === youId ? t('money.toppers.self', { name: member.displayName }) : member.displayName)
-  // An out-of-pocket expense names the member who paid, or says a member did when they have left the team.
-  // Any other payment shows the roster name, unless it only repeats the payment's own name.
   const who = payment.outOfPocket
     ? memberName
       ? t('money.paidBy', { name: memberName })
       : t('money.paidOutOfPocket')
     : member?.displayName !== payment.name && memberName
-  // An out-of-pocket expense did not change the balance, so its amount has no sign and no colour.
   const amountLabel = payment.outOfPocket ? t('money.outOfPocket') : isIncoming ? t('money.incoming') : t('money.outgoing')
   return (
     // The row is focusable so focus can land on it after a claim removes its button.
     <li tabIndex={-1} className="flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
       {payment.memberId ? (
-        // Decorative: the name is on the row, so screen readers skip the initials.
         <span aria-hidden="true" className="shrink-0">
           <MemberAvatar memberId={payment.memberId} member={member} name={member?.displayName ?? payment.name} />
         </span>

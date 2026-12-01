@@ -57,8 +57,6 @@ class CalendarLinkCapIT : TeamBalanceIT() {
             storedCount() shouldBe CalendarLink.MAX_PER_MEMBER.toLong()
         }
 
-        // The refusal is not a one-off: once the cap is reached it stays reached, however the attempts
-        // arrive. A member who deletes one gets exactly one slot back.
         test("the cap holds across a second race, and a delete frees exactly one slot") {
             raceToCreate(CONTENDERS) shouldBe CalendarLink.MAX_PER_MEMBER
             raceToCreate(CONTENDERS) shouldBe 0
@@ -70,8 +68,6 @@ class CalendarLinkCapIT : TeamBalanceIT() {
             storedCount() shouldBe CalendarLink.MAX_PER_MEMBER.toLong()
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     /**
      * Fires [contenders] creates at once and returns how many were accepted.

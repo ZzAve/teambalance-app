@@ -1,5 +1,5 @@
-// Pure money-settings form helpers — no rendering, no network. The backend owns the authoritative
-// validation; these only shape the form (euro text <-> cents, link pre-check, dirty state).
+// The backend owns the authoritative validation; these only shape the form (euro text <-> cents, link
+// pre-check, dirty state).
 import type { MoneyPoolSettings } from '@shared/api/money-pool'
 import { i18n } from '@shared/i18n/i18n'
 
@@ -20,7 +20,6 @@ export function centsToEuroText(cents: number | undefined): string {
   return cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', ',')
 }
 
-/** An explanation when a non-blank link is not a bunq.me page, else null. */
 export function bunqMeLinkError(link: string): string | null {
   const trimmed = link.trim()
   return trimmed === '' || BUNQ_ME_LINK.test(trimmed) ? null : i18n.t('moneySettings.linkInvalid')

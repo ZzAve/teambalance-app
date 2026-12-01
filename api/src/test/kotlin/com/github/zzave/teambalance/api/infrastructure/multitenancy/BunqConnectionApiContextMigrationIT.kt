@@ -9,10 +9,6 @@ import javax.sql.DataSource
 
 private const val SCHEMA = "bunq_api_context_migration"
 
-/**
- * V022 adds the encrypted Bunq API session to the connection row. It is optional, so a connection made before it exists
- * keeps working: its row is untouched, and the first read after the migration sets the session up and stores it.
- */
 class BunqConnectionApiContextMigrationIT : TeamBalanceIT() {
 
     @Autowired

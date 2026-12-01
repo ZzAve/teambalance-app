@@ -121,7 +121,6 @@ private fun logStartupCpu() {
         threads.sortedByDescending { it.userTicks + it.systemTicks }.take(TOP_THREADS)
             .joinToString { "${it.name}=${it.userTicks}+${it.systemTicks}" },
     )
-    // The heap size the JVM picked (25% of the memory it sees by default) and the GC work during boot.
     val runtime = Runtime.getRuntime()
     log.info(
         "Startup memory: max_heap_mb={} committed_heap_mb={} used_heap_mb={} gc=[{}]",

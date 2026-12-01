@@ -8,10 +8,6 @@ export const Route = createFileRoute('/t/$slug/calendar/')({
   component: CalendarPage,
 })
 
-/**
- * The member's calendar links for this Team (ADR-0039). Reached from the events overview, not the
- * bottom nav, so the header leads back there.
- */
 function CalendarPage() {
   const { t } = useTranslation()
   const { slug } = Route.useParams()

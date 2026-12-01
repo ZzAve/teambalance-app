@@ -28,7 +28,6 @@ test('a member calls in a new substitute, confirms them, and takes them off agai
   await page.getByText('E2E Training').first().click()
   const block = page.getByRole('region', { name: 'Substitutes' })
 
-  // 1. Someone not on the Team's list yet joins the event as Maybe: they were asked, not confirmed.
   await block.getByRole('button', { name: 'Call in substitutes' }).click()
   const picker = page.getByRole('dialog', { name: 'Call in substitutes' })
   await picker.getByRole('button', { name: /New substitute/ }).click()
@@ -40,18 +39,14 @@ test('a member calls in a new substitute, confirms them, and takes them off agai
   )
   await picker.getByRole('button', { name: 'Done' }).click()
 
-  // 2. They confirm: Going, inline in the Substitutes block.
   await block.getByRole('group', { name }).getByRole('button', { name: 'Going' }).click()
 
-  // 3. The write persists: after a reload they sit in their Position group (none, so Unassigned),
-  //    tagged, attributed to the member who called them in.
   await page.reload()
   await expect(page.getByRole('button', { name: new RegExp(`^${name}, substitute — Going`) })).toBeVisible({
     timeout: 10_000,
   })
   await expect(block.getByRole('group', { name }).getByText('Unassigned · set by E2E Tester')).toBeVisible()
 
-  // 4. Taking them off the event removes them from it; they stay on the Team's list.
   await block.getByRole('button', { name: new RegExp(`^${name}`) }).click()
   await page.getByRole('dialog', { name }).getByRole('button', { name: 'Take off this event' }).click()
   await page.reload()

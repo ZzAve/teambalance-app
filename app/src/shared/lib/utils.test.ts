@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cn } from './utils'
 
-// The six named type steps (#338) are font sizes, not colours: a colour class after them must not
-// swallow them, and a later size must still replace an earlier one.
 describe('cn', () => {
   it('keeps a named type step next to a text colour', () => {
     expect(cn('text-caption text-muted-foreground')).toBe('text-caption text-muted-foreground')

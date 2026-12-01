@@ -21,7 +21,7 @@ class CreationCodeTest : FunSpec() {
             code.value shouldBe "K7QM-9FX4-P2HR"
         }
 
-        // Deliberately unguarded — see the KDoc. Codes arrive verbatim from the founder and are matched
+        // Codes arrive verbatim from the founder and are matched
         // as-is in SQL; the e2e seed's 'E2E-CREATE-TEAM' has neither the minted shape nor its groups,
         // and a construction-time guard would reject a row the database happily stores.
         test("accepts any string, including seeded codes that do not match the minted shape") {

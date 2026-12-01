@@ -17,7 +17,6 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    // Logs in once via the API and saves storageState (see auth.setup.ts).
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'chromium',

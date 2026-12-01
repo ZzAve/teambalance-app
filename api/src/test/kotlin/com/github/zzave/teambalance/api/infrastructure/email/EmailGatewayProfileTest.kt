@@ -12,10 +12,6 @@ import org.springframework.web.client.RestClient
 @ConfigurationPropertiesScan
 private class EmailPropertiesScan
 
-/**
- * Magic link is the entire login path, so the prod profile MUST select the real
- * Scaleway TEM sender and every other profile the console (no-send) sender.
- */
 class EmailGatewayProfileTest : FunSpec({
 
     fun runnerFor(profile: String) = ApplicationContextRunner()

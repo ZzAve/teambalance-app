@@ -10,9 +10,6 @@ private fun octets(s: String) = s.toByteArray(Charsets.UTF_8).size
 
 private fun unfold(folded: String) = folded.replace("\r\n ", "")
 
-/**
- * The RFC 5545 encoding primitives behind [CalendarIcs.render], asserted on the exact text they emit.
- */
 class CalendarIcsEncodingTest : FunSpec({
 
     context("escapeText") {

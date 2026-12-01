@@ -76,5 +76,4 @@ sentry:
   in-app-includes: com.github.zzave.teambalance
   logging:
     minimum-event-level: error
-    # Lower log lines go into an event as breadcrumbs only.
     minimum-breadcrumb-level: info

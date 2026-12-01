@@ -181,8 +181,6 @@ private fun CalendarLinksRecord.toDomain(attendanceStates: List<String>, eventTy
     createdAt = createdAt.toInstant(),
     expiresAt = expiresAt.toInstant(),
     options = CalendarLinkOptions(
-        // No rows reads as every state: the previous release, still serving while a deploy rolls
-        // out, inserts links without them (ADR-0040).
         attendanceStates = attendanceStates.map(String::toAttendanceState).toSet()
             .ifEmpty { AttendanceState.entries.toSet() },
         // No rows is every type (ADR-0040).

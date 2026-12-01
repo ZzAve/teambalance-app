@@ -4,12 +4,8 @@ import { Stack } from '@shared/testing/stack'
 import { buildCalendarPreview } from '../model/recurrence'
 import { MonthCalendarPreview } from './MonthCalendarPreview'
 
-// The month-calendar preview (prototype B). Purely presentational — it renders a CalendarPreview
-// model (built here by buildCalendarPreview) into month grids with the season band, occurrence
-// highlights, a running count, and cap / out-of-season warnings.
 const SEASON = { start: '2026-09-01', end: '2027-05-31' }
 
-// One gallery story (ADR-0032 §2): every variant stacked, one snapshot, every branch asserted.
 const meta = {
   title: 'features/create-recurring-events/MonthCalendarPreview',
   component: MonthCalendarPreview,
@@ -32,7 +28,6 @@ export const Gallery: Story = {
   render: (args) => (
     <Stack
       items={{
-        // In-season Tue+Thu weekly across two months.
         'In season': (
           <MonthCalendarPreview
             {...args}
@@ -42,7 +37,6 @@ export const Gallery: Story = {
             )}
           />
         ),
-        // Some occurrences fall past a short season window — flagged red with a warning.
         'Out of season': (
           <MonthCalendarPreview
             {...args}
@@ -52,7 +46,6 @@ export const Gallery: Story = {
             )}
           />
         ),
-        // Generation exceeds the 200 cap — the preview warns instead of silently truncating.
         'Over cap': (
           <MonthCalendarPreview
             {...args}
@@ -67,7 +60,6 @@ export const Gallery: Story = {
             )}
           />
         ),
-        // Nothing selected yet — the empty prompt.
         Empty: (
           <MonthCalendarPreview
             {...args}

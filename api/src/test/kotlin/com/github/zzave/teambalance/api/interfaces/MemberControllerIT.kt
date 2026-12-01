@@ -30,8 +30,6 @@ class MemberControllerIT : TeamBalanceIT() {
     @Autowired
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
 
-    // Jan defaults to ADMIN so the admin-management flows have an authorized caller; individual tests
-    // override roles via [janRole]/[lisaRole] to exercise the non-admin and last-admin paths.
     private fun seedTeam(janRole: String = "ADMIN", lisaRole: String = "USER") {
         tenantSchemaAdapter.provisionPlatformSchema()
         tenantSchemaAdapter.provisionTenantSchema(TEAM_SCHEMA)
@@ -161,7 +159,7 @@ class MemberControllerIT : TeamBalanceIT() {
         }
 
         test("PUT /api/members/{ownId} with a new valid name succeeds and GET /me reflects it") {
-            seedTeam(janRole = "USER") // plain member renaming themselves — updateNameAs keeps role USER
+            seedTeam(janRole = "USER")
 
             updateNameAs(JAN_USER_ID, JAN_USER_ID, "Jan Janssen")
                 .andExpect(MockMvcResultMatchers.status().isOk)
@@ -343,7 +341,7 @@ class MemberControllerIT : TeamBalanceIT() {
         }
 
         test("PUT /api/members/me/onboarding applies name+position and marks the member onboarded") {
-            seedTeam(janRole = "USER") // Lisa (USER) onboards herself; a Setter position exists on the team
+            seedTeam(janRole = "USER")
 
             completeOnboardingAs(LISA_USER_ID, "Lisa Onboarded", positionId("Setter"))
                 .andExpect(MockMvcResultMatchers.status().isOk)
@@ -361,7 +359,6 @@ class MemberControllerIT : TeamBalanceIT() {
         test("GET /api/members/me without an authenticated user returns 401") {
             seedTeam()
 
-            // Refused by the SecurityFilterChain, so no handler starts.
             mockMvc.perform(MockMvcRequestBuilders.get("/api/members/me"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }

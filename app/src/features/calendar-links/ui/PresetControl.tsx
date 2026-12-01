@@ -13,7 +13,6 @@ interface PresetControlProps {
   onChange: (preset: Preset) => void
 }
 
-/** Me / Partner / Custom as a native radiogroup, the ThemeToggleView pattern, with an explainer popover. */
 export function PresetControl({ value, teamName, disabled, onChange }: PresetControlProps) {
   const { t } = useTranslation()
   const headingId = useId()

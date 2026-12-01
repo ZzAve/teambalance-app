@@ -3,21 +3,16 @@ package com.github.zzave.teambalance.api.domain.model
 import java.time.Instant
 import java.util.UUID
 
+@JvmInline
 /**
  * The identity of a [Substitute]. Same shape and the same edges-only conversion as [EventId], which
  * documents the pattern. Like [PositionId], it has no `random()`: the persistence adapter generates it
  * when the row is created.
  */
-@JvmInline
 value class SubstituteId(val value: UUID) {
     override fun toString(): String = value.toString()
 }
 
-/**
- * A person outside the Team whom the Team keeps on a list and can call in for an Event (ADR-0033).
- * Not a [TeamMember]: no account, no [Role], not on the Roster. Shaped like a member where the two
- * are shown side by side: [positionId] joins the Event Roster, [position] is the label for display.
- */
 data class Substitute(
     val id: SubstituteId,
     val name: DisplayName,

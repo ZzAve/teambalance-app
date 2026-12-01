@@ -30,9 +30,6 @@ class RosterFillTest : FunSpec() {
         fun targets(vararg pairs: Pair<Position, Int>) =
             pairs.map { (p, n) -> PositionTarget(p.id, PositionSlots(n)) }
 
-        // ── trackRoster off ───────────────────────────────────────────────────
-
-        // A social. Not a roster event, so there is nothing to render — not even an empty panel.
         test("tracking off yields no rows and no status, whoever is attending") {
             val result = fill(RosterRequirement.OFF, mapOf(setter.id to 3, null to 1))
 
@@ -42,8 +39,6 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 0
         }
 
-        // Even off, the headcount is still the truth about who is coming — the card's attendance row
-        // shows it regardless, and the panel is what's suppressed.
         test("tracking off still reports the attending totals") {
             val result = fill(RosterRequirement.OFF, mapOf(setter.id to 3, null to 1))
 
@@ -51,10 +46,6 @@ class RosterFillTest : FunSpec() {
             result.unassignedAttending.value shouldBe 1
         }
 
-        // ── tally only ────────────────────────────────────────────────────────
-
-        // The state trackRoster exists to express: tracking on, nothing required. A training that
-        // wants to see who is coming per position without anything to fall short of.
         test("tracking on with no targets is a tally: rows for attendees, no status number") {
             val result = fill(RosterRequirement(trackRoster = true), mapOf(setter.id to 2, libero.id to 1))
 
@@ -71,8 +62,6 @@ class RosterFillTest : FunSpec() {
             result.state shouldBe RosterState.TALLY_ONLY
             result.positions shouldBe emptyList()
         }
-
-        // ── headcount only ────────────────────────────────────────────────────
 
         test("a lone total target short of its mark is HEADCOUNT_SHORT, openSlots the shortfall") {
             val result = fill(
@@ -92,7 +81,6 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 0
         }
 
-        // Over-filled reads as full, never as a negative shortfall.
         test("a lone total target exceeded is HEADCOUNT_FULL with no negative openSlots") {
             val result = fill(RosterRequirement(trackRoster = true, totalTarget = HeadcountTarget(6)), mapOf(setter.id to 9))
 
@@ -106,8 +94,6 @@ class RosterFillTest : FunSpec() {
             result.state shouldBe RosterState.HEADCOUNT_FULL
             result.unassignedAttending.value shouldBe 4
         }
-
-        // ── per-position ──────────────────────────────────────────────────────
 
         test("every targeted position covered is LINEUP_SET") {
             val result = fill(
@@ -129,7 +115,6 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 3
         }
 
-        // The red case: somebody has to be chased, and it is not the same as "generally short".
         test("a targeted position with nobody at all is CRITICAL") {
             val result = fill(
                 RosterRequirement(trackRoster = true, positionTargets = targets(setter to 2, libero to 1)),
@@ -149,8 +134,6 @@ class RosterFillTest : FunSpec() {
             result.totalAttending.value shouldBe 0
         }
 
-        // Surplus is per-position and must never quietly pay for a gap somewhere else: five setters
-        // do not cover the missing libero.
         test("over-fill at one position never masks a gap at another") {
             val result = fill(
                 RosterRequirement(trackRoster = true, positionTargets = targets(setter to 2, libero to 2)),
@@ -172,10 +155,6 @@ class RosterFillTest : FunSpec() {
             result.state shouldBe RosterState.LINEUP_SET
         }
 
-        // ── layering: positions beat the total ────────────────────────────────
-
-        // The locked rule: position targets drive the chip. A met headcount must not make a missing
-        // setter read as "all good".
         test("a met total target does not rescue a short lineup") {
             val result = fill(
                 RosterRequirement(
@@ -188,9 +167,7 @@ class RosterFillTest : FunSpec() {
 
             result.state shouldBe RosterState.CRITICAL
             result.totalAttending.value shouldBe 10
-            // The total is still reported, as the panel's secondary "X/Y going" line.
             result.totalTarget shouldBe HeadcountTarget(6)
-            // …and openSlots stays the lineup's gap, not the (already satisfied) headcount's.
             result.openSlots.value shouldBe 1
         }
 
@@ -208,9 +185,6 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 0
         }
 
-        // ── rows: which positions show ────────────────────────────────────────
-
-        // No wall of `0/—`: an untargeted position nobody holds is simply not a row.
         test("an untargeted position with no attendees is omitted") {
             val result = fill(
                 RosterRequirement(trackRoster = true, positionTargets = targets(setter to 2)),
@@ -238,7 +212,6 @@ class RosterFillTest : FunSpec() {
             result.positions.map { it.position } shouldBe listOf(libero)
         }
 
-        // Rows follow the vocabulary's own order, not the order targets happen to be stored in.
         test("rows render in the position vocabulary's order") {
             val result = fill(
                 RosterRequirement(trackRoster = true, positionTargets = targets(middle to 1, setter to 1)),
@@ -247,8 +220,6 @@ class RosterFillTest : FunSpec() {
 
             result.positions.map { it.position.label.value } shouldBe listOf("Setter", "Libero", "Middle")
         }
-
-        // ── unassigned ────────────────────────────────────────────────────────
 
         // Unassigned attendees are a nudge ("N going haven't set a position"), not a roster row: they
         // feed the headcount but cannot cover a targeted slot, since nobody knows what they'd play.
@@ -265,8 +236,6 @@ class RosterFillTest : FunSpec() {
             result.positions.map { it.position } shouldBe listOf(setter)
         }
 
-        // ── stale targets ─────────────────────────────────────────────────────
-
         // The delete cascade and the write-time check both aim to prevent this, but neither is a
         // transaction the other shares. If one ever does slip through, it must render as nothing —
         // not as a permanently unfillable slot, and above all not as a CRITICAL nobody can clear.
@@ -282,7 +251,6 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 0
             result.state shouldBe RosterState.LINEUP_SET
         }
-        // ── staff do not fill a headcount (#281) ──────────────────────────────
 
         // The bug this section exists for. A headcount target is a target for *players*: an admin
         // asking for 12 at a training means twelve on the court, not eleven and the coach. Counting
@@ -339,9 +307,6 @@ class RosterFillTest : FunSpec() {
             result.staffAttending.value shouldBe 1
         }
 
-        // Position targets are per-position and unaffected: an admin who explicitly asked for a
-        // Trainer gets a Trainer row that behaves like any other, empty-and-required included. This
-        // issue changes which *headcount* an event is measured against, not what a target means.
         test("a target on a staff position drives state like any other position") {
             val result = fill(
                 RosterRequirement(trackRoster = true, positionTargets = targets(setter to 1, trainer to 1)),
@@ -352,8 +317,6 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 1
         }
 
-        // Tracking off draws no playing/staff line at all: there is no target for staff to be
-        // excluded from, so splitting the headcount would invent a distinction the event never made.
         test("tracking off reports every attendee as playing and no staff") {
             val result = fill(RosterRequirement.OFF, mapOf(setter.id to 3, trainer.id to 1))
 
@@ -362,10 +325,6 @@ class RosterFillTest : FunSpec() {
             result.staffAttending.value shouldBe 0
         }
 
-        // ── substitutes (ADR-0033) ────────────────────────────────────────────
-
-        // They are already inside the per-position counts, so they fill spots with no rule of their
-        // own; the fill only reports how many of the attending people are Substitutes.
         test("reports how many of the attending are substitutes, tracked or not") {
             val tracked = fill(RosterRequirement(trackRoster = true), mapOf(setter.id to 3), substitutes = 1)
             val off = fill(RosterRequirement.OFF, mapOf(setter.id to 3), substitutes = 1)

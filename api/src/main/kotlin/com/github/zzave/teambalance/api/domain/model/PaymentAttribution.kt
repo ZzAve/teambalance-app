@@ -9,7 +9,6 @@ import java.util.UUID
  * white space). Nothing matches: null.
  */
 object PaymentAttribution {
-    // Only money coming in is a contribution; a payment out is never attributed.
     fun memberOf(payment: Payment, aliases: List<PaymentAlias>, members: Set<UserId>): UserId? =
         if (payment.direction != PaymentDirection.IN) {
             null

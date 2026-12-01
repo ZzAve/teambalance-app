@@ -30,7 +30,6 @@ describe('hasEnded', () => {
   it('is false before the show-until and without one', () => {
     expect(hasEnded(until, new Date('2026-11-23T22:00:00Z'))).toBe(false)
     expect(hasEnded(undefined, new Date('2030-01-01T00:00:00Z'))).toBe(false)
-    // The API sends null for "no show-until", although the generated type says undefined.
     expect(hasEnded(null, new Date('2030-01-01T00:00:00Z'))).toBe(false)
   })
 

@@ -16,33 +16,23 @@ const SELECT =
 const DESCRIPTION_MAX_LENGTH = 100
 const PENDING_CLASS = 'aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
-/** The stored expense a form changes, and the way to delete it. */
 export interface EditedExpense {
   /** Euro cents. */
   amount: number
-  /** ISO calendar date. */
   date: string
   description: string
-  /** What the list calls the expense, amount included, for the delete question. */
   summary: string
   onDelete: () => void
   isDeleting?: boolean
 }
 
 interface ExpenseFormProps {
-  /** The member who paid: fixed when `members` is absent, preselected when it is set; empty for none. */
   userId: string
-  /** Set for an Admin, who picks the member who paid. */
   members?: { userId: string; displayName: string }[]
-  /** ISO calendar date: the default and the latest date of the expense. */
   today: string
   onSubmit: (expense: NewExpense) => void
   isPending?: boolean
   error?: ExpenseErrorCode
-  /**
-   * Set to change a stored expense instead of recording a new one. The form then has no receipt part: the
-   * receipt is added, replaced and removed with the receipt control in the list.
-   */
   editing?: EditedExpense
   /**
    * Reads the total on a receipt photo, in euro cents; null when it finds none. Supplied by the container
@@ -54,14 +44,9 @@ interface ExpenseFormProps {
 interface ExpenseSheetViewProps extends ExpenseFormProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The element that opens the sheet; the sheet hands focus back to it on close. */
   trigger?: ReactNode
 }
 
-/**
- * The form for an expense a member paid with their own money, new or stored. A new expense starts with a
- * photo of the receipt, from which the amount is read; a save without a photo needs a second, explicit press.
- */
 export function ExpenseSheetView({ open, onOpenChange, trigger, ...form }: ExpenseSheetViewProps) {
   const { t } = useTranslation()
   return (
@@ -79,7 +64,6 @@ export function ExpenseSheetView({ open, onOpenChange, trigger, ...form }: Expen
   )
 }
 
-/** Where the amount in the field came from, for the line under it. */
 type TotalReading = 'idle' | 'reading' | 'read' | 'notFound'
 
 function ExpenseForm({ userId, members, today, onSubmit, isPending = false, error, editing, readTotal }: ExpenseFormProps) {

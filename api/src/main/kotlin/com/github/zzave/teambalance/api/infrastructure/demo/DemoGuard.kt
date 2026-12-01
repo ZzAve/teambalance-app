@@ -7,7 +7,6 @@ import java.util.Locale
 
 private val LOOPBACK_HOSTS = setOf("127.0.0.1", "localhost")
 
-/** Null when the environment is safe for the demo, else the reason the app must not start. */
 internal fun demoBootRefusal(
     enabled: Boolean,
     emailSend: Boolean,

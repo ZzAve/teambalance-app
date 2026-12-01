@@ -18,11 +18,6 @@ import java.security.MessageDigest
 import kotlin.math.ceil
 
 /**
- * Defense-in-depth throttle (#200) on the endpoints that either run pre-authentication or accept a
- * caller-supplied token: the magic-link request/verify pair and invitation `accept`. Not a live-vuln
- * fix — invite tokens are 256-bit and `accept` is auth-gated — but the app otherwise has no ceiling on
- * attempts, so this caps abuse before token entropy is the only thing standing in the way.
- *
  * A rejected request gets a `429` with a `Retry-After` (seconds) and the app's standard error body,
  * written directly here (this runs before dispatch, so it never reaches [GlobalExceptionHandler]).
  *

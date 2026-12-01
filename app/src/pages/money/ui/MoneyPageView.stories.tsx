@@ -10,12 +10,8 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { MoneyPageView } from './MoneyPageView'
 
-// The money page as a phone shows it (ADR-0032 §3): the title over the connected pool with its Top up button, inside the
-// real app shell. This composite owns the pixels for the connected MoneyPoolView; the other pool
-// states are pictured by MoneyPoolView's own Shells story.
 const shell = appShell('money')
 
-// The roster the Toppers name; two top-ups show a podium with two places.
 const member = (userId: string, displayName: string): Member => ({ userId, displayName, role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined })
 const MEMBERS = [member('u-lisa', 'Lisa'), member('u-tom', 'Tom'), member('u-mia', 'Mia')]
 
@@ -95,7 +91,6 @@ export const Data: Story = {
     await expect(canvas.getByText(/covers 69 beers/)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Top up' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Receipt for Sporthal De Kuil' })).toBeInTheDocument()
-    // The viewer's own out-of-pocket expense: named as theirs, with the control that changes it.
     await expect(canvas.getByText(/^Paid by Mia \(you\) · /)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Change expense Match balls' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page')

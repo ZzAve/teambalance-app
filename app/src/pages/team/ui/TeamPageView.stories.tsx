@@ -13,10 +13,6 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { TeamPageView } from './TeamPageView'
 
-// The team page as a phone shows it (ADR-0032 §3): the title in the app bar, then for admins the
-// "Invite people" row, the Roster and the Substitutes as faces, and for admins the "Team settings"
-// row, inside the real app shell. This composite owns the pixels for the header, MemberRosterView and
-// SubstituteRosterView; those keep their own stories only for what this page can't show.
 const POSITIONS: Position[] = [
   { id: 'p1', label: 'Setter', kind: 'PLAYING' },
   { id: 'p2', label: 'Libero', kind: 'PLAYING' },
@@ -44,7 +40,6 @@ const substitutes = (
   />
 )
 
-// The route wraps the row in the invite dialog; here a click on it reaches the spy.
 const invite = (trigger: ReactNode) => <div onClick={() => onInvite('invite')}>{trigger}</div>
 
 const bulletin = (isAdmin: boolean) => (
@@ -89,7 +84,6 @@ type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
   decorators: shell.decorators,
-  // The page's picture, in dark and once at desktop width too (ADR-0032 §4-§5), and in Dutch (ADR-0043 §8).
   parameters: { chromatic: { modes: { ...pageModes, ...dutchMode } } },
   play: async ({ canvas, globals }) => {
     // Chromatic runs this play in every mode. In the Dutch one it proves the translated screen (#464).
@@ -101,31 +95,22 @@ export const Data: Story = {
       return
     }
     await expect(canvas.getByRole('heading', { name: 'Team' })).toBeInTheDocument()
-    // The Bulletin Board comes first, above the roster (ADR-0050).
     const headings = canvas.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     await expect(headings).toEqual(['Bulletin board', 'Members', 'Substitutes'])
     await expect(canvas.getByText('Ball bag rotation')).toBeInTheDocument()
-    // The admin rows are labelled rows: invite above the faces, settings below them.
     await expect(canvas.getByRole('button', { name: /^Invite people/ })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: /^Team settings/ })).toHaveAttribute('href', '/t/setpoint-vt/team/settings')
-    // The roster is a grid of faces, each opening that member's page (ADR-0038).
     for (const name of ['Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Katherine Johnson']) {
       await expect(canvas.getByRole('link', { name })).toBeInTheDocument()
     }
     await expect(canvas.getByLabelText('Shirt number 112')).toBeInTheDocument()
-    // The Team's Substitutes sit under the roster, as faces too: people the Team calls in, not
-    // Members (ADR-0033). Each opens the Substitute's page.
     await expect(canvas.getByRole('heading', { name: 'Substitutes' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Jan de Vries, substitute' })).toHaveAttribute('href', '/t/setpoint-vt/team/sub/s1')
-    // No editing controls on the page, admins included: an admin edits a person on their page.
     await expect(canvas.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
-    // The shell around it: the Team tab is the current one.
     await expect(canvas.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page')
   },
 }
 
-// A member's view of the same page, and the roster's two shells under the header.
-//
 // Hosted in the app column rather than the real shell (unlike Data): one header and one tab bar
 // around a Stack of three pages would frame them as a single page. Data already proves the real
 // shell renders this View correctly; this story's job is the three prop shapes, not the chrome.

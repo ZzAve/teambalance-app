@@ -24,15 +24,6 @@ interface CreateTeamFormProps {
   reassuranceDelayMs?: number
 }
 
-/**
- * Presentational create-team form (#158). Prop-only (isPending / error / onSubmit) so every state is a
- * story with no network; the mutation, navigation, and success side-effects live in the route
- * container. Owns only local field state and the slug's auto-suggest-until-edited behaviour.
- *
- * The slug is validated, not derived: it is auto-suggested from the name until the user edits it (a
- * dirty flag then stops the sync), and validated client-side against the same contract the backend
- * enforces so a bad address is caught before submit.
- */
 export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs = 5000, initialName = '', initialCreationCode = '' }: CreateTeamFormProps) {
   const { t } = useTranslation()
   const [name, setName] = useState(initialName)
@@ -43,7 +34,6 @@ export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs 
 
   const handleNameChange = (value: string) => {
     setName(value)
-    // Auto-suggest a slug from the name until the user takes over the address field.
     if (!slugDirty) setSlug(suggestSlug(value))
   }
 

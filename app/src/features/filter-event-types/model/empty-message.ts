@@ -17,8 +17,6 @@ interface EmptyMessageInput {
 const SHORT_BUCKETS: TurnoutBucket[] = ['missing-position', 'spots-open']
 
 /**
- * What the events list says when it has nothing to show.
- *
  * With four filter dimensions the specific messages are combinatorial, so only a *single* narrowed
  * dimension earns one; anything else falls back to the generic line, which is true whatever the
  * combination. The answer and turnout dimensions narrow that further to the selections whose

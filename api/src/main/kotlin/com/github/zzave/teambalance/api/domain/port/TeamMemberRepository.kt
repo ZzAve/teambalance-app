@@ -36,13 +36,9 @@ interface TeamMemberRepository {
      * removed member comes back at [role], never at their old one. If they are already an active member
      * the call promotes them to [role] when it is higher (an ADMIN handover link makes an existing USER
      * an ADMIN) and is otherwise a no-op.
-     *
-     * The ordinary accept path passes [Role.USER]; the single-use ADMIN handover link (ADR-0024 §5)
-     * passes [Role.ADMIN], which is how a memberless team gets its first Admin.
      */
     fun addMember(teamId: TeamId, userId: UserId, role: Role = Role.USER)
 
-    /** Sets the permission [role] for an active member. */
     fun updateRole(teamId: TeamId, userId: UserId, role: Role)
 
     /** Soft-removes a member from the team by setting active=false. */
@@ -53,10 +49,8 @@ interface TeamMemberRepository {
 
     /**
      * Applies a validated member edit — display name, [role], [positionId], [shirtNumber], and (when
-     * [markOnboardedAt] is non-null) the one-time onboarding stamp — as ONE unit. The display name
-     * lands on `users` while the rest land on `team_members`, so this is one of the two operations
-     * whose atomicity spans two aggregates: the caller states the intent in a single port call and
-     * the adapter makes it atomic. All guards are the caller's responsibility and run before this.
+     * [markOnboardedAt] is non-null) the one-time onboarding stamp — as ONE unit. All guards are the
+     * caller's responsibility and run before this.
      */
     fun applyMemberEdit(
         teamId: TeamId,
@@ -68,7 +62,6 @@ interface TeamMemberRepository {
         markOnboardedAt: Instant? = null,
     )
 
-    /** Stamps onboarded_at=[at] for an active member, marking their one-time onboarding complete. */
     fun markOnboarded(teamId: TeamId, userId: UserId, at: Instant)
 
     /** Number of active ADMIN members on the team. */

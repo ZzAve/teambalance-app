@@ -5,7 +5,6 @@ import { isActAsExpired, returnToConsole } from './act-as-redirect'
 import { csrfHeaders } from './csrf'
 import { ApiError, codeOf } from './api-error'
 
-// Best-effort read of the `code` discriminator from an error body (GlobalExceptionHandler).
 const errorCode = (body: string): string | undefined => {
   try {
     return codeOf(JSON.parse(body))
@@ -14,7 +13,6 @@ const errorCode = (body: string): string | undefined => {
   }
 }
 
-// Wirespec serialization: path/query primitives go through as-is, bodies as JSON.
 const asText = <T>(value: T): string => (typeof value === 'string' ? value : JSON.stringify(value))
 const fromText = <T>(raw: string | undefined): T => (raw === undefined || raw === '' ? undefined : JSON.parse(raw)) as T
 
@@ -28,10 +26,6 @@ const serialization: Wirespec.Serialization = {
   deserializeParam: <T>(values: string[]): T => fromText<T>(values[0]),
 }
 
-// Turns a Wirespec RawRequest into a fetch against the API, carrying the session cookie (identity)
-// and, on a mutating request, the CSRF header. Empty in dev/e2e → a relative URL the Vite proxy handles;
-// in the split-origin prod build VITE_API_URL is `https://api.teambalance.nl` while the SPA
-// lives on app.teambalance.nl. There is no mock runtime — dev talks to the real backend.
 const transport = async (req: Wirespec.RawRequest): Promise<Wirespec.RawResponse> => {
   const baseUrl = import.meta.env.VITE_API_URL ?? ''
   const queries = new URLSearchParams()
@@ -60,8 +54,6 @@ const transport = async (req: Wirespec.RawRequest): Promise<Wirespec.RawResponse
   if (isActAsExpired({ status: res.status, code })) {
     returnToConsole()
   } else if (shouldRedirectToLogin({ status: res.status, code, currentPath: window.location.pathname })) {
-    // A teamless authenticated user (403 NO_TEAM_MEMBERSHIP) belongs on the login/onboarding path,
-    // not on a data screen — bounce them there rather than surfacing a raw error.
     redirectToLogin()
   }
 

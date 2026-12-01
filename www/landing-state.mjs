@@ -1,5 +1,3 @@
-// Pure state for the landing page demo: tallies per event, the visitor's answers, and whether the chat is quiet.
-// No DOM here; landing.js wires it to the page.
 export const initialState = () => ({
   counts: {
     training: { going: 8, maybe: 2, cant: 1, none: 3 },

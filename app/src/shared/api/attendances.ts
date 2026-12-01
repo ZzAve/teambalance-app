@@ -41,17 +41,13 @@ export function useSetAttendance() {
       if (res.status === 404) throw apiErrorOf(res, 'Attendance not found')
       return res.body
     },
-    // Optimistic update: every cached read of the event — the list cards, the hero and the detail —
-    // shows the tap instantly; a failure rolls them all back from one snapshot.
     onMutate: ({ eventId, userId, state }) => {
-      // Buzz only for the member's own answer, not for an admin answering on someone else's behalf.
       if (userId === actorId) hapticTap()
       return patchCachedEvents<CachedEvents>(queryClient, (cached) =>
         applyOptimisticAttendanceToCache(cached, eventId, userId, state, actorId),
       )
     },
     onError: (_error, _variables, context) => {
-      // The re-enabled toggle is the recovery path — tapping again retries.
       rollBack(queryClient, context)
       toast.error(i18n.t('errors.attendance.saveFailed'))
     },

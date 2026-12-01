@@ -3,14 +3,10 @@ import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 import { resetCacheForNewTenant } from './session-cache'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { ActAs } from './generated/model/ActAs'
 export type { ActAsRecord } from './generated/model/ActAsRecord'
 export type { TeamRef } from './generated/model/TeamRef'
 
-// Carries the backend discriminator so the UI can branch: FORBIDDEN → not a platform admin (a
-// no-access shell, not a retry), NOT_FOUND → the team vanished between listing and entering.
-// Mirrors CreationCodeError in creation-codes.ts.
 export class ActAsError extends ApiError {
   declare readonly code: 'FORBIDDEN' | 'NOT_FOUND' | 'GENERIC'
   constructor(code: ActAsError['code'], message: string, status: number) {
@@ -19,7 +15,6 @@ export class ActAsError extends ApiError {
   }
 }
 
-/** Every team on the platform (ADR-0024 §6). A 403 is the no-access shell; retry cannot help. */
 const platformTeamsQueryOptions = queryOptions({
   queryKey: ['platform', 'teams'],
   queryFn: async () => {

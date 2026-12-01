@@ -8,7 +8,6 @@ import {
 } from '@shared/api/passkeys'
 import { PasskeysView } from './PasskeysView'
 
-/** Thin container for the Account tab's passkeys section (ADR-0045). */
 export function Passkeys() {
   const { t } = useTranslation()
   const passkeys = usePasskeys()

@@ -1,8 +1,5 @@
 name: Chromatic
 
-# Visual-regression gate (ADR-0017). Publishes the Storybook build to Chromatic, which
-# renders every story on its own fixed infra and diffs against the accepted baseline.
-#
 # How this gates automerge (deliberately — see ADR-0017):
 #   - The job runs with exitZeroOnChanges, so a visual delta does NOT fail *this* job.
 #   - Instead, Chromatic posts a "UI Tests" commit status that stays pending/failed until a
@@ -13,8 +10,6 @@ name: Chromatic
 #     main already passed the required UI Tests check on its PR, and PRs are squash-merged, so
 #     the squash commit is a SHA Chromatic never built: relying on it to carry the accepted PR
 #     snapshots over left the baseline stale and the same diffs reappeared on the next PR.
-#
-# Requires the CHROMATIC_PROJECT_TOKEN repo secret (create the Chromatic project first).
 
 on:
   push:

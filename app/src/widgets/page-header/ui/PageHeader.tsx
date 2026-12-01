@@ -7,27 +7,18 @@ import { Button } from '@shared/ui/button'
 import { usePageHeaderSlot } from '@shared/ui/AppShellFrame'
 
 interface PageHeaderProps {
-  /** Page title, truncated to one line so a long user-authored title can't push the actions out. Empty renders no title (a page still loading). */
   title: string
-  /** Route the back control navigates to. Omit for a top-level (tab) page, which has no parent to return to. */
   backTo?: string
   /** Accessible name for the back control — say where it goes ("Back to events"), not just "Back". */
   backLabel?: string
-  /** Trailing controls (edit, a gear, …), rendered right-aligned. Supplied by the caller. */
   actions?: ReactNode
 }
 
 /**
- * The page's part of the app header (the context bar, #505). It renders nothing where it is placed:
- * it portals the back control, the title and the actions into AppShellFrame's header slot.
- *
  * Without `backTo` the page is top-level: the title sits between the monogram and the team chip and
  * is the page's `h1`. With `backTo` the page is nested: the monogram and the team chip leave the bar
  * while this is mounted, and the title is an `h2`, because nested pages carry their full, unclipped
  * name as the `h1` in their content.
- *
- * Prop-only (no store, no query) so every state renders from props in Storybook; the routes that use
- * it stay thin wiring (ADR-0017). Outside the frame (no slot) it renders nothing.
  */
 export function PageHeader({ title, backTo, backLabel, actions }: PageHeaderProps) {
   const { t } = useTranslation()

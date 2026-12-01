@@ -26,14 +26,8 @@ class SeasonPolicy(
     private val season: Season,
     private val zone: ZoneId,
 ) {
-    /** A single created event: its start must fall within the season. */
     fun requireCreatable(start: Instant) = requireWithinSeason(start.toSeasonDate())
 
-    /**
-     * A recurring batch: every generated date must fall within the season. Throws on the first
-     * offending date, so a caller that validates before persisting writes no rows when even one
-     * occurrence is out of window.
-     */
     fun requireAllCreatable(dates: List<LocalDate>) = dates.forEach { requireWithinSeason(it) }
 
     /**

@@ -1,4 +1,3 @@
 #!/bin/sh
-# Lint gate. Install the hooks with `make hooks`.
 set -e
 make lint

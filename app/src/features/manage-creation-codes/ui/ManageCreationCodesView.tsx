@@ -9,12 +9,9 @@ interface ManageCreationCodesViewProps {
   codes?: CreationCode[]
   isLoading?: boolean
   isError?: boolean
-  /** 403 — the caller is not a platform admin; renders a no-access shell rather than an error. */
   isForbidden?: boolean
   isSaving?: boolean
-  /** Backend error discriminator (e.g. CONSUMED), shown inline. */
   errorCode?: string | null
-  /** Injected so status derivation is deterministic in tests; defaults to the real clock. */
   now?: Date
   onCreate: () => void
   onRevoke: (code: CreationCode) => void
@@ -26,11 +23,6 @@ const STATUS_STYLES: Record<CreationCodeStatus, string> = {
   consumed: 'bg-blue/10 text-blue',
 }
 
-/**
- * Presentational creation-codes admin UI. Owns only local view state (the revoke-confirm dialog
- * target); the query and mutations live in the container. State shells are props-driven so every
- * state is a no-network story (ADR-0017).
- */
 export function ManageCreationCodesView({
   codes = [],
   isLoading,

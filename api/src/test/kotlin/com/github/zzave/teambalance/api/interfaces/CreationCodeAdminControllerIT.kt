@@ -74,7 +74,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
         )
     }
 
-    /** A memberless `public.teams` row, only ever used as the `created_team_id` FK target. */
     private fun seedTeam(id: String) {
         tenantSchemaAdapter.provisionPlatformSchema()
         jdbcTemplate.update(
@@ -106,7 +105,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
                 .andReturn()
             val code = ObjectMapper().readTree(result.response.contentAsString)["code"].asText()
 
-            // Persisted, unconsumed, non-expiring → redeemable.
             val redeemable = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_creation_codes " +
                     "WHERE code = ? AND consumed_at IS NULL AND expires_at IS NULL",
@@ -132,7 +130,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
         }
 
         test("an unauthenticated caller is unauthorized") {
-            // Refused by the SecurityFilterChain, so no handler starts.
             mockMvc.perform(MockMvcRequestBuilders.get("/api/admin/creation-codes"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }
@@ -172,8 +169,6 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
             remaining shouldBe 1
         }
 
-        // The two spent-code columns (who redeemed it, which team it produced) are read back through
-        // the row mapper and out through the DTO; nothing asserted either value end to end before.
         test("a spent code reports its consumer and the team it produced") {
             val teamId = "cc000000-0000-0000-0000-0000000000a1"
             seedTeam(teamId)

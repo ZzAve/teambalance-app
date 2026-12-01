@@ -24,7 +24,7 @@ describe('toppers with a roster', () => {
     const r = toppers(payments, 'season', TODAY, nameOf, ['d', 'b', 'a', 'c'])
     expect(r.ranking.map((x) => [x.memberId, x.total, x.rank])).toEqual([
       ['a', 500, 1],
-      ['gone', 300, 2], // "Former member" is not on the roster but has money
+      ['gone', 300, 2],
       ['b', 0, 3],
       ['c', 0, 3],
       ['d', 0, 3],
@@ -102,7 +102,6 @@ describe('toppers', () => {
   })
 
   it('last30 keeps a payment exactly 30 days old and drops 31 days', () => {
-    // 2026-11-09 minus 30 days is 2026-10-10.
     const r = toppers([pay('2026-10-10', 100, 'a'), pay('2026-10-09', 400, 'b')], 'last30', TODAY, nameOf)
     expect(r.ranking).toEqual([{ memberId: 'a', total: 100, rank: 1 }])
   })

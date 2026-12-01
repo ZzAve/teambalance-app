@@ -32,10 +32,6 @@ interface AccountSignInViewProps {
   onDismissCopyPhoto?: () => void
 }
 
-/**
- * Account → "Account and sign-in": what is the same in every team — email, passkeys and the
- * Personal Photo. Prop-only and presentational; the photo mutations are wired by the route.
- */
 export function AccountSignInView({
   userId,
   displayName,

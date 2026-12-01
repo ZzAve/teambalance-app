@@ -93,7 +93,6 @@ class AuthService(
 
     fun findUserById(id: UserId): User? = userRepository.findById(id)
 
-    /** The has-any-team gate signal on `/auth/me`. Which one is *active* is a separate question. */
     fun findTeamsFor(userId: UserId): List<TeamSummary> = activeTeamService.teamsOf(userId)
 
     /**

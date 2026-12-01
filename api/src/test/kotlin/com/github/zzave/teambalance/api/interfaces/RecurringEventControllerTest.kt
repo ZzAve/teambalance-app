@@ -17,12 +17,6 @@ private const val JAN_USER_ID = "b0000000-0000-0000-0000-000000000001"
 private const val LISA_USER_ID = "b0000000-0000-0000-0000-000000000002"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
-/**
- * Batch creation of a recurring series (ADR-0014, Phase 2). Proves N concrete rows share one
- * recurring_group, the shared links fan out to every occurrence, the roster is derived at read time
- * (no seeded attendance), season bounds every generated start, and the endpoint is admin-only — the
- * seams that a pure generation unit test cannot reach.
- */
 @AutoConfigureMockMvc
 class RecurringEventControllerTest : TeamBalanceIT() {
 
@@ -78,7 +72,6 @@ class RecurringEventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.recurringGroup").isNotEmpty)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events.length()").value(4))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].title").value("Weekly Training"))
-                // The one shared link fans out to every occurrence.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].references[0].url").value("https://nevobo.nl"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[3].references[0].url").value("https://nevobo.nl"))
                 // Attendance is derived from current membership at read time (#114): no rows are
@@ -86,7 +79,6 @@ class RecurringEventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].attendanceSummary.notResponded").value(memberCount))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].attendanceSummary.attending").value(0))
 
-            // Exactly one shared group across all four rows.
             val groups = jdbcTemplate.queryForList(
                 "SELECT DISTINCT recurring_group FROM public.events WHERE title = 'Weekly Training'",
                 UUID::class.java,
@@ -101,7 +93,6 @@ class RecurringEventControllerTest : TeamBalanceIT() {
             )
             rowCount shouldBe 4L
 
-            // No attendance rows are materialized — the roster is derived at read time.
             val attendanceCount = jdbcTemplate.queryForObject(
                 """
                 SELECT count(*) FROM public.attendances a
@@ -157,7 +148,6 @@ class RecurringEventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isUnprocessableEntity)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("EVENT_OUTSIDE_SEASON"))
 
-            // Nothing was written — the batch is all-or-nothing.
             val after = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.events WHERE title = 'Out Of Season Series'",
                 Long::class.java,

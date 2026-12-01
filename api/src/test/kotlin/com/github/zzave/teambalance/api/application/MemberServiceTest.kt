@@ -157,7 +157,6 @@ class MemberServiceTest : FunSpec() {
         val janId = UserId.random()
         val lisaId = UserId.random()
 
-        // A "Setter" position on the team, plus one on a different team to test cross-team rejection.
         val setterPositionId = PositionId(UUID.randomUUID())
         // Not seeded into the repo: since ADR-0026 an id belonging to another team and an id that
         // never existed are indistinguishable here, because the tenant schema — not a predicate —
@@ -166,7 +165,6 @@ class MemberServiceTest : FunSpec() {
 
         val fixedClock = java.time.Clock.fixed(java.time.Instant.parse("2026-07-22T10:00:00Z"), java.time.ZoneOffset.UTC)
 
-        // Jan is the admin, Lisa a regular user — the common admin-acts-on-member fixture.
         fun newService(
             janRole: Role = Role.ADMIN,
             lisaRole: Role = Role.USER,
@@ -250,7 +248,7 @@ class MemberServiceTest : FunSpec() {
         }
 
         test("demoting the last remaining admin throws LastAdminException") {
-            val (service, _, _) = newService() // Jan is the only admin
+            val (service, _, _) = newService()
             shouldThrow<LastAdminException> { service.updateMember(janId, teamId, janId, "Jan de Vries", Role.USER) }
         }
 
@@ -281,7 +279,7 @@ class MemberServiceTest : FunSpec() {
         }
 
         test("removeMember refuses to remove the last remaining admin") {
-            val (service, _, _) = newService() // Jan is the only admin
+            val (service, _, _) = newService()
             shouldThrow<LastAdminException> { service.removeMember(janId, teamId, janId) }
         }
 

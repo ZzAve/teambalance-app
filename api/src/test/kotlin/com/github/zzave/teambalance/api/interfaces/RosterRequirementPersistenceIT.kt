@@ -17,9 +17,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
-// d1/d2: every IT shares one `public` schema, and tb_add_member is ON CONFLICT DO NOTHING, so a
-// user id another spec already seeded would silently keep THAT spec's role. These two are unused
-// elsewhere — check the list before adding more.
 // Fixture user ids are namespaced `b2190000-…` after this feature's issue (#219). Every IT shares
 // one `public` schema and `tb_add_member` is ON CONFLICT DO NOTHING, so two specs claiming the same
 // id silently share a member — and whichever seeds first decides their role. That is not
@@ -114,7 +111,6 @@ class RosterRequirementPersistenceIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.rosterOverride.positionTargets.length()").value(1))
                 .andExpect(jsonPath("$.rosterOverride.positionTargets[0].positionId").value(setter.toString()))
                 .andExpect(jsonPath("$.rosterOverride.positionTargets[0].count").value(2))
-                // The second eager collection did not multiply the first.
                 .andExpect(jsonPath("$.references.length()").value(2))
         }
 
@@ -346,7 +342,6 @@ class RosterRequirementPersistenceIT : TeamBalanceIT() {
             perform(MockMvcRequestBuilders.delete("/api/positions/$setter"), ADMIN_USER_ID)
                 .andExpect(status().isNoContent)
 
-            // The setter target is gone from both surfaces; the libero one is untouched.
             perform(MockMvcRequestBuilders.get("/api/event-types"), ADMIN_USER_ID)
                 .andExpect(jsonPath("$.eventTypes[?(@.name == 'RosterFixture')].rosterDefault.positionTargets.length()").value(1))
                 .andExpect(
@@ -357,7 +352,6 @@ class RosterRequirementPersistenceIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.rosterOverride.positionTargets.length()").value(1))
                 .andExpect(jsonPath("$.rosterOverride.positionTargets[0].positionId").value(libero.toString()))
 
-            // The member holding it simply becomes unassigned, and the event keeps its override.
             positionOf(MEMBER_USER_ID) shouldBe null
             trackRosterColumnOf(id) shouldBe true
         }
@@ -375,8 +369,6 @@ class RosterRequirementPersistenceIT : TeamBalanceIT() {
             typeTargetCountFor() shouldBe 1
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun perform(builder: MockHttpServletRequestBuilder, userId: String) =
         mockMvc.perform(builder.with(loginAs(userId, tenant = "public")))
@@ -429,8 +421,6 @@ class RosterRequirementPersistenceIT : TeamBalanceIT() {
         return typeId(TYPE_NAME)
     }
 
-    // No authoring endpoint exists yet (that is step 4), so a type's default is seeded directly. The
-    // read path back out is the real one.
     private fun setTypeDefault(trackRoster: Boolean, totalTarget: Int?, targets: Map<UUID, Int>) {
         fixtureTypeId()
         jdbcTemplate.update(

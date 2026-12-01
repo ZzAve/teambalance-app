@@ -17,7 +17,6 @@ const rule = (overrides: Partial<RecurrenceInput> = {}): RecurrenceInput => ({
 
 describe('generateOccurrences', () => {
   it('weekly generates every in-range date matching a single weekday', () => {
-    // Tuesdays in September 2026.
     expect(generateOccurrences(rule())).toEqual([
       '2026-09-01', '2026-09-08', '2026-09-15', '2026-09-22', '2026-09-29',
     ])
@@ -96,12 +95,11 @@ describe('buildCalendarPreview', () => {
   })
 
   it('flags occurrences that fall outside the season window', () => {
-    // Season ends 2026-09-05; dates past it are occurrences but out of season.
     const preview = buildCalendarPreview(
       rule({ weekdays: ['TUESDAY'], startDate: '2026-09-01', endDate: '2026-09-30' }),
       { start: '2026-09-01', end: '2026-09-05' },
     )
-    expect(preview.outOfSeasonCount).toBe(4) // 09-08, 09-15, 09-22, 09-29
+    expect(preview.outOfSeasonCount).toBe(4)
     const allCells = preview.months.flatMap((m) => m.weeks.flat())
     const sep08 = allCells.find((c) => c.date === '2026-09-08')
     expect(sep08?.isOccurrence).toBe(true)
@@ -118,7 +116,6 @@ describe('buildCalendarPreview', () => {
   })
 
   it('truncates the rendered months for a long span but keeps the full count', () => {
-    // ~2.5 years of weekly Mondays: ~130 events (under the cap) spanning 30 months.
     const preview = buildCalendarPreview(
       rule({ weekdays: ['MONDAY'], startDate: '2026-01-01', endDate: '2028-06-30' }),
       undefined,
@@ -130,13 +127,12 @@ describe('buildCalendarPreview', () => {
   })
 
   it('does not let a far-future endDate with no occurrences beyond it inflate the grid', () => {
-    // Weekly Tue Sept only, but endDate stretches to December — months stop at the last occurrence.
     const preview = buildCalendarPreview(
       rule({ weekdays: ['TUESDAY'], startDate: '2026-09-01', endDate: '2026-09-30' }),
       undefined,
     )
     expect(preview.truncated).toBe(false)
-    expect(preview.months.length).toBe(1) // September only — no empty trailing months
+    expect(preview.months.length).toBe(1)
   })
 
   it('signals over-cap when generation exceeds the maximum', () => {
@@ -148,12 +144,11 @@ describe('buildCalendarPreview', () => {
   })
 
   it('lays out a month grid Monday-first with correct leading pads', () => {
-    // September 2026 starts on a Tuesday → one leading pad cell (Monday) before day 1.
     const preview = buildCalendarPreview(rule({ startDate: '2026-09-01', endDate: '2026-09-30' }), season)
     const sept = preview.months.find((m) => m.month === 8 && m.year === 2026)!
     expect(sept.label).toBe('September 2026')
-    expect(sept.weeks[0][0].date).toBeNull() // Monday pad
-    expect(sept.weeks[0][1].date).toBe('2026-09-01') // Tuesday, day 1
+    expect(sept.weeks[0][0].date).toBeNull()
+    expect(sept.weeks[0][1].date).toBe('2026-09-01')
   })
 
   it('marks days inside and outside the season band', () => {

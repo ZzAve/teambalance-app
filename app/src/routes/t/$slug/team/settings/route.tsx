@@ -3,11 +3,7 @@ import { authMeQueryOptions } from '@shared/api/auth'
 import { queryClient } from '@shared/api/query-client'
 import { teamRoutes } from '@shared/lib/team-routes'
 
-// The admin-only /team/settings tree: the hub (index) and one page per setting ($section). No
-// component of its own, so it renders the matched child.
 export const Route = createFileRoute('/t/$slug/team/settings')({
-  // Read the same /me query the root guard primed (from cache) and bounce non-admins home before
-  // the settings mount — race-free, mirroring the /members admin gate.
   beforeLoad: async ({ params }) => {
     let user = null
     try {

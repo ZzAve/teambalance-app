@@ -26,7 +26,6 @@ const USER: AuthenticatedUser = {
   email: 'jan@example.com',
   displayName: 'Jan',
   role: 'USER',
-  // A Member with an Active Team, so the gate passes and `/` dispatches into that Team.
   teams: [TEAM],
   activeTeam: TEAM,
   isPlatformAdmin: false,
@@ -43,8 +42,6 @@ const server = setupServer(
     if (body.token !== 'valid-token') return new HttpResponse(null, { status: 401 })
     await delay(10)
     session = USER
-    // Verify answers with the session wrapper: the user, plus what became of an Invite Link the
-    // sign-in was requested from. An ordinary login carries none (#342).
     return HttpResponse.json({ user: USER, inviteOutcome: undefined })
   }),
   http.get('/api/auth/me', () => {
@@ -82,12 +79,10 @@ describe('magic-link verification', () => {
   it('establishes the session and lands on events, without the guard bouncing back to login', async () => {
     const router = renderAppAt('/auth/verify?token=valid-token')
 
-    // `/` is a dispatcher: it resolves the Active Team and redirects into `/t/:slug`.
     await waitFor(() => expect(router.state.location.pathname).toBe('/t/setpoint-vt'), { timeout: 5000 })
     expect(await screen.findByRole('heading', { name: 'Events' }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByText(/link expired/i)).not.toBeInTheDocument()
     await waitFor(() => expect(meRequestsWithSession).toBeGreaterThan(0), { timeout: 5000 })
-    // The device remembers the way it signed in (ADR-0045), for the pill on /login.
     expect(readLastSignInMethod(localStorage)).toBe('email')
   })
 
@@ -95,7 +90,6 @@ describe('magic-link verification', () => {
     const router = renderAppAt('/auth/verify?token=bogus-token')
 
     expect(await screen.findByText(/link has expired or already been used/i, undefined, { timeout: 5000 })).toBeInTheDocument()
-    // Access was never granted: never navigated to the protected landing, events never rendered.
     expect(router.state.location.pathname).toBe('/auth/verify')
     expect(screen.queryByRole('heading', { name: 'Events' })).not.toBeInTheDocument()
     expect(readLastSignInMethod(localStorage)).toBeNull()

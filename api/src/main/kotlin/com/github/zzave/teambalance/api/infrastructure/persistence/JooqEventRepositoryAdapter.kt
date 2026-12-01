@@ -36,8 +36,7 @@ import java.util.UUID
  * targets. One call to a port method is one transaction, so a read sees one snapshot of all three, a
  * write replaces the children together with the row, and a batch commits or rolls back whole.
  */
-// One method per port method plus the persist/remove primitives, which is one over detekt's stock
-// ceiling. Splitting the adapter would mean splitting EventRepository, and the port is deliberately
+// Splitting the adapter would mean splitting EventRepository, and the port is deliberately
 // whole: the batch methods exist so a use case can state "these rows go together" in a single call,
 // which only works while one adapter owns them all.
 @Suppress("TooManyFunctions")

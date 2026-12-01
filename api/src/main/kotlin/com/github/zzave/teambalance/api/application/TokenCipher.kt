@@ -60,7 +60,6 @@ class TokenCipher(private val key: SecretKeySpec) {
          */
         fun aadOf(teamId: TeamId, purpose: Purpose): ByteArray = "${purpose.label}:${teamId.value}".toByteArray(Charsets.UTF_8)
 
-        /** [aadOf] plus a colon and the id of the row, for a value that belongs to one row of the team (a calendar link). */
         fun aadOf(teamId: TeamId, purpose: Purpose, rowId: UUID): ByteArray =
             "${purpose.label}:${teamId.value}:$rowId".toByteArray(Charsets.UTF_8)
 

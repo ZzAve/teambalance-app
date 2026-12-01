@@ -5,12 +5,10 @@ import { LanguageSwitch } from '@features/language-switch/ui/LanguageSwitch'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 import { useTranslation } from 'react-i18next'
 
-/** Account → "Preferences". Team-independent like `/account`, and allow-listed with it. */
 export const Route = createFileRoute('/account/preferences')({
   component: AccountPreferencesPage,
 })
 
-// Both controls carry their own heading and stories; this page only places them.
 function AccountPreferencesPage() {
   const { t } = useTranslation()
   return (

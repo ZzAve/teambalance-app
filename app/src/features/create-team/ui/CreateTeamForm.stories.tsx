@@ -4,16 +4,6 @@ import { CreateTeamError } from '@shared/api/teams'
 import { Stack } from '@shared/testing/stack'
 import { CreateTeamForm } from './CreateTeamForm'
 
-// CreateTeamForm is the presentational create-team UI behind the /create-team route container. It owns
-// only local field state (name/slug/code + the slug auto-suggest-until-edited flag); the mutation,
-// navigation, and success side-effects stay in the container, so every state renders purely from props.
-//
-// Three stories (ADR-0032 §1):
-//   1. Data — the pristine form, and the picture of this View.
-//   2. Shells — every non-data state (submitting / code invalid / slug taken / generic failure)
-//      stacked in one frame, one picture, each state's assertions scoped to its labelled region.
-//   3. Interactions — no picture; one play walks the submit contract (valid input, and a name+slug
-//      combination client validation blocks) and keeps every prop-contract spy assertion.
 const meta = {
   title: 'features/create-team/CreateTeamForm',
   component: CreateTeamForm,
@@ -29,7 +19,6 @@ export const Data: Story = {
     await expect(canvas.getByLabelText('Team name')).toHaveValue('')
     await expect(canvas.getByLabelText('Team address')).toHaveValue('')
     await expect(canvas.getByLabelText('Creation code')).toHaveValue('')
-    // Nothing typed yet → submit is disabled (hard gate before anything can be sent).
     await expect(canvas.getByRole('button', { name: 'Create team' })).toBeDisabled()
   },
 }
@@ -84,17 +73,14 @@ export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.type(canvas.getByLabelText('Team name'), 'Tovo Heren 4')
-    // The slug is auto-suggested from the name until the user edits it.
     await expect(canvas.getByLabelText('Team address')).toHaveValue('tovo-heren-4')
 
-    // The user edits the auto-suggested slug into something invalid — client validation catches it.
     const slug = canvas.getByLabelText('Team address')
     await userEvent.clear(slug)
     await userEvent.type(slug, 'Bad Slug')
     await expect(canvas.getByText('Use lowercase letters, numbers, and hyphens.')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Create team' })).toBeDisabled()
 
-    // Fixing the slug back up unblocks submit again.
     await userEvent.clear(slug)
     await userEvent.type(slug, 'tovo-heren-4')
     await userEvent.type(canvas.getByLabelText('Creation code'), 'JOIN-2026')

@@ -32,7 +32,6 @@ export const Interactions: Story = {
   play: async ({ canvas, args }) => {
     const input = canvas.getByLabelText('Upload photo')
 
-    // Cancel leaves nothing picked.
     await userEvent.upload(input, await landscapePicture())
     const dialogElement = await screen.findByRole('dialog')
     // The base dialog keeps a 16px gutter on each side on a phone instead of running edge to edge.

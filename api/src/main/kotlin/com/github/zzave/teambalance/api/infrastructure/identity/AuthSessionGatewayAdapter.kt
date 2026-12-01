@@ -7,11 +7,6 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * The [AuthSessionGateway] adapter: the request's [jakarta.servlet.http.HttpSession] (Spring Session,
- * backed by Postgres) keyed by [SessionKeys]. Injected as the request-scoped proxy, so every call
- * resolves against the in-flight request — the same mechanism the controllers used before the session
- * moved behind a port.
- *
  * This is the same key and the same string format `SessionUserContextFilter` reads back, which is
  * why it lives in the shared [SessionKeys] object.
  */

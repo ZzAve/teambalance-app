@@ -12,9 +12,6 @@ interface ActAsBannerViewProps {
  * The persistent act-as banner (ADR-0024 §4). The team name is **load-bearing, not decoration**:
  * twelve near-identically-named club squads is the exact condition under which a season gets prepped
  * into the wrong one, and this line is the only thing standing between the operator and that.
- *
- * Presentational: the grant and the exit mutation live in the container, so every state here is a
- * no-network story (ADR-0017).
  */
 export function ActAsBannerView({ teamName, isExiting, onExit }: ActAsBannerViewProps) {
   const { t } = useTranslation()

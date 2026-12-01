@@ -4,11 +4,6 @@ interface RoleBreakdownProps {
   breakdown: RoleCount[]
 }
 
-/**
- * Presentational breakdown of attending members grouped by role, rendered as chips.
- * Renders nothing when no role has attendees. Extracted from the event-detail page so
- * its empty/populated states are testable in isolation (see RoleBreakdown.stories.tsx).
- */
 export function RoleBreakdown({ breakdown }: RoleBreakdownProps) {
   if (breakdown.length === 0) return null
 

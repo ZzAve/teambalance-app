@@ -8,8 +8,6 @@ import { useTeamRoutes, teamRoutes } from '@shared/lib/team-routes'
 import { GetStartedView } from '@pages/get-started/ui/GetStartedView'
 
 export const Route = createFileRoute('/t/$slug/get-started/')({
-  // A member who has already onboarded has no business here — bounce them home before render.
-  // Reads the same cached /members/me the root gate primed (race-free, like the /members gate).
   beforeLoad: async ({ params }) => {
     let member = null
     try {
@@ -22,12 +20,7 @@ export const Route = createFileRoute('/t/$slug/get-started/')({
   component: GetStartedPage,
 })
 
-/**
- * One-time onboarding screen: thin wiring around GetStartedView. Completes onboarding with name,
- * position and Shirt Number, then copies the Personal Photo when the member kept that ticked. On
- * success the member is stamped onboarded, so navigating home no longer bounces back here. A failed
- * copy does not hold them up: the photo can still be set from their page.
- */
+/** A failed copy does not hold them up: the photo can still be set from their page. */
 function GetStartedPage() {
   const navigate = useNavigate()
   const routes = useTeamRoutes()

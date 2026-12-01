@@ -25,7 +25,6 @@ private const val FORBIDDEN = 403
 private const val TEAMKAS_ID = 11L
 private const val PRIVE_ID = 12L
 
-/** A recorded-shape Bunq list response: the item wrapper key, the `Response` envelope and the `Pagination` block. */
 private val MONETARY_ACCOUNT_LIST = """
     {"Response":[
       {"MonetaryAccountBank":{"id":$TEAMKAS_ID,"description":"Teamkas","status":"ACTIVE","balance":{"value":"187.50","currency":"EUR"},"unknown_field":true}},

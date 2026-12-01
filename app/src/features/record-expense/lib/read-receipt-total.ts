@@ -11,7 +11,6 @@ const LANGUAGES = ['nld', 'eng']
 const READING_EDGE = 2000
 const MAX_ENLARGEMENT = 2.5
 
-/** The total on the receipt in the photo, in euro cents; null when none is found. Rejects when the text recognition cannot be loaded or run. */
 export async function readReceiptTotal(receipt: Blob): Promise<number | null> {
   const [{ createWorker }, image] = await Promise.all([import('tesseract.js'), enlarged(receipt)])
   const worker = await createWorker(LANGUAGES, 1, {

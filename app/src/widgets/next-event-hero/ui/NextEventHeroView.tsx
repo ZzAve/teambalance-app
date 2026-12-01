@@ -16,21 +16,11 @@ import { eventTypeName } from '@entities/event/lib/event-type-name'
 
 interface NextEventHeroViewProps {
   event: Event
-  /** The viewer's own response — drives the CTA styling and the status line. */
   myState: AttendanceState
-  /** An RSVP is in flight; every button is held until it settles. */
   isSaving?: boolean
   onRespond: (state: AttendanceState) => void
-  /** Injected so the countdown is deterministic in stories; defaults to the real clock. */
   now?: Date
-  /**
-   * The lineup, behind the same disclosure the list cards use and closed by default (#386): open,
-   * it fills a phone's first screen and hides the next card, while the readiness badge already
-   * carries the one-glance verdict. Injected for the same reason as on the card — it is built from
-   * widgets this View should not have to wire.
-   */
   lineup?: ReactNode
-  /** Start the lineup open — the member's `Keep open` preference, as on every card (ADR-0030 §6). */
   defaultRosterOpen?: boolean
 }
 
@@ -49,9 +39,6 @@ const ANSWERS: { state: AttendanceState; Icon: ComponentType<{ size?: number }>;
 ]
 
 /**
- * The Next Up hero: the most imminent event, big, with its countdown and an inline RSVP so the
- * commonest action on the page costs no navigation.
- *
  * Prop-only, and mounted conditionally — the parent decides whether there is a hero at all
  * (`selectHeroEvent`), and drops the event from the list below so it never renders twice. There is
  * deliberately no empty state here: when nothing is near, the page has no hero, not a hero saying
@@ -82,10 +69,7 @@ export function NextEventHeroView({
   const date = new Date(event.startTime)
   const countdown = heroCountdown(event.startTime, now)
   const answered = myState !== 'NOT_RESPONDED'
-  // The ground is the event type's colour, as on the card's date chit; a type without one keeps the
-  // brand green. The far end is that colour at 80% over black, which for the green is green-dark.
   const ground = event.eventType.color ?? 'var(--color-green)'
-  // Every text and wash on the hero follows this one variable (`hero-ink` in global.css).
   const ink = heroInk(event.eventType.color) === 'light' ? '#fff' : '#1D1B17'
 
   return (
@@ -99,7 +83,6 @@ export function NextEventHeroView({
         boxShadow: `0 14px 34px color-mix(in srgb, ${ground} 18%, transparent)`,
       } as CSSProperties}
     >
-      {/* Soft highlight, purely decorative */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -right-8 -top-10 h-[150px] w-[150px] rounded-full bg-white/15 blur-sm"

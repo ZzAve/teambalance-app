@@ -5,7 +5,6 @@ interface DemoTopUpViewProps {
   onBack: () => void
 }
 
-/** What the demo build's Top up button opens in place of a bunq.me payment page (ADR-0043). */
 export function DemoTopUpView({ onBack }: DemoTopUpViewProps) {
   const { t } = useTranslation()
   return (

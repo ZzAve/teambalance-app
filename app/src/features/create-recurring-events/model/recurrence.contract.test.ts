@@ -23,8 +23,6 @@ interface GoldenFixture {
   occurrences: OccurrenceCase[]
 }
 
-// Walk up from this test file to the repo root to read the shared fixture — the exact same file the
-// backend contract test loads, resolved cwd-independently.
 function loadGoldenFixture(): GoldenFixture {
   let dir = dirname(fileURLToPath(import.meta.url))
   for (let i = 0; i < 12; i++) {

@@ -13,8 +13,6 @@ import { HandoverAdmin } from '@features/handover-admin/ui/HandoverAdmin'
 import { ActAsRecords } from '@features/act-as/ui/ActAsRecords'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 
-// The title key and the feature view behind each hub row. The heading is the page header's title, so
-// the feature views carry none of their own.
 const SECTIONS = {
   positions: { titleKey: 'positions.heading', render: () => <ManagePositions /> },
   'event-types': { titleKey: 'eventTypes.heading', render: () => <ManageEventTypes /> },
@@ -22,7 +20,6 @@ const SECTIONS = {
   'match-feed': { titleKey: 'matchFeed.title', render: () => <MatchFeed /> },
   money: { titleKey: 'moneySettings.title', render: () => <MoneySettings /> },
   bunq: { titleKey: 'connectBunq.title', render: (bunq) => <ConnectBunq {...bunq} /> },
-  // Handing over admin (ADR-0024 §5): how a prepared, memberless team gets its first real Admin.
   handover: { titleKey: 'handover.heading', render: () => <HandoverAdmin /> },
   access: { titleKey: 'actAs.records.title', render: () => <ActAsRecords /> },
 } as const satisfies Record<TeamSettingsSection, { titleKey: string; render: (bunq: BunqProps) => ReactNode }>
@@ -51,7 +48,6 @@ function TeamSettingPage() {
   const { slug, section } = Route.useParams()
   const { bunq } = Route.useSearch()
   const navigate = Route.useNavigate()
-  // Bunq's result is for the first load only; it leaves the URL (and the history entry) once shown.
   const consumeBunqResult = useCallback(
     () => navigate({ search: (previous) => ({ ...previous, bunq: undefined }), replace: true }),
     [navigate],

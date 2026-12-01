@@ -127,7 +127,6 @@ class PositionControllerIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    // Creates a position via the API and returns its id, so downstream steps have a real id to act on.
     private fun createPositionReturningId(label: String): String =
         createAs(ADMIN_USER_ID, label)
             .andExpect(MockMvcResultMatchers.status().isCreated)
@@ -135,10 +134,6 @@ class PositionControllerIT : TeamBalanceIT() {
             .let { Regex("\"id\":\"([^\"]+)\"").find(it)!!.groupValues[1] }
 
     init {
-        // ── position kind (#281) ─────────────────────────────────────────────
-
-        // The migration default, proved through the API a team actually reads: a position created
-        // without saying anything about its kind plays, so nothing an existing team sees moves.
         test("a created position is PLAYING, and the column agrees") {
             seedTeam()
             val id = createAs(ADMIN_USER_ID, "Setter")
@@ -180,7 +175,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.error").value("Malformed or invalid request body"))
         }
 
-        // Reclassifying is not one-way: a team that marked the wrong position can put it back.
         test("a staff position can be marked playing again") {
             seedTeam()
             val id = createPositionReturningId("Trainer")
@@ -191,8 +185,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.kind").value("PLAYING"))
         }
 
-        // The vocabulary is every member's to read and only an admin's to change — same gate as
-        // create, rename and delete.
         test("PUT /api/positions/{id}/kind by a plain member is forbidden") {
             seedTeam()
             val id = createPositionReturningId("Trainer")
@@ -207,8 +199,6 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
         }
 
-        // Also pins the JPA edge: PositionLabel is an internal representation, so the column must
-        // still hold the bare string the response carries.
         test("POST /api/positions by an admin creates a position") {
             seedTeam()
             val id = createAs(ADMIN_USER_ID, "Setter")
@@ -223,8 +213,6 @@ class PositionControllerIT : TeamBalanceIT() {
             stored shouldBe "Setter"
         }
 
-        // The 50-character cap moved from PositionService onto PositionLabel; both the cap and the
-        // blank check must still surface as the same 400 they did before.
         test("POST /api/positions with an over-long or blank label returns 400") {
             seedTeam()
             createAs(ADMIN_USER_ID, "a".repeat(51))
@@ -301,7 +289,6 @@ class PositionControllerIT : TeamBalanceIT() {
 
         test("GET /api/positions without an authenticated user returns 401") {
             seedTeam()
-            // Refused by the SecurityFilterChain, so no handler starts.
             mockMvc.perform(MockMvcRequestBuilders.get("/api/positions"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }

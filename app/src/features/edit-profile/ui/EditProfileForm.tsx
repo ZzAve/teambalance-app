@@ -25,12 +25,6 @@ interface EditProfileFormProps {
   errorCode?: string
 }
 
-/**
- * Presentational edit-profile form. Owns only the local field + touched state; the current member
- * query and the update mutation live in the /profile route container. Because it takes props and
- * never touches the network, every state (default, editing, saving, name-taken, position) is a story.
- * The position picker is required-when-available: shown (and mandatory) only if the team has positions.
- */
 export function EditProfileForm({
   currentName,
   positions,

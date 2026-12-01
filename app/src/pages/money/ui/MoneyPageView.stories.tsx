@@ -84,7 +84,7 @@ export const Data: Story = {
     if (globals.locale === 'nl') {
       await expect(canvas.getByRole('heading', { name: 'Teampot' })).toBeInTheDocument()
       await expect(within(canvas.getByRole('region', { name: 'Saldo' })).getByText(/187,50/)).toBeInTheDocument()
-      await expect(within(canvas.getByRole('region', { name: 'Biermeter' })).getByText('69 biertjes')).toBeInTheDocument()
+      await expect(within(canvas.getByRole('group', { name: 'Biermeter' })).getByText(/koop je 69 biertjes/)).toBeInTheDocument()
       await expect(canvas.getByRole('button', { name: 'Bonnetje voor Sporthal De Kuil' })).toBeInTheDocument()
       await expect(canvas.getByRole('link', { name: 'Teampot' })).toHaveAttribute('aria-current', 'page')
       return

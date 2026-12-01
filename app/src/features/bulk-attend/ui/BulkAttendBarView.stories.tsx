@@ -49,7 +49,9 @@ export const Shells: Story = {
             ]}
           />
         ),
-        'One type pending': <BulkAttendBarView {...args} pendingTypeId="et-training" />,
+        // While any batch is in flight every button is disabled: a second batch would replace the
+        // first one's callbacks, so the first tap's Undo toast would never appear.
+        Pending: <BulkAttendBarView {...args} pending />,
       }}
     />
   ),
@@ -69,11 +71,11 @@ export const Shells: Story = {
     ).toBeInTheDocument()
 
     await expect(
-      region('One type pending').getByRole('button', { name: 'Attend 12 trainings' }),
+      region('Pending').getByRole('button', { name: 'Attend 12 trainings' }),
     ).toBeDisabled()
     await expect(
-      region('One type pending').getByRole('button', { name: 'Attend 3 matches' }),
-    ).toBeEnabled()
+      region('Pending').getByRole('button', { name: 'Attend 3 matches' }),
+    ).toBeDisabled()
   },
 }
 

@@ -50,9 +50,21 @@ describe('activateTeam', () => {
     queryClient.setQueryData(['events'], [{ id: 'e1' }])
     vi.mocked(api.activateTeam).mockResolvedValue({ status: 404, body: undefined } as never)
 
-    expect(await activateTeam('unknown')).toBeNull()
+    expect(await activateTeam('unknown')).toBe('not-found')
 
     expect(queryClient.getQueryData(['events'])).toEqual([{ id: 'e1' }])
+  })
+
+  it('tells a lapsed session apart from a refusal', async () => {
+    vi.mocked(api.activateTeam).mockResolvedValue({ status: 401, body: undefined } as never)
+
+    expect(await activateTeam('second')).toBe('unauthenticated')
+  })
+
+  it('throws on any other answer, so it is not mistaken for a refusal', async () => {
+    vi.mocked(api.activateTeam).mockResolvedValue({ status: 503, body: undefined } as never)
+
+    await expect(activateTeam('second')).rejects.toThrow()
   })
 })
 

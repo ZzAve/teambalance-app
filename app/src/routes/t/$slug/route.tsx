@@ -16,14 +16,22 @@ import { teamRoutes } from '@shared/lib/team-routes'
  * Team, which ADR-0023 §2 accepted as the price of team-less PWA navigation.
  */
 export const Route = createFileRoute('/t/$slug')({
+  // Only the answers that mean something are mapped: no session (/me null, or a 401) goes to login,
+  // a slug that is not yours goes to /. Anything else — a network error, a 5xx — rejects, and reaches
+  // the router's error fallback, as in the root guard (routes/__root.tsx).
   beforeLoad: async ({ params, location }) => {
-    let user = await queryClient.ensureQueryData(authMeQueryOptions).catch(() => null)
+    let user = await queryClient.ensureQueryData(authMeQueryOptions)
     if (!user) throw redirect({ to: LOGIN_PATH })
 
     if (user.activeTeam?.slug !== params.slug) {
-      const activated = await activateTeam(params.slug).catch(() => null)
-      if (!activated) throw redirect({ to: '/' })
-      user = await queryClient.ensureQueryData(authMeQueryOptions).catch(() => null)
+      const activated = await activateTeam(params.slug)
+      if (activated === 'unauthenticated') {
+        // The cached /me still says signed in; drop it so the login page does not send them back.
+        queryClient.removeQueries({ queryKey: authMeQueryOptions.queryKey })
+        throw redirect({ to: LOGIN_PATH })
+      }
+      if (activated === 'not-found') throw redirect({ to: '/' })
+      user = await queryClient.ensureQueryData(authMeQueryOptions)
       if (!user) throw redirect({ to: LOGIN_PATH })
     }
 

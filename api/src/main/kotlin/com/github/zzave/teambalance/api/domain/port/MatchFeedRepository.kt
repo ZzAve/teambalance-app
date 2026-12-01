@@ -21,11 +21,15 @@ interface MatchFeedRepository {
      */
     fun claimCheck(now: Instant, dueBefore: Instant): Boolean
 
-    /** Replaces the stored matches with [matches] and clears the failed mark. */
-    fun recordSuccess(matches: List<FeedMatch>)
+    /**
+     * Replaces the stored matches with [matches] and clears the failed mark, but only while [url] is still the
+     * feed: a check reads the feed outside any transaction, and an admin may set another feed or remove it
+     * meanwhile. Returns false, and stores nothing, when the feed changed.
+     */
+    fun recordSuccess(url: NevoboFeedUrl, matches: List<FeedMatch>): Boolean
 
-    /** Marks the last check as failed and keeps the stored matches. */
-    fun recordFailure()
+    /** Marks the last check as failed and keeps the stored matches, only while [url] is still the feed. */
+    fun recordFailure(url: NevoboFeedUrl)
 
     fun matches(): List<FeedMatch>
 }

@@ -69,15 +69,24 @@ class JooqMatchFeedRepositoryAdapter(
             .and(MATCH_FEED.LAST_CHECKED_AT.isNull.or(MATCH_FEED.LAST_CHECKED_AT.lt(dueBefore.atOffset(ZoneOffset.UTC))))
             .execute() == 1
 
+    // The conditional UPDATE locks the feed row, so a save or delete waits until the matches are replaced.
     @Transactional
-    override fun recordSuccess(matches: List<FeedMatch>) {
-        dsl.update(MATCH_FEED).set(MATCH_FEED.LAST_CHECK_FAILED, false).execute()
+    override fun recordSuccess(url: NevoboFeedUrl, matches: List<FeedMatch>): Boolean {
+        if (markFailed(url, false) == 0) return false
         replaceMatches(matches)
+        return true
     }
 
-    override fun recordFailure() {
-        dsl.update(MATCH_FEED).set(MATCH_FEED.LAST_CHECK_FAILED, true).execute()
+    override fun recordFailure(url: NevoboFeedUrl) {
+        markFailed(url, true)
     }
+
+    private fun markFailed(url: NevoboFeedUrl, failed: Boolean): Int =
+        dsl.update(MATCH_FEED)
+            .set(MATCH_FEED.LAST_CHECK_FAILED, failed)
+            .where(MATCH_FEED.ID.eq(SINGLETON_ID))
+            .and(MATCH_FEED.FEED_URL.eq(url.value))
+            .execute()
 
     override fun matches(): List<FeedMatch> =
         dsl.selectFrom(MATCH_FEED_MATCHES)

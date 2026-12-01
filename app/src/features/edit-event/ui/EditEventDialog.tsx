@@ -8,6 +8,7 @@ import { useEventTypes } from '@shared/api/event-types'
 import { usePositions } from '@shared/api/positions'
 import { useResetAttendance } from '@shared/api/attendances'
 import { useOpenFormHold } from '@shared/lib/open-forms'
+import { holdOpenWhileBusy } from '@shared/lib/hold-open-while-busy'
 import { EditEventDialogView } from './EditEventDialogView'
 
 interface EditEventDialogProps {
@@ -30,11 +31,10 @@ export function EditEventDialog({ event, siblings = [] }: EditEventDialogProps) 
 
   // Held open while saving, so the save's success closes the dialog it came from; a close drops the
   // error so a reopen starts clean.
-  const onOpenChange = (next: boolean) => {
-    if (!next && updateEvent.isPending) return
+  const onOpenChange = holdOpenWhileBusy(updateEvent.isPending, (next) => {
     setOpen(next)
     if (!next) updateEvent.reset()
-  }
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

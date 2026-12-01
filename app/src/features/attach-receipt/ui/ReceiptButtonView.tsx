@@ -20,7 +20,7 @@ interface ReceiptButtonViewProps {
   onPicked: (receipt: Blob) => void
   onRemove: () => void
   /** The dialog closed: drop the server error so a reopen starts clean. */
-  onDismissError?: () => void
+  onDismissError: () => void
 }
 
 /** Shrinking happens here in the browser, so a phone camera photo fits the server's limit. */
@@ -70,7 +70,7 @@ export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, o
           setOpen(next)
           if (next) return
           setReadFailed(false)
-          onDismissError?.()
+          onDismissError()
         }}
       >
         <DialogContent>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { holdOpenWhileBusy } from '@shared/lib/hold-open-while-busy'
 import { useNavigate } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -34,11 +35,10 @@ export function DeleteEventDialog({ eventId, title, siblings = [] }: DeleteEvent
   const isSeries = siblings.length > 1
 
   // Held open while deleting; a close drops the error so a reopen starts clean.
-  const onOpenChange = (next: boolean) => {
-    if (!next && deleteEvent.isPending) return
+  const onOpenChange = holdOpenWhileBusy(deleteEvent.isPending, (next) => {
     setOpen(next)
     if (!next) deleteEvent.reset()
-  }
+  })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, screen, userEvent, within } from 'storybook/test'
 import type { Position } from '@shared/api/positions'
 import type { Substitute } from '@shared/api/substitutes'
+import { appColumn } from '@shared/testing/app-column-decorator'
+import { withRouter } from '@shared/testing/router-decorator'
 import { Stack } from '@shared/testing/stack'
 import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { SubstituteDetailView } from './SubstituteDetailView'
@@ -21,7 +23,6 @@ const shell = appShell('team')
 const meta = {
   title: 'pages/substitute/SubstituteDetailView',
   component: SubstituteDetailView,
-  decorators: shell.decorators,
   parameters: shell.parameters,
   args: {
     substitute: JAN,
@@ -40,6 +41,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
+  decorators: shell.decorators,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Jan de Vries' })).toBeInTheDocument()
     await expect(canvas.getByText('Libero · Substitute')).toBeInTheDocument()
@@ -53,7 +55,11 @@ export const Data: Story = {
   },
 }
 
+// Hosted in the app column rather than the real shell (as EventDetailView's Shells): every View in
+// the Stack portals its back link and title into the one header, which would show them all in a row.
+// Data proves the real shell; this story's job is the prop shapes, not the chrome.
 export const Shells: Story = {
+  decorators: [...appColumn.decorators, withRouter],
   render: (args) => (
     <Stack
       items={{
@@ -82,6 +88,7 @@ export const Shells: Story = {
 // One play through the Admin group: Position, Rename, Shirt number (with its validation), and Remove
 // only after the confirm, whose line says how many Events it touches.
 export const Interactions: Story = {
+  decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <Stack

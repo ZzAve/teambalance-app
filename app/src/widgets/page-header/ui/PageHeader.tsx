@@ -57,8 +57,10 @@ export function PageHeader({ title, backTo, backLabel, actions }: PageHeaderProp
         </Button>
       )}
       {title && (
+        // Grandstander's tall ascent puts its capitals about 0.15em above the line box's centre;
+        // `top` moves them down onto the back arrow's centre line without changing the bar's height.
         <Heading
-          className={`min-w-0 flex-1 truncate font-display ${nested ? 'text-body font-semibold' : 'pl-1 text-title font-bold'}`}
+          className={`min-w-0 flex-1 truncate font-display ${nested ? 'relative top-[0.15em] text-body font-semibold' : 'pl-1 text-title font-bold'}`}
         >
           {title}
         </Heading>

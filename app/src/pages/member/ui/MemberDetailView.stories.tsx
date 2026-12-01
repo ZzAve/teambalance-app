@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, screen, userEvent, within } from 'storybook/test'
 import type { Member } from '@shared/api/members'
 import type { Position } from '@shared/api/positions'
+import { appColumn } from '@shared/testing/app-column-decorator'
+import { withRouter } from '@shared/testing/router-decorator'
 import { Stack } from '@shared/testing/stack'
 import { PaymentAliasesView } from '@features/edit-payment-aliases/ui/PaymentAliasesView'
 import { appShell } from '../../../../storybook-support/app-shell-decorator'
@@ -30,7 +32,6 @@ const shell = appShell('team')
 const meta = {
   title: 'pages/member/MemberDetailView',
   component: MemberDetailView,
-  decorators: shell.decorators,
   parameters: shell.parameters,
   args: {
     member: ADA,
@@ -59,6 +60,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
+  decorators: shell.decorators,
   // The container-supplied alias editor sits under the profile card; its own states live in its View's stories.
   args: {
     paymentAliases: (
@@ -85,7 +87,11 @@ export const Data: Story = {
   },
 }
 
+// Hosted in the app column rather than the real shell (as EventDetailView's Shells): every View in
+// the Stack portals its back link and title into the one header, which would show them all in a row.
+// Data proves the real shell; this story's job is the prop shapes, not the chrome.
 export const Shells: Story = {
+  decorators: [...appColumn.decorators, withRouter],
   render: (args) => (
     <Stack
       items={{
@@ -169,6 +175,7 @@ export const Shells: Story = {
 
 // No picture: proves the photo buttons, the Edit button, the number field's validation and the submit/cancel wiring.
 export const Interactions: Story = {
+  decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <Stack

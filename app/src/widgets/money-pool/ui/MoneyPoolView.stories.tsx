@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, within } from 'storybook/test'
+import { Pencil, Receipt, UserCheck } from 'lucide-react'
 import type { Member } from '@shared/api/members'
 import type { Payment } from '@shared/api/money-pool'
 import { Button } from '@shared/ui/button'
@@ -68,9 +69,22 @@ const meta = {
     canTopUp: true,
     topUp: <Button size="lg">Top up</Button>,
     recordExpense: <Button size="lg" variant="outline">Add an expense you paid</Button>,
-    editExpense: (expense: Payment) => <Button size="icon">{`Edit ${expense.name}`}</Button>,
-    receipt: (expense: Payment) => <Button size="icon">{`Receipt ${expense.name}`}</Button>,
-    claim: (payment: Payment) => <Button size="icon">{`Claim ${payment.name}`}</Button>,
+    // Icon buttons named by aria-label, like the real slot controls: text inside a 40px icon button spills over the amounts.
+    editExpense: (expense: Payment) => (
+      <Button variant="ghost" size="icon" aria-label={`Edit ${expense.name}`} className="shrink-0 text-muted-foreground">
+        <Pencil size={18} aria-hidden="true" />
+      </Button>
+    ),
+    receipt: (expense: Payment) => (
+      <Button variant="ghost" size="icon" aria-label={`Receipt ${expense.name}`} className="shrink-0 text-muted-foreground">
+        <Receipt size={18} aria-hidden="true" />
+      </Button>
+    ),
+    claim: (payment: Payment) => (
+      <Button variant="ghost" size="icon" aria-label={`Claim ${payment.name}`} className="shrink-0 text-muted-foreground">
+        <UserCheck size={18} aria-hidden="true" />
+      </Button>
+    ),
   },
 } satisfies Meta<typeof MoneyPoolView>
 

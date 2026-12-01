@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
@@ -23,13 +22,7 @@ private const val DEMO_LINK = "https://bunq.me/demo"
  * fake Bunq, and an Admin can change the pool's settings except the top-up link.
  */
 @AutoConfigureMockMvc
-@TestPropertySource(
-    properties = [
-        "teambalance.demo.enabled=true",
-        "teambalance.email.send=false",
-        "teambalance.bunq.environment=fake",
-    ],
-)
+@DemoSwitchedOn
 class DemoMoneyPoolIT : TeamBalanceIT() {
 
     @Autowired

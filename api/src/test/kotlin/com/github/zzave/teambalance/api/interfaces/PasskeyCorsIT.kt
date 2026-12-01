@@ -3,7 +3,6 @@ package com.github.zzave.teambalance.api.interfaces
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
@@ -13,7 +12,6 @@ private const val SPA_ORIGIN = "https://app.example.test"
 
 /** In prod the SPA calls Spring Security's passkey endpoints cross-origin (ADR-0045). */
 @AutoConfigureMockMvc
-@TestPropertySource(properties = ["teambalance.cors.allowed-origins=$SPA_ORIGIN"])
 class PasskeyCorsIT : TeamBalanceIT() {
 
     @Autowired

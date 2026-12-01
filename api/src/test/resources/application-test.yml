@@ -11,6 +11,13 @@ spring:
       maximum-pool-size: 8
 
 teambalance:
+  # Test-wide values instead of a per-class @TestPropertySource, which gives a class a Spring context of its own.
+  # SpaStaticResourcesIT serves this fixture; only requests outside /api and /internal reach it.
+  spa:
+    static-location: classpath:/spa-fixture/
+  # PasskeyCorsIT's SPA origin. Only a request that sends an Origin header is affected.
+  cors:
+    allowed-origins: https://app.example.test
   demo:
     # A reset drops every schema: a long-lived cached IT context must never reset the shared Testcontainers DB.
     # The reset ITs set their own value.

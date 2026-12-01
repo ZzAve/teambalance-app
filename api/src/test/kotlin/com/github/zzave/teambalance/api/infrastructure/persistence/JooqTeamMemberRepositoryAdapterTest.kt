@@ -37,6 +37,8 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
     lateinit var sqlFaultInjector: SqlFaultInjector
 
     init {
+        // seedMember routes this thread to the seeded team; a later spec on the same thread must not inherit it.
+        afterTest { TenantContext.clear() }
         test("findRole returns the mapped Role for an active member") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = true)
             teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN

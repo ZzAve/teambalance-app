@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ComponentProps } from 'react'
-import { act } from 'react'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { useHandoverActions } from '../lib/handover-action-state'
@@ -187,8 +186,8 @@ export const Interactions: Story = {
 
     // Lifecycle: one action at a time, and a failure is cleared by the next action.
     const lifecycle = region('Lifecycle')
-    const settle = async (ok: boolean) => {
-      await act(async () => server.settle?.(ok))
+    const settle = (ok: boolean) => {
+      server.settle?.(ok)
       server.settle = null
     }
     args.onRotate.mockClear()
@@ -200,7 +199,7 @@ export const Interactions: Story = {
     await expect(lifecycle.getByRole('button', { name: 'Rotating…' })).toBeDisabled()
     await expect(lifecycle.getByRole('button', { name: 'Revoke link' })).toBeDisabled()
 
-    await settle(false)
+    settle(false)
     await waitFor(() =>
       expect(lifecycle.getByText('Something went wrong. Please try again.')).toBeInTheDocument(),
     )
@@ -212,7 +211,7 @@ export const Interactions: Story = {
     await expect(lifecycle.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument()
     await expect(lifecycle.getByRole('button', { name: 'Rotate link' })).toBeDisabled()
 
-    await settle(true)
+    settle(true)
     await waitFor(() => expect(lifecycle.getByText(/The link has been revoked/)).toBeInTheDocument())
     await expect(lifecycle.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument()
     await expect(args.onRotate).toHaveBeenCalledTimes(1)

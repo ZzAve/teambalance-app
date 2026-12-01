@@ -1,4 +1,4 @@
-import { useReducer } from 'react'
+import { useReducer, useRef } from 'react'
 
 export type HandoverAction = 'creating' | 'rotating' | 'revoking'
 
@@ -44,22 +44,40 @@ interface MutationCallbacks {
 }
 
 /**
- * Runs one handover action through the reducer. `mutate` receives the callbacks to report its
- * outcome; it is not called at all while another action is pending, so nothing reaches the server.
- * `onSuccess` runs after any action succeeds (each one changes the link, so the copied flag is stale).
+ * Runs one handover action. `busy` is checked and set synchronously, so a second call before React
+ * re-renders is dropped too: `mutate` is not called and nothing reaches the server.
+ */
+export function runHandoverAction(
+  busy: { current: boolean },
+  action: HandoverAction,
+  mutate: (callbacks: MutationCallbacks) => void,
+  dispatch: (event: HandoverActionEvent) => void,
+  onSuccess?: () => void,
+) {
+  if (busy.current) return
+  busy.current = true
+  dispatch({ type: 'start', action })
+  mutate({
+    onSuccess: () => {
+      busy.current = false
+      dispatch({ type: 'succeed', action })
+      onSuccess?.()
+    },
+    onError: () => {
+      busy.current = false
+      dispatch({ type: 'fail', action })
+    },
+  })
+}
+
+/**
+ * The reducer state plus `run`, which goes through `runHandoverAction`. `onSuccess` runs after any
+ * action succeeds (each one changes the link, so the copied flag is stale).
  */
 export function useHandoverActions(onSuccess?: () => void) {
   const [state, dispatch] = useReducer(handoverActionReducer, initialHandoverActionState)
-  const run = (action: HandoverAction, mutate: (callbacks: MutationCallbacks) => void) => {
-    if (state.pending.kind !== 'idle') return
-    dispatch({ type: 'start', action })
-    mutate({
-      onSuccess: () => {
-        dispatch({ type: 'succeed', action })
-        onSuccess?.()
-      },
-      onError: () => dispatch({ type: 'fail', action }),
-    })
-  }
+  const busy = useRef(false)
+  const run = (action: HandoverAction, mutate: (callbacks: MutationCallbacks) => void) =>
+    runHandoverAction(busy, action, mutate, dispatch, onSuccess)
   return { state, run }
 }

@@ -14,6 +14,11 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    // Vite only finds these when a story first imports them, then re-optimizes and reloads the
+    // browser mid-run, which fails the story file being loaded at that moment. Pre-bundle them.
+    optimizeDeps: {
+      include: ['@plausible-analytics/tracker', '@sentry/react', 'tesseract.js', 'zustand'],
+    },
     test: {
       maxWorkers: 2,
       projects: [

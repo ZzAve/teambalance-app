@@ -60,8 +60,9 @@ That is the whole reason the wait and the work are two jobs: only the wait is di
 pushes `rg.fr-par.scw.cloud/teambalance/api:<sha>` and `…/api-stg:<sha>`. The stg image also gets
 a `…/api-stg:head-<head sha>` tag: on a PR, `<sha>` is GitHub's temporary merge commit, so the stg
 deploy looks the image up by the branch head instead. The two targets share
-every stage except the last, so the second build reuses the first one's layers. The Gradle build
-runs *inside* the multi-stage image, so the runner needs no JDK/Gradle. The build bakes the commit
+every stage except the last, so the second build reuses the first one's layers. The job runs
+`make api-jar` (`./gradlew :api:bootJar`) on the runner first, with Gradle's build cache, and the
+Dockerfile only copies and extracts that jar. The build bakes the commit
 SHA into the image (`--build-arg GIT_SHA`), surfaced at runtime on `/internal/actuator/info`
 (`info.build.sha`). The build also resolves the bunq SDK from JitPack (`https://jitpack.io`, only for
 that group): a JitPack outage fails the image build, not the running app.

@@ -1,10 +1,12 @@
-# Keep the build context lean — the API image only needs the Gradle build + api/design-tokens modules.
+# Keep the build context lean — the API image only needs the boot jar (built by `make api-jar`),
+# api/stg-entrypoint.sh and, for the demo target, app/dist-demo.
 .git
 .github
 .claude
 node_modules
 **/node_modules
 **/build
+!api/build/libs/*-SNAPSHOT.jar
 **/dist
 **/.gradle
 app

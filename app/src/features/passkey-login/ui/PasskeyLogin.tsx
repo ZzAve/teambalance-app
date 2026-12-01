@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { authMeQueryOptions } from '@shared/api/auth'
 import {
   browserSessionStorage,
   readLastSignInMethod,
@@ -10,7 +9,7 @@ import {
   writeLastSignInMethod,
 } from '@shared/api/last-sign-in-method'
 import { passkeyErrorKey, passkeysOffered, passkeysSupported, usePasskeyLogin } from '@shared/api/passkeys'
-import { queryClient } from '@shared/api/query-client'
+import { resetCacheForNewTenant } from '@shared/api/session-cache'
 import { browserPreferenceStorage } from '@shared/preferences/preferences'
 import { PasskeyLoginView } from './PasskeyLoginView'
 
@@ -19,7 +18,8 @@ export function PasskeyLogin() {
   const { t } = useTranslation()
   const login = usePasskeyLogin(() => {
     writeLastSignInMethod(browserPreferenceStorage(), 'passkey')
-    queryClient.removeQueries({ queryKey: authMeQueryOptions.queryKey })
+    // Drops every cached read, /me included: the previous user's events must not show for this one.
+    void resetCacheForNewTenant()
     void navigate({ to: '/' })
   })
   const [lastMethod] = useState(() => readLastSignInMethod(browserPreferenceStorage()))

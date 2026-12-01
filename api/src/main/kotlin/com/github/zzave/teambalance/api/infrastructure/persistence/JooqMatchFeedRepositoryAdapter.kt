@@ -58,8 +58,9 @@ class JooqMatchFeedRepositoryAdapter(
 
     @Transactional
     override fun delete() {
-        dsl.deleteFrom(MATCH_FEED_MATCHES).execute()
+        // Feed row first: the lock order recordSuccess uses, so a delete waits for a running check, not deadlocks.
         dsl.deleteFrom(MATCH_FEED).execute()
+        dsl.deleteFrom(MATCH_FEED_MATCHES).execute()
     }
 
     override fun claimCheck(now: Instant, dueBefore: Instant): Boolean =

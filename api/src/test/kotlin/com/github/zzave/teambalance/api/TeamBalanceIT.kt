@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.boot.ApplicationRunner
 import org.springframework.boot.DefaultApplicationArguments
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationContextInitializer
@@ -36,6 +37,8 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.sql.DataSource
 import kotlin.time.measureTime
 
+// MockMvc in every IT, so ITs with and without it share one cached context instead of two.
+@AutoConfigureMockMvc
 @SpringBootTest
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = [TeamBalanceIT.Initializer::class])

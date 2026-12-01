@@ -69,7 +69,8 @@ export function AppShellFrame({ teamSwitcher, banner, nav, sideNav, wide, childr
                 aria-label="TeamBalance"
                 className={`flex h-11 w-11 shrink-0 items-center justify-center md:w-auto md:px-2 ${lgHidden}`}
               >
-                <span aria-hidden="true" className="hidden font-display text-title font-bold text-blue md:inline">
+                {/* Nudged down like a top-level PageHeader title, so the two Grandstander words share a baseline. */}
+                <span aria-hidden="true" className="relative top-[0.1em] hidden font-display text-title font-bold text-blue md:inline">
                   Team<span className="text-green">Balance</span>
                 </span>
                 {/* public/tb-monogram.svg drawn with theme tokens instead of its literal hexes, so the

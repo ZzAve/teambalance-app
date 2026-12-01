@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Mail } from 'lucide-react'
-import { personalPhotoUrl } from '@shared/api/photos'
 import { PhotoPicker } from '@features/pick-photo/ui/PhotoPicker'
 import { Passkeys } from '@features/passkeys/ui/Passkeys'
 import { Avatar } from '@shared/ui/avatar'
@@ -17,8 +16,8 @@ interface AccountSignInViewProps {
   email: string
   /** Off in the demo build, where guests share one persona (`passkeysOffered`). */
   showPasskeys: boolean
-  /** The caller's own Personal Photo (ADR-0038); null when they have none. */
-  personalPhotoVersion?: string | null
+  /** The caller's own Personal Photo (ADR-0038); null when they have none. The route builds it, so a story can pass an inline image. */
+  personalPhotoUrl?: string | null
   isPhotoSaving?: boolean
   photoErrorMessage?: string
   /**
@@ -37,7 +36,7 @@ export function AccountSignInView({
   displayName,
   email,
   showPasskeys,
-  personalPhotoVersion,
+  personalPhotoUrl,
   isPhotoSaving,
   photoErrorMessage,
   copyPhotoTeamName,
@@ -51,7 +50,6 @@ export function AccountSignInView({
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-title font-bold">{t('account.signIn')}</h1>
       <p className="text-small text-muted-foreground">{t('account.signInScope')}</p>
 
       <section>
@@ -78,17 +76,17 @@ export function AccountSignInView({
               userId={userId}
               name={displayName}
               size="md"
-              photoUrl={personalPhotoVersion ? personalPhotoUrl(personalPhotoVersion) : undefined}
+              photoUrl={personalPhotoUrl ?? undefined}
             />
             <div className="flex min-w-0 flex-col gap-2">
               <p className="text-small text-muted-foreground">{t('account.photoHint')}</p>
               <div className="flex flex-wrap gap-2">
                 <PhotoPicker
-                  label={personalPhotoVersion ? t('account.changePhoto') : t('account.uploadPhoto')}
+                  label={personalPhotoUrl ? t('account.changePhoto') : t('account.uploadPhoto')}
                   disabled={isPhotoSaving}
                   onPicked={(photo) => onUploadPersonalPhoto?.(photo)}
                 />
-                {personalPhotoVersion && (
+                {personalPhotoUrl && (
                   <Button
                     variant="outline"
                     size="sm"

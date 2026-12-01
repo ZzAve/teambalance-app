@@ -152,14 +152,12 @@ class MoneyPoolCompositionRoot {
     fun topUpService(
         settingsRepository: MoneyPoolSettingsRepository,
         connectionRepository: BunqConnectionRepository,
-        moneyPoolCache: MoneyPoolCacheGateway,
         teamRepository: TeamRepository,
         teamMemberRepository: TeamMemberRepository,
         authorizationService: AuthorizationService,
     ) = TopUpService(
         settingsRepository = settingsRepository,
         connectionRepository = connectionRepository,
-        cache = moneyPoolCache,
         teamRepository = teamRepository,
         teamMemberRepository = teamMemberRepository,
         authorizationService = authorizationService,

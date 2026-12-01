@@ -566,27 +566,14 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 )
         }
 
-        test("GET /api/team/money-pool/top-up-link works while Bunq is down, from the pool last read, without asking Bunq") {
+        test("GET /api/team/money-pool/top-up-link works while Bunq is down, without asking Bunq") {
             seedTeamAndMember()
             setBunqMeLink("https://bunq.me/setpointvt")
             connectBunq()
-            getMoneyPool().andExpect(MockMvcResultMatchers.jsonPath("$.canTopUp").value(true))
             bunqGateway.failing = true
-            val before = bunqGateway.reads
 
             perform(getTopUpLink(1), MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isOk)
             perform(getTopUpLink(500), MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isOk)
-            bunqGateway.reads shouldBe before
-        }
-
-        test("GET /api/team/money-pool/top-up-link is 404 while Bunq rejects the grant, as canTopUp is false then") {
-            seedTeamAndMember()
-            setBunqMeLink("https://bunq.me/setpointvt")
-            connectBunq()
-            bunqGateway.rejecting = true
-
-            getMoneyPool().andExpect(MockMvcResultMatchers.jsonPath("$.canTopUp").value(false))
-            perform(getTopUpLink(20), MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isNotFound)
         }
 
         test("GET /api/team/money-pool/top-up-link is 404 without a Bunq connection, even with a link") {

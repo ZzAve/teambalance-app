@@ -84,7 +84,7 @@ endpoint PutMoneyPoolSettings PUT MoneyPoolSettings /api/team/money-pool/setting
     403 -> Unit
 }
 
-// A bunq.me link for paying the pool, amount in whole euros between 1 and 500 (400 outside). 404 whenever canTopUp of GetMoneyPool is false: the pool is Off, the team has no bunq.me link, there is no Bunq Connection with a picked account, or the pool does not read as Connected (Rejected, or Unavailable with no earlier read to serve). 403 when a Platform Admin is acting as the team (ADR-0024): top-up is a member's action. Bunq is asked only when this server has not read the pool before, as for GetMoneyPool.
+// A bunq.me link for paying the pool, amount in whole euros between 1 and 500 (400 outside). 404 when the pool is Off, the team has no bunq.me link, or no Bunq Connection with a picked account exists. 403 when a Platform Admin is acting as the team (ADR-0024): top-up is a member's action. Bunq itself is not asked, so a link is given while Bunq is Unavailable or Rejected, though canTopUp is then false.
 type TopUpLink {
     url: String
 }

@@ -1,5 +1,11 @@
 name: Storybook
 
+# PRs get no build here: Chromatic (chromatic.yml) publishes each PR's Storybook and
+# links it from the "Storybook Publish" commit status.
+#
+# Kept separate from ci.yml on purpose: this needs `contents: write` (to push the
+# gh-pages branch), whereas ci.yml is deliberately read-only.
+
 on:
   push:
     branches: [main]
@@ -26,7 +32,8 @@ jobs:
         run: npm run build-storybook
         working-directory: app
 
-      # CNAME binds the custom domain on every publish (clean would drop it otherwise).
+      # CNAME binds the custom domain on every publish (clean would drop it otherwise);
+      # robots.txt keeps the domain out of search engines.
       - name: Add CNAME + robots.txt
         working-directory: app/storybook-static
         run: |

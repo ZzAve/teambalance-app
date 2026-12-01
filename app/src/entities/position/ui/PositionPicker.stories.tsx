@@ -29,6 +29,8 @@ export const Gallery: Story = {
       <div data-testid="variant-preselected">
         <PositionPicker {...args} value="p3" />
       </div>
+      {/* Mid-pick: dropdown open over the option list, before a choice is made. Last in the row so
+          the popover, anchored to this trigger, opens into empty space rather than over a sibling. */}
       <div data-testid="variant-open">
         <PositionPicker {...args} />
       </div>
@@ -43,6 +45,7 @@ export const Gallery: Story = {
       within(variant('preselected').getByRole('combobox')).getByText('Outside Hitter'),
     ).toBeInTheDocument()
 
+    // Opened and left open, so the snapshot shows the menu mid-pick, not just the closed trigger.
     await userEvent.click(variant('open').getByRole('combobox'))
     const listbox = within(document.body)
     await expect(await listbox.findByRole('option', { name: 'Setter' })).toBeInTheDocument()

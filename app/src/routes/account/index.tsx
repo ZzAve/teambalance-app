@@ -10,6 +10,11 @@ export const Route = createFileRoute('/account/')({
   component: AccountPage,
 })
 
+/**
+ * Thin container: reads the session and wires logout. It fetches no member data, so no load or
+ * error can stand between the caller and Log out. The rows are covered by AccountView's stories,
+ * this seam by e2e.
+ */
 function AccountPage() {
   const { data: user } = useAuthMe()
   const logout = useLogout()

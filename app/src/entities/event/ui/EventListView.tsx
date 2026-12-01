@@ -43,6 +43,8 @@ export function EventListView({
   rosterPanel,
 }: EventListViewProps) {
   const { t } = useTranslation()
+  // Data wins: keep showing cached events even when a background refetch is loading or has errored,
+  // so a transient failure never blanks a list the user is already looking at.
   if (events.length === 0) {
     if (isLoading) return <EventListSkeleton />
     if (error) return <p className="mt-4 text-small text-red-ink">{t('events.loadFailed')}</p>

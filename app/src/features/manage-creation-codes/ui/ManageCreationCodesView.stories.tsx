@@ -4,6 +4,7 @@ import type { CreationCode } from '@shared/api/creation-codes'
 import { Stack } from '@shared/testing/stack'
 import { ManageCreationCodesView } from './ManageCreationCodesView'
 
+// `now` is pinned so status derivation (active / expired / used) is deterministic across the run.
 const NOW = new Date('2026-08-03T12:00:00Z')
 
 const CODES: CreationCode[] = [
@@ -30,6 +31,7 @@ export const Data: Story = {
     await expect(canvas.getByText('For VC Testteam · nieuw@example.com')).toBeInTheDocument()
     await expect(canvas.getByText('Expired')).toBeInTheDocument()
     await expect(canvas.getByText('Used')).toBeInTheDocument()
+    // Only the three unconsumed codes (two active + expired) expose a Revoke button.
     await expect(canvas.getAllByRole('button', { name: 'Revoke' })).toHaveLength(3)
   },
 }
@@ -79,6 +81,8 @@ export const Shells: Story = {
   },
 }
 
+// Two instances because generating needs an empty list to stay the Empty picture (ADR-0035 §2) while
+// revoking needs the populated list.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -106,6 +110,9 @@ export const Interactions: Story = {
   },
 }
 
+// Open-dialog baseline: the first (active) code's Revoke opens the confirm dialog (a portal); we
+// stop with it open — no confirm click — so the open dialog frame gets its own keep-baseline
+// snapshot. Interactions above closes on confirm, so it never pictures the open dialog.
 export const RevokeConfirmOpen: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getAllByRole('button', { name: 'Revoke' })[0])

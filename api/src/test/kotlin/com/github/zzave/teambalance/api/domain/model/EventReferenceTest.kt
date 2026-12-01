@@ -4,6 +4,15 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
+/**
+ * Pure validation for a Reference (ADR-0016). No Spring, no DB — the lowest layer that proves the
+ * http/https-only guard, the length caps, and the blank-title normalization. This is the security
+ * boundary: an un-constructible bad URL can never reach a rendered anchor.
+ *
+ * The guard lives in [EventReference.Url] itself — the type IS the guard — so the direct-construction
+ * tests below prove it holds regardless of which layer builds the value, and [EventReference.of] just
+ * inherits it.
+ */
 class EventReferenceTest : FunSpec({
 
     test("accepts an https url with a title") {

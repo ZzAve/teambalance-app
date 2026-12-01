@@ -45,6 +45,7 @@ class MemberController(
     override suspend fun updateMember(request: UpdateMember.Request): UpdateMember.Response<*> {
         val caller = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
+        // Admin-vs-self and role guards are enforced in the service, not here.
         val updated = memberService.updateMember(
             callerId = caller,
             teamId = teamId,
@@ -60,6 +61,8 @@ class MemberController(
     override suspend fun completeOnboarding(request: CompleteOnboarding.Request): CompleteOnboarding.Response<*> {
         val userId = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
+        // Onboarding is self-only and never changes role — the request's role field is ignored. A missing
+        // shirt number keeps the current one.
         val updated = memberService.completeOnboarding(
             userId = userId,
             teamId = teamId,
@@ -88,6 +91,8 @@ private fun TeamMember.toDto() = Member(
     photoVersion = photoVersion?.value,
 )
 
+// Saturates instead of wrapping, so a number past Int range is rejected as out of range rather than
+// silently becoming a valid one.
 internal fun Long.toIntOrMax(): Int = if (this in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) toInt() else Int.MAX_VALUE
 
 private fun GeneratedRole.consume(): Role = when (this) {

@@ -50,6 +50,9 @@ describe('readPanelPreferences', () => {
     expect(readPanelPreferences(storage)).toEqual({ defaultExpanded: true })
   })
 
+  // A display preference is a taste, not a position: it follows the member into every team, the way
+  // `tb-theme` does. Team-scoping it meant entering a second team looked like the setting had been
+  // forgotten.
   it('is stored app-wide, under no team', () => {
     const storage = mapStorage()
     writePanelPreferences(storage, { defaultExpanded: true })

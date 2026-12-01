@@ -29,6 +29,7 @@ describe('generateOccurrences', () => {
   })
 
   it('bi-weekly keeps every other occurrence PER weekday, not every other row', () => {
+    // Tue: 08(keep) 15(skip) 22(keep) 29(skip); Thu: 10(keep) 17(skip) 24(keep) 10-01(skip).
     expect(
       generateOccurrences(
         rule({ frequency: 'BIWEEKLY', weekdays: ['TUESDAY', 'THURSDAY'], startDate: '2026-09-07', endDate: '2026-10-04' }),
@@ -61,6 +62,8 @@ describe('generateOccurrences', () => {
   })
 
   it('generates the correct weekly dates across the autumn DST boundary (2026-10-25)', () => {
+    // Europe/Amsterdam falls back on 2026-10-25. UTC iteration must keep exact 7-day calendar steps
+    // — a naive local +24h step would drift and could skip or duplicate a Tuesday.
     expect(
       generateOccurrences(rule({ weekdays: ['TUESDAY'], startDate: '2026-10-06', endDate: '2026-11-03' })),
     ).toEqual(['2026-10-06', '2026-10-13', '2026-10-20', '2026-10-27', '2026-11-03'])

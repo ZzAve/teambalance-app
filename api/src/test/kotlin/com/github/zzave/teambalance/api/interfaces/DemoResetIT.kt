@@ -35,6 +35,10 @@ import java.util.concurrent.Executors
 
 private const val EVENT_ID = "d0000000-0000-0000-0000-000000000031"
 
+/**
+ * The hourly demo reset (ADR-0043) through the real filter chain, on a Postgres of its own because it drops every
+ * schema. Time is a [MovableClock]; [CountingResetGateway] counts the resets that reach the real adapter.
+ */
 @AutoConfigureMockMvc
 @Import(DemoResetTestBeans::class)
 @ContextConfiguration(initializers = [OwnPostgresInitializer::class], inheritInitializers = false)

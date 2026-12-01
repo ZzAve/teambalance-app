@@ -32,6 +32,7 @@ interface EditEventDialogViewProps {
   onSubmit: (request: UpdateEventRequest) => void
 }
 
+// ISO instant → the value a <input type="datetime-local"> expects ('YYYY-MM-DDTHH:mm' in local time).
 function toLocalInput(iso: string): string {
   const d = new Date(iso)
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -64,11 +65,21 @@ export function EditEventDialogView({
   const responded = respondedCount(event)
   const dateChanged = !dateLocked && start.slice(0, 10) !== toLocalInput(event.startTime).slice(0, 10)
   const offerReset = dateChanged && responded > 0
+  // Seed the editor from the event's existing links — the update has replace-semantics, so the full
+  // set must be sent back on every save or the links would be wiped.
   const [references, setReferences] = useState<ReferenceRow[]>(toReferenceRows(event.references))
+  // Seeded from what the event already carries, for the same replace-semantics reason as the links:
+  // whatever this form submits IS the event's new roster, so an untouched override must survive.
+  // `?? undefined` is load-bearing: an inheriting event arrives with rosterOverride NULL, which the
+  // generated type declares as `undefined`. Seeding the state with the raw value hands null to the
+  // roster field, which then reads it as "customised" and dereferences it.
   const [rosterOverride, setRosterOverride] = useState<RosterRequirement | undefined>(
     event.rosterOverride ?? undefined,
   )
 
+  // Offer the active types, plus this event's own even when it has been archived: hiding it would
+  // leave the picker blank and — worse — leave the roster field with no type to read a default from,
+  // so "Customise" would seed tracking OFF instead of what the type actually asks for.
   const selectableTypes = eventTypes.filter((t) => !t.archived || t.id === event.eventType.id)
   const selectedEventType = eventTypes.find((t) => t.id === typeId)
 
@@ -81,6 +92,8 @@ export function EditEventDialogView({
       eventTypeId: typeId,
       title,
       description: (form.get('description') as string) || undefined,
+      // For a bulk scope the date is locked to the occurrence's own date; only the time-of-day
+      // (and duration) matters — the backend re-anchors each occurrence to its own date.
       startTime: new Date(start).toISOString(),
       endTime: new Date(end).toISOString(),
       location: (form.get('location') as string) || undefined,

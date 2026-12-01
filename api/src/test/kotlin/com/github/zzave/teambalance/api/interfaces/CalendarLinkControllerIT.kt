@@ -161,6 +161,8 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
                     .andExpect(jsonPath("$.code").value("CALENDAR_LINK_LIMIT"))
             }
 
+            // Expired rows count deliberately: otherwise the cap widens by itself over a year, and a
+            // member could accumulate live links by outliving the old ones.
             test("an expired link still occupies a slot") {
                 repeat(2) { createAs(ALPHA_MEMBER).andExpect(status().isCreated) }
                 expiredLink()
@@ -270,6 +272,8 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
                 updateAs(ALPHA_MEMBER, "00000000-0000-0000-0000-000000000000", "{}").andExpect(status().isNotFound)
             }
 
+            // The UI offers no edit on an expired link, but the server has nothing to protect by
+            // refusing one.
             test("an expired link can be edited") {
                 expiredLink()
                 val id = listAs(ALPHA_MEMBER).andReturn().links().single()["id"] as String
@@ -305,6 +309,9 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
             }
         }
 
+        // What an encryption-key rotation leaves behind. The row must stay listed and deletable: it
+        // still counts toward the cap, so hiding it - or throwing - would lock the member out of
+        // listing AND creating, with nothing on screen to explain why.
         context("a link whose token can no longer be decrypted") {
             test("is still listed, with no URL rather than a failed request") {
                 createAs(ALPHA_MEMBER).andExpect(status().isCreated)
@@ -364,6 +371,7 @@ class CalendarLinkControllerIT : TeamBalanceIT() {
     private fun deleteAs(userId: String, id: String) =
         dispatch(MockMvcRequestBuilders.delete("/api/calendar-links/$id").with(loginAs(userId)))
 
+    /** Stands in for a key rotation: the ciphertext is intact base64 that this key cannot open. */
     private fun corruptStoredToken() {
         jdbcTemplate.update(
             "UPDATE $ALPHA_SCHEMA.calendar_links SET token_encrypted = ?",

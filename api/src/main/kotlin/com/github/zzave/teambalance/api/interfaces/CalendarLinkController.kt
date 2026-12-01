@@ -74,12 +74,15 @@ private fun IssuedCalendarLink.toDto() = CalendarLinkDto(
     expiresAt = expiresAt.toString(),
     expired = expired,
     url = url?.value,
+    // Sorted in the enum's own order, so the response does not depend on a set's iteration order.
     attendanceStates = options.attendanceStates.sorted().map { it.produce() },
     showAttendancePrefix = options.showAttendancePrefix,
     calendarNameSuffix = options.calendarNameSuffix?.value,
+    // Sorted, so the response does not depend on a set's iteration order either.
     eventTypeIds = options.eventTypeIds?.map { it.value.toString() }?.sorted(),
 )
 
+/** An absent option is the Me default, so a body of just { label } keeps working (ADR-0040). */
 private fun CalendarLinkRequest.toOptions(): CalendarLinkOptions {
     val defaults = CalendarLinkOptions()
     return CalendarLinkOptions(

@@ -7,6 +7,20 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
+/**
+ * A [CalendarFeed] as iCalendar text (RFC 5545) — the wire format of the calendar-link feed.
+ *
+ * Deliberately one-way and deliberately small: the feed is write-only, so there is no parser, and it
+ * emits ten event properties with no recurrence, timezones or alarms. The encoding is the four
+ * functions below — [escapeText], [utc], [property] and [fold] — and is asserted on the emitted text
+ * in `CalendarIcsTest` and `CalendarIcsEncodingTest`.
+ *
+ * **What a feed deliberately does not carry**: no attendees, no roster, no teammate names, no alarms.
+ * A calendar link is a read-only view of *your own* schedule, shared to a device rather than to a
+ * person, and a subscription URL is a bearer credential — so the less it discloses if it leaks, the
+ * better. Reminders are the subscriber's own business; their calendar app already does that better
+ * than a feed can.
+ */
 object CalendarIcs {
 
     private const val PRODUCT_ID = "-//TeamBalance//Calendar Link//EN"
@@ -16,6 +30,12 @@ object CalendarIcs {
         DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
     private val NEWLINE = Regex("\r\n|\r|\n")
 
+    /**
+     * The member's own answer, worn on the title so a glance at the week says who is in. A prefix
+     * rather than a colour or a category because it is the one decoration every calendar client
+     * renders identically. [AttendanceState.NOT_RESPONDED] gets none — a bare title is the honest
+     * rendering of "you haven't answered", and a symbol for it would be noise on every new event.
+     */
     private fun prefix(state: AttendanceState) = when (state) {
         AttendanceState.ATTENDING -> "✓ "
         AttendanceState.MAYBE -> "? "
@@ -37,6 +57,9 @@ object CalendarIcs {
             // use to title a subscribed calendar, and a feed nobody can tell apart in a sidebar full
             // of calendars has failed at the one thing the name is for.
             //
+            // A suffix (ADR-0040) tells two feeds of one team apart — the member's own and the one
+            // shared with a partner.
+            //
             // Not escapeText: clients and parsers treat an X- value as raw, so `\,` would show as a
             // backslash in the sidebar. Only a newline is escaped, so a name cannot start a new line.
             add(property("X-WR-CALNAME", value = calendarName(feed).replace(NEWLINE) { "\\n" }))
@@ -55,9 +78,12 @@ object CalendarIcs {
 
     private fun CalendarFeedEntry.toVEvent(slug: String, frontendBaseUrl: String, showPrefix: Boolean): List<String> {
         val link = "$frontendBaseUrl/t/$slug/events/${event.id.value}"
+        // Off for a link shared with someone else (ADR-0040): the marks are the member's own.
         val title = if (showPrefix) prefix(state) + event.title.value else event.title.value
         return listOfNotNull(
             property("BEGIN", value = "VEVENT"),
+            // The event's own id, so a re-fetch updates the entry the subscriber already has instead
+            // of adding a duplicate beside it.
             property("UID", value = event.id.value.toString()),
             // The event's own revision time, twice over. On an object with no METHOD, RFC 5545 gives
             // DTSTAMP the meaning "when the information in this component was last revised", and
@@ -82,6 +108,9 @@ object CalendarIcs {
                 value = escapeText(listOfNotNull(event.description?.value, link).joinToString("\n\n")),
             ),
             property("URL", value = link),
+            // Only an ABSENT event frees the slot: the subscriber told us they are not going, so it
+            // must not make them look busy. Everything else — including an unanswered event — stays
+            // OPAQUE, because "I haven't decided" is not "I am available".
             if (state == AttendanceState.ABSENT) property("TRANSP", value = "TRANSPARENT") else null,
             property("END", value = "VEVENT"),
         )
@@ -97,6 +126,7 @@ object CalendarIcs {
         .replace(",", "\\,")
         .replace(NEWLINE) { "\\n" }
 
+    /** RFC 5545 §3.3.5 DATE-TIME in UTC ("form #2"): basic ISO 8601, always with a `Z`. */
     internal fun utc(instant: Instant): String = UTC_BASIC.format(instant)
 
     internal fun property(name: String, params: Map<String, String> = emptyMap(), value: String): String =

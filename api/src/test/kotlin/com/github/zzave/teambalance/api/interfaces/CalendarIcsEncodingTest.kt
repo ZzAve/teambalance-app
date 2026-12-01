@@ -64,6 +64,7 @@ class CalendarIcsEncodingTest : FunSpec({
         }
 
         test("a multibyte character that would straddle the limit moves whole to the next line") {
+            // 74 ASCII octets + ✓ (3 octets) = 77: the ✓ cannot fit on the first line at all.
             val lines = CalendarIcs.fold("X".repeat(74) + "✓").split("\r\n")
             lines shouldBe listOf("X".repeat(74), " ✓")
         }

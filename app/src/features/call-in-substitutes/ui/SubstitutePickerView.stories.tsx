@@ -112,6 +112,7 @@ export const Shells: Story = {
   },
 }
 
+// Rendered with `isError` on top of a loaded list: a transient refetch error keeps the data on screen rather than replacing it with the shell.
 export const Interactions: Story = {
   args: { position: LIBERO, isError: true },
   parameters: { chromatic: { disableSnapshot: true } },

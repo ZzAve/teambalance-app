@@ -18,6 +18,12 @@ internal fun Connection.routeTo(schema: String): Connection {
     return this
 }
 
+/**
+ * Resets the search path to `public` before the pool gets the connection back, and always closes it.
+ * If the reset fails the connection may still be on a tenant schema, so [evict] removes it from the pool
+ * instead of letting it be reused, and the failure is logged: it must not fail a caller whose work
+ * has already completed.
+ */
 internal fun Connection.resetAndClose(evict: (Connection) -> Unit) {
     try {
         schema = TenantContext.PUBLIC_SCHEMA

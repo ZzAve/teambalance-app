@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 
+// Merged with the inherited "test" profile from TeamBalanceIT (inheritProfiles).
 @ActiveProfiles("e2e")
 @AutoConfigureMockMvc
 class E2eSupportIT : TeamBalanceIT() {
@@ -53,6 +54,12 @@ class E2eSupportIT : TeamBalanceIT() {
             )
             eventCount shouldBe 1
 
+            // The seeded user must start not-responded, and NOT_RESPONDED is the *absence* of a row
+            // (ADR-0009, ADR-0020) — it is resolved by outer-joining the roster, never stored. A
+            // materialized NOT_RESPONDED row would read as a blank while behaving as an answer, which
+            // silently breaks create-only writes: Bulk Attend would count this event as fillable but
+            // its guard would find a row and skip it, so the "Attend N" count could never reach zero.
+            // This assertion is the guard against that row coming back.
             val attendanceCount = jdbcTemplate.queryForObject(
                 """
                 SELECT count(*) FROM team_test.attendances a
@@ -93,6 +100,8 @@ class E2eSupportIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.inviteOutcome").doesNotExist())
         }
 
+        // Guards the seed ↔ domain-model contract: a fixture row the Event mapper can't
+        // internalize (e.g. NULL end_time) 500s here instead of only failing the slow e2e.
         test("seeded tenant data is servable through the events API as the e2e user") {
             val email = "e2e@example.com"
 

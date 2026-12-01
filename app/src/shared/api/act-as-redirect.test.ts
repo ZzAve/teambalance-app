@@ -6,6 +6,8 @@ describe('isActAsExpired', () => {
     expect(isActAsExpired({ status: 403, code: ACT_AS_EXPIRED_CODE })).toBe(true)
   })
 
+  // The whole reason the backend does not answer a generic 403: "your act-as ran out" sends the
+  // operator back to the console, "you may not do this" is an error they read where they are.
   it('does NOT treat a genuine permission error as a lapse', () => {
     expect(isActAsExpired({ status: 403, code: 'NOT_TEAM_ADMIN' })).toBe(false)
     expect(isActAsExpired({ status: 403, code: 'NO_TEAM_MEMBERSHIP' })).toBe(false)

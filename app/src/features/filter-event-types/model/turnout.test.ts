@@ -12,6 +12,8 @@ const eventInState = (state: RosterState) =>
     makeEvent({id: state, roster: makeRoster({state, positions: [], openSlots: 0})})
 
 describe('turnoutBucket', () => {
+    // Exhaustive on purpose (#311): every one of the seven Roster States is pinned to its band, so a
+    // state added server-side lands here as a failure instead of falling through to no bucket.
     const EXPECTED: Record<RosterState, (typeof ALL_TURNOUT_BUCKETS)[number]> = {
         CRITICAL: 'missing-position',
         SPOTS_OPEN: 'spots-open',
@@ -46,6 +48,8 @@ describe('hasTurnoutTargets', () => {
         expect(hasTurnoutTargets([eventInState('TALLY_ONLY'), eventInState('OFF')])).toBe(false)
     })
 
+    // The group must not come and go with "Show past events": upcoming events that all share one
+    // band still keep it, so the member sees the same filter in both views.
     it('is true once one event has a target, even when every event shares one band', () => {
         expect(hasTurnoutTargets([eventInState('SPOTS_OPEN'), eventInState('HEADCOUNT_SHORT')])).toBe(true)
     })

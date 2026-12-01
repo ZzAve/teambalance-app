@@ -46,7 +46,9 @@ export const Shells: Story = {
     <Stack
       items={{
         Empty: <RecurringEventsWizard {...args} />,
+        // Step 2, parked there by `play`: frequency pills, weekday chips, the live calendar preview.
         Repeat: <RecurringEventsWizard {...args} />,
+        // Step 3, parked there by `play`: the summary card + calendar, short of the final click.
         Confirm: <RecurringEventsWizard {...args} />,
       }}
     />
@@ -78,6 +80,7 @@ export const Interactions: Story = {
     <Stack
       items={{
         Series: <RecurringEventsWizard {...args} />,
+        // Over-cap: a two-season-wide window blows past the 200 cap.
         OverCap: <RecurringEventsWizard {...args} season={{ start: '2026-01-01', end: '2027-12-31' }} today="2025-12-01" />,
         Submitting: <RecurringEventsWizard {...args} isPending />,
       }}

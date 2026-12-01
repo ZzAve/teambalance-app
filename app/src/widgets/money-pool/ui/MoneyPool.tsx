@@ -18,6 +18,7 @@ export function MoneyPool() {
   const { data: members } = useMembers()
   const user = useCurrentUser()
   const isAdmin = user?.role === 'ADMIN'
+  // Only an admin of a not-connected or rejected team is pointed to the team settings, and only they may read the status.
   const { data: connection } = useBunqConnection(isAdmin && (data?.state === 'NotConnected' || data?.state === 'Rejected'))
 
   // The 'sv-SE' locale formats a local date as YYYY-MM-DD, the ISO form the season start uses.
@@ -36,12 +37,15 @@ export function MoneyPool() {
       seasonSet={season && paymentsFollowSeason(season.start, today)}
       today={today}
       members={members}
+      // Under act-as the viewer is a Platform Admin, not a member of the team: no row is theirs.
       youId={user?.actAs ? undefined : user?.id}
       canTopUp={data?.canTopUp}
       connectAvailable={connection?.connectAvailable}
       accountPending={connection?.connected === true && !connection.accountPicked}
+      // The payment description carries the caller's id, so the server refuses top-ups under act-as.
       topUp={user?.actAs ? null : <TopUp />}
       recordExpense={<RecordExpense today={today} />}
+      // The member who paid and an Admin may change or delete it; the server enforces the same rule.
       editExpense={(expense) =>
         (isAdmin || (!user?.actAs && expense.memberId === user?.id)) && <EditExpense expense={expense} today={today} />
       }

@@ -3,6 +3,13 @@ import { ApiError } from '@shared/api/api-error'
 import { useAcceptInvitation } from '@shared/api/invitations'
 import { useTranslation } from 'react-i18next'
 
+/**
+ * Thin wiring over useAcceptInvitation for /onboarding/join. Accepting sets the Active Team server
+ * side (ADR-0023 §4), so `/` lands them in the Team they joined.
+ *
+ * useAcceptInvitation throws one ApiError (status 404, or 401) for invalid and expired alike — the accept
+ * endpoint returns 404 for both deliberately, so there is no oracle.
+ */
 export function useJoinTeam() {
   const navigate = useNavigate()
   const acceptInvitation = useAcceptInvitation()

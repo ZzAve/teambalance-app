@@ -23,6 +23,9 @@ export const currentMemberQueryOptions = queryOptions({
   },
 })
 
+// `enabled` lets a caller hold the fetch off when there is no tenant to resolve it against — the
+// Account container passes `enabled: !!activeTeam`, because a teamless member-profile fetch 403s
+// NO_TEAM_MEMBERSHIP, which the fetch handler turns into a forced logout (ADR-0027 consequences).
 export function useCurrentMember(options?: { enabled?: boolean }) {
   return useQuery({ ...currentMemberQueryOptions, enabled: options?.enabled })
 }
@@ -58,6 +61,9 @@ export function useUpdateMember() {
         userId,
         body: { displayName, role, positionId: positionId ?? undefined, shirtNumber: shirtNumber ?? undefined },
       })
+      // A 409 is a name or Shirt Number collision, or the last-admin guard (demote). The contract
+      // types the body as undefined, but the handler still sends a { code } discriminator we can
+      // read at runtime to tell them apart.
       if (res.status === 409) {
         const code = (res.body as { code?: string } | undefined)?.code
         if (code === 'LAST_ADMIN') throw new MemberUpdateError('LAST_ADMIN', i18n.t('errors.member.lastAdmin'), res.status)
@@ -72,6 +78,8 @@ export function useUpdateMember() {
   })
 }
 
+// The request carries a role, but the backend ignores it (onboarding never changes role); we send the
+// member's current role to satisfy the contract.
 export function useCompleteOnboarding() {
   const queryClient = useQueryClient()
   return useMutation({

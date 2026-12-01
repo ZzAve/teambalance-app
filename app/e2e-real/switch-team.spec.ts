@@ -1,6 +1,13 @@
 import { test, expect, request as playwrightRequest, type Page } from '@playwright/test'
 import { STORAGE_STATE, csrfHeader, postAsSharedAdmin } from './helpers'
 
+// Real e2e: multi-Team membership and switching (ADR-0023). Justified under the PR gate as a new
+// cross-tenant seam — every other spec runs as a caller with exactly one Team, where tenant
+// resolution has only one possible answer.
+//
+// Idempotent across warm-DB re-runs: the joiner email is per-run unique (so always freshly teamless)
+// and fresh invites are minted for both Teams every run.
+
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 const BASE_URL = 'http://localhost:5173'
 const RUN = Date.now()
@@ -13,6 +20,7 @@ const SECOND = { name: 'E2E Second Team', slug: 'e2e-second-team', event: 'E2E S
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
+/** Onboarding is per-Team (`team_members.onboarded_at`), so this runs once per Team entered. */
 async function onboardInto(page: Page, slug: string, position?: string) {
   await expect(page).toHaveURL(new RegExp(`/t/${slug}/get-started`), { timeout: 15_000 })
   await expect(page.getByRole('heading', { name: 'Welcome to TeamBalance' })).toBeVisible()
@@ -38,6 +46,8 @@ async function signIn(email: string) {
 }
 
 test('a member of two teams switches, and the tenant data follows', async ({ page }) => {
+  // 1. As each Team's own admin: ensure a Position exists (onboarding requires one when the Team has
+  //    any, and this spec must not depend on another spec creating it) and mint a fresh invite.
   const firstAdmin = await playwrightRequest.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
   expect([201, 409]).toContain((await postAsSharedAdmin(firstAdmin, '/api/positions', { data: { label: 'Setter' } })).status())
   const firstInvite = await postAsSharedAdmin(firstAdmin, '/api/invitations')
@@ -69,6 +79,7 @@ test('a member of two teams switches, and the tenant data follows', async ({ pag
   await expect(page.getByText(FIRST.event).first()).toBeVisible({ timeout: 15_000 })
 
   await page.goto(`/invite/${secondInviteToken}`)
+  // Onboarding is per-Team, so the second Team's own get-started runs here.
   await onboardInto(page, SECOND.slug)
 
   await expect(page.getByText(SECOND.event).first()).toBeVisible({ timeout: 15_000 })

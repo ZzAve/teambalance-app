@@ -131,6 +131,7 @@ export const Interactions: Story = {
 
     await userEvent.click(region('Active link').getByRole('button', { name: 'Copy' }))
     await expect(args.onCopy).toHaveBeenCalledTimes(1)
+    // Share and Copy are one action (the container shares, or copies where it can't): same callback.
     await userEvent.click(region('Share available').getByRole('button', { name: 'Share' }))
     await expect(args.onCopy).toHaveBeenCalledTimes(2)
 

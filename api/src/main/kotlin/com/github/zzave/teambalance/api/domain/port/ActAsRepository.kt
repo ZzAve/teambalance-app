@@ -6,7 +6,9 @@ import com.github.zzave.teambalance.api.domain.model.UserId
 
 interface ActAsRepository {
     /**
-     * The caller's open episode, **expired or not**.
+     * The caller's open episode, **expired or not**. An open row whose box has passed is precisely
+     * "entered and lapsed", which is what tells `ACT_AS_EXPIRED` apart from a generic 403 — so
+     * filtering expiry out here would delete the distinction.
      */
     fun findOpenFor(userId: UserId): ActAs?
 
@@ -14,7 +16,9 @@ interface ActAsRepository {
     fun save(actAs: ActAs)
 
     /**
-     * Recent episodes inside [teamId], newest first — the team-visible record (ADR-0024 §4).
+     * Recent episodes inside [teamId], newest first — the team-visible record (ADR-0024 §4). Bounded,
+     * because it renders on a screen every member opens and platform access has no natural end; the
+     * full history stays in the store for the general audit log (#237).
      */
     fun findForTeam(teamId: TeamId): List<ActAs>
 }

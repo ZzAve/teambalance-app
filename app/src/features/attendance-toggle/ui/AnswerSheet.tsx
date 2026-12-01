@@ -15,6 +15,10 @@ export interface AnswerTarget {
   position?: string
 }
 
+/**
+ * A member may set a teammate's answer (ADR-0003), so when the target is someone else the sheet
+ * says so plainly — the awareness is the safeguard, not a confirmation step.
+ */
 export function AnswerSheet({
   target,
   onRespond,

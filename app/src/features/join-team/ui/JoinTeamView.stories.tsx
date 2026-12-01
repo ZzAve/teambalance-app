@@ -3,6 +3,10 @@ import { expect, fn, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { JoinTeamView } from './JoinTeamView'
 
+// JoinTeamView is the presentational paste-your-invite UI behind the /onboarding/join route
+// container. It owns no state of its own (value/onChange are controlled by the container so the
+// route can hand the same raw text to a retried submit); it does own the token parsing (via the pure
+// parse-invite-token) so onSubmit always receives the bare token, never the raw pasted URL.
 const meta = {
   title: 'features/join-team/JoinTeamView',
   component: JoinTeamView,
@@ -33,6 +37,7 @@ export const Shells: Story = {
             error="That invite link didn't work — it may be invalid or expired. Ask your team admin for a fresh one."
           />
         ),
+        // The native <details> disclosure opened — driven via play, since the view owns no prop for it.
         'No link fallback open': <JoinTeamView {...args} />,
       }}
     />

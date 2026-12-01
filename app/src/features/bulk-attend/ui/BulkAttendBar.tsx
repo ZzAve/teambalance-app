@@ -13,6 +13,11 @@ interface BulkAttendBarProps {
   events: Event[]
 }
 
+/**
+ * Undo is handed the ids the *server* reported creating, never the ids sent — a race may have filled
+ * one since the list loaded, and undoing an id we did not create would delete a real answer. That is
+ * the whole reason the endpoint returns them.
+ */
 export function BulkAttendBar({ events }: BulkAttendBarProps) {
   const { t } = useTranslation()
   const userId = useCurrentUser()?.id ?? null
@@ -36,6 +41,8 @@ export function BulkAttendBar({ events }: BulkAttendBarProps) {
         onSuccess: (createdEventIds) => {
           const message = batchToastMessage(createdEventIds.length, group.events.length, group.typeName)
           if (createdEventIds.length === 0) {
+            // Nothing was created, so there is nothing for Undo to remove — offering it would be a
+            // button that does nothing.
             toast(message)
             return
           }

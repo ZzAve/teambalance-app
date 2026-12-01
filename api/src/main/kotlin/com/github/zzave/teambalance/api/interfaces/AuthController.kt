@@ -41,6 +41,8 @@ class AuthController(
     private val log = LoggerFactory.getLogger(AuthController::class.java)
 
     override suspend fun requestMagicLink(request: RequestMagicLink.Request): RequestMagicLink.Response<*> {
+        // 404 means the invite token named no live invitation, so nothing was sent — the same
+        // undistinguished refusal accept gives, which never separates unknown from expired.
         val sent = authService.requestMagicLink(
             email = request.body.email.consumeEmail(),
             inviteToken = request.body.inviteToken,
@@ -51,6 +53,7 @@ class AuthController(
 
     override suspend fun verifyMagicLink(request: VerifyMagicLink.Request): VerifyMagicLink.Response<*> {
         val signIn = authService.verifyMagicLink(request.body.token) ?: return VerifyMagicLink.Response401
+        // Not readable from the request context: the tenant filter ran before this session existed.
         val activeTeamId = authService.startSession(signIn.user.id)
         return VerifyMagicLink.Response200(
             VerifiedSession(
@@ -70,6 +73,14 @@ class AuthController(
             ?.let { GetAuthMe.Response200(describeWithMoneyPool(describe(it, currentTeamGateway.findCurrentTeamId()))) }
             ?: GetAuthMe.Response401
 
+    /**
+     * `moneyPoolEnabled` lives in the Team's tenant schema, which is only on the request once a session
+     * existed before it. So only `/api/auth/me` fills it; the sign-in response leaves it null and the
+     * client refetches `/api/auth/me`.
+     *
+     * An unreadable tenant leaves it null, which the client reads as switched on, rather than failing
+     * `/api/auth/me`: that would lock the user out of the whole app over one tab's setting.
+     */
     private fun describeWithMoneyPool(user: AuthenticatedUser) =
         user.copy(moneyPoolEnabled = user.activeTeam?.let { readMoneyPoolEnabled() })
 
@@ -81,6 +92,15 @@ class AuthController(
             null
         }
 
+    /**
+     * [activeTeamId] is intersected with the memberships rather than reported as given, so the payload
+     * can only ever name a Team the caller actually has. `role` is read for that same Team.
+     *
+     * Act-as is the one case where the Active Team is *not* a membership: a Platform Admin inside a
+     * Team has an empty `teams` and is nonetheless scoped to that Team, as its ADMIN. Reporting it
+     * here is what lets the frontend's one route gate handle both worlds — and it is read off the
+     * grant the request pipeline already resolved, not re-derived (ADR-0024 §2).
+     */
     private fun describe(user: User, activeTeamId: TeamId?): AuthenticatedUser {
         val teams = authService.findTeamsFor(user.id)
         val actAs = actAsService.current()
@@ -89,6 +109,9 @@ class AuthController(
             id = user.id.produce(),
             email = user.email.produce(),
             displayName = user.displayName.value,
+            // Real membership first, synthesis second — the same precedence AuthorizationService
+            // applies. A caller who somehow held both would otherwise be shown admin UI that every
+            // write then refuses.
             role = activeTeam?.let { authService.findRoleIn(it.id, user.id)?.produce() }
                 ?: actAs?.let { Role.ADMIN.produce() },
             teams = teams.map { it.produce() },
@@ -103,6 +126,7 @@ class AuthController(
     }
 }
 
+// The Wirespec edge for a Team's public identity; the tenant schema is deliberately absent.
 internal fun TeamSummary.produce() = TeamRef(id = id.produce(), name = name.value, slug = slug.value)
 
 internal fun String.consumeUserId(): UserId = UserId(UUID.fromString(this))

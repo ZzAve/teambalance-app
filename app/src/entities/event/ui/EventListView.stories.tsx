@@ -5,7 +5,7 @@ import { Stack } from '@shared/testing/stack'
 import { makeAttendee, makeEvent, makeRoster } from '@shared/testing/event-fixtures'
 import { EventListView } from './EventListView'
 
-const NOW = new Date(2026, 7, 10, 9, 0)
+const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
 const on = (day: number) => new Date(2026, 7, day, 20, 0).toISOString()
 
 const meta = {

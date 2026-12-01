@@ -6,6 +6,11 @@ import type { Event, EventSeriesScope } from '@shared/api/events'
 import { makeEvent } from '@shared/testing/event-fixtures'
 import { buildAffectedPreview } from './series-affected'
 
+// CROSS-SEAM CONTRACT — the edit/delete split matrix lives in both this file's `series-affected.ts`
+// and the backend's `SeriesModification.planEdit/planDelete` and must stay in lockstep (ADR-0014).
+// This spec and the Kotlin `RecurrenceContractTest` read the SAME golden fixture, so a change to
+// either implementation that diverges from the pinned vectors fails its own suite in CI.
+
 interface SplitCase {
   name: string
   series: { id: string; startTime: string }[]

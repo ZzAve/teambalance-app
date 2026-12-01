@@ -28,6 +28,7 @@ class CreationCodeAdminController(
 
     override suspend fun createCreationCode(request: CreateCreationCode.Request): CreateCreationCode.Response<*> {
         val callerId = currentUserGateway.requireCurrentUserId()
+        // A malformed expiresAt throws DateTimeParseException → 400 (GlobalExceptionHandler).
         val expiresAt = request.body.expiresAt?.let { Instant.parse(it) }
         val created = creationCodeAdminService.create(callerId, expiresAt)
         return CreateCreationCode.Response201(created.toDto())

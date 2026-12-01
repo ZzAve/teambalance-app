@@ -28,6 +28,11 @@ class EventTypeController(
     ArchiveEventType.Handler,
     UnarchiveEventType.Handler {
 
+    /**
+     * Readable by any authenticated member — the pickers and the roster panel both need it. Archived
+     * types are excluded unless asked for; only the admin screen asks, so every other surface gets
+     * exactly the types a team can still choose.
+     */
     override suspend fun listEventTypes(request: ListEventTypes.Request): ListEventTypes.Response<*> {
         currentUserGateway.requireCurrentUserId()
         val includeArchived = request.queries.includeArchived == true
@@ -63,6 +68,8 @@ class EventTypeController(
         )
     }
 
+    // Soft delete: the type stops appearing in pickers, its events keep it and keep rendering. The
+    // optional migration moves those events onto another active type first, in the same transaction.
     override suspend fun archiveEventType(request: ArchiveEventType.Request): ArchiveEventType.Response<*> =
         ArchiveEventType.Response200(
             eventTypeService.archiveEventType(

@@ -8,6 +8,18 @@ export interface EligibleTypeGroup {
   events: Event[]
 }
 
+/**
+ * Bulk Attend is offered per type rather than as a single action over everything shown: a standing
+ * commitment is "I'm at every training", not "I'm at everything on this page", and a lone button
+ * spanning types made the member narrow the Event Type filter first just to express that. One
+ * button per type states its own scope and needs no filtering to be safe.
+ *
+ * Types are admin-configurable per team, so nothing here can privilege a particular name — the
+ * groups are whatever types the team actually uses and currently has blanks in.
+ *
+ * Ordered by size, then name: the biggest commitment is the one most worth a single tap, and the
+ * name tie-break keeps the row from reshuffling between two equally-sized types.
+ */
 export function groupByType(events: Event[]): EligibleTypeGroup[] {
   const byType = new Map<string, EligibleTypeGroup>()
 

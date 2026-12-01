@@ -57,6 +57,8 @@ export const Interactions: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
+    // Prove the layer is live rather than merely requested: the control's surface must resolve to
+    // the dark card token, not the cream one.
     const surface = region('From dark').getByRole('radiogroup')
     await expect(getComputedStyle(surface).backgroundColor).toBe('rgb(29, 27, 23)')
     await expect(document.documentElement.classList.contains('dark')).toBe(true)

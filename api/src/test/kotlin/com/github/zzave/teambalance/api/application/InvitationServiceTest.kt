@@ -28,6 +28,12 @@ import java.util.Base64
 import java.util.UUID
 import javax.crypto.AEADBadTagException
 
+// Records saves and always resolves a live invitation for the accept path (token hashing is not the
+// subject here — authorization is).
+//
+// `active` is deliberately separate from `live` and starts empty: `live` answers "some token was
+// presented and it resolves", while `active` answers "this team already has a link", which is the
+// question the idempotent mint asks. A team with no link yet is the state most tests want.
 private class FakeInvitationRepo(private var live: Invitation?) : InvitationRepository {
     val saved = mutableListOf<Invitation>()
     var expiredTeam: TeamId? = null
@@ -53,6 +59,12 @@ private class FakeInvitationRepo(private var live: Invitation?) : InvitationRepo
 
     override fun findById(invitationId: UUID): Invitation? = live?.takeIf { it.id == invitationId }?.asStored()
 
+    /**
+     * What a read would actually come back with: [consume] stamps `consumed_at` on the row in the real
+     * adapter, so a fake that kept handing back `consumedAt = null` would hide every bug about reading
+     * a spent link. Tracking consumption in a set and projecting it here keeps the single-use
+     * assertions readable while still telling callers the truth.
+     */
     private fun Invitation.asStored(): Invitation =
         if (id in consumed) copy(consumedAt = Instant.EPOCH) else this
     override fun findActiveByTeam(teamId: TeamId, now: Instant): Invitation? =
@@ -136,6 +148,9 @@ class InvitationServiceTest : FunSpec() {
             shouldThrow<NotTeamAdminException> { f.service.rotateInviteLink(callerId = nonAdmin, teamId = f.teamId) }
         }
 
+        // The expire and the mint must reach the port as ONE call: that single call is what the adapter
+        // makes atomic, so a failure to mint can't leave the team with no usable link. Two separate
+        // calls would be two transactions and would reintroduce that gap.
         test("rotateInviteLink hands the expire and the mint over as a single port call") {
             val f = newFixture()
             val result = f.service.rotateInviteLink(callerId = adminId, teamId = f.teamId)
@@ -226,6 +241,9 @@ class InvitationServiceTest : FunSpec() {
             f.routingGateway.lastPinned?.schemaName shouldBe f.directory.schemaOf(f.teamId)
         }
 
+        // The defect ADR-0025 fixes: the dialog re-minted whenever it had no in-memory link, which
+        // after a refresh was always, so a team accumulated an unbounded set of concurrently-valid
+        // credentials that no screen ever showed. A team has one link; asking again returns that one.
         test("generateInviteLink returns the team's existing link instead of minting a second") {
             val f = newFixture()
             val first = f.service.generateInviteLink(callerId = adminId, teamId = f.teamId)
@@ -257,6 +275,9 @@ class InvitationServiceTest : FunSpec() {
             )
         }
 
+        // Issue #465: the encrypted copy is bound to its team, so one copied into another team's row does not open.
+        // It throws rather than reading as "no link": generateInviteLink would otherwise mint a second live link
+        // beside the one whose hash still accepts joiners.
         test("a link encrypted for another team does not reveal, and generateInviteLink does not mint beside it") {
             val f = newFixture()
             linkIn(f, testCipher.encrypt("team-a-link", TokenCipher.aadOf(TeamId(UUID.randomUUID()), TokenCipher.Purpose.INVITE_LINK)))
@@ -266,6 +287,7 @@ class InvitationServiceTest : FunSpec() {
             f.invitations.saved.size shouldBe 0
         }
 
+        // Rows stored before #465 are rebound at startup (LinkTokenAadMigration); the service itself no longer opens them.
         test("a link stored without AAD no longer reveals") {
             val f = newFixture()
             linkIn(f, legacyEncrypt(ByteArray(32) { it.toByte() }, "a-link-stored-long-ago"))
@@ -296,6 +318,8 @@ class InvitationServiceTest : FunSpec() {
                 rotated.token.value
         }
 
+        // V011 expired every hash-only row, so this is unreachable in practice — but a stray one must
+        // read as "no link" (which the UI turns into an offer to generate) rather than throwing.
         test("activeInviteLink treats a pre-ADR-0025 hash-only link as no link") {
             val f = newFixture()
             f.invitations.active = Invitation(
@@ -313,6 +337,7 @@ class InvitationServiceTest : FunSpec() {
             f.service.activeInviteLink(callerId = adminId, teamId = f.teamId) shouldBe null
         }
 
+        // ...and the mint must not be blocked by one either, or such a team could never get a link.
         test("generateInviteLink replaces a pre-ADR-0025 hash-only link with a readable one") {
             val f = newFixture()
             f.invitations.active = Invitation(
@@ -410,6 +435,10 @@ class InvitationServiceTest : FunSpec() {
                 admin.token.value
         }
 
+        // The pre-send gate has to agree with the accept path about what "live" means, or a magic-link
+        // request succeeds, an email goes out, and verification then fails on a link that was already
+        // spent — landing the joiner on ?invite=unavailable, the exact round trip this gate exists to
+        // avoid. Expiry was checked; consumption was not.
         test("findPendingInvitation refuses a single-use admin link that has already been accepted") {
             val f = newFixture()
             val admin = f.service.generateAdminInviteLink(callerId = adminId, teamId = f.teamId)

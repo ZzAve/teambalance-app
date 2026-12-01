@@ -28,6 +28,10 @@ export interface EventInput {
   endTime?: string
   location?: string
   references?: EventReference[]
+  // Replace semantics, exactly like `references`: the server takes the body as the event's new whole
+  // requirement, and reads an ABSENT rosterOverride as "drop back to inheriting the type default".
+  // So an edit form that does not carry the event's current value silently erases it — every caller
+  // of useUpdateEvent must pass this through, even when its own UI never edits it.
   rosterOverride?: RosterRequirement
 }
 
@@ -48,6 +52,8 @@ export function useEvent(id: string) {
     queryKey: ['events', id],
     queryFn: async () => {
       const res = await api.getEvent({ id })
+      // A missing event is a resolved-but-empty result, not a query error, so the detail page can
+      // tell "not found" apart from a real load failure (500/network) and render each distinctly.
       if (res.status === 404) return null
       return res.body
     },
@@ -64,6 +70,7 @@ export function useCreateEvent() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['events'] }),
+        // The match feed's findings are computed from the events.
         queryClient.invalidateQueries({ queryKey: ['match-feed'] }),
       ]),
   })
@@ -79,6 +86,7 @@ export function useUpdateEvent() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['events'] }),
+        // The match feed's findings are computed from the events.
         queryClient.invalidateQueries({ queryKey: ['match-feed'] }),
       ]),
   })
@@ -92,6 +100,7 @@ export function useDeleteEvent() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['events'] }),
+        // The match feed's findings are computed from the events.
         queryClient.invalidateQueries({ queryKey: ['match-feed'] }),
       ]),
   })

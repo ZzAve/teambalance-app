@@ -23,7 +23,11 @@ class ActiveTeamService(
     fun teamsOf(userId: UserId): List<TeamSummary> = teamRepository.findTeamsOf(userId.value)
 
     /**
-     * Where the caller lands with no Team named. Null when they have several and remember none.
+     * Where the caller lands with no Team named. Null when they have several and remember none —
+     * there is no defensible pick, so the choice becomes theirs.
+     *
+     * The remembered Team is re-verified rather than trusted: sessions slide for four weeks
+     * (ADR-0015), long enough to outlive the membership behind them.
      */
     fun resolveLanding(userId: UserId): TenantRouting? =
         userRepository.findLastActiveTeamId(userId)
@@ -38,13 +42,18 @@ class ActiveTeamService(
         teamRepository.findBySlug(slug)?.takeIf { activate(userId, it.id) != null }
 
     /**
-     * Signs the caller into their landing Team.
+     * Signs the caller into their landing Team. Clearing is unconditional precisely because pinning
+     * is not: a sign-in over a live session would otherwise inherit the previous caller's tenant.
      */
     fun pinLanding(userId: UserId): TeamId? {
         tenantRoutingGateway.clearRouting()
         return resolveLanding(userId)?.also(tenantRoutingGateway::pinRouting)?.teamId
     }
 
+    /**
+     * Re-pinning is the session-memo invalidation, not a cache refresh — later requests read the memo
+     * without touching the database, so a switch that skipped this would keep serving the old tenant.
+     */
     private fun makeActive(userId: UserId, routing: TenantRouting) {
         userRepository.rememberActiveTeam(userId, routing.teamId)
         tenantRoutingGateway.pinRouting(routing)

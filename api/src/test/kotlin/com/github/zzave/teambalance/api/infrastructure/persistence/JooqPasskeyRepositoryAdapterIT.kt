@@ -57,6 +57,7 @@ class JooqPasskeyRepositoryAdapterIT : TeamBalanceIT() {
         .attestationClientDataJSON(Bytes(byteArrayOf(6)))
         .label(label)
         .created(created)
+        // As Spring's builder does for a new record.
         .lastUsed(created)
         .build()
 

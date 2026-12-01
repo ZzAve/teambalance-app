@@ -207,6 +207,7 @@
             <li>
               <h3>{{step1Title}}</h3>
               <p id="step1-text">{{step1Text}}</p>
+              <!-- Without the script the form opens the app's login page; the input has no name, so the email is never sent or put in a URL. -->
               <form class="request" action="https://app.teambalance.nl/login" method="get" novalidate data-request>
                 <label class="field-label" for="email">{{emailLabel}}</label>
                 <div class="field">

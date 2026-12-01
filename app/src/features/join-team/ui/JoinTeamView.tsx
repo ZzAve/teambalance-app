@@ -13,6 +13,10 @@ interface JoinTeamViewProps {
   error?: string | null
 }
 
+/**
+ * value/onChange are controlled by the route container rather than owned locally, so a failed submit can be
+ * retried without losing what was pasted.
+ */
 export function JoinTeamView({ value, onChange, onSubmit, submitting, error }: JoinTeamViewProps) {
   const { t } = useTranslation()
   const canSubmit = value.trim().length > 0 && !submitting

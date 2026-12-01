@@ -5,6 +5,9 @@ import { Stack } from '@shared/testing/stack'
 import { darkMode } from '../../../../.storybook/modes'
 import { AttendanceToggle, type AttendanceState } from './AttendanceToggle'
 
+// Token-sensitive component (ADR-0035 §3): the pressed states carry the semantic attendance colours
+// (green/gold/red), which a token or Tailwind bump can break in dark while light stays green. Modes
+// at the meta level give every state a light *and* a dark baseline.
 const VARIANTS: Record<string, { value: AttendanceState; disabled?: boolean }> = {
   attending: { value: 'ATTENDING' },
   maybe: { value: 'MAYBE' },
@@ -34,6 +37,8 @@ async function expectPressed(canvas: ReturnType<typeof within>, pressedName: str
 }
 
 export const Gallery: Story = {
+  // Unused by render below — every variant supplies its own `value` — but required to satisfy the
+  // story's prop contract (`value` is required on AttendanceToggle).
   args: { value: 'ATTENDING' },
   render: (args) => (
     <Stack

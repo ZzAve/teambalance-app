@@ -45,6 +45,7 @@ class SpaStaticResourcesIT : TeamBalanceIT() {
         test("the API and /internal keep their rules") {
             perform(get("/api/events")).status shouldBe 401
             perform(get("/api/no-such-route")).status shouldBe 401
+            // Public in this profile (InternalEndpointGuardFilter guards it in prod); it must not become the SPA.
             perform(get("/internal/actuator/health")).contentAsString shouldNotContain "spa-fixture"
         }
 

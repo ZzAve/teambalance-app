@@ -8,6 +8,8 @@ function keys(catalogue: object, prefix = ''): string[] {
   )
 }
 
+// A missing Dutch key falls back to English at runtime, silently; this is what fails CI instead
+// (ADR-0043 §2). English is the source catalogue, so an unknown key in code already fails `tsc`.
 describe('the nl and en catalogues', () => {
   it('have exactly the same keys', () => {
     expect(keys(nl).sort()).toEqual(keys(en).sort())

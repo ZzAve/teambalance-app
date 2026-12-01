@@ -19,6 +19,7 @@ export function MemberFace({
   return (
     <div className="relative">
       <Avatar userId={userId} name={name} size={size} photoUrl={photoVersion ? teamPhotoUrl(userId, photoVersion) : undefined} />
+      {/* The API sends null for "no number" although the generated type says undefined. */}
       {typeof shirtNumber === 'number' && (
         <span
           aria-label={t('member.shirtNumber', { number: shirtNumber })}

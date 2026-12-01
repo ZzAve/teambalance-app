@@ -18,5 +18,6 @@ data class PotentialEvent(
     val location: EventLocation?,
     val references: List<EventReference> = emptyList(),
     val recurringGroup: UUID? = null,
+    // Null means "inherit the event type's default", dynamically — see Event.rosterOverride.
     val rosterOverride: RosterRequirement? = null,
 )

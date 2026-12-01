@@ -20,6 +20,8 @@ import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 
+// Spec-dedicated ids/schemas so the one-team-per-user guard and the shared (no-rollback) Testcontainers
+// DB don't bleed between specs. Each test that must actually create a team uses a fresh founder + name.
 @AutoConfigureMockMvc
 class CreateTeamControllerIT : TeamBalanceIT() {
 
@@ -179,6 +181,9 @@ class CreateTeamControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isForbidden)
         }
 
+        // ADR-0019 §3's 409 ALREADY_IN_TEAM is lifted (ADR-0023 §4). Both Teams exist afterwards and
+        // both memberships are real — the routing layer no longer has an opinion about how many a
+        // person may have.
         test("a founder already in a team may create a second one") {
             val founder = UUID.randomUUID().toString()
             seedUser(founder, "already-${founder.take(8)}@test.com")
@@ -202,6 +207,9 @@ class CreateTeamControllerIT : TeamBalanceIT() {
             ) shouldBe "create-it-second"
         }
 
+        // The only end-to-end exercise of TeamRepository.existsBySlug: every other test of the
+        // slug-taken rule runs against an in-memory fake, so nothing proved the pre-check's SQL
+        // actually matches a stored slug. It must trip *before* provisioning, hence the schema check.
         test("a slug already taken returns 409 TEAM_SLUG_TAKEN and provisions nothing") {
             val founder = UUID.randomUUID().toString()
             val other = UUID.randomUUID().toString()
@@ -247,6 +255,7 @@ class CreateTeamControllerIT : TeamBalanceIT() {
         test("creating a team without an authenticated user returns 401") {
             mockMvc.perform(
                 MockMvcRequestBuilders.post("/api/teams")
+                    // A valid token, so the 401 is the authentication rule and not the CSRF check.
                     .with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"name":"Nope","slug":"nope","creationCode":"whatever"}"""),

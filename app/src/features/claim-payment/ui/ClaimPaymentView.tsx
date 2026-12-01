@@ -32,11 +32,18 @@ interface ClaimPaymentViewProps {
 const SELECT =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-small focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50'
 
+/**
+ * The IBAN never reaches the client, so it is only a switch.
+ *
+ * The row loses this control once the claim is stored, so after a success focus goes to the row, not to
+ * the button that is about to disappear.
+ */
 export function ClaimPaymentView({ variant, userId, members = [], name, amount, isSaving = false, error, onDismissError, onClaim }: ClaimPaymentViewProps) {
   const { t } = useTranslation()
   const uid = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const claimed = useRef(false)
+  // The row, kept before closing: the pool may refetch and unmount this view during the close animation.
   const row = useRef<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)
   const [useName, setUseName] = useState(true)
@@ -52,7 +59,7 @@ export function ClaimPaymentView({ variant, userId, members = [], name, amount, 
     try {
       await onClaim({ userId: target, useName, useIban })
     } catch {
-      return
+      return // the container shows why; what was chosen stays
     }
     claimed.current = true
     row.current = trigger.current?.closest('li') ?? null
@@ -90,6 +97,7 @@ export function ClaimPaymentView({ variant, userId, members = [], name, amount, 
         <SheetContent
           onCloseAutoFocus={(event) => {
             if (!claimed.current) return
+            // The button is removed once the pool refetches: land on the row, which stays.
             event.preventDefault()
             row.current?.focus()
           }}
@@ -144,6 +152,7 @@ export function ClaimPaymentView({ variant, userId, members = [], name, amount, 
               </p>
             )}
             <div className="flex gap-2">
+              {/* Closes through the Root's onOpenChange, which also clears a shown error. */}
               <SheetClose asChild>
                 <Button type="button" variant="outline" className="flex-1" disabled={isSaving}>
                   {t('claim.cancel')}

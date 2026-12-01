@@ -19,6 +19,16 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// This spec runs against its OWN tenant schema, not the shared `public` one every other IT uses.
+// It archives event types — including, deliberately, all but one of the seeded ones — and event
+// types are tenant-schema rows, so doing that in `public` would hide Training/Match/Other from every
+// other spec that reads them. The team, members and positions still come from the platform schema.
+// Fixture user ids are namespaced `b2190000-…` after this feature's issue (#219). Every IT shares
+// one `public` schema and `tb_add_member` is ON CONFLICT DO NOTHING, so two specs claiming the same
+// id silently share a member — and whichever seeds first decides their role. That is not
+// hypothetical: these specs originally used `…0000d1`-`…0000d3`, which #242 later took for
+// EventControllerTest's setters, turning this spec's admin into a plain USER and every admin-gated
+// write into a 403. An issue-scoped prefix makes a future collision implausible rather than lucky.
 private const val ADMIN_USER_ID = "b2190000-0000-0000-0000-000000000021"
 private const val MEMBER_USER_ID = "b2190000-0000-0000-0000-000000000022"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
@@ -156,6 +166,8 @@ class EventTypeAdminIT : TeamBalanceIT() {
             listTypes().andExpect(jsonPath("$.eventTypes[?(@.id == '$fromId')].archived").value(false))
         }
 
+        // Without this a team can archive its way to zero types and then be unable to create an
+        // event at all, with no way back through the UI.
         test("the last active type cannot be archived") {
             seedTeam()
             val ids = activeTypeIds()
@@ -251,6 +263,8 @@ class EventTypeAdminIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.code").value("UNKNOWN_ROSTER_POSITION"))
         }
 
+        // Config is admin-only; reading the vocabulary is not, because every picker and the roster
+        // panel need it.
         test("a non-admin may read event types but may not write them") {
             seedTeam()
             seedMember(MEMBER_USER_ID, "admin-member@test.com", null)
@@ -275,6 +289,9 @@ class EventTypeAdminIT : TeamBalanceIT() {
             archive(id, migrateTo = null, asUser = MEMBER_USER_ID).andExpect(status().isForbidden)
         }
 
+        // What the delete confirmation reports before an admin agrees to it.
+        // Its own position, because the counts are cumulative: other tests in this spec target
+        // SETTER, and a shared one would make the expected numbers depend on execution order.
         test("position usage reports the types, events and members that would be touched") {
             seedTeam()
             val counted = "Admin Counted"
@@ -385,6 +402,9 @@ class EventTypeAdminIT : TeamBalanceIT() {
             id,
         )!!
 
+    // Positions are tenant rows since ADR-0025, so they belong in the schema this spec routes to
+    // (`loginAs(..., tenant = SCHEMA)`), not in the platform schema. It is also where they have to be for a
+    // target to reference one — event_type_position_targets.position_id is a real foreign key now.
     private fun positionId(label: String): UUID {
         jdbcTemplate.update(
             "INSERT INTO $SCHEMA.positions (id, label) VALUES (gen_random_uuid(), ?) ON CONFLICT DO NOTHING",
@@ -422,6 +442,8 @@ class EventTypeAdminIT : TeamBalanceIT() {
         val label = position?.let { "'$it'" } ?: "NULL"
         jdbcTemplate.execute("SELECT public.tb_add_member('$TEAM_ID'::uuid, '$userId'::uuid, '$role', $label)")
         if (position != null) {
+            // tb_add_member seeds the profile into the team's own schema; this spec routes elsewhere
+            // by header, so the profile it reads back has to be written here explicitly.
             jdbcTemplate.update(
                 "INSERT INTO $SCHEMA.member_profiles (user_id, display_name, position_id) " +
                     "VALUES (?::uuid, ?, (SELECT id FROM $SCHEMA.positions WHERE lower(label) = lower(?))) " +

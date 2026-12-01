@@ -32,6 +32,11 @@ internal fun fixture(name: String): String =
 internal const val FAKE_USER_ID = 1_000_001L
 internal const val FAKE_ACCOUNT_ID = 2_000_001L
 
+/**
+ * A local stand-in for the Bunq API: the installation, device and session setup, and the three reads, answering with
+ * recorded sandbox bodies (identifiers replaced by obviously fake ones). Answers are signed with a key the fake hands
+ * out as the server public key, as Bunq does, so the SDK's own checks run. Every request is kept in [seen].
+ */
 internal class FakeBunqServer : AutoCloseable {
     private val keys: SigningKeys = BunqSigningKeysGenerator.generateBunqSigningKeys()
     private val routes = CopyOnWriteArrayList<Pair<Pair<String, Regex>, () -> Reply>>()

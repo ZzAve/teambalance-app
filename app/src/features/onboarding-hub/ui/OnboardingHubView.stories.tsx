@@ -42,6 +42,7 @@ export const Shells: Story = {
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {
+    // The accessible name includes the helper text, so match by substring rather than exact.
     await userEvent.click(canvas.getByRole('button', { name: /^I have an invite/ }))
     await expect(args.onChooseJoin).toHaveBeenCalled()
   },

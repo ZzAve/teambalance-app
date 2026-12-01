@@ -31,6 +31,8 @@ export function usePendingAttendanceEvents(): string[] {
 
 export function useSetAttendance() {
   const queryClient = useQueryClient()
+  // Who is writing, which is not always whose row is written (ADR-0003): the optimistic patch stamps
+  // this as the row's `changedBy` so attribution does not lag the answer it belongs to.
   const actorId = useCurrentUser()?.id ?? null
   return useMutation({
     mutationKey: SET_ATTENDANCE,
@@ -60,6 +62,15 @@ interface BulkAttendVars {
   eventIds: string[]
 }
 
+/**
+ * Bulk Attend (ADR-0020) — fills every shown, unanswered, future event in one call. No optimistic
+ * update here, unlike the single toggle: the tap changes many cards at once and the server may
+ * legitimately create fewer rows than were asked for (a race, a just-past event), so the honest
+ * refresh is to invalidate and let the list re-render from the response.
+ *
+ * Resolves to the ids the server actually created — that list, not the ids we sent, is what Undo
+ * must be handed.
+ */
 export function useBulkAttend() {
   const queryClient = useQueryClient()
   return useMutation({

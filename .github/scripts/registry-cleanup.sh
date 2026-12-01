@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Usage: registry-cleanup.sh   (env: SCW_DEFAULT_REGION; DRY_RUN=1 prints the decisions and deletes nothing)
 #
-# A tag that a Serverless Container runs is always kept: Scaleway pulls the image again on a cold start.
+# Deletes old tags of the API images in the `teambalance` registry namespace. CI pushes `api:<sha>` and
+# `api-stg:<sha>` on every run, so without this the registry only grows. A tag whose commit is on
+# origin/main is kept 90 days, any other tag (PR, deploy* branch, hand-pushed) 7 days. The repo
+# squash-merges, so a PR's commit never lands on main. A tag that a Serverless Container runs is
+# always kept: Scaleway pulls the image again on a cold start. Needs full git history (fetch-depth: 0).
 set -euo pipefail
 region="${SCW_DEFAULT_REGION:-fr-par}"
 dry_run="${DRY_RUN:-0}"
 
 in_use="$(scw container container list region="$region" -o json | jq -r '.[] | .image // .registry_image // empty')"
+# Fail safe: an empty list (e.g. a renamed field) must stop the run, not let it delete a running image.
 [ -n "$in_use" ] || { echo "::error::found no image in use by any container; deleting nothing"; exit 1; }
 namespace_id="$(scw registry namespace list name=teambalance region="$region" -o json | jq -r '.[0].id')"
 

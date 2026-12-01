@@ -17,6 +17,8 @@ export function ManagePositions() {
   const renamePosition = useRenamePosition()
   const setPositionKind = useSetPositionKind()
   const deletePosition = useDeletePosition()
+  // The delete dialog's target, lifted here only so its usage can be fetched — the dialog itself
+  // stays the View's own local state.
   const [usageTarget, setUsageTarget] = useState<Position | null>(null)
   const { data: usage } = usePositionUsage(usageTarget?.id ?? null)
 

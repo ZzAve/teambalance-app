@@ -14,6 +14,10 @@ interface InvitationRepository {
     /**
      * The invitation by its own id, regardless of expiry or consumption — expiry is the caller's check,
      * exactly as it is on [findByTokenHash].
+     *
+     * The id-shaped read exists because a sign-in requested from an Invite Link remembers the
+     * invitation rather than the token (#342): the plaintext never reaches the magic-link record, so
+     * accept-on-verification cannot go back through the hash.
      */
     fun findById(invitationId: UUID): Invitation?
 

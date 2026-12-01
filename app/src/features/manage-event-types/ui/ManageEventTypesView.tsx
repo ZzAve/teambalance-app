@@ -273,6 +273,11 @@ interface ArchiveDialogProps {
   onConfirm: (id: string, migrateEventsTo?: string) => void
 }
 
+/**
+ * The archive confirmation. It leads with the migration offer rather than burying it, because
+ * moving the events somewhere still visible is almost always what an admin wants — keeping them on
+ * a type that no longer appears in any picker is the fallback, not the default.
+ */
 function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: ArchiveDialogProps) {
   const { t } = useTranslation()
   const [migrateTo, setMigrateTo] = useState<string>('')

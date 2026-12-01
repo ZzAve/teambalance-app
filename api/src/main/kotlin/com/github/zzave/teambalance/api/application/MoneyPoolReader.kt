@@ -14,6 +14,13 @@ import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.LocalDate
 
+/**
+ * Reads a team's money pool from Bunq, for the cache to remember. The cache calls it outside a request
+ * (a refresh runs in the background), so it sets the tenant itself.
+ *
+ * SECURITY: the tenant comes from the key of a cache entry, and an entry is made only by
+ * [MoneyPoolService.getMoneyPool], with the tenant of the request it serves.
+ */
 class MoneyPoolReader(
     private val connectionRepository: BunqConnectionRepository,
     private val seasonRepository: SeasonRepository,
@@ -22,6 +29,15 @@ class MoneyPoolReader(
     private val clock: Clock,
     private val tenantScopeGateway: TenantScopeGateway,
 ) {
+    /**
+     * A stored grant that does not decrypt or that Bunq rejects is [MoneyPool.Rejected]; any other failure
+     * reaching Bunq is [MoneyPool.Unavailable].
+     *
+     * Reads the connection at the time of the call: the cache drops the answer of a read that an evict
+     * overtook, so a connect cannot leave the outcome of the grant it replaced behind. A connection that
+     * is gone, or whose account is no longer [account], has nothing to report for this key; it is
+     * [MoneyPool.Unavailable], which the cache keeps only for its retry interval.
+     */
     fun read(tenant: TenantRouting, account: BunqAccountId): MoneyPool =
         tenantScopeGateway.within(tenant) {
             val connection = connectionRepository.find()?.takeIf { it.accountId == account }
@@ -44,6 +60,7 @@ class MoneyPoolReader(
         }
     }
 
+    /** Class name at WARN; the grant is passed into the call, so an exception message could carry it. */
     private fun logFailure(e: Exception) {
         log.warn("Reading the money pool from Bunq failed: ${e.javaClass.simpleName}")
         log.debug("Reading the money pool from Bunq failed", e)

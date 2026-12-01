@@ -27,6 +27,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * Two routes, because they are mapped in two ways: the calendar feed by a hand-written
+ * `@GetMapping`, the calendar-link delete by the Wirespec-generated controller interface.
+ */
 @ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
 @ContextConfiguration(initializers = [OtlpMetricsExportIT.ReceiverUrl::class])

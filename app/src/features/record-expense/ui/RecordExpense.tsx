@@ -29,11 +29,13 @@ export function RecordExpense({ today }: { today: string }) {
         setOpen(next)
         if (!next) record.reset()
       }}
+      // Under act-as the viewer is a Platform Admin, not a member of the team: nobody is preselected.
       userId={user && !user.actAs ? user.id : ''}
       members={isAdmin ? (members ?? []) : undefined}
       today={today}
       readTotal={readReceiptTotal}
       isPending={record.isPending}
+      // A failed receipt upload closes the sheet (the expense is saved), so it is a toast, not a form error.
       error={failure && failure !== 'RECEIPT_FAILED' ? failure : undefined}
       onSubmit={(expense) =>
         record.mutate(expense, {

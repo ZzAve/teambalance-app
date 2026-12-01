@@ -11,7 +11,6 @@ import com.github.zzave.teambalance.api.domain.model.ActAs
  * admin of whatever tenant it happened to be routed to (ADR-0024 §2).
  */
 interface ActAsGateway {
-    /** The grant in force for this request, or null when there is none. */
     fun current(): ActAs?
 
     /**

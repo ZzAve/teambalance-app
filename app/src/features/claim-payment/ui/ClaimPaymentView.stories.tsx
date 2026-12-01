@@ -84,6 +84,7 @@ export const Shells: Story = {
     await expect(await alertFor('Nothing to store')).toHaveTextContent('Nothing to store')
     await close()
 
+    // Last: a sheet that is saving ignores Escape, so it stays open.
     const saving = await open(region('Saving'), MINE)
     await expect(saving.getByRole('button', { name: 'Linking…' })).toBeDisabled()
     await expect(saving.getByRole('button', { name: 'Cancel' })).toBeDisabled()

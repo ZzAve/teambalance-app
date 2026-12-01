@@ -40,7 +40,7 @@ for (const fig of $$('[data-clip]')) {
   const toggle = $('.clip-toggle', fig)
   let paused = reduced.matches
   let visible = false
-  fig.classList.add('pre')
+  fig.classList.add('pre') // CSS tilts the phone until .in; without this script it stays upright
   const sync = () => {
     if (visible && !paused) {
       // Blocked autoplay (e.g. iOS Low Power Mode): show Play, so one tap starts it.
@@ -51,6 +51,7 @@ for (const fig of $$('[data-clip]')) {
     } else video.pause()
     toggle.textContent = paused ? copy.clipPlay : copy.clipPause
   }
+  // A quarter of the clip is enough, so it also plays in a short landscape window.
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     if (visible) fig.classList.add('in')

@@ -4,6 +4,15 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
+/**
+ * The type IS the guard, so
+ * holding a [HexColor] anywhere in the domain is proof the value is a renderable CSS colour.
+ *
+ * The values below are the ones that actually exist: `#249E6C` is seeded by
+ * `V002__seed_event_types.sql` (upper case), while the test fixtures use lower case — so the guard
+ * has to accept both. Everything wider than six digits is rejected on shape *and* would not fit the
+ * `VARCHAR(7)` column.
+ */
 class HexColorTest : FunSpec({
 
     test("accepts a six-digit hex triplet in either case") {

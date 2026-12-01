@@ -1,5 +1,11 @@
 import type { RelativeLabel } from '../lib/relative-event-label'
 
+/**
+ * `solid` is a hue-neutral ink pill — deliberately not a semantic colour, so an imminent event
+ * reads as urgent without competing with the attendance greens/golds/reds. `quiet` is muted grey
+ * text with no pill: present, but not shouting. Events past the window render nothing at all
+ * (`relativeEventLabel` returns null), so this component is never asked to render an empty state.
+ */
 export function RelativeTimeLabel({ label }: { label: RelativeLabel }) {
   if (label.emphasis === 'solid') {
     return (

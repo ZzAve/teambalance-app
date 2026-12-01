@@ -2,12 +2,21 @@ package com.github.zzave.teambalance.api.infrastructure.multitenancy
 
 import com.github.zzave.teambalance.api.domain.model.ActAs
 
+/**
+ * The **Act-as** state resolved for the current request, set alongside [TenantContext] and
+ * [CurrentTeamContext] by [SessionTenantContextFilter] from the *same* grant — so the schema a write
+ * lands in, the team it is attributed to, and the authorization that permitted it can never diverge.
+ */
 object ActAsContext {
     private val current = InheritableThreadLocal<ActAs>()
     private val expired = InheritableThreadLocal<ActAs>()
 
     fun set(actAs: ActAs) = current.set(actAs)
 
+    /**
+     * Records the episode this request entered and has since lost. Held apart from [set] so it can
+     * never be mistaken for a live grant: it explains a refusal, it does not authorize anything.
+     */
     fun markLapsed(actAs: ActAs) = expired.set(actAs)
 
     fun get(): ActAs? = current.get()

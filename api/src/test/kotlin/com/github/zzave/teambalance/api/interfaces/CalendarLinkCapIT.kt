@@ -21,6 +21,18 @@ import java.util.concurrent.atomic.AtomicInteger
 
 private const val CONTENDERS = 8
 
+/**
+ * The three-link cap, against real concurrency — the only place it can be proven.
+ *
+ * `CalendarLinkService` used to count and then save. At READ COMMITTED two near-simultaneous creates
+ * from one member both read the same count and both proceeded, so a double-click could leave four
+ * year-long credentials where the cap allows three. The invariant now travels with the write
+ * (`saveWithinCap`), held by a transaction-scoped advisory lock keyed on the member — and this is the
+ * spec that says the lock is load-bearing: remove it and the assertions below go above three.
+ *
+ * Deliberately at the port rather than through MockMvc: one port call is the unit of atomicity, so
+ * that is the seam worth hammering, and it keeps the race out of the servlet stack.
+ */
 class CalendarLinkCapIT : TeamBalanceIT() {
 
     @Autowired
@@ -57,6 +69,13 @@ class CalendarLinkCapIT : TeamBalanceIT() {
         }
     }
 
+    /**
+     * Fires [contenders] creates at once and returns how many were accepted.
+     *
+     * Raw threads started after the tenant is bound, not a pool: `TenantContext` is an
+     * `InheritableThreadLocal`, so a thread inherits the schema at *creation*, and a pooled thread may
+     * predate it. The latch is what makes the attempts actually overlap rather than queue.
+     */
     private fun raceToCreate(contenders: Int): Int {
         val accepted = AtomicInteger()
         val start = CountDownLatch(1)

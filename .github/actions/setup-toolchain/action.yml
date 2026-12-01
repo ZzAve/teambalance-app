@@ -28,6 +28,8 @@ runs:
 
     - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
+    # The SPA and Storybook import the Wirespec-generated TS client (gitignored, emitted by
+    # Gradle into app/src/shared/api/generated); generate it before any Vite build.
     - name: Generate Wirespec TypeScript client
       if: ${{ inputs.wirespec == 'true' }}
       shell: bash
@@ -39,6 +41,10 @@ runs:
       run: npm ci
       working-directory: app
 
+    # The Chromium binary only changes when Playwright's version does, so cache
+    # ~/.cache/ms-playwright keyed on the lockfile. On a hit we skip the (slow)
+    # browser download and only re-run install-deps, which installs the apt
+    # system libraries that live outside the cached directory.
     - name: Cache Playwright browsers
       if: ${{ inputs.playwright == 'true' }}
       id: playwright-cache

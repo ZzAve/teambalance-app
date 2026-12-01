@@ -40,6 +40,7 @@ class DemoTeamSeeder(
         seedBunqConnection()
     }
 
+    // The fake Bunq accepts a grant it never issued. The grant is encrypted for the demo team, as MoneyPoolService opens it.
     private fun seedBunqConnection() {
         val grant = grantSeal.seal(BunqGrant(SEEDED_GRANT), DemoPersona.TEAM_ID)
         JdbcTemplate(dataSource).update(
@@ -58,6 +59,7 @@ class DemoTeamSeeder(
     private companion object {
         const val SEEDED_GRANT = "fake:demo:seeded"
 
+        /** The fake Bunq's demo account, with the ~€87 balance (FakeBunqGatewayAdapter). */
         const val FAKE_BUNQ_DEMO_ACCOUNT = "fake-demo-account"
     }
 }

@@ -5,6 +5,11 @@ import org.springframework.beans.factory.InitializingBean
 import org.springframework.context.annotation.DependsOn
 import org.springframework.stereotype.Component
 
+/**
+ * Runs during context refresh as an [InitializingBean] (mirroring [PlatformSchemaInitializer]) so it
+ * completes before boot is "done", closing the startup race. `@DependsOn` orders it after
+ * [PlatformSchemaInitializer], which creates `public.teams` — the source of truth this reads.
+ */
 @Component
 @DependsOn("platformSchemaInitializer")
 class StartupTenantMigrationRunner(

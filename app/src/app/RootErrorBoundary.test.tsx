@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { RootErrorBoundary } from './RootErrorBoundary'
 
+// The prod crash surfaced as React's onUncaughtError with the thrown value `undefined` — an error
+// that escaped every boundary and blanked the root. This boundary must catch exactly that (a thrown
+// primitive/undefined, not just an Error) and render the themed retry screen instead of nothing.
 function Thrower({ value }: { value: unknown }): never {
   throw value
 }

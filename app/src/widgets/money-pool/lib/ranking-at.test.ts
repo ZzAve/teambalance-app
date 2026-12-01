@@ -16,6 +16,7 @@ const pay = (date: string, amount: number, memberId?: string, direction: Payment
 })
 const nameOf = (id: string) => id.toUpperCase()
 const TODAY = '2026-11-09'
+// Newest first, like the API.
 const PAYMENTS = [
   pay('2026-10-20', 300, 'b'),
   pay('2026-10-20', 100, 'a'),

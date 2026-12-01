@@ -1,6 +1,18 @@
 import { registerSW } from 'virtual:pwa-register'
 import { decideUpdateAction } from '@shared/lib/update-decision'
 
+// The service-worker update lifecycle, owned at module level so it runs at bootstrap — before, and
+// independent of, any React render (see index.tsx, which calls registerAppServiceWorker outside the
+// router).
+//
+// Why not keep this inside a component (it used to live in SwUpdateManager, mounted by RootLayout)?
+// Because the one moment we most need an update to apply is exactly when the shell fails to render:
+// an errored session probe drops us on the router's error fallback, or a bad build crashes the tree
+// — RootLayout never mounts, so a component-owned registration never runs, a waiting new worker
+// sits unactivated forever, and the client is stranded on the broken build that can no longer
+// update itself. A crashed/error-fallback load is always a fresh, pre-interaction one, so the
+// decision table below resolves it to `auto`/`activate` and we self-heal.
+
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
 
 let hasInteracted = false
@@ -10,6 +22,8 @@ let registered = false
 let updateSW: (reloadPage?: boolean) => Promise<void> = () => Promise.resolve()
 let promptListener: ((show: boolean) => void) | null = null
 
+// First real input this session flips hasInteracted — past this point a silent auto-reload would read
+// as an interruption, so the decision table stops auto-applying.
 if (typeof window !== 'undefined') {
   const mark = () => {
     hasInteracted = true

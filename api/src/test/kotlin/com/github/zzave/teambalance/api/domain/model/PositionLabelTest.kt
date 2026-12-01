@@ -4,6 +4,11 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
+/**
+ * The blank cases are the deliberate *non*-guard: a blank label is rejected by the service (the
+ * write path), not by the type, because V003 backfilled labels from the merely-NOT-NULL `team_role`
+ * column and a type-level guard would turn reading such a row into a 500 rather than a 400.
+ */
 class PositionLabelTest : FunSpec({
 
     test("accepts a label up to the cap, built directly") {

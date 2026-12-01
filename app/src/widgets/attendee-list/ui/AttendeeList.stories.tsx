@@ -23,6 +23,8 @@ const att = (
   ...overrides,
 })
 
+// Matches makeRoster(): Setter 2/2, Libero 1/1, Middle 1 of 2 — a mix of answers so the tints and the
+// collapsed pills (green / gold / red / neutral) all show, and one Unassigned member, last.
 const ROSTER_PEOPLE: AttendanceEntry[] = [
   att('u-set1', 'Sanne', 'Setter'),
   att('u-set2', 'Sofia', 'Setter', { state: 'MAYBE' }),
@@ -61,6 +63,8 @@ export const Data: Story = {
   play: async ({ canvas }) => {
     const heading = (name: string) => within(canvas.getByRole('heading', { name }).parentElement!)
 
+    // Setter's two people are one Going and one Maybe, so the fraction counts the *attending* member
+    // rather than the roster's server-side 2/2: the heading can never contradict the rows beneath it.
     await expect(heading('Setter').getByText('needs 1 more')).toBeInTheDocument()
     await expect(heading('Setter').getByText('1/2')).toBeInTheDocument()
     await expect(heading('Libero').getByText('covered')).toBeInTheDocument()

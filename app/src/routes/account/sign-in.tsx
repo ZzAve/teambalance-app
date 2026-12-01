@@ -18,6 +18,11 @@ export const Route = createFileRoute('/account/sign-in')({
   component: AccountSignInPage,
 })
 
+/**
+ * Thin container for the email, passkeys and Personal Photo screen. The member fetch only decides
+ * whether to offer copying a fresh upload into the Active Team (ADR-0038), so it is held off without
+ * one: a teamless fetch 403s NO_TEAM_MEMBERSHIP, and this path is in `TENANT_RESOLVING_PATHS` too.
+ */
 function AccountSignInPage() {
   const { data: user } = useAuthMe()
   const activeTeam = user?.activeTeam ?? null

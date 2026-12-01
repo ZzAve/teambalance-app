@@ -13,16 +13,30 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// Spec-dedicated ids and, unusually, a spec-dedicated tenant schema: this spec asserts an EXACT row
+// count for the whole tenant, which no spec sharing `public` could ever do.
 private const val TEAM_ID = "a0000000-0000-0000-0000-0000000000ca"
 private const val USER_ID = "b0000000-0000-0000-0000-0000000000ca"
 private const val SCHEMA = "team_event_cap"
 
 private val CAP = EventService.EVENT_HISTORY_CAP
 
+// Comfortably past the cap, and past CAP + 1 as well. The margin is the point: with the limit in
+// SQL, CAP + 1 rows are fetched however many are in the table; with a `.take(CAP)` applied after
+// an unbounded select it would load all of them. Seeding only CAP + 1 would make both
+// implementations load the same number of rows and the assertion below would prove nothing.
 private const val SEEDED_EVENTS = 510
 
 private val EVENTS_SELECT = Regex("""^select .* from "?events"?(\s|$)""", RegexOption.IGNORE_CASE)
 
+/**
+ * The cap on `include-past=true` (#310), against real Postgres.
+ *
+ * Two claims, and the second is the one that is easy to fake: the endpoint returns the CAP most
+ * recent events, **and** the bound reached SQL. Nothing about a truncated response distinguishes a
+ * `LIMIT` from a Kotlin `.take()` after the fact — the latter has already paid the cost the cap
+ * exists to avoid — so the load count is asserted directly.
+ */
 @AutoConfigureMockMvc
 class EventHistoryCapIT : TeamBalanceIT() {
 
@@ -55,6 +69,9 @@ class EventHistoryCapIT : TeamBalanceIT() {
 
             val rowsLoaded = countingEventRowLoads { listPastEvents() }
 
+            // CAP + 1, not CAP: the extra row is what tells "exactly at the cap" from "over it"
+            // without a second count() query. And not $SEEDED_EVENTS, which is what a post-fetch
+            // `.take()` would have loaded.
             rowsLoaded shouldBe CAP + 1
         }
     }

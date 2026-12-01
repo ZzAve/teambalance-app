@@ -25,6 +25,9 @@ import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
+/**
+ * A grant it never issued is accepted, which is how the demo team's seeded connection works.
+ */
 @Component
 @Profile("!prod")
 @ConditionalOnExpression("'\${teambalance.bunq.environment:none}'.matches('(?i)none|fake')")
@@ -106,6 +109,8 @@ class FakeBunqGatewayAdapter(
         private val TEAMKAS_ID = BunqAccountId("fake-account-1")
         private val PRIVE_ID = BunqAccountId("fake-account-2")
 
+        // Not in the grant's account list: only the demo team's seeded connection names it (DemoTeamSeeder), so the
+        // demo shows its own pool and every other team on the fake keeps the Teamkas figures.
         private val DEMO_ID = BunqAccountId("fake-demo-account")
         private const val DEMO_BALANCE_CENTS = 8_700L
 

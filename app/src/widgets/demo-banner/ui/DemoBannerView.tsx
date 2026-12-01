@@ -3,6 +3,7 @@ import { Button } from '@shared/ui/button'
 
 interface DemoBannerViewProps {
   startTeamHref: string
+  /** Absent on the picker itself, where there is no role to switch away from: the button is not rendered. */
   onSwitchRole?: () => void
   isSwitching?: boolean
 }

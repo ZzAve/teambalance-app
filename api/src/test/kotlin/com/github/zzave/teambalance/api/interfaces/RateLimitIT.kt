@@ -12,6 +12,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 
+/**
+ * Proves the throttle is actually on the servlet chain and short-circuits a real endpoint before the
+ * controller — the wiring seam the pure [com.github.zzave.teambalance.api.infrastructure.ratelimit]
+ * unit tests can't reach. Runs in its own context (the property override forks the cache key) with a
+ * tiny limit and a unique client IP, so it neither pollutes nor is polluted by the shared-context suite.
+ */
 @AutoConfigureMockMvc
 @TestPropertySource(
     properties = [
@@ -26,10 +32,13 @@ class RateLimitIT : TeamBalanceIT() {
 
     init {
         test("throttles POST /api/auth/magic-link/request past its capacity with a 429") {
+            // TEST-NET-3 address, unique to this test → its own token bucket.
             val clientIp = "198.51.100.7"
 
+            // The first three (capacity) are accepted; each runs the async suspend controller to 202.
             repeat(3) { accepted(clientIp) }
 
+            // The fourth is rejected by the filter before dispatch — a synchronous 429, no async started.
             val blocked = mockMvc.perform(requestBuilder(clientIp))
                 .andExpect(MockMvcResultMatchers.status().isTooManyRequests)
                 .andExpect(MockMvcResultMatchers.header().exists("Retry-After"))

@@ -1,3 +1,4 @@
+/** The server's limit: € 10,000. */
 export const MAX_EXPENSE_CENTS = 1_000_000
 
 const EUROS = /^\d+([.,]\d{1,2})?$/

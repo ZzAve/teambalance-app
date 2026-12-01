@@ -48,6 +48,9 @@ import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import java.util.UUID
 
+// The write use cases are admin-guarded in the service now (uniform write-authorization seam), so a
+// non-admin caller must be rejected *before* any repository work — these fakes therefore fail loudly
+// if touched, proving the guard short-circuits rather than the call merely erroring downstream.
 private class ExplodingEventRepo : EventRepository {
     override fun findById(id: EventId): Event? = error("repository must not be reached for an unauthorized caller")
     override fun findByIds(ids: List<EventId>): List<Event> = error("unused")
@@ -153,6 +156,12 @@ private class UnsetSeasonRepo : SeasonRepository {
     override fun save(season: Season) = error("unused")
 }
 
+/**
+ * Answers [findMostRecent] honestly — at most [limit] rows, newest first — and records the limit it
+ * was asked for. That is what lets these tests state the cap policy without a database: how many
+ * rows the service asks for, how many it hands back, and when it warns. Whether that limit actually
+ * reaches SQL is a different claim, proven against real Postgres in `EventHistoryCapIT`.
+ */
 private class RecordingEventRepo(private val available: Int) : EventRepository {
     var requestedLimit: Int? = null
 

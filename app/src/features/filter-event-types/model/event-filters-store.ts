@@ -13,6 +13,13 @@ import {
 import { toggleTypeSelection } from './toggleTypeSelection'
 import { ALL_TURNOUT_BUCKETS, type TurnoutBucket } from './turnout'
 
+/**
+ * Hand-wired to `shared/preferences` rather than zustand's `persist` middleware, the same way
+ * `shared/theme/theme-store.ts` is: the restore is not a plain rehydrate. What comes back has to be
+ * reconciled against the event types that actually loaded, which the middleware has no place to do.
+ *
+ * The store holds `hiddenTypeIds`, not the active set — see `filter-preferences.ts` for why.
+ */
 interface EventFiltersState extends RestoredEventFilters {
   /** The team the state belongs to — null before the first `openTeam`. */
   teamSlug: string | null
@@ -30,6 +37,10 @@ interface EventFiltersState extends RestoredEventFilters {
 }
 
 export const useEventFiltersStore = create<EventFiltersState>((set, get) => {
+  /**
+   * Every mutation goes through here, so persisting can never be forgotten on one path. The write
+   * itself is best-effort (private mode) — the in-memory update stands either way.
+   */
   const update = (next: Partial<RestoredEventFilters>) => {
     const state = { ...get(), ...next }
     if (state.teamSlug) writeEventFilters(browserPreferenceStorage(), state.teamSlug, state)

@@ -20,6 +20,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
+// Ids dedicated to this spec: the Testcontainers DB is shared across specs with no per-test rollback.
 private const val CHOOSER_ID = "d0000000-0000-0000-0000-0000000000c1"
 private const val NEVER_CHOSE_ID = "d0000000-0000-0000-0000-0000000000c2"
 
@@ -52,6 +53,7 @@ class AccountLanguageIT : TeamBalanceIT() {
     // A request refused before the handler (no session, unreadable body) is answered in one.
     private fun putLanguage(userId: String?, body: String): ResultActions {
         val builder = MockMvcRequestBuilders.put("/api/account/language").contentType("application/json").content(body)
+        // A caller without a session still sends a valid CSRF token, so the refusal is about the session.
         val first = mockMvc.perform(builder.with(if (userId == null) csrf() else loginAs(userId)))
         val result = first.andReturn()
         return if (result.request.isAsyncStarted) mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result)) else first

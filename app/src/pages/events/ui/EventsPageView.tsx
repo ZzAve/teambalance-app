@@ -23,6 +23,7 @@ interface EventsPageViewProps {
   /** One button per event type with blanks left; renders nothing when there are none. */
   bulkBar?: ReactNode
   list: ComponentProps<typeof EventListView>
+  /** A Platform Admin acting as this team has no calendar links of their own (ADR-0024). */
   hideCalendarLink?: boolean
 }
 
@@ -36,6 +37,8 @@ export function EventsPageView({
   list: listProp,
   hideCalendarLink,
 }: EventsPageViewProps) {
+  // Hero, bulk bar and list change together, so they are committed together inside one view
+  // transition (global.css, `.list-motion`); the filter row and heading follow at once.
   const { hero, bulkBar, list } = useViewTransitionValue(
     { hero: heroProp, bulkBar: bulkBarProp, list: listProp },
     eventsPageSignature({ heroEventId, list: listProp }),
@@ -51,8 +54,11 @@ export function EventsPageView({
         <h2 className="shrink-0 font-display text-title font-bold">
           {filters.showPast ? t('events.listAll') : t('events.listUpcoming')}
         </h2>
+        {/* Wraps instead of overflowing: an admin with an active filter (Clear filters) is wider than a phone. */}
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {createAction}
+          {/* Always mounted: the filters now own the only route to past events, so they
+              must not disappear with the event types they also happen to host. */}
           <EventFiltersView {...filters} inlineSlot={filtersSlot} viewRow={<KeepPanelsOpenRow {...panelMenu} />} />
           {!hideCalendarLink && (
             <Link

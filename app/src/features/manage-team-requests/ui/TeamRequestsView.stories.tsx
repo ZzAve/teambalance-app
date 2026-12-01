@@ -83,6 +83,7 @@ export const Interactions: Story = {
     await userEvent.click(firstRow.getByRole('button', { name: 'Approve' }))
     await userEvent.click(firstRow.getByRole('button', { name: 'Approve and send code' }))
     await expect(args.onApprove).toHaveBeenCalledWith(PENDING)
+    // The spy doesn't refetch, so the confirm stays open; back out so the reject steps below see the row's buttons.
     await userEvent.click(firstRow.getByRole('button', { name: 'Cancel' }))
 
     await userEvent.click(canvas.getAllByRole('button', { name: 'Reject' })[1])
@@ -90,10 +91,12 @@ export const Interactions: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Reject request' }))
     await expect(args.onReject).toHaveBeenCalledWith(PENDING_2, 'Not now')
 
+    // The spies don't refetch, so the second row's form stays open: scope to the first row.
     const first = within(canvas.getAllByRole('listitem')[0])
     await userEvent.click(first.getByRole('button', { name: /^Reject$/ }))
     await userEvent.click(first.getByRole('button', { name: 'Reject request' }))
     await expect(args.onReject).toHaveBeenLastCalledWith(PENDING, undefined)
+    // A failed reject must not lose the typed reason: the second row's form still holds it.
     await expect(canvas.getByDisplayValue('Not now')).toBeInTheDocument()
   },
 }

@@ -68,6 +68,8 @@ class EventTypeService(
         if (remainingActive.isEmpty()) throw CannotArchiveLastEventTypeException()
         migrateEventsTo?.let { requireValidMigrationTarget(it, from = id, activeTypes = remainingActive) }
 
+        // One call, one transaction: the reassignment and the archive commit together, so a failure
+        // can never leave events pointing at a type that is already hidden from every picker.
         return eventTypeRepository.archive(id = id, migrateEventsTo = migrateEventsTo)
     }
 
@@ -75,6 +77,7 @@ class EventTypeService(
         authorizationService.requireAdmin(callerId, teamId)
         val existing = eventTypeRepository.findById(id) ?: throw EventTypeNotFoundException(id)
         if (!existing.archived) return existing
+        // A name freed up while the type was archived may since have been taken by a new one.
         requireNameFree(existing.name, excludingId = existing.id)
         return eventTypeRepository.unarchive(id)
     }
@@ -83,6 +86,8 @@ class EventTypeService(
         require(name.value.isNotBlank()) { "Event type name must not be blank" }
     }
 
+    // Archived types are included: two types may not share a name even when one of them is hidden,
+    // or unarchiving would silently produce a duplicate the pickers cannot tell apart.
     private fun requireNameFree(name: EventTypeName, excludingId: EventTypeId?) {
         val taken = eventTypeRepository.findAll()
             .any { it.id != excludingId && it.name.value.equals(name.value, ignoreCase = true) }
@@ -96,6 +101,10 @@ class EventTypeService(
         }
     }
 
+    // The foreign key on event_type_position_targets.position_id is what actually keeps an unknown
+    // position out, but it would surface as a 500. This turns it into the declared 400
+    // (UNKNOWN_ROSTER_POSITION) before the write is attempted. Takes no team id since ADR-0025 —
+    // the tenant schema is the team.
     private fun requireKnownPositions(requirement: RosterRequirement) {
         if (requirement.positionTargets.isEmpty()) return
         requirement.requireKnownPositions(positionRepository.list().map { it.id }.toSet())

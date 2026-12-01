@@ -34,6 +34,7 @@ export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Show pinned posts' }))
+    // The Markdown renderer loads when the strip opens.
     await expect(await canvas.findByText('Week 46 — Lisa')).toBeVisible()
     await expect(canvas.getByText('Last drinks at 22:15')).toBeVisible()
 

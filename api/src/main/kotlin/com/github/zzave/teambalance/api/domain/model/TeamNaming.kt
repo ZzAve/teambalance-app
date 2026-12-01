@@ -9,6 +9,13 @@ data class TeamNames(
     val schemaName: SchemaName,
 )
 
+/**
+ * The schema name is interpolated into `CREATE SCHEMA` / `SET search_path`, so the slug is the injection
+ * boundary: it is accepted only if it matches the strict whitelist `^[a-z0-9]+(-[a-z0-9]+)*$`, so
+ * `team_` + slug (hyphens → underscores) can only ever be `[a-z0-9_]`. The slug is capped at 58 chars so
+ * that identifier stays within Postgres' 63-byte limit — over-long slugs are rejected, never truncated
+ * (a truncated schema_name would no longer match the schema actually created, breaking tenant routing).
+ */
 object TeamNaming {
     const val MAX_NAME_LENGTH = 100
 
@@ -23,6 +30,11 @@ object TeamNaming {
         val name = validatedName(rawName)
         val slug = validatedSlug(rawSlug)
         val schemaName = SCHEMA_PREFIX + slug.value.replace('-', '_')
+        // Defensive: the format check above already guarantees this, but assert the injection-safety
+        // invariant explicitly so any future change to the slug rules can't silently weaken it. It
+        // stays here rather than moving onto [SchemaName] because it is a statement about the slug
+        // rules above, and only *derived* schema names obey it — the ones read back out of
+        // `public.teams.schema_name` need not (`public` is one). See SchemaName.
         require(SAFE_SCHEMA.matches(schemaName)) { "derived schema '$schemaName' is not a safe identifier" }
         return TeamNames(name = name, slug = slug, schemaName = SchemaName(schemaName))
     }
@@ -38,6 +50,9 @@ object TeamNaming {
         return TeamName(name)
     }
 
+    // The slug's rules stay here rather than moving onto [Slug]: nothing but this path validates a
+    // slug (the demo/e2e seeds insert them as raw SQL) and the column enforces neither rule, so a
+    // guard on the type could only ever reject a value read back out of the database. See Slug.
     private fun validatedSlug(rawSlug: String): Slug {
         if (rawSlug.length > MAX_SLUG_LENGTH) {
             throw InvalidSlugException("Team address must be at most $MAX_SLUG_LENGTH characters")

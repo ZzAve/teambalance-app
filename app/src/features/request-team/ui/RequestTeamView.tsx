@@ -15,6 +15,7 @@ export const PURPOSE_MAX = 1000
 interface RequestTeamViewProps {
   request?: TeamRequest | null
   isLoading?: boolean
+  /** The latest-request query failed: shows a retry instead of the form, which could hide an approved code. */
   isError?: boolean
   onRetry: () => void
   isSubmitting?: boolean
@@ -37,6 +38,7 @@ export function RequestTeamView({
   const state = deriveRequestTeamState(request)
   const ready = !isLoading && !isError
 
+  // A real href so open-in-new-tab works; a plain click navigates inside the SPA instead.
   const link = (prefill?: { code: string; name: string }) => ({
     href: prefill ? `/create-team?${new URLSearchParams(prefill)}` : '/create-team',
     onClick: (e: React.MouseEvent) => {

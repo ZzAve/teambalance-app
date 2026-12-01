@@ -1,10 +1,14 @@
 import { i18n } from '@shared/i18n/i18n'
 
+// The backend owns the authoritative event-write validation; these only shape the form (range sanity +
+// dirty/warning state).
+
 export interface SeasonBounds {
   start?: string
   end?: string
 }
 
+// Treat empty strings (cleared date inputs) as "unset" so '' and undefined compare equal.
 function normalize(value?: string): string | undefined {
   return value ? value : undefined
 }

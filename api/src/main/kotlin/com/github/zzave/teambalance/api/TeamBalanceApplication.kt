@@ -18,16 +18,24 @@ import kotlin.io.path.readText
 @ConfigurationPropertiesScan
 class TeamBalanceApplication
 
+// Ring-buffer capacity for the startup timing tree — large enough to hold every boot step without
+// truncation; BufferingApplicationStartup drops the oldest events once exceeded.
 private const val STARTUP_EVENT_CAPACITY = 2048
 
 fun main(args: Array<String>) {
     val app = SpringApplication(TeamBalanceApplication::class.java)
+    // BufferingApplicationStartup records a per-step timing tree (component scan, condition eval,
+    // bean init) that the `startup` actuator endpoint exports — the machine-readable scoreboard the
+    // startup-time optimization is judged against. See
+    // docs/adr/0036-jvm-startup-time-tuning-without-native-image.md.
     app.applicationStartup = BufferingApplicationStartup(STARTUP_EVENT_CAPACITY)
     app.run(*args)
     logStartupCpu()
     logCpuBenchmark()
 }
 
+// Fixed work, timed after startup, to compare raw CPU and memory speed between machines (ADR-0036).
+// cpu_ms below wall_ms means the thread waited for a CPU (steal time or throttling).
 private fun logCpuBenchmark() {
     val threadBean = ManagementFactory.getThreadMXBean()
     fun timed(work: () -> Long): String {
@@ -38,6 +46,7 @@ private fun logCpuBenchmark() {
         val cpuMs = (threadBean.currentThreadCpuTime - cpuStart) / NANOS_PER_MS
         return "wall_ms=$wallMs cpu_ms=$cpuMs (result ${result and 1})"
     }
+    // xorshift: integer work only, no memory or syscalls.
     val compute = timed {
         var x = XORSHIFT_SEED
         repeat(BENCHMARK_ITERATIONS) {
@@ -47,7 +56,10 @@ private fun logCpuBenchmark() {
         }
         x
     }
+    // A fresh array: the JVM zeroes it and the OS maps new pages, so this measures memory handling.
     val memory = timed { ByteArray(BENCHMARK_BYTES).let { it[it.size - 1] = 1; it[it.size - 1].toLong() } }
+    // Random reads over memory that is already mapped: each read depends on the previous one, so this
+    // measures memory latency (cache and TLB misses), not page faults or compute.
     val chain = randomCycle(BENCHMARK_BYTES / Int.SIZE_BYTES)
     val randomRead = timed {
         var next = 0
@@ -62,6 +74,7 @@ private fun logCpuBenchmark() {
     )
 }
 
+// A single cycle through all indices (Sattolo's algorithm), so following it visits every slot once.
 internal fun randomCycle(size: Int): IntArray {
     val chain = IntArray(size) { it }
     val random = SplittableRandom(XORSHIFT_SEED)
@@ -82,6 +95,8 @@ private const val XORSHIFT_A = 13
 private const val XORSHIFT_B = 7
 private const val XORSHIFT_C = 17
 
+// Logged once after `Started …` to show whether the boot was CPU-throttled (ADR-0036): the cgroup v2
+// quota and throttle counters, plus the JVM's own CPU time in case the sandbox hides the cgroup files.
 private fun logStartupCpu() {
     fun cgroup(file: String) = runCatching { Path.of("/sys/fs/cgroup", file).readText().trim().replace('\n', ' ') }
         .getOrDefault("unavailable")
@@ -97,6 +112,7 @@ private fun logStartupCpu() {
         cgroup("cpu.max"),
         cgroup("cpu.stat"),
     )
+    // User vs system time shows how much CPU goes to the kernel (in gVisor: the Sentry handling syscalls).
     log.info(
         "Startup CPU per thread (ticks): user={} system={} threads={} top=[{}]",
         threads.sumOf { it.userTicks },

@@ -1,4 +1,18 @@
 #!/usr/bin/env node
+// Captures the manifest `screenshots` (src/app/pwa/manifest.ts) from the running app: the events
+// overview — v1's value proposition (ADR-0004) — once per form factor. Run on demand and commit the
+// PNGs under public/screenshots/; the manifest's `sizes` must match the dimensions printed here.
+//
+// Needs the full stack up, like `make e2e` but with demo data:
+//   docker compose up -d
+//   ./gradlew :api:bootRun --args='--spring.profiles.active=dev,e2e'   # demo team + token endpoint
+//   cd app && npm run dev
+//   npm run generate-pwa-screenshots
+//
+// `dev` seeds the demo team (Setpoint VT, six members); `e2e` exposes the magic-link token so the
+// script can sign those members in without a mailbox. The demo seed has no events, so the script
+// creates a few upcoming ones and answers as every member — an overview with nobody coming would
+// not show what the app is for.
 
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
@@ -37,6 +51,7 @@ async function signIn(request, email) {
   return (await (await ok(await request.get(`${APP_URL}/api/auth/me`), 'auth/me')).json()).id
 }
 
+// The API refuses a mutating request that does not echo the XSRF-TOKEN cookie as a header (ADR-0012).
 async function csrfHeaders(request) {
   const { cookies } = await request.storageState()
   return { 'X-XSRF-TOKEN': cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '' }
@@ -77,12 +92,14 @@ async function respond(browser, email, events, state) {
 }
 
 async function capture(browser, name, options) {
+  // The demo users store no language, so the browser locale decides: Dutch, like the manifest (#464).
   const context = await browser.newContext({ ...options, colorScheme: 'light', locale: 'nl-NL' })
   await signIn(context.request, ADMIN)
   const page = await context.newPage()
   await page.goto(`${APP_URL}/`)
   await page.getByRole('heading', { name: 'Events' }).waitFor()
   await page.waitForLoadState('networkidle')
+  // The add-a-passkey prompt (ADR-0045) is offered to every account without one; not part of the overview.
   const notNow = page.getByRole('button', { name: 'Nu niet' })
   if (await notNow.isVisible()) await notNow.click()
   const file = resolve(OUT_DIR, `${name}.png`)

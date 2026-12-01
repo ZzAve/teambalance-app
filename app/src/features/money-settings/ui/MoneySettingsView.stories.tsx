@@ -84,6 +84,8 @@ export const Interactions: Story = {
     const link = canvas.getByLabelText('bunq.me link')
     const save = canvas.getByRole('button', { name: 'Save money pool' })
 
+    // Each field has a polite live region that is mounted from the start and empty until it has an
+    // error, so the error is announced when it appears (a region added together with its text is not).
     const [priceErrors, linkErrors] = Array.from(canvasElement.querySelectorAll('[aria-live="polite"]'))
     await expect(canvasElement.querySelectorAll('[aria-live="polite"]')).toHaveLength(2)
     await expect(priceErrors).toHaveAttribute('aria-atomic', 'true')
@@ -119,6 +121,9 @@ export const Interactions: Story = {
     await userEvent.click(save)
     await expect(args.onSave).toHaveBeenCalledWith({ enabled: false, beerPrice: 310, bunqMeLink: 'bunq.me/newteam' })
 
+    // Only the draft starts over: the Save button and the status region stay the same nodes, so "Saved"
+    // is announced. Not asserted: keyboard focus. A focused button that becomes disabled (saving starts)
+    // drops focus to <body> in Chromium, which this harness never does because it does not disable it.
     await expect(canvas.getByRole('button', { name: 'Save money pool' })).toBe(save)
     await expect(canvas.getByRole('status')).toBe(status)
 

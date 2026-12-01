@@ -24,6 +24,7 @@ type ActAsRecordList {
     records: ActAsRecord[]
 }
 
+// Every team on the platform. Restricting the LIST would be theatre - a Platform Admin owns the database; what makes this defensible is that ENTERING is explicit, boxed and recorded (ADR-0024 section 6).
 endpoint ListPlatformTeams GET /api/admin/teams -> {
     200 -> PlatformTeamList
     403 -> Unit

@@ -10,9 +10,19 @@ interface RosterRequirementEditorProps {
   positions: Position[]
   disabled?: boolean
   onChange: (next: RosterRequirement) => void
+  /** Distinguishes the field ids when two editors are on screen at once. */
   idPrefix: string
 }
 
+/**
+ * Shared by the event-type default and the per-event override, because they are the same value and
+ * must be authored the same way — two editors would be two chances to disagree about what a blank
+ * field means.
+ *
+ * Blank and zero both mean "no target", and the requirement carries neither: a total is dropped to
+ * undefined, and a position simply gets no entry. That is what the server does with a zero too, so
+ * the form and the API agree without the form having to know the rule twice.
+ */
 export function RosterRequirementEditor({
   value,
   positions,
@@ -54,6 +64,8 @@ export function RosterRequirementEditor({
           checked={value.trackRoster}
           disabled={disabled}
           aria-label={t('eventTypes.trackRoster')}
+          // Targets are kept when tracking goes off, so switching it back on restores the lineup
+          // instead of handing back an empty form. The server keeps them for the same reason.
           onCheckedChange={(trackRoster) => onChange({ ...value, trackRoster })}
         />
       </div>

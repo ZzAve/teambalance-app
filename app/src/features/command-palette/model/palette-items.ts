@@ -78,6 +78,7 @@ export function buildPaletteItems(input: PaletteInput): PaletteItem[] {
       id: `member:${m.userId}`,
       group: 'members',
       label: m.displayName,
+      // The JSON carries null for "none", whatever the generated type says.
       hint: m.shirtNumber == null ? undefined : `#${m.shirtNumber}`,
       keywords: m.position?.label,
       action: { kind: 'navigate', to: routes.member(m.userId) },
@@ -110,6 +111,7 @@ export function buildPaletteItems(input: PaletteInput): PaletteItem[] {
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
+/** 0 label prefix, 1 word prefix in the label, 2 anywhere; null when a query word is missing. */
 function score(item: PaletteItem, query: string, words: string[]): number | null {
   const label = fold(item.label)
   const haystack = `${label} ${fold(item.keywords ?? '')}`

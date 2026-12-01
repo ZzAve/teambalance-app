@@ -1,6 +1,7 @@
 import { ALL_ATTENDANCE_STATES } from '@entities/event/lib/attendance-states'
 import type { AttendanceState, CalendarLink } from '@shared/api/calendar-links'
 
+/** Frontend defaults only; the server stores options. */
 export type Preset = 'me' | 'partner' | 'custom'
 
 export interface LinkOptions {
@@ -39,6 +40,10 @@ export function presetOf({ attendanceStates, showAttendancePrefix, eventTypeIds 
   return 'custom'
 }
 
+/**
+ * A stored link's options as the form and the summary compare them. The API sends an absent option
+ * as null where the generated type says undefined, and "no type list" has to read as every type.
+ */
 export function optionsOf(link: CalendarLink): LinkOptions {
   return {
     attendanceStates: link.attendanceStates,

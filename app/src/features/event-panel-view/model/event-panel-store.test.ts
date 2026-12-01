@@ -3,6 +3,10 @@ import { defaultPanelPreferences } from './panel-preferences'
 import { useEventPanelStore } from './event-panel-store'
 import { useEventFiltersStore } from '@features/filter-event-types/model/event-filters-store'
 
+// It has no `openTeam`: the preferences are app-wide, so the value is read once at module load the
+// way `theme-store` reads the theme. Restoring is therefore a property of the *import*, which is why
+// the restore test below re-imports the module rather than calling an entry function.
+
 beforeEach(() => {
   localStorage.clear()
   useEventPanelStore.setState(defaultPanelPreferences())
@@ -33,6 +37,8 @@ describe('event-panel-store', () => {
   })
 
   it('ignores a field written by a build that stored something else', async () => {
+    // `view` was ADR-0030 §5's pips-or-people choice, retired with the either/or it selected. A blob
+    // an older build wrote must still parse, costing the member nothing but the dead field.
     localStorage.setItem('tb.pref.event-panel', JSON.stringify({ view: 'members', defaultExpanded: true }))
 
     vi.resetModules()

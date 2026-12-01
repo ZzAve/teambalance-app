@@ -8,6 +8,7 @@ import com.github.zzave.teambalance.api.domain.model.TenantRouting
 import java.util.UUID
 
 interface TeamRepository {
+    /** Schema names of all teams — the source of truth for which tenant schemas must exist. */
     fun findAllSchemaNames(): List<SchemaName>
 
     /**
@@ -32,6 +33,9 @@ interface TeamRepository {
     /**
      * Routing for [teamId] with **no membership check at all** — the one lookup that can reach a
      * tenant its caller does not belong to.
+     *
+     * It reads `public.teams` alone, so it cannot be "fixed" into a checked lookup by accident — the
+     * check simply isn't expressible here, which is why the absence is stated in the name.
      */
     fun findTenantRoutingUnchecked(teamId: TeamId): TenantRouting?
 

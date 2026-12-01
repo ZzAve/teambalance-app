@@ -15,6 +15,7 @@ interface PickerEvent {
   substitutes: SubstituteEntry[]
 }
 
+/** The caller keeps `event` and `position` while closing, so the sheet can animate out. */
 export function SubstitutePicker({
   open,
   event,
@@ -54,6 +55,7 @@ export function SubstitutePicker({
       pending={pendingEvents.includes(eventId)}
       onEvent={event.substitutes}
       onSetState={(substituteId, state) => setSubstituteAttendance.mutate({ eventId, substituteId, state })}
+      // Someone new has been asked, not confirmed: they join the event as Maybe.
       onCreate={(name, positionId) =>
         createSubstitute.mutateAsync(
           { name, positionId },

@@ -11,6 +11,13 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.stereotype.Component
 import javax.sql.DataSource
 
+/**
+ * Demo data so `make api` (and the stg container, whose in-container Postgres starts empty on every
+ * cold start) shows a realistic team instead of an empty DB. Off unless `teambalance.demo-data.enabled`
+ * is set: dev sets it in application-dev.yml, stg via TEAMBALANCE_DEMO_DATA_ENABLED. A runtime switch,
+ * not a profile, because Spring AOT fixes the profile-conditional beans at build time and stg runs the
+ * prod jar.
+ */
 @Component
 class DemoDataSeeder(
     private val tenantProvisioningGateway: TenantProvisioningGateway,

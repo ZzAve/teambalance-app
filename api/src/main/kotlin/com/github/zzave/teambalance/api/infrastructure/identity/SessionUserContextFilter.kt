@@ -37,6 +37,7 @@ class SessionUserContextFilter(
                 try {
                     authenticate(UUID.fromString(sessionUserId))
                 } catch (_: IllegalArgumentException) {
+                    // Malformed session value — proceed without setting user context
                 }
             }
         }

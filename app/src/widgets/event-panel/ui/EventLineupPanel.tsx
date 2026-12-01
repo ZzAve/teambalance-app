@@ -20,6 +20,22 @@ import {
 } from '@entities/event/lib/lineup'
 import { useTranslation } from 'react-i18next'
 
+/**
+ * Three things the layout is doing deliberately:
+ *
+ *   - **The verdict is a colour on the fraction.** "0/1" in red, "1/2" in gold, "2/2" in green;
+ *     the word ("nobody yet", "needs 1 more") is the tooltip and the screen-reader text.
+ *   - **One run in name order, then the gaps.** The same people stand in the same place whatever
+ *     they answer, here and on the event page, so a changed answer recolours a chip and moves
+ *     nothing; the open slots come last, after the people.
+ *   - **Crowding collapses, it does not shrink.** A cluster caps at [CAP] and hands the rest to a
+ *     counter, so a chip only ellipses a name past its width cap (see MemberChip).
+ *
+ * `onRespond` takes the *target* member's id: a member may set a teammate's answer (ADR-0003), and
+ * the sheet says whose answer is being changed.
+ */
+
+/** Five, following the avatar groups this borrows from — Atlassian caps at four, Emplifi at five. */
 const CAP = 5
 
 interface EventLineupPanelProps {
@@ -31,6 +47,11 @@ interface EventLineupPanelProps {
   onCallInSubstitutes: (position: PositionRef | null) => void
   onSetSubstituteState: (substituteId: string, state: SubstituteState) => void
   onTakeOffSubstitute: (substituteId: string) => void
+  /**
+   * Whether the header states the roster's news ("Still open: Libero"). Off where the
+   * surface around the panel already states it — the Next Up hero carries the readiness badge and
+   * its own headcount line (#386) — so a verdict is never printed twice on one card.
+   */
   summary?: boolean
   pending?: boolean
   substitutePending?: boolean
@@ -56,10 +77,13 @@ export function EventLineupPanel({
   const [openSubstituteId, setOpenSubstituteId] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
 
+  // Members only, whichever path set `answeringFor`: the answer sheet writes Member attendance.
   const member = rows.flatMap((r) => r.members).find((m) => !m.isSubstitute && m.userId === answeringFor) ?? null
   const memberRow = rows.find((r) => r.members.some((m) => !m.isSubstitute && m.userId === answeringFor))
   const openSubstitute = substitutes.find((s) => s.substituteId === openSubstituteId) ?? null
 
+  // A chip routes by who it is: the answer sheet writes Member attendance, so a Substitute's id must
+  // never reach it (ADR-0033); their own sheet sets their state instead.
   const select = (m: LineupMember) => (m.isSubstitute ? setOpenSubstituteId : setAnsweringFor)(m.userId)
 
   const toggleCluster = (key: string) =>
@@ -147,6 +171,7 @@ function PositionRow({
     <section aria-label={row.label} className="rounded-md bg-muted/40 px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-display truncate text-small font-bold leading-none">{row.label}</span>
+        {/* The fraction carries the verdict's colour; the word is a tooltip, and read out (WCAG 1.4.1). */}
         <span
           title={verdict ?? undefined}
           className={`shrink-0 text-caption font-bold tabular-nums ${verdict ? VERDICT_TONE[row.tone ?? 'short'] : 'text-muted-foreground'}`}
@@ -156,6 +181,7 @@ function PositionRow({
         </span>
       </div>
 
+      {/* The row gap is the "+" chip's tap band (F7): any smaller and the band reaches the line above. */}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2.5">
         {row.members.length > 0 && (
           <Cluster
@@ -175,6 +201,11 @@ function PositionRow({
   )
 }
 
+/**
+ * A position's chips. Wraps rather than clipping, and shows `CAP` before collapsing the rest —
+ * `CAP - 1` plus the counter once it does, so adding the counter never makes the row grow. The
+ * viewer's own chip is never collapsed away; it keeps its place in the name order.
+ */
 function Cluster({
   members,
   label,

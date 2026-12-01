@@ -9,6 +9,11 @@ interface HeroCountdown {
   unit: string
 }
 
+/**
+ * Deliberately elapsed-time, not calendar days: the card's chit and relative label already speak in
+ * calendar days, so the hero earns its place by being the one thing on the page that says "eleven
+ * hours". Rounding is always down, so "1d away" never promises time you do not have.
+ */
 export function heroCountdown(startTime: string | Date, now: Date): HeroCountdown {
   const start = startTime instanceof Date ? startTime : new Date(startTime)
   const remaining = start.getTime() - now.getTime()

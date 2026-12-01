@@ -40,6 +40,7 @@ export function SubstituteSheet({
               value={substitute.state}
               disabled={pending}
               onToggle={(state) => {
+                // The toggle offers only the three answers, never Not Responded.
                 if (state === 'NOT_RESPONDED') return
                 onSetState(substitute.substituteId, state)
                 onClose()

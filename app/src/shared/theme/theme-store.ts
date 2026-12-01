@@ -59,6 +59,9 @@ export function useThemeSync(): ResolvedTheme {
     return () => query.removeEventListener('change', onChange)
   }, [syncSystemPreference])
 
+  // Re-applied rather than assumed: the pre-paint script set the class for the *initial* theme, and
+  // this covers every change after it — plus contexts where that script never ran (Storybook, e2e
+  // fixtures rendering the tree directly).
   useEffect(() => {
     applyTheme(resolved, document)
   }, [resolved])

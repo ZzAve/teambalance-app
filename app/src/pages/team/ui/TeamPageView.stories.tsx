@@ -86,6 +86,7 @@ export const Data: Story = {
   decorators: shell.decorators,
   parameters: { chromatic: { modes: { ...pageModes, ...dutchMode } } },
   play: async ({ canvas, globals }) => {
+    // Chromatic runs this play in every mode. In the Dutch one it proves the translated screen (#464).
     if (globals.locale === 'nl') {
       await expect(canvas.getByRole('link', { name: /^Teaminstellingen/ })).toHaveAttribute('href', '/t/setpoint-vt/team/settings')
       await expect(canvas.getByRole('heading', { name: 'Leden' })).toBeInTheDocument()
@@ -110,6 +111,9 @@ export const Data: Story = {
   },
 }
 
+// Hosted in the app column rather than the real shell (unlike Data): one header and one tab bar
+// around a Stack of three pages would frame them as a single page. Data already proves the real
+// shell renders this View correctly; this story's job is the three prop shapes, not the chrome.
 export const Shells: Story = {
   decorators: [...appColumn.decorators, withRouter],
   render: (args) => (
@@ -133,6 +137,8 @@ export const Shells: Story = {
   },
 }
 
+// The invite row opens what the route wraps it in (behavioural only; Data owns the picture, and a
+// click here would leave a focus ring in it).
 export const Interactions: Story = {
   decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },

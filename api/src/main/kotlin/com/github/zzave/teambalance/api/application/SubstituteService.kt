@@ -20,6 +20,11 @@ import com.github.zzave.teambalance.api.domain.port.PositionRepository
 import com.github.zzave.teambalance.api.domain.port.SubstituteRepository
 import java.time.Clock
 
+/**
+ * The Team's Substitutes and calling them in for an Event (ADR-0033). Every write here is open to
+ * any Member, which matches trust-based attendance editing (ADR-0003); only managing the list itself
+ * (rename, change Position, remove) is an Admin action.
+ */
 class SubstituteService(
     private val substituteRepository: SubstituteRepository,
     private val positionRepository: PositionRepository,
@@ -93,6 +98,8 @@ class SubstituteService(
         return DisplayName(name)
     }
 
+    // Unique among Substitutes only: a Substitute often wears a borrowed shirt, so a Member's number is
+    // no reason to refuse (ADR-0038).
     private fun validShirtNumber(rawNumber: Int?, excluding: SubstituteId): ShirtNumber? {
         val number = rawNumber?.let(::ShirtNumber) ?: return null
         val taken = substituteRepository.list().any { it.id != excluding && it.shirtNumber == number }
@@ -105,6 +112,7 @@ class SubstituteService(
     }
 
     private companion object {
+        // The width of `substitutes.name`.
         const val MAX_NAME_LENGTH = 100
     }
 }

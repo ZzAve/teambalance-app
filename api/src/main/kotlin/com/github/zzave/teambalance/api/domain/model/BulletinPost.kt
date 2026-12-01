@@ -41,6 +41,7 @@ data class BulletinPost(
     val markdown: PostMarkdown,
     val authorId: UserId,
     val postedAt: Instant,
+    /** Oldest first. */
     val edits: List<PostEdit> = emptyList(),
     val pinned: Boolean = false,
     val showUntil: Instant? = null,

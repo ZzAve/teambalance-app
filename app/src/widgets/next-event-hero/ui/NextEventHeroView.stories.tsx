@@ -7,6 +7,8 @@ import { Stack } from '@shared/testing/stack'
 import { EventLineupPanel } from '@widgets/event-panel/ui/EventLineupPanel'
 import { NextEventHeroView } from './NextEventHeroView'
 
+// There is deliberately no "nothing coming up" story: when no event qualifies the page renders no
+// hero at all. That boundary is proven by the selectHeroEvent unit test and the list's Empty story.
 const NOW = new Date(2026, 7, 10, 9, 0)
 
 const EVENT = makeEvent({
@@ -24,6 +26,9 @@ const EVENT = makeEvent({
   ],
 })
 
+// The same panel the list cards open, behind the same disclosure (#386), without its header
+// summary: the hero's badge already states the verdict. Its answer wiring is the container's, so the
+// stories prove only that it renders and that its chips stay above the card link's overlay.
 const lineupFor = (event: Event) => (
   <EventLineupPanel
     attendances={event.attendances}
@@ -75,6 +80,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+// Picture owned by the page composite (pages/EventsPageView) — behavioural only (ADR-0032 §3).
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   args: { lineup: LINEUP },
@@ -84,6 +90,8 @@ export const Data: Story = {
     await expect(canvas.getByText('Training — Court 2')).toBeInTheDocument()
     await expect(canvas.getByText('Sporthal De Toekomst')).toBeInTheDocument()
     await expect(canvas.getByText(/Bring both shirts/)).toBeInTheDocument()
+    // The lineup sits behind the cards' disclosure (#386), closed unless the member keeps panels
+    // open: the hero must leave room for the next card on a phone.
     const disclosure = canvas.getByRole('button', { name: /Show who's coming/ })
     await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
@@ -247,6 +255,9 @@ export const Shells: Story = {
   },
 }
 
+// Picture owned by Data — behavioural only (ADR-0032 §1, §3). Two instances: the default hero for
+// the RSVP spies and the hit-test geometry, and a saving one — held, so its tap must report nothing —
+// checked first, before the default instance's own taps put a call on the shared spy.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (

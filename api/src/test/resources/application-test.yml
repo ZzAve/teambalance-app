@@ -12,9 +12,12 @@ spring:
 
 teambalance:
   demo:
+    # A reset drops every schema: a long-lived cached IT context must never reset the shared Testcontainers DB.
+    # The reset ITs set their own value.
     reset-after: 10000h
   api-base-url: http://localhost:8080
   calendar-link:
+    # Hardcoded secrets for the test profile — live environments supply them via env.
     token-salt: test-calendar-link-salt
     token-encryption-key: dGVhbWJhbGFuY2UtdGVzdC1jYWxlbmRhci1rZXktMTI=
   frontend-base-url: http://localhost:5173
@@ -24,12 +27,18 @@ teambalance:
     platform-admin@test.com, act-as-operator@test.com, act-as-it-operator@test.com,
     money-operator@test.com, cal-link-operator@test.com, codes-admin@test.com, memberless-admin@test.com, team-requests-admin@test.com
   bunq:
+    # Hardcoded for the test profile; live supplies TEAMBALANCE_BUNQ_TOKEN_ENCRYPTION_KEY.
     connect-enabled: true
     token-encryption-key: dGVhbWJhbGFuY2UtdGVzdC1idW5xLXRva2VuLWtleTE=
   invitation:
+    # Hardcoded salt for the test profile — live environments supply INVITATION_TOKEN_SALT via env.
     token-salt: test-invitation-salt
+    # Hardcoded key for the test profile; live supplies INVITATION_TOKEN_ENCRYPTION_KEY.
     token-encryption-key: dGVhbWJhbGFuY2UtdGVzdC1pbnZpdGF0aW9uLWtleTE=
   rate-limit:
+    # Generous ceilings for the shared-context IT suite: every MockMvc request keys on the same
+    # 127.0.0.1 bucket, so real limits would couple unrelated tests. RateLimitIT proves the low-limit
+    # 429 behaviour in its own forked context with a unique client IP (see that test's @TestPropertySource).
     magic-link-request:
       capacity: 1000
     magic-link-verify:
@@ -38,13 +47,18 @@ teambalance:
       capacity: 1000
     bunq-oauth-callback:
       capacity: 1000
+    # DemoSessionRateLimitIT proves the 429 in its own forked context.
     demo-session:
       capacity: 1000
+    # Same reasoning: CalendarFeedRateLimitIT proves the 429 in its own forked context. Both feed
+    # ceilings are raised, or the per-IP one would throttle the whole suite from 127.0.0.1.
     calendar-feed:
       capacity: 1000
     calendar-feed-per-client:
       capacity: 100000
   bulletin:
+    # BulletinIT calls BulletinService.removeExpiredPosts itself; a scheduled run would touch every test team.
     removal-scheduler-enabled: false
   match-feed:
+    # The ITs call MatchFeedService.checkIfDue themselves; a scheduled run would touch every test team.
     scheduler-enabled: false

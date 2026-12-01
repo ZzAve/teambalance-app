@@ -22,6 +22,10 @@ import java.util.UUID
 private val TEAM = TeamId(UUID.fromString(CalendarLinkFixture.ALPHA_TEAM))
 private val ADMIN = UserId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER))
 
+/**
+ * Every call here runs with no tenant set, as an invitation accept does for a user who has no team yet:
+ * the `public.invitations` statements must work without a tenant schema, inside `@Transactional` too.
+ */
 class JooqInvitationRepositoryAdapterIT : TeamBalanceIT() {
 
     @Autowired

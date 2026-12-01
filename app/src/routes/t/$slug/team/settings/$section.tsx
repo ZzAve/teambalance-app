@@ -32,6 +32,8 @@ interface BunqProps {
 const isSection = (value: string): value is TeamSettingsSection => Object.hasOwn(SECTIONS, value)
 
 export const Route = createFileRoute('/t/$slug/team/settings/$section')({
+  // `?bunq=` is how the API's Bunq callback reports the end of a connection attempt (forwarded by the
+  // hub); anything else is dropped.
   validateSearch: (search: Record<string, unknown>): { bunq?: ConnectBunqResult } => ({
     bunq: parseBunqResult(search.bunq),
   }),

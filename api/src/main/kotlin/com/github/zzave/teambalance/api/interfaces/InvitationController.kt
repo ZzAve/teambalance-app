@@ -32,6 +32,11 @@ class InvitationController(
     GetActiveInvitation.Handler,
     RotateInvitation.Handler {
 
+    /**
+     * The team's current invite link, so an admin returning to the screen sees the link they already
+     * shared rather than being handed a new one (ADR-0025). 204 when the team has none — an absent
+     * link is an ordinary state the UI turns into a "generate one" offer, not an error.
+     */
     override suspend fun getActiveInvitation(request: GetActiveInvitation.Request): GetActiveInvitation.Response<*> {
         val userId = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
@@ -59,6 +64,11 @@ class InvitationController(
         )
     }
 
+    /**
+     * The single-use, ADMIN-granting handover link (ADR-0024 §5). Same team-scoped admin gate as
+     * [createInvitation]; the acting-in Platform Admin passes it through their Virtual Member. The
+     * distinct minting keeps this link off the shareable USER link's idempotency and GET-active read.
+     */
     override suspend fun createAdminInvitation(
         request: CreateAdminInvitation.Request,
     ): CreateAdminInvitation.Response<*> {
@@ -74,6 +84,11 @@ class InvitationController(
         )
     }
 
+    /**
+     * The team's current unspent ADMIN handover link, so it survives a refresh (ADR-0025's
+     * recoverability, extended to the handover link). 204 when there is none — the UI turns that into a
+     * "create one" offer.
+     */
     override suspend fun getActiveAdminInvitation(
         request: GetActiveAdminInvitation.Request,
     ): GetActiveAdminInvitation.Response<*> {
@@ -138,4 +153,7 @@ class InvitationController(
     }
 }
 
+// The Wirespec edge for a team's identity — the contract still carries a bare UUID string. internal so
+// the other two responses that name a team (create-team's 201, `/auth/me`'s team ref) convert the same
+// way; everywhere else the tenant is server-resolved and never spoken aloud.
 internal fun TeamId.produce(): String = value.toString()

@@ -14,6 +14,10 @@ plugins {
     kotlin("jvm")
     kotlin("plugin.spring")
     id("org.springframework.boot")
+    // Spring AOT on the JVM (NOT native image): registers the `aot` source set + `processAot`
+    // task and makes `bootJar` package the AOT-generated bean definitions. The artifact still
+    // runs with `java -jar`; AOT is switched on at runtime via `-Dspring.aot.enabled=true`
+    // (see api/Dockerfile). Startup-time optimization Phase 2.
     id("org.springframework.boot.aot")
     id("io.spring.dependency-management")
     id("community.flock.wirespec.plugin.gradle")
@@ -34,6 +38,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.security:spring-security-webauthn")
 
+    // Spring Session backed by JDBC (Postgres): keeps authenticated sessions out of the JVM heap so
+    // they survive a container restart / cold start / redeploy on Scaleway Serverless (min-instances=0).
     // Boot 4 moved session auto-configuration out of spring-boot-autoconfigure into a dedicated module,
     // so the raw spring-session-jdbc lib is NOT auto-wired — this starter pulls the lib *and* the
     // spring-boot-session-jdbc auto-config that registers the session repository filter.
@@ -51,6 +57,8 @@ dependencies {
 
     implementation("com.github.ben-manes.caffeine:caffeine")
 
+    // Rate limiting — in-memory token-bucket algorithm (no external store). The jdk17 line is the
+    // maintained Bucket4j artifact; buckets are held per-key in the Caffeine cache above. See ADR-0037.
     val bucket4jVersion = project.property("bucket4jVersion") as String
     implementation("com.bucket4j:bucket4j_jdk17-core:$bucket4jVersion")
 
@@ -114,6 +122,12 @@ tasks.withType<Test> {
 // `ScalewayTemEmailAdapter` (and drops the dev/test ConsoleEmailAdapter); without the prod profile
 // active here, that bean definition would simply not be generated and prod boot would have no
 // EmailGateway. So we run `processAot` under `spring.profiles.active=prod`.
+//
+// This is safe without prod secrets or a live DB: AOT runs `refreshForAotProcessing`, which only
+// prepares/inspects bean *definitions* and evaluates auto-config conditions. It does NOT instantiate
+// singletons, so it never resolves the @Value secrets (INVITATION_TOKEN_SALT, SCALEWAY_TEM_*),
+// builds the RestClient, opens Hikari, or runs Flyway. `processAot` is a JavaExec task, so the
+// profile is passed as an ordinary system property.
 tasks.named<ProcessAot>("processAot") {
     systemProperty("spring.profiles.active", "prod")
 }
@@ -173,6 +187,8 @@ val migrationsDirectory = layout.projectDirectory.dir("src/main/resources/db")
 
 sourceSets {
     create("jooqCodegen")
+    // Dev/e2e-only beans (token endpoint, e2e seed and clock, fake Bunq approval page). On the bootRun and
+    // test classpaths; never in bootJar, so the prod and demo images do not contain these classes at all.
     create("devSupport") {
         compileClasspath += main.get().output
         runtimeClasspath += main.get().output
@@ -195,10 +211,16 @@ tasks.named("compileJava") {
     dependsOn("jooqCodegen")
 }
 
+// Regenerate the TypeScript client as part of the build so the frontend (app/) always
+// compiles against the current contract — the generated sources are gitignored and not
+// committed, so CI must produce them before `npm run build`.
 tasks.named("build") {
     dependsOn("wirespec-typescript")
 }
 
+// jOOQ code generation at build time. The Flyway migrations are applied to an empty Postgres and read
+// back. That Postgres is the one named by JOOQ_CODEGEN_JDBC_URL (+ _USER, _PASSWORD) when set (the
+// Docker build stage has no Docker socket), otherwise a throwaway Testcontainers container.
 val jooqCodegenImplementation = configurations.getByName("jooqCodegenImplementation")
 val jooqCodegenRuntimeOnly = configurations.getByName("jooqCodegenRuntimeOnly")
 
@@ -234,6 +256,7 @@ tasks.register<JavaExec>("jooqCodegen") {
     outputs.cacheIf { true }
 }
 
+// devSupport compiles against everything main does and is a separate Kotlin module, so it may use main's internals.
 configurations["devSupportImplementation"].extendsFrom(configurations.implementation.get())
 configurations["devSupportRuntimeOnly"].extendsFrom(configurations.runtimeOnly.get())
 kotlin.target.compilations.named("devSupport") { associateWith(kotlin.target.compilations.getByName("main")) }

@@ -29,6 +29,21 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
+/**
+ * Reproduces the production "intermittent 500 on the first authenticated burst" symptom
+ * (tenant-scoped endpoints 500, retries succeed).
+ *
+ * This needs a REAL servlet container (RANDOM_PORT) driving the real filter + Spring Session commit:
+ * MockMvc runs each request on one thread with no concurrent commit, so it cannot exhibit the race.
+ * That is the justification for the only real-server IT in the suite (see docs/testing.md PR gate).
+ *
+ * Sign-in pins the routing, but a session can still lack it while its user has a team (teamless at
+ * sign-in, member later). The INSERT is made an upsert in `SessionConfig`, so concurrent first writes
+ * of the same attribute no longer collide.
+ *
+ * The filter itself no longer writes the memo (#469): a lazy write committing after a team switch put
+ * the old team back. Only sign-in and a switch pin it, so a session without one resolves per request.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(ConcurrentSessionTenantIT.RequestHoldConfig::class)
 class ConcurrentSessionTenantIT : TeamBalanceIT() {
@@ -49,6 +64,9 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
             burstServerErrors(cookie) shouldBe emptyMap()
         }
 
+        // Sign-in pins nothing for a teamless user, so their session has no tenant memo. Once a
+        // membership appears out-of-band (an invite claimed in another browser, an admin adding them),
+        // every request of the next burst resolves the landing from the database.
         test("a concurrent burst after a teamless session gains a team never 500s") {
             seedTeamAndAdmin()
             jdbcTemplate.execute(
@@ -61,6 +79,10 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
             burstServerErrors(cookie) shouldBe emptyMap()
         }
 
+        // The upsert makes the last session commit win, so a lazy memo written from a stale
+        // resolution can replace the memo of a switch that committed before it (issue #469).
+        // Ordering is forced, not timed: request A is parked after its filter chain ran (memo
+        // resolved from the old last_active_team, session not yet committed) while request B switches.
         test("a lazy memo write that commits after a team switch does not undo the switch") {
             seedTeamAndAdmin()
             seedTeam(TEAM_Y_ID, TEAM_Y_SLUG, SCHEMA_Y)
@@ -136,6 +158,7 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
         val port = env.getProperty("local.server.port")!!.toInt()
         return HttpRequest.newBuilder()
             .uri(URI.create("http://127.0.0.1:$port$path"))
+            // The SPA double-submit CSRF scheme: the header echoes the XSRF-TOKEN cookie.
             .header("Cookie", "$cookie; XSRF-TOKEN=$CSRF_TOKEN")
             .header("X-XSRF-TOKEN", CSRF_TOKEN)
             .apply { if (hold) header(RequestHold.HEADER, "1") }
@@ -183,6 +206,8 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
         )
     }
 
+    // Seed into a dedicated tenant schema (not the shared `public` team) so this spec never collides
+    // with the other ITs on `teams.schema_name UNIQUE` in the shared Testcontainers database.
     private fun seedTeamAndAdmin() {
         tenantSchemaAdapter.provisionPlatformSchema()
         seedTeam(TEAM_ID, "concurrency-team", SCHEMA)
@@ -204,6 +229,11 @@ class ConcurrentSessionTenantIT : TeamBalanceIT() {
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
+    /**
+     * Test seam: parks a request that carries [HEADER] once the security chain has run, which is
+     * after the tenant routing was resolved from the session or the database and before the session
+     * commits. Requests without the header pass straight through.
+     */
     class RequestHold : OncePerRequestFilter() {
         @Volatile private var arrived = CountDownLatch(1)
 

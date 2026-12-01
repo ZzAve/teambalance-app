@@ -6,6 +6,10 @@ import com.github.zzave.teambalance.api.domain.model.TenantRouting
 import jakarta.servlet.http.HttpSession
 import java.util.UUID
 
+/**
+ * Schema and team id are always read and written as a pair, so a cached schema can never end up
+ * alongside a freshly-queried team id.
+ */
 internal object TenantRoutingSession {
     const val TENANT_SCHEMA = "tenantSchema"
     const val TENANT_TEAM_ID = "tenantTeamId"
@@ -21,10 +25,13 @@ internal object TenantRoutingSession {
     }
 
     fun write(session: HttpSession?, routing: TenantRouting) {
+        // Both attributes are written as plain strings: `setAttribute` takes `Any?`, so a value class
+        // would compile here and silently turn every later `read` into a cache miss.
         session?.setAttribute(TENANT_SCHEMA, routing.schemaName.value)
         session?.setAttribute(TENANT_TEAM_ID, routing.teamId.value.toString())
     }
 
+    /** Both together, so a half-cleared pair can never be read back as a hit. */
     fun clear(session: HttpSession?) {
         session?.removeAttribute(TENANT_SCHEMA)
         session?.removeAttribute(TENANT_TEAM_ID)

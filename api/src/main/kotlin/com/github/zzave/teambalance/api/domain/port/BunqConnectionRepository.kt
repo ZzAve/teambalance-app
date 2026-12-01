@@ -8,7 +8,6 @@ import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 interface BunqConnectionRepository {
     fun find(): BunqConnection?
 
-    /** Replaces the connection, if any. */
     fun save(connection: BunqConnection)
 
     /**

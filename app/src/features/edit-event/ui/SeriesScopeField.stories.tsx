@@ -14,6 +14,10 @@ const SIBLINGS: Event[] = [
   makeEvent({ id: 'd', startTime: '2026-09-22T18:30:00Z', recurringGroup: 'g1' }),
 ]
 
+// Stateful harness: `scope` is owned by the parent dialog in production, so the harness holds it to
+// make the segmented control interactive. `onScopeChange` is forwarded before the local state update
+// so a story can assert the prop-contract — that a scope button fires onScopeChange with the picked
+// value — while the live preview still reacts to the click.
 function Harness({
   variant,
   initialScope,
@@ -43,6 +47,8 @@ function Harness({
 const meta = {
   title: 'features/edit-event/SeriesScopeField',
   component: Harness,
+  // Lives inside the edit/delete dialogs, so it is hosted at a dialog's content width, not the app
+  // column (ADR-0032 §4).
   ...appDialog,
   args: { onScopeChange: fn() },
 } satisfies Meta<typeof Harness>
@@ -52,6 +58,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Gallery: Story = {
+  // Unused by render below — every Stack item supplies its own `variant`/`initialScope` — but
+  // required to satisfy the story's prop contract.
   args: { variant: 'edit', initialScope: 'THIS' },
   render: (args) => (
     <Stack
@@ -107,6 +115,8 @@ export const Gallery: Story = {
 
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
+  // Unused by render below — every Stack item supplies its own `variant`/`initialScope` — but
+  // required to satisfy the story's prop contract.
   args: { variant: 'edit', initialScope: 'THIS' },
   render: (args) => (
     <Stack

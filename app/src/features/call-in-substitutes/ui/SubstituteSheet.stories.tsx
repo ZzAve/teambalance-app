@@ -26,9 +26,11 @@ export const Open: Story = {
     await expect(sheet.getByRole('button', { name: 'Maybe' })).toHaveAttribute('aria-pressed', 'true')
     await expect(sheet.getByRole('button', { name: 'Take off this event' })).toBeInTheDocument()
 
+    // `substitute` is a fixed arg, so the sheet stays open for the picture.
     await userEvent.click(sheet.getByRole('button', { name: 'Going' }))
     await expect(args.onSetState).toHaveBeenCalledWith('sub-1', 'ATTENDING')
     await expect(args.onClose).toHaveBeenCalled()
+    // The click left focus on the button; its ring would read as a second selection in the picture.
     ;(document.activeElement as HTMLElement | null)?.blur()
   },
 }

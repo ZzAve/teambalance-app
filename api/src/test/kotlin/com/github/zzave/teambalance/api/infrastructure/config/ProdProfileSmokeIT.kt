@@ -32,6 +32,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 
+/**
+ * Boots the real, PURE `prod` profile (inheritProfiles = false, so TeamBalanceIT's "test" profile
+ * is dropped) — this is the context the live Scaleway container flips to, so a prod-only wiring
+ * defect or an application-prod.yml typo fails here, not on deploy. Covers the split-origin CORS contract, the hardened
+ * session cookie, and the prod email-sender selection against the real prod configuration.
+ */
 @ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
 @TestPropertySource(
@@ -96,6 +102,7 @@ class ProdProfileSmokeIT : TeamBalanceIT() {
         }
 
         test("prod profile leaves the demo-data seeder switched off") {
+            // DemoDataSeeder is in every context (stg runs the prod jar); prod must never auto-seed the demo team.
             environment.getProperty("teambalance.demo-data.enabled", Boolean::class.java, false) shouldBe false
         }
 
@@ -149,6 +156,8 @@ class ProdProfileSmokeIT : TeamBalanceIT() {
                 )
         }
 
+        // The SPA on app.teambalance.nl reads this cookie with script, so it must be set for the shared
+        // parent domain rather than for api.teambalance.nl alone, and must not be HttpOnly (ADR-0012).
         test("the XSRF-TOKEN cookie is readable from app.teambalance.nl: parent domain, Secure, Lax, not HttpOnly") {
             val cookie = mockMvc.perform(MockMvcRequestBuilders.get("/api/ping"))
                 .andReturn().response.getCookie("XSRF-TOKEN").shouldNotBeNull()
@@ -169,6 +178,11 @@ class ProdProfileSmokeIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isForbidden)
         }
 
+        // Deploy-verification seam: the actuator `info` endpoint carries the running image's build SHA
+        // (info.build.sha) and is opened only to a caller presenting the internal API key. The deploy
+        // pipeline reads it to confirm the exact image it pushed is serving. Without the key it is a 403
+        // like the rest of /internal; with the key it returns the SHA. Proves the exposure list, the
+        // guard's key bypass, and the env info contributor are all wired together in the prod profile.
         test("the info endpoint is blocked in prod without the internal API key") {
             mockMvc.perform(MockMvcRequestBuilders.get("/internal/actuator/info"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden)

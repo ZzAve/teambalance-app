@@ -30,6 +30,8 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
 
+// Cohesive data-access surface for team_members; the member-management feature grew it past the
+// default 11-function limit. Splitting a single adapter/port would be artificial.
 @Suppress("TooManyFunctions")
 @Repository
 class JooqTeamMemberRepositoryAdapter(
@@ -38,6 +40,9 @@ class JooqTeamMemberRepositoryAdapter(
     override fun findByTeamId(teamId: TeamId): List<TeamMember> =
         memberSummaries(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
 
+    // The tenant's name for this member, falling back to the platform one (ADR-0026). The fallback is
+    // not decoration: a member seeded outside the backfill has no profile row yet, and answering NULL
+    // would blank a name that exists.
     override fun findDisplayName(userId: UserId): DisplayName? =
         dsl.select(TENANT_OR_PLATFORM_NAME)
             .from(USERS)
@@ -53,6 +58,9 @@ class JooqTeamMemberRepositoryAdapter(
         ).associateBy { it.userId }
     }
 
+    // Unqualified tenant joins on purpose (ADR-0026): they resolve against the routed tenant schema, so
+    // the summary reports the name and position this member carries *in this team* — which is what
+    // multi-team membership (ADR-0023) made a distinction worth drawing.
     private fun memberSummaries(condition: Condition): List<TeamMember> =
         dsl.select(
             TEAM_MEMBERS.USER_ID,
@@ -95,10 +103,14 @@ class JooqTeamMemberRepositoryAdapter(
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
             .fetchOne(TEAM_MEMBERS.ROLE)
 
+    // The write schema and the authorized team id come from the same row, so they cannot diverge.
+    // The `user_id AND active` predicate IS the membership check.
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? =
         routings(TEAM_MEMBERS.USER_ID.eq(userId.value).and(TEAM_MEMBERS.TEAM_ID.eq(teamId.value)), limit = 1)
             .singleOrNull()
 
+    // Null on 0 rows AND on 2: "several teams" is not a routing, it is a question for the user. Two
+    // rows are enough to tell the cases apart, so the query stops there.
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? =
         routings(TEAM_MEMBERS.USER_ID.eq(userId.value), limit = 2).singleOrNull()
 
@@ -115,6 +127,8 @@ class JooqTeamMemberRepositoryAdapter(
         setRole(teamId, userId, role)
     }
 
+    // Leaving the team frees the Shirt Number and discards the Team Photo (ADR-0038), so a member who
+    // re-joins starts without either.
     @Transactional
     override fun deactivate(teamId: TeamId, userId: UserId) {
         dsl.update(TEAM_MEMBERS)
@@ -130,6 +144,11 @@ class JooqTeamMemberRepositoryAdapter(
         dsl.deleteFrom(MEMBER_PAYMENT_ALIASES).where(MEMBER_PAYMENT_ALIASES.USER_ID.eq(userId.value)).execute()
     }
 
+    /**
+     * The assignment lives in the tenant's `member_profiles` (ADR-0026), so it is scoped by the
+     * routed schema and [teamId] no longer selects the row — it stays in the signature because the
+     * port is a team-scoped contract and callers authorize against it.
+     */
     @Transactional
     override fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?) {
         val shirtNumber = dsl.select(MEMBER_PROFILES.SHIRT_NUMBER)
@@ -139,6 +158,14 @@ class JooqTeamMemberRepositoryAdapter(
         writeProfile(userId, displayName = null, positionId = positionId, shirtNumber = shirtNumber?.let { ShirtNumber(it.toInt()) })
     }
 
+    /**
+     * One place for the tenant-side profile write, shared by the single-field and whole-member paths
+     * so they cannot drift.
+     *
+     * The position and shirt number are authoritative on both paths (null clears them); [displayName]
+     * is optional, since assignPosition must not blank a name it was never given. A member with no profile row yet gets
+     * one, seeded from the platform name — the only moment that column is read for this purpose.
+     */
     private fun writeProfile(
         userId: UserId,
         displayName: DisplayName?,
@@ -178,6 +205,9 @@ class JooqTeamMemberRepositoryAdapter(
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,
     ) {
+        // The platform name is deliberately NOT written here (ADR-0026): it is the teamless fallback
+        // and the onboarding seed, and a team-scoped edit updating it is exactly the cross-team
+        // rename that multi-team membership turned into a bug.
         setRole(teamId, userId, role)
         writeProfile(userId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
         if (markOnboardedAt != null) {
@@ -200,6 +230,15 @@ class JooqTeamMemberRepositoryAdapter(
             TEAM_MEMBERS.TEAM_ID.eq(teamId.value).and(TEAM_MEMBERS.ROLE.eq(Role.ADMIN.toDbValue())).and(TEAM_MEMBERS.ACTIVE.isTrue),
         )
 
+    /**
+     * Active members holding this position — what a delete would leave Unassigned (#219).
+     *
+     * Same shape as the member listing: the platform table drives (it owns membership and the active
+     * flag) and the unqualified `member_profiles` joins in from the routed tenant schema, which is
+     * where the assignment has lived since ADR-0026. The team id is still needed even though the
+     * schema already scopes the profiles — without it, somebody removed from THIS team but active in
+     * another would keep their profile row and be counted.
+     */
     override fun countByPosition(teamId: TeamId, positionId: PositionId): Int =
         dsl.fetchCount(
             dsl.selectOne()
@@ -210,6 +249,10 @@ class JooqTeamMemberRepositoryAdapter(
                 .and(TEAM_MEMBERS.ACTIVE.isTrue),
         )
 
+    // On an existing row the invitation's role decides only for a removed member (re-joining after
+    // removal); an active member is promoted by an ADMIN link and never demoted by a USER link, whichever
+    // accept commits first.
+    // (team_id, user_id) is UNIQUE, so a removed member's row is reactivated rather than re-inserted.
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) {
         dsl.insertInto(TEAM_MEMBERS)
             .set(TEAM_MEMBERS.ID, UUID.randomUUID())

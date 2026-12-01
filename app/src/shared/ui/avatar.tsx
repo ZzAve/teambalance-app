@@ -21,6 +21,7 @@ export function Avatar({
 }) {
   const [failedUrl, setFailedUrl] = useState<string>()
   if (photoUrl && photoUrl !== failedUrl) {
+    // Decorative: every place an avatar appears also shows or labels the name.
     return (
       <img
         src={photoUrl}

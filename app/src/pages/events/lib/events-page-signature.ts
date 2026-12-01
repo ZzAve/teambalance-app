@@ -1,6 +1,11 @@
 import type { ComponentProps } from 'react'
 import type { EventListView } from '@entities/event/ui/EventListView'
 
+/**
+ * What the events page shows, as one string: the hero's event and the listed events in order.
+ * A change of it is a card entering, leaving or moving; changes inside an event leave it alone.
+ * Null while the list is a skeleton or an error, which no animation starts from or goes to.
+ */
 export function eventsPageSignature({
   heroEventId,
   list,

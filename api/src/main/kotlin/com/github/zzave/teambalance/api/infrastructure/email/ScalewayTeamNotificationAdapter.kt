@@ -62,6 +62,7 @@ class ScalewayTeamNotificationAdapter(
                 .retrieve()
                 .toBodilessEntity()
         } catch (e: Exception) {
+            // Fire-and-forget: a failed notification must never fail the (already committed) creation.
             log.warn("Team notification send failed ({}) — ignored", description, e)
         }
     }

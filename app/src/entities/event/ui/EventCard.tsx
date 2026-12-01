@@ -74,6 +74,9 @@ export function EventCard({
             {event.title}
           </Link>
 
+          {/* The location is plain text: a maps link is a destination competing with the card's own
+              (ADR-0030 §9). The references are not on the card for the same reason — see the detail
+              page. */}
           <dl className="mt-3 space-y-2 text-small">
             <InfoRow icon={Clock} label={t('eventCard.time')}>
               <span className="font-semibold">
@@ -94,6 +97,9 @@ export function EventCard({
         </div>
       </div>
 
+      {/* Answer row. Sibling of the chit+body row, so its rule spans the full card width, and
+          `relative z-10` so the whole strip — spacing included — sits above the stretched-link
+          overlay: a thumb aiming slightly high at a disclosure must not navigate instead (#324). */}
       <div className="relative z-10 mt-3 border-t border-border/40 pt-1">
         <EventAnswerRow
           roster={event.roster}

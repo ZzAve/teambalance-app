@@ -1,5 +1,10 @@
 name: Gradle dependency cache
 
+# Publishes a Gradle read-only dependency cache (GRADLE_RO_DEP_CACHE layout: modules-2/) as the
+# asset of the `gradle-dep-cache` release. The Claude Code cloud environment's setup script
+# downloads it, so cloud sessions don't each fetch every dependency from Maven Central.
+# Dependencies missing from it are still downloaded as usual into the writable ~/.gradle cache.
+
 on:
   schedule:
     - cron: '17 3 1 * *'
@@ -21,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # A fresh Gradle home, so the archive holds only what this build resolves.
       # Set via GITHUB_ENV: the `runner` context isn't available in job-level `env`.
       - name: Use a fresh Gradle home
         run: |
@@ -32,6 +38,8 @@ jobs:
           distribution: temurin
           java-version: '25.0.4+7.0.LTS'
 
+      # `build -x test` runs compile, wirespec generation and detekt; `resolveAllDependencies`
+      # adds the configurations those tasks don't resolve (test runtime, bootRun, ...).
       - name: Resolve dependencies
         run: |
           ./gradlew build -x test

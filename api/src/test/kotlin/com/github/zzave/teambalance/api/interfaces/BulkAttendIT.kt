@@ -15,6 +15,15 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+/**
+ * Bulk Attend (ADR-0020) is defined entirely by what the server *refuses* to touch, so the guard is
+ * what these tests pin down: it may only ever INSERT — never UPDATE — and only for events that have
+ * not started. The client names the ids ("currently shown"); everything else is the server's job.
+ *
+ * Follows AttendanceAuthorizationIT's cross-team pattern: the caller's team id comes from their own
+ * membership while the events live in the `public`-pinned schema (`loginAs(..., tenant = "public")`), so the
+ * membership gate can be exercised independently of tenant routing.
+ */
 @AutoConfigureMockMvc
 class BulkAttendIT : TeamBalanceIT() {
 

@@ -66,6 +66,7 @@ export function MoneyPoolView({
   if (isLoading) return <p role="status" className="text-small text-muted-foreground">{t('account.loading')}</p>
   if (isError || state === undefined) return <LoadError />
   if (state === 'Off') {
+    // The route redirects an Off team away, but a stale session can still land here.
     return <MoneyPoolNotice title={t('money.off')} />
   }
 
@@ -90,6 +91,7 @@ export function MoneyPoolView({
       )
   }
 
+  // Without a working Bunq connection the pool lists the out-of-pocket expenses alone, and offers no top-up (ADR-0048).
   const expenses = payments ?? []
   return (
     <div className="flex flex-col gap-6">

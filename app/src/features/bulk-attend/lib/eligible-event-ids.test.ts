@@ -81,6 +81,11 @@ describe('eligibleEvents', () => {
   })
 })
 
+// Bulk Attend covers exactly what is on screen (ADR-0020 decision 5, restated by ADR-0029 §6), so
+// the answer chips narrow it like the type chips do. The consequence is not a bug and must not be
+// "fixed" by exempting Bulk Attend from this dimension: filtering to an answered status leaves the
+// bar with nothing to act on, and the reason is on screen — the visible list holds nothing
+// unanswered. The converse is the useful half: `Not responded` *is* the bar's preview.
 describe('eligibleEvents under the answer filter', () => {
   const ALL_STATES = new Set<AttendanceState>(ALL_ATTENDANCE_STATES)
   const EVENTS = [

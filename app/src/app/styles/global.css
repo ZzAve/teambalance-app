@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @import "../../../../design-tokens/tokens.css";
 
+/* ── Self-hosted fonts (F13) ────────────────────────────────────────────────
+   Bundled by Vite from @fontsource-variable instead of the Google Fonts CDN: no
+   third-party request, and the woff2 files are content-hashed into /assets so the
+   service worker can precache them and the installed shell renders offline (F2).
+   Imported here rather than in an entrypoint because global.css is the one
+   stylesheet both the app (src/app/index.tsx) and Storybook (.storybook/preview.ts)
+   load, which keeps Chromatic rendering the same fonts as production. */
 @import "@fontsource-variable/grandstander/wght.css";
 @import "@fontsource-variable/grandstander/wght-italic.css";
 @import "@fontsource-variable/dm-sans/opsz.css";
@@ -9,8 +16,6 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Fontsource ships variable faces under a "… Variable" family name; the plain name is
-     kept as a fallback so the shared tokens stay valid for www/ (which still uses the CDN). */
   --font-display: 'Grandstander Variable', 'Grandstander', cursive;
   --font-body: 'DM Sans Variable', 'DM Sans', sans-serif;
   /* The Next Up hero's ink: the hero sets --hero-ink to white or near-black depending on its ground
@@ -24,21 +29,60 @@
    `background-color: #F8F6F0`, and redefining `--color-background` further down the cascade changes
    nothing. Under a plain `@theme` it compiles to `background-color: var(--color-background)`, so the
    `.dark` block below re-points one variable and every utility, every `var(--color-…)` in a
-   component's inline style, and `body` itself follow. One switch, one source of truth. */
+   component's inline style, and `body` itself follow. One switch, one source of truth.
+
+   Light values live here and in design-tokens/tokens.css (the shared identity, also consumed by
+   www/); they are the same numbers, and tokens.css — unlayered — is the one that wins at runtime. */
 @theme {
   --color-background: #F8F6F0;
   --color-card: #FEFDFB;
   --color-blue: #225C9C;
   --color-green: #249E6C;
   --color-gold: #F4B400;
+  /* Brand red — the same value tokens.css binds --color-absent to. Exposed here so components can
+     say bg-red/border-red (text uses text-red-ink, below) instead of reaching for Tailwind's own default red (#EF4444),
+     which is not ours (F9, #159). Keep in sync with design-tokens/tokens.css, like the three above. */
   --color-red: #D93025;
+  /* Substitutes' colour (ADR-0033): fills and borders use purple, text uses purple-ink. The fill
+     stays one value in both themes because avatars also sit white text on it (shared/lib/avatar).
+     Purple as text needs its own dark step, the same split gold-ink makes below: the `.dark`
+     override re-points purple-ink to #A68BD0 (5.9:1 on the dark card, where #7B5EA7 is 3.3:1). */
   --color-purple: #7B5EA7;
   --color-purple-ink: #7B5EA7;
+  /* The `-dark` ramps of the same three hues, promoted from design-tokens/tokens.css. Tailwind 4
+     generates a utility only for what @theme declares, so `text-green-dark` silently produced
+     nothing before this. The roster panel (#219) needs the full triple per hue: the plain hue as a
+     15% tint for the chip ground, and the darker ramp for text on that tint, which the plain hue
+     itself fails at 11px. They sit in this block, not `@theme inline`, for the reason the note
+     above gives — the `.dark` layer re-points them. */
   --color-green-dark: #1D7F57;
   --color-gold-dark: #C89200;
   --color-red-dark: #B71C1C;
+  /* Red as text, the same split gold-ink makes below. Plain red is 4.42:1 on
+     --color-background and 4.70:1 on --color-card, under the 4.5:1 that 13px text needs on the
+     former. This light value is 6.08:1 on the background and 6.46:1 on the card; the `.dark`
+     override re-points it to the lifted red, which is 5.36:1 and 4.93:1 there. Use text-red-ink for
+     all red text (icons and fills excepted). Fills and borders stay on the plain red, and so do icons; an icon that inherits
+     currentColor from a text-red-ink element follows the text. */
   --color-red-ink: #B71C1C;
+  /* Gold-dark itself is only a chip-ground ink: 6.2:1 on the dark card, but a mere 2.7:1 on the
+     light --color-card and 2.6:1 on --color-background (relative-luminance/WCAG formula), well
+     under the 4.5:1 floor normal-size text needs — it was never meant to sit directly on either
+     bare light surface (#336). One flat hex can't clear 4.5:1 against both a near-white card and a
+     near-black dark card (the luminance bands that satisfy each don't overlap), so this needs the
+     same per-theme lift blue/red got above: light gets a darker step (5.1:1 on card, 4.8:1 on
+     background), and the `.dark` override below re-points it to gold-dark's own value, which
+     already clears 4.5:1 there. Use this wherever gold is *ink* (text/icon colour) on a bare light
+     or dark card/background — bg-gold-ink / text-gold-ink / border-gold-ink. Where gold is a fill
+     under white text, or ink on top of a gold tint chip (bg-gold/15 and friends), the plain hue or
+     -dark ramp are still correct and unaffected by this token. */
   --color-gold-ink: #8C6600;
+  /* Money in and money out on the payment list (money pool), as text and as icons on a 15% tint of
+     the plain hue. Green-dark stays #1D7F57 in dark, only 3.46:1 on that card, so green as text gets
+     the same per-theme split: #1D7F57 here (4.89:1 on the card, 4.60:1 on the background), the plain
+     green in `.dark` (5.06:1 and 5.50:1). Plain orange is 2.80:1 on the light card, so orange-ink is
+     #A9531F here (5.24:1, 4.93:1) and the plain orange in `.dark` (6.05:1, 6.57:1). Orange is
+     exposed for the tint; keep it in sync with design-tokens/tokens.css. */
   --color-orange: #E87C3E;
   --color-green-ink: #1D7F57;
   --color-orange-ink: #A9531F;
@@ -50,9 +94,16 @@
   --color-primary-foreground: hsl(210 40% 98%);
   --color-secondary: hsl(210 40% 96.1%);
   --color-secondary-foreground: hsl(222.2 47.4% 11.2%);
+  /* Shadcn's destructive semantic, bound to the same brand red rather than its stock
+     hsl(0 84.2% 60.2%) (#EF4444). Without this a delete dialog paints two different reds — a
+     token-red error panel stacked on a stock-red confirm button. Bonus: white-on-red goes from
+     3.76:1 to 4.78:1, over the AA floor it used to miss. */
   --color-destructive: var(--color-red);
   --color-destructive-foreground: hsl(210 40% 98%);
   --color-muted: hsl(210 40% 96.1%);
+  /* Shadcn's stock 46.9% lightness is 4.40:1 on --color-background and 4.34:1 on --color-muted,
+     under the 4.5:1 floor for the 11–13px text it labels. 45% clears it on every light surface it
+     sits on: background 4.71, muted/accent/secondary 4.64, card 5.0, popover 5.09. */
   --color-muted-foreground: hsl(215.4 16.3% 45%);
   --color-accent: hsl(210 40% 96.1%);
   --color-accent-foreground: hsl(222.2 47.4% 11.2%);
@@ -67,6 +118,16 @@
   --color-sidebar-border: hsl(220 13% 91%);
   --color-sidebar-ring: hsl(217.2 91.2% 59.8%);
 
+  /* Line-heights follow category, not step, exactly as the
+     prototype does — caption/small are labels (1.3), body/lead are reading text (1.5), title/page
+     are headlines (1.15) — a few call sites (the date chit, the hero digit, the two card titles)
+     carry their own explicit `leading-none`/`leading-tight` utility that wins over this default
+     where the looser category line-height would move layout. This sits in plain `@theme`, not
+     `@theme inline`, for the same reason the colour block above does: `@theme inline` bakes the
+     literal into every generated utility, so nothing downstream could ever re-point it, and
+     tokens.css's own copy of these values (kept in sync there) is the intended override target if
+     one is ever needed. Arbitrary sizes are linted out by
+     eslint.config.js's no-restricted-syntax rule; use these six steps instead. */
   --text-caption: 11px;
   --text-caption--line-height: 1.3;
   --text-small: 13px;
@@ -80,6 +141,11 @@
   --text-page: 28px;
   --text-page--line-height: 1.15;
 
+  /* Tailwind's own named scale, remapped onto the same six steps so a bare `text-sm`/`text-base`
+     etc. (third-party defaults, anything not yet migrated) lands on the scale too instead of
+     Tailwind's stock sizes. `sm`/`base` and `xl`/`2xl` each collapse onto one step on purpose —
+     both names stay valid Tailwind classes, they just paint identically now; prefer the named step
+     (text-body, text-title, …) in any call site you touch. */
   --text-xs: var(--text-small);
   --text-xs--line-height: var(--text-small--line-height);
   --text-sm: var(--text-body);
@@ -95,6 +161,11 @@
   --text-3xl: var(--text-page);
   --text-3xl--line-height: var(--text-page--line-height);
 
+  /* ── Radii (#338) — snapped to the 8/12/16 triple design-tokens/tokens.css already declared
+     (mirrored here — same reasoning as the type scale above). `xl`/`2xl`/`3xl` are re-pointed onto
+     the same 16px as `lg` so every card and the hero share one corner regardless of which Tailwind
+     name a call site happens to use; nothing between 16 and Tailwind's own bigger defaults is used
+     in this app. */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -103,11 +174,56 @@
   --radius-3xl: 16px;
 }
 
+/* ── App shell metrics ──
+   The app header's height lives here and nowhere else: it *sets* the header's box height in
+   shared/ui/AppShellFrame (h-[var(--header-height)]) and is the scroll margin anything scrolled
+   into view must clear (scroll-mt-[var(--header-height)]). Since the context bar (#505) the page
+   title and back link live inside that header, so there is no second sticky bar to offset.
+   In rem so it scales with the root font size, exactly as its content does. */
 :root {
   --header-height: 3.25rem;
+  /* Tells the UA which way native chrome should lean — form controls, scrollbars, the canvas
+     behind the page, and the default focus ring. Without it a dark page still gets white
+     scrollbars and a white flash between paints. */
   color-scheme: light;
 }
 
+/* ── Dark token layer (F11, #159) ──────────────────────────────────────────────────────────────
+   `.dark` is set on <html> before first paint (see the bootstrap in index.html) and maintained by
+   shared/theme. Everything below is a *re-point of the same variable names* the light theme uses,
+   so no component needs a `dark:` utility to follow — utilities, inline `var(--color-…)` styles and
+   `body` all read the same tokens. Red-dark is the *darker*, lower-contrast red here (#D93025, 3.92:1 on the page
+   against 5.36:1 for red), so red text uses red-ink, which carries the per-theme value instead of a
+   `dark:` utility.
+
+   This block must stay unlayered and after the tokens.css @import: tokens.css declares its light
+   values on `:root` (also unlayered, equal specificity), so source order is what decides.
+
+   Which palette colours moved, and why so few (ratios are against --color-card, #1D1B17):
+     · Surfaces are warm near-blacks, not neutral greys — the light theme is a cream (#F8F6F0), and
+       a cold grey dark theme reads as a different product.
+     · green (5.1:1) and gold (9.3:1) are *unchanged*: they already read as text on dark, and they
+       are also the fills of the attendance buttons, so leaving them alone keeps one colour meaning
+       one thing. Attendance therefore survives the switch intact — green = attending, gold = maybe,
+       red = absent.
+     · purple and orange are *unchanged*: in this app they are only ever avatar fills behind white
+       text, so lifting them would cost contrast, not gain it.
+     · red had to be lifted, for the same reason blue did. F9 (#221) routed every red in the app
+       through this token, so `text-red` is a real text utility and `--color-destructive` is bound to
+       it. All red text uses `text-red-ink`, which re-points to this red in dark; icons and fills
+       keep the plain red. #D93025 is
+       3.6:1 on the dark card, which is not a readable error message. This takes the palette's own
+       `--color-red-light` (#EF5350) as the dark-theme red — 4.9:1 as text — and shifts the
+       `-light`/`-dark` variants around it so the ramp stays ordered. Same trade as blue: white on
+       a solid red fill (the absent attendance button, `bg-destructive`) drops to 3.5:1, just above
+       where the light theme's own white-on-green fills already sit. Attendance keeps its meaning —
+       `--color-absent` is `var(--color-red)`, so it follows.
+     · blue is the exception and had to be lifted: #225C9C is 2.5:1 here, and `text-blue` is the
+       app's most-used accent (~30 call sites). The palette's `--color-blue-light` (#2D6FB5) only
+       reaches 3.4:1, so this keeps the brand hue and lifts the lightness instead — 5.1:1 as text —
+       and the `-light`/`-dark` variants shift with it so gradients and hovers stay ordered. The
+       trade is white-on-solid-blue falling to 3.4:1, which is where the light theme's own
+       white-on-green fills already sit. */
 .dark {
   color-scheme: dark;
 
@@ -126,12 +242,23 @@
   --color-red: #EF5350;
   --color-red-light: #F58A87;
   --color-red-dark: #D93025;
+  /* Red as ink needs no second dark-only hex: the lifted red already clears 4.5:1 on both surfaces. */
   --color-red-ink: var(--color-red);
+  /* Purple as ink moves, like gold-ink: #7B5EA7 is 3.3:1 on this card, #A68BD0 is 5.9:1. */
   --color-purple-ink: #A68BD0;
+  /* --color-gold-ink is the one gold token that *does* move here (#336): its light value is tuned
+     dark enough to clear 4.5:1 on the cream card/background and would be far too dark to read as
+     text on this near-black card. Re-pointing it to gold-dark's own value reuses a hex already
+     proven at 6.2:1 on this card, instead of minting a second dark-only gold. */
   --color-gold-ink: var(--color-gold-dark);
+  /* Green and orange as ink move to their plain hues, which clear 4.5:1 on this card (see @theme). */
   --color-green-ink: var(--color-green);
   --color-orange-ink: var(--color-orange);
 
+  /* Shadcn semantic set. `foreground`/`primary` invert (light ink on a dark ground). `destructive`
+     is absent on purpose: the `@theme` block binds it to `var(--color-red)`, and `var()` resolves
+     against the element it is used on — which is <html>, the very element `.dark` sits on — so it
+     picks up the lifted red above without a second declaration to keep in sync. */
   --color-foreground: #EDE9E1;
   --color-border: #2E2A24;
   --color-input: #2E2A24;
@@ -155,6 +282,8 @@
   --color-sidebar-border: #2E2A24;
   --color-sidebar-ring: #4E90D6;
 
+  /* The warm brown shadows of the light theme are invisible on a dark ground — depth on dark comes
+     from a darker, wider shadow plus the lighter card surface above. */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.6);
@@ -295,6 +424,17 @@ main {
   view-transition-name: main-content;
 }
 
+/* ── Events page: cards and hero enter, leave and move (useViewTransitionValue) ──
+   The hook sets `.list-motion` on <html> for the length of the transition. Names are applied only
+   then: the router runs a view transition on every navigation, and permanent names would make each
+   one capture every card, the hero, the bulk bar, the header and the tab bar as groups of their own.
+   `main` gives up its own name meanwhile, so the page slide above does not run. A card present in
+   both states moves by the default group animation; one in a single state is `:only-child` and fades
+   and scales. The hero has one name, so an old and a new hero cross-fade and resize in place; it
+   enters or leaves only when it appears or goes. The rest of the page is one root image, swapped
+   without a cross-fade so nothing flickers. The sticky header, the fixed tab bar and the bulk bar are
+   named too, so a card passing them is painted below them and the bar moves with the page. Everything
+   is inside the no-preference block, which the hook mirrors by starting no transition under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .list-motion main {
     view-transition-name: none;
@@ -352,13 +492,24 @@ main {
   animation: att-bounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* View transitions: plain `animation: none` was rejected here. The snapshot pair keeps its
-   *static* state without an animation driving it — the old snapshot sits at opacity 1, on
-   top, for the entire transition duration — so the page would hold a fully-opaque stale frame
-   of the page you just left, then pop to the new one, which is a worse motion experience than
-   a slide. A very short (80ms, linear, well under the ~100-150ms this reads as instant) opacity
-   fade using the file's existing `fade-in`/`fade-out` keyframes swaps old for new almost like a
-   cut, with no slide/translate and no stale hold. */
+/* ── #337: prefers-reduced-motion — one switch for every animation system above ──
+   Four systems stack on a single interaction (open the app, tap attendance): the card-enter
+   stagger, the view-transition route slide, the attendance bounce, and the hover shadow
+   transition on [data-slot="card"]. None of them convey information — they're all decoration —
+   so vestibular/motion-sensitive users get all four turned off here, in one place, rather than
+   patched per call-site. The events page's list motion is a fifth, not switched off here but
+   switched on only inside `@media (prefers-reduced-motion: no-preference)` (see above).
+     · `.card-enter`/`.att-bounce`: `animation: none` is enough to land on the resting frame.
+       `.card-enter` sets no static opacity/transform of its own (those live only inside the
+       `@keyframes`), so with the animation off the element renders at its plain, fully-opaque
+       DOM position — never stuck at the keyframe's `from { opacity: 0 }`.
+     · View transitions: plain `animation: none` was rejected here. The snapshot pair keeps its
+       *static* state without an animation driving it — the old snapshot sits at opacity 1, on
+       top, for the entire transition duration — so the page would hold a fully-opaque stale frame
+       of the page you just left, then pop to the new one, which is a worse motion experience than
+       a slide. A very short (80ms, linear, well under the ~100-150ms this reads as instant) opacity
+       fade using the file's existing `fade-in`/`fade-out` keyframes swaps old for new almost like a
+       cut, with no slide/translate and no stale hold. */
 @media (prefers-reduced-motion: reduce) {
   .card-enter,
   .att-bounce {
@@ -381,6 +532,11 @@ main {
   }
 }
 
+/* ── Tap band (F7) ──
+   A 44px tap target for a control whose visible box is smaller: the box stays as drawn and an
+   invisible ::after extends the hit area 10px above and below it. Add `after:-inset-x-*` where the
+   width falls short too. Keep it off any control with a neighbour closer than the band, or the band
+   steals the neighbour's edge. */
 @utility tap-band {
   position: relative;
   &::after {
@@ -391,6 +547,10 @@ main {
   }
 }
 
+/* Beer counter in the money balance card: the number counts up on every mount. `--beer-n` is set inline to
+   the real value; only `.beer-count-up` animates it, and ConnectedMoneyPool adds that class only when
+   `CSS.registerProperty` exists (@property supported), so older browsers show the final number with no
+   0-then-jump. The CSS counter shows ungrouped digits (1000, not the sr-only "1.000"); accepted. */
 @property --beer-n {
   syntax: '<integer>';
   inherits: false;
@@ -416,6 +576,14 @@ main {
   }
 }
 
+/* Toppers in the money pool (widgets/money-pool/ui/ToppersView). `.toppers-enter` is on the card for
+   about 1s after it first scrolls into view: the podium steps grow 3rd, 2nd, 1st, faces and amounts
+   rise, the trophy lands last and the list rows rise one after another. Removing the class mid-way
+   shows the final state at once. The rise uses `translate`, not `transform`, because the list rows
+   are placed by an inline translateY. `.toppers-pending` holds the same elements at the entrance's
+   first frame until the podium scrolls into view, so the final state never shows first and then
+   jumps back. `.toppers-swap` fades in a new face on the podium. ToppersView starts none of them
+   under reduced motion; the block below is the backstop. */
 .toppers-pending [data-podium-step] {
   transform: scaleY(0);
 }

@@ -35,6 +35,8 @@ export function useCreateRecurringEvents() {
       const res = await api.createRecurringEvents({ body })
       if (res.status === 201) return res.body
       if (res.status === 422) {
+        // The 422 body carries a machine-readable `code` (GlobalExceptionHandler); the three
+        // recurrence rejections must not be conflated into one message.
         const code = (res.body as unknown as { code?: string } | undefined)?.code
         throw new RecurringCreateError((code && REASON_BY_CODE[code]) || 'unknown', res.status, code)
       }

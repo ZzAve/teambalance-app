@@ -17,6 +17,11 @@ import com.github.zzave.teambalance.api.interfaces.generated.model.BunqAuthoriza
 import com.github.zzave.teambalance.api.interfaces.generated.model.BunqConnectionStatus
 import org.springframework.web.bind.annotation.RestController
 
+/**
+ * Admin-only management of the team's Bunq connection (ADR-0042). The Admin check lives in
+ * [BunqConnectionService]; a non-admin surfaces as 403 through the exception handler. The return trip
+ * from Bunq is [BunqOAuthCallbackController].
+ */
 @RestController
 class BunqConnectionController(
     private val bunqConnectionService: BunqConnectionService,

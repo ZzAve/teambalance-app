@@ -73,6 +73,9 @@ class AuthControllerTest : TeamBalanceIT() {
             val token = fakeEmailGateway.sentMagicLinks.last { it.first.value == email }.second
             val session = verify(token, expectOk = true)!!
 
+            // The session cookie carries a Base64-encoded session id → the SESSION_ID column. Its
+            // userId lives in a SPRING_SESSION_ATTRIBUTES row in Postgres, not in any JVM-heap
+            // HttpSession — which is exactly why it survives a new pod boot / redeploy / scale-from-zero.
             val sessionId = String(Base64.getDecoder().decode(session.value))
             val primaryId = jdbcTemplate.queryForObject(
                 "SELECT primary_id FROM public.spring_session WHERE session_id = ?",

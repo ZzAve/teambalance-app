@@ -21,6 +21,7 @@ interface ReceiptButtonViewProps {
   onRemove: () => void
 }
 
+/** Shrinking happens here in the browser, so a phone camera photo fits the server's limit. */
 export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, onPicked, onRemove }: ReceiptButtonViewProps) {
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)

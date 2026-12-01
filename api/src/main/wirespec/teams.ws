@@ -25,6 +25,7 @@ endpoint CreateTeam POST CreateTeamRequest /api/teams -> {
     409 -> Unit
 }
 
+// Lives in the /admin group beside the console and creation codes - same platform-admin allowlist, no new auth surface (ADR-0024 section 6). 403 is the allowlist refusing a non-admin; the memberless path is deliberately kept off POST /api/teams so "insert no member" is never reachable from the self-service founder flow.
 endpoint CreateMemberlessTeam POST CreateMemberlessTeamRequest /api/admin/teams -> {
     201 -> Team
     400 -> Unit

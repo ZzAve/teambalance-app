@@ -9,6 +9,10 @@ import { KeepPanelsOpenRow } from '@features/event-panel-view/ui/KeepPanelsOpenR
 import { Stack } from '@shared/testing/stack'
 import { EventLineupPanel } from './EventLineupPanel'
 
+/**
+ * It lives in `widgets/` rather than beside `EventListView` because the panel is a widget and the
+ * list is an entity: a story file in `entities/` may not import one (eslint-plugin-boundaries).
+ */
 const [SANNE, SOFIA, LARS, MILAN, MEES, TESS, BRAM, UWE] = [
   ['u-1', 'Sanne Bakker', 'Setter'],
   ['u-2', 'Sofia de Wit', 'Setter'],
@@ -133,6 +137,11 @@ const SOCIAL = makeEvent({
 
 const EVERY_ROSTER_STATE = [MISSING_A_POSITION, SPOTS_OPEN, LINEUP_SET, HEADCOUNT_SHORT, SOCIAL]
 
+/**
+ * An open card's roster trigger. Matched unanchored and by both wordings on purpose: the accessible
+ * name is the readiness badge *plus* the sr-only verb ("Missing a position Hide lineup"), so it
+ * never starts with `Hide`, and a social says `who's coming` where a tracked event says `lineup`.
+ */
 const OPEN_PANEL = /Hide (lineup|who's coming)/
 
 interface ListWithPanelsProps {
@@ -194,6 +203,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+// Picture owned by the page composite (pages/EventsPageView) — behavioural only (ADR-0032 §3).
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
@@ -207,6 +217,9 @@ export const Data: Story = {
   },
 }
 
+// Zero-padded, because the panel sorts members by name and "Member 10" sorts before "Member 2" —
+// which would make the assertions below read backwards for a reason that has nothing to do with the
+// cap they are about.
 const BIG_SQUAD = Array.from({ length: 17 }, (_, i) =>
   makeAttendee(`u-big-${i}`, `Member ${String(i + 1).padStart(2, '0')}`, 'Unassigned', {
     state: i % 4 === 0 ? 'NOT_RESPONDED' : 'ATTENDING',
@@ -253,6 +266,9 @@ export const Shells: Story = {
   },
 }
 
+// Fresh per story-run spies (ADR-0032 §1 — a Stack instance a play clicks needs its own): sharing
+// the meta-level `args` would mean the "Keep open" instance's clicks show up in the same spy as the
+// "Answer from a card" instance's.
 const onRespondSpy = fn()
 const onDefaultExpandedChangeSpy = fn()
 

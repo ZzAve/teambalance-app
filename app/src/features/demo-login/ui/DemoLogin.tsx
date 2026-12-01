@@ -15,6 +15,7 @@ export function DemoLogin() {
       onPlay={(persona) =>
         createDemoSession.mutate(persona, {
           onSuccess: () => {
+            // The dispatcher route reads /me again and sends the guest to the demo team's events.
             queryClient.removeQueries({ queryKey: authMeQueryOptions.queryKey })
             void navigate({ to: '/' })
           },

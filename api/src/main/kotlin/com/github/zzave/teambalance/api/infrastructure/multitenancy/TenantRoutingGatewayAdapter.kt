@@ -5,13 +5,6 @@ import com.github.zzave.teambalance.api.domain.port.TenantRoutingGateway
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Component
 
-/**
- * Takes the request-scoped [HttpServletRequest] proxy, which only resolves once Spring's
- * `RequestContextFilter` (order -105) has bound the request. That holds here — pinning happens on
- * the sign-in request, inside a controller — but *not* for [SessionTenantContextFilter] at
- * `HIGHEST_PRECEDENCE + 3`, which is why the filter reads the memo off the request it is handed
- * rather than through this port.
- */
 @Component
 class TenantRoutingGatewayAdapter(
     private val request: HttpServletRequest,

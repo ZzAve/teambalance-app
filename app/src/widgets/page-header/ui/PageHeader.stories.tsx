@@ -8,6 +8,7 @@ import { Button } from '@shared/ui/button'
 import { TeamSwitcherView } from '@features/switch-team/ui/TeamSwitcherView'
 import { PageHeader } from './PageHeader'
 
+// Behavioural only: the pixels are owned by the page composites under the app shell (ADR-0032 §3).
 const onEdit = fn()
 const TEAM = { id: 't1', name: 'Setpoint VT', slug: 'setpoint-vt' }
 
@@ -44,6 +45,7 @@ type Story = StoryObj<typeof meta>
 
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
+  // title is required on PageHeader; unused by render below — each Stack instance sets its own.
   args: { title: 'Events' },
   render: () => (
     <Stack

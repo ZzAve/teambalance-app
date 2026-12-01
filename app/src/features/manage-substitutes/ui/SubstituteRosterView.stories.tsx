@@ -7,6 +7,7 @@ import { SubstituteRosterView } from './SubstituteRosterView'
 
 const SUBSTITUTES: Substitute[] = [
   { id: 's1', name: 'Jan de Vries', position: { id: 'p2', label: 'Libero' }, shirtNumber: 14 },
+  // null, as the API sends "no number" (the generated type says undefined).
   { id: 's2', name: 'Sam Bakker', position: undefined, shirtNumber: null as unknown as undefined },
 ]
 

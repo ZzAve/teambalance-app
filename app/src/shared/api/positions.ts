@@ -20,12 +20,18 @@ export function usePositions(options?: { enabled?: boolean }) {
     queryKey: ['positions'],
     queryFn: async () => {
       const res = await api.listPositions()
+      // A 401 is handled globally (redirect to login) by the fetch handler; fall back to empty here.
       return res.body?.positions ?? []
     },
     enabled: options?.enabled,
   })
 }
 
+/**
+ * What deleting a position would touch — the type defaults and event overrides naming it, and the
+ * members holding it. Read only when the delete dialog opens (`enabled`), because it is admin-only
+ * and every member can see the rest of this screen.
+ */
 export function usePositionUsage(id: string | null) {
   return useQuery({
     queryKey: ['positions', id, 'usage'],
@@ -60,6 +66,7 @@ export function useRenamePosition() {
       if (res.status === 404) throw new PositionError('NOT_FOUND', 'Position not found.', res.status)
       return res.body
     },
+    // Substitutes carry their Position's label, so their list shows the new one too.
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['positions'] })
       queryClient.invalidateQueries({ queryKey: ['substitutes'] })
@@ -67,6 +74,11 @@ export function useRenamePosition() {
   })
 }
 
+/**
+ * Invalidates events too, because the roster arithmetic every card renders is computed server-side
+ * from these kinds: reclassifying a position changes the verdict on every event without any event
+ * itself having changed.
+ */
 export function useSetPositionKind() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -91,6 +103,8 @@ export function useDeletePosition() {
       if (res.status === 403) throw new PositionError('FORBIDDEN', 'You are not allowed to remove this position.', res.status)
       if (res.status === 404) throw new PositionError('NOT_FOUND', 'Position not found.', res.status)
     },
+    // Deleting a position reassigns its members and Substitutes to Unassigned, so refresh both lists
+    // too. A stale Substitute row would otherwise resend the deleted id on its next rename.
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['positions'] })
       queryClient.invalidateQueries({ queryKey: ['members'] })

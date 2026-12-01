@@ -58,6 +58,7 @@ private class SlowBunq(private val answer: MoneyPool) {
     }
 }
 
+/** Daemon, so a failed assertion cannot keep the JVM alive; the tests release and join in a finally. */
 private fun reader(block: () -> Unit) = thread(isDaemon = true, block = block)
 
 private fun waitsInsideCaffeine(thread: Thread): Boolean {
@@ -81,6 +82,10 @@ private val SECONDS_10 = Duration.ofSeconds(10)
 private val ALMOST = Duration.ofMillis(1)
 private val PAST_REFRESH = SECONDS_30.plus(ALMOST)
 
+/**
+ * Runs a load on the thread that asks for it, except while [holding]: then the work waits for [release].
+ * A test holds the work to see what a read returns before its background refresh has run.
+ */
 private class HeldExecutor : Executor {
     private val held = ConcurrentLinkedQueue<Runnable>()
 

@@ -1,5 +1,6 @@
 .PHONY: *
 
+# The first command will be invoked with `make` only and should be `build`
 build: ## Build everything (autoformat)
 	./gradlew :api:detekt --auto-correct || ./gradlew :api:detekt --auto-correct
 	./gradlew build -x test

@@ -42,6 +42,7 @@ function EventDetailPage() {
   const { mutate, isPending } = useSetAttendance()
   const { data: positions } = usePositions()
   const { data: allEvents } = useEvents(true, !!event?.recurringGroup)
+  // The picker's Position outlives `open`, so the sheet can animate out.
   const [picker, setPicker] = useState<{ open: boolean; position: PositionRef | null }>({
     open: false,
     position: null,
@@ -54,6 +55,8 @@ function EventDetailPage() {
   const myState: AttendanceState = (myAttendance?.state as AttendanceState) ?? 'NOT_RESPONDED'
   const myAttribution = myAttendance && event ? attributionName(myAttendance, event.attendances) : null
 
+  // Setting an answer. For a teammate (trust-based, ADR-0003) it raises an Undo toast — the awareness
+  // and the safety net for a cross-member change; your own answer just writes.
   const setAttendance = (userId: string, state: AttendanceState) => {
     const target = event?.attendances.find((a) => a.userId === userId)
     const prior = (target?.state as AttendanceState) ?? 'NOT_RESPONDED'

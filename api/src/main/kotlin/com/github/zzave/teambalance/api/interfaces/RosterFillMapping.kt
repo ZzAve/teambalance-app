@@ -8,6 +8,11 @@ import com.github.zzave.teambalance.api.interfaces.generated.model.PositionKind
 import com.github.zzave.teambalance.api.interfaces.generated.model.RosterPosition
 import com.github.zzave.teambalance.api.interfaces.generated.model.RosterState
 
+/**
+ * The Wirespec edge for a computed roster — outbound only. The fill is derived on every read
+ * (targets ⋈ attendance), never stored and never accepted from a client, so there is no `consume`
+ * counterpart here the way [RosterRequirementMapping] has one.
+ */
 internal fun RosterFill.produce(): EventRoster = EventRoster(
     trackRoster = trackRoster,
     totalTarget = totalTarget?.value?.toLong(),
@@ -29,6 +34,8 @@ internal fun RosterFill.produce(): EventRoster = EventRoster(
     state = state.produce(),
 )
 
+// Mapped case by case rather than by name, so renaming either enum is a compile error here instead
+// of a silently wrong status on the card.
 private fun DomainRosterState.produce(): RosterState = when (this) {
     DomainRosterState.OFF -> RosterState.OFF
     DomainRosterState.TALLY_ONLY -> RosterState.TALLY_ONLY
@@ -39,6 +46,7 @@ private fun DomainRosterState.produce(): RosterState = when (this) {
     DomainRosterState.CRITICAL -> RosterState.CRITICAL
 }
 
+// Same case-by-case discipline as the state above, for the same reason.
 internal fun DomainPositionKind.produce(): PositionKind = when (this) {
     DomainPositionKind.PLAYING -> PositionKind.PLAYING
     DomainPositionKind.STAFF -> PositionKind.STAFF

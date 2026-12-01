@@ -42,6 +42,7 @@ const SheetContent = React.forwardRef<
   const endDrag = (dismiss: boolean) => {
     setDragStartY(null)
     setDragY(0)
+    // Pressing the close button closes through the Root's onOpenChange, like the X and Escape do.
     if (dismiss) closeRef.current?.click()
   }
 

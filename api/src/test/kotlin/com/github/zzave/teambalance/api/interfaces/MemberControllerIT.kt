@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// Ids dedicated to this spec so the roster/admin-count assertions are isolated from other specs and the
+// demo seed migration, which also write to the shared platform tables in the one Testcontainers DB.
 private const val JAN_USER_ID = "d0000000-0000-0000-0000-0000000000a1"
 private const val LISA_USER_ID = "d0000000-0000-0000-0000-0000000000a2"
 private const val TEAM_ID = "b0000000-0000-0000-0000-0000000000aa"
@@ -36,6 +38,8 @@ class MemberControllerIT : TeamBalanceIT() {
                 "VALUES ('$TEAM_ID'::uuid, 'Member IT Team', 'member-it-team', '$TEAM_SCHEMA') " +
                 "ON CONFLICT DO NOTHING",
         )
+        // The Testcontainers DB is shared across all tests with no per-test rollback, so reset this
+        // team's roster to exactly the two known members — roster/admin-count assertions must be exact.
         jdbcTemplate.execute("DELETE FROM public.team_members WHERE team_id = '$TEAM_ID'::uuid")
         jdbcTemplate.execute(
             "INSERT INTO public.users (id, email, display_name) " +
@@ -129,6 +133,8 @@ class MemberControllerIT : TeamBalanceIT() {
 
     private fun positionId(label: String): String =
         jdbcTemplate.queryForObject(
+            // The tenant's own positions since ADR-0026 — the platform table may still hold a row
+            // with this label, but it is not what the API validates against any more.
             "SELECT id::text FROM $TEAM_SCHEMA.positions WHERE label = ?",
             String::class.java,
             label,
@@ -217,6 +223,7 @@ class MemberControllerIT : TeamBalanceIT() {
         test("PUT /api/members/{ownId} with a shirt number past Int range returns 400 instead of wrapping") {
             seedTeam(janRole = "USER")
 
+            // 2^32 + 7 would wrap to 7 if narrowed with toInt().
             updateShirtNumberAs(JAN_USER_ID, JAN_USER_ID, "Jan de Vries", 4_294_967_303)
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
         }
@@ -269,6 +276,8 @@ class MemberControllerIT : TeamBalanceIT() {
 
             listMembersAs(JAN_USER_ID)
                 .andExpect(MockMvcResultMatchers.status().isOk)
+                // Relative assertion: the shared Testcontainers DB accumulates membership across specs,
+                // so assert the caller is present rather than an absolute roster size.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.members[?(@.userId == '$JAN_USER_ID')]").exists())
         }
 

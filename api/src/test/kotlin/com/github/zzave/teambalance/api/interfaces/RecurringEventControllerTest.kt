@@ -38,6 +38,7 @@ class RecurringEventControllerTest : TeamBalanceIT() {
             val memberCount = activeMemberCount()
             val eventTypeId = trainingTypeId()
 
+            // WEEKLY Tue + Thu, 2026-09-01 (Tue) → 2026-09-10 (Thu): Tue 01, Thu 03, Tue 08, Thu 10 = 4.
             val mvcResult = mockMvc.perform(
                 MockMvcRequestBuilders.post("/api/recurring-events")
                     .with(loginAs(admin, tenant = "public"))
@@ -73,6 +74,8 @@ class RecurringEventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].title").value("Weekly Training"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].references[0].url").value("https://nevobo.nl"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[3].references[0].url").value("https://nevobo.nl"))
+                // Attendance is derived from current membership at read time (#114): no rows are
+                // seeded, yet every occurrence reports the full roster as not-responded.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].attendanceSummary.notResponded").value(memberCount))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].attendanceSummary.attending").value(0))
 
@@ -105,6 +108,7 @@ class RecurringEventControllerTest : TeamBalanceIT() {
         test("POST /api/recurring-events rejects the whole batch when any generated start falls outside the season") {
             seedTeam()
             val admin = seedAdmin()
+            // Season ends 2026-09-05; a range to 2026-09-10 generates starts past the window.
             setSeason("2026-09-01", "2026-09-05")
             val eventTypeId = trainingTypeId()
             val before = jdbcTemplate.queryForObject(

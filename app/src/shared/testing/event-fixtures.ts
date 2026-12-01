@@ -20,6 +20,25 @@ export const NO_ROSTER: EventRoster = {
   state: 'OFF',
 }
 
+/**
+ * Keeps `openSlots` honest against the positions, because the server does not treat them as
+ * independent: whenever any position is targeted it derives `openSlots` as the sum of unmet slots
+ * (RosterFill.openSlots), so a fixture stating anything else depicts a payload the API cannot emit.
+ * That is not a harmless fiction — a story becomes a Chromatic baseline, so an impossible state gets
+ * approved as the expected one and a reviewer is asked to sign off on arithmetic the product never
+ * produces.
+ *
+ * So: **derive it when the caller did not ask for one**, which is what a test overriding only
+ * `positions` wants, and **throw when the caller states one that contradicts them**, which is the
+ * case worth failing loudly. Untargeted positions are left alone — the headcount drives there, and
+ * `openSlots` is its shortfall, which says nothing about the rows.
+ *
+ * `playingAttending` / `staffAttending` are always derived rather than taken (#281), for the same
+ * reason and a stricter one: the server splits `totalAttending` by the rows' kinds, so there is no
+ * value a caller could legitimately state that derivation would not already give. Deriving beats
+ * guarding here because a fixture built by spreading another roster carries those fields whether it
+ * means to or not, and a guard would fail it for the copy rather than for anything it asserted.
+ */
 export function makeRoster(overrides: Partial<EventRoster> = {}): EventRoster {
   const roster = withAttendingSplit(makeRosterUnchecked(overrides))
   const targeted = roster.positions.filter((p) => p.required != null)

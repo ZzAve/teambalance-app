@@ -1,5 +1,6 @@
 import type { AuthenticatedUser } from '@shared/api/auth'
 
+/** What renders is a pure function of the authenticated user (ADR-0027 §2), never of the URL. */
 export type AccountSection = 'signIn' | 'teamProfile' | 'teams' | 'preferences' | 'platformAdmin' | 'logout'
 
 const ORDER: AccountSection[] = ['signIn', 'teamProfile', 'teams', 'preferences', 'platformAdmin', 'logout']

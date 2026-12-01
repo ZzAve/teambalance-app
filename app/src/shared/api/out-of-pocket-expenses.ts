@@ -44,9 +44,11 @@ export function useRecordExpense() {
       try {
         await uploadReceipt(res.body.id, receipt)
       } catch (error) {
+        // The status of the refused upload; 0 when the request did not get an answer.
         throw new ExpenseError('RECEIPT_FAILED', error instanceof ApiError ? error.status : 0)
       }
     },
+    // Also after RECEIPT_FAILED: the expense is in the pool by then.
     onSettled: () => queryClient.invalidateQueries({ queryKey: moneyPoolQueryOptions.queryKey }),
   })
 }
@@ -59,6 +61,7 @@ export function useUpdateExpense(paymentId: string) {
       const res = await api.updateOutOfPocketExpense({ paymentId, body: { userId, amount, date, description } })
       if (res.status !== 200) throw failure(res.status)
     },
+    // After a 404 too: someone else deleted it.
     onSettled: () => queryClient.invalidateQueries({ queryKey: moneyPoolQueryOptions.queryKey }),
   })
 }
@@ -70,6 +73,7 @@ export function useDeleteExpense(paymentId: string) {
       const res = await api.deleteOutOfPocketExpense({ paymentId })
       if (res.status !== 204) throw failure(res.status)
     },
+    // After a 404 too: someone else deleted it.
     onSettled: () => queryClient.invalidateQueries({ queryKey: moneyPoolQueryOptions.queryKey }),
   })
 }

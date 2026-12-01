@@ -23,6 +23,8 @@ private const val LISA_USER_ID = "b0000000-0000-0000-0000-000000000002"
 private const val TOM_USER_ID = "b0000000-0000-0000-0000-000000000003"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
+// A Kotest FunSpec accumulates every `test { }` into the one class body, so this integration suite
+// trips the LargeClass heuristic as event scenarios grow. Splitting it is a separate concern.
 @Suppress("LargeClass")
 @AutoConfigureMockMvc
 class EventControllerTest : TeamBalanceIT() {
@@ -36,6 +38,8 @@ class EventControllerTest : TeamBalanceIT() {
     @Autowired
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
 
+    // Spy the real adapter (it still delegates to Postgres) so we can count DB round trips and prove
+    // the listing resolves all events' attendance in one batched query instead of one query per event.
     @MockitoSpyBean
     lateinit var attendanceRepository: AttendanceRepository
 
@@ -205,6 +209,8 @@ class EventControllerTest : TeamBalanceIT() {
                         .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='$JAN_USER_ID')].changedBy")
                         .value(LISA_USER_ID)
                 )
+                // Raw, not filtered: a self-set row reports its own member, and the "only when it
+                // wasn't you" rule stays with the client that renders it.
                 .andExpect(
                     MockMvcResultMatchers
                         .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='$LISA_USER_ID')].changedBy")
@@ -289,6 +295,12 @@ class EventControllerTest : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
+            // Member ids unique to this test: integration tests share DB state and seed with
+            // ON CONFLICT DO NOTHING, so reusing the shared ids would keep roles set by other tests.
+            // Since #143 the uniqueness must hold ACROSS specs too, not just within this one: tenant
+            // routing resolves a sole membership and answers *nothing* for a user who turns out to
+            // belong to two Teams, so a user id shared with another spec's Team no longer resolves at
+            // all.
             val setterAId = "b0000000-0000-0000-0000-0000000000d1"
             val setterBId = "b0000000-0000-0000-0000-0000000000d2"
             val liberoId = "b0000000-0000-0000-0000-0000000000d3"
@@ -405,6 +417,8 @@ class EventControllerTest : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
+            // teams.schema_name is UNIQUE, so this suite's tests all share the single 'public'-schema
+            // team ($TEAM_ID) — inserts are idempotent (ON CONFLICT DO NOTHING) across tests.
             jdbcTemplate.execute(
                 """
                 INSERT INTO public.teams (id, name, slug, schema_name)
@@ -838,6 +852,8 @@ class EventControllerTest : TeamBalanceIT() {
                 UUID::class.java,
             )
 
+            // endTime is required by the contract but omitted here — a malformed request must be a
+            // client error (400), never surface as an unhandled deserialization crash (500).
             val mvcResult = mockMvc.perform(
                 MockMvcRequestBuilders.post("/api/events")
                     .with(loginAs(JAN_USER_ID, tenant = "public"))
@@ -993,6 +1009,9 @@ class EventControllerTest : TeamBalanceIT() {
             lisa["changedBy"].isNull shouldBe true
             lisa["updatedAt"].isNull shouldBe true
 
+            // One batched query for every listed event and nothing else — no per-event fetch, which is
+            // exactly the N+1 this projection removes (reverting to findByEventId-per-event fails here).
+            // Carrying the full entries must not cost a query: they come out of the same projection.
             Mockito.verify(attendanceRepository, Mockito.times(1)).findByEventIds(ArgumentMatchers.anyList())
             Mockito.verifyNoMoreInteractions(attendanceRepository)
         }

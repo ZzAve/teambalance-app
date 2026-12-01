@@ -1,5 +1,10 @@
 import { useRouterState } from '@tanstack/react-router'
 
+/**
+ * Team-scoped routes live under `/t/:slug/…` (ADR-0023 §2). The slug is read back out of the URL
+ * rather than threaded through props or a store, which keeps every linking component a pure function
+ * of the current location — and lets Storybook drive them by starting the router at a path.
+ */
 const TEAM_PREFIX = '/t/'
 
 export const ACCOUNT_PATH = '/account'

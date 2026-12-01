@@ -5,6 +5,12 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.util.UUID
 
+/**
+ * The contract shared by every value object rolled out in #23, following the one [EventIdTest] pins
+ * for the tracer. Wrapping, unwrapping and equality come free from `@JvmInline`; what does not is
+ * the [toString] override, which a future edit could delete without breaking compilation, and the
+ * `random()` factory. Both are pinned here once for all of them rather than in a spec per type.
+ */
 class ValueObjectTest : FunSpec({
 
     test("a value object renders as its bare value, so interpolated diagnostics stay readable") {
@@ -24,6 +30,9 @@ class ValueObjectTest : FunSpec({
         UserId.random() shouldNotBe UserId.random()
     }
 
+    // InviteToken is the deliberate exception to the rule above: the plaintext invite token is a
+    // secret, so its toString MUST NOT render the value — a leaked log line or exception must not
+    // expose a usable link. The real token is reachable only through `value`, at the Wirespec edge.
     test("InviteToken masks its plaintext in toString but still exposes it via value") {
         val token = InviteToken("s3cr3t-plaintext-invite-token")
 

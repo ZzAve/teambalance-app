@@ -29,6 +29,14 @@ interface HandoverAdminViewProps {
   onRevoke: () => void
 }
 
+/**
+ * The link is read on load and survives a page refresh (ADR-0025's recoverability, extended here);
+ * rotating replaces it (if it leaked) and revoking removes it — the same lifecycle as the player link,
+ * but this link grants **Admin** and is spent on first accept, so the copy has to say both.
+ *
+ * Revoking asks for confirmation first (issue #341): it is irreversible and offers no replacement,
+ * unlike rotate which lands on a new link in the same click.
+ */
 export function HandoverAdminView({
   isLoading,
   isError,

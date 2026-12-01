@@ -4,6 +4,7 @@ const BUNQ_ME_PREFIX = 'https://bunq.me/'
 
 export const DEMO_TOP_UP_PATH = '/demo-top-up'
 
+/** The demo team's seeded link only has to look like a bunq.me page (the API and topUpUrlOf require it); nothing pays. */
 export function topUpDestination(url: string, demo: boolean): string {
   return demo ? DEMO_TOP_UP_PATH : url
 }

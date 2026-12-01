@@ -17,6 +17,17 @@ import org.springframework.web.util.UrlPathHelper
 import java.security.MessageDigest
 import kotlin.math.ceil
 
+/**
+ * A rejected request gets a `429` with a `Retry-After` (seconds) and the app's standard error body,
+ * written directly here (this runs before dispatch, so it never reaches [GlobalExceptionHandler]).
+ *
+ * Runs in the SecurityFilterChain just after
+ * [com.github.zzave.teambalance.api.infrastructure.identity.SessionUserContextFilter] and the session
+ * tenant filter (see `SecurityConfig`), so [currentUserGateway] can already resolve the caller: `accept` is throttled per user, falling
+ * back to IP only for the (401-bound) unauthenticated case. The magic-link endpoints have no session yet,
+ * so they key on IP. Only the initial dispatch is filtered (OncePerRequestFilter default), so one HTTP
+ * request spends exactly one token regardless of the async controller re-dispatch.
+ */
 @Component
 class RateLimitFilter(
     private val rateLimiter: RateLimiter,
@@ -27,6 +38,7 @@ class RateLimitFilter(
     private val pathHelper = UrlPathHelper()
     private val pathMatcher = AntPathMatcher()
 
+    // The sign-in endpoints run before there is a session, so each keys on IP alone.
     private val sessionlessPostPolicies = mapOf(
         MAGIC_LINK_REQUEST_PATH to ("magic-link-request" to properties.magicLinkRequest),
         MAGIC_LINK_VERIFY_PATH to ("magic-link-verify" to properties.magicLinkVerify),
@@ -34,6 +46,9 @@ class RateLimitFilter(
         DEMO_SESSION_PATH to ("demo-session" to properties.demoSession),
     )
 
+    // The bucket a request spends from: the policy that bounds it, and who "one caller" is for that
+    // policy. The key is resolved here rather than carried as a strategy because the three answers
+    // come from three different places — the socket, the session, and the credential in the path.
     private data class Rule(
         val policyName: String,
         val policy: RateLimitProperties.Policy,
@@ -46,6 +61,8 @@ class RateLimitFilter(
         filterChain: FilterChain,
     ) {
         val rules = if (properties.enabled) resolveRules(request) else emptyList()
+        // Every rule on the request has to admit it. Spent in order and short-circuited on the first
+        // refusal, so a request rejected by one ceiling does not also cost a token at the next.
         for (rule in rules) {
             val consumption = rateLimiter.tryConsume(rule.policyName, rule.policy, rule.key)
             if (!consumption.allowed) {
@@ -56,6 +73,10 @@ class RateLimitFilter(
         filterChain.doFilter(request, response)
     }
 
+    /**
+     * The ceilings this request must satisfy — usually one, and two for the calendar feed, which is
+     * the only endpoint whose natural key is supplied by the caller.
+     */
     private fun resolveRules(request: HttpServletRequest): List<Rule> {
         val path = StringUtils.cleanPath(pathHelper.getPathWithinApplication(request))
         val post = request.method == HttpMethod.POST.name()
@@ -75,11 +96,24 @@ class RateLimitFilter(
         }
     }
 
+    /**
+     * Two ceilings, because neither alone is the whole answer (ADR-0039).
+     *
+     * Per **token** is what bounds a real subscription: the feed is session-less, so there is no user
+     * to key on, and keying on IP alone would put a whole club behind one office NAT in a single
+     * bucket to throttle each other. But the token comes from the path, so a caller that never reuses
+     * one would get a fresh full bucket every request — per **IP** is the backstop that closes that,
+     * loose enough never to bite honest traffic.
+     *
+     * The token is hashed into the key rather than used raw: bucket keys outlive the request in the
+     * limiter's cache, and a live credential has no business sitting in it.
+     */
     private fun calendarFeedRules(request: HttpServletRequest, path: String): List<Rule> = listOf(
         Rule("calendar-feed", properties.calendarFeed, "token:${keyHash(path.substringAfterLast('/'))}"),
         Rule("calendar-feed-client", properties.calendarFeedPerClient, ipKey(request)),
     )
 
+    /** Truncated SHA-256 — enough to separate buckets, not enough to be a token. */
     private fun keyHash(value: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray())
@@ -117,8 +151,12 @@ class RateLimitFilter(
         const val PASSKEY_OPTIONS_PATH = "/webauthn/authenticate/options"
         const val DEMO_SESSION_PATH = "/api/demo/session"
 
+        // Single `*` matches one path segment, so the token can't contain a slash that escapes onto
+        // another handler — the token is a URL-safe Base64 string with no slashes anyway.
         const val INVITATION_ACCEPT_PATTERN = "/api/invitations/*/accept"
 
+        // Same single-`*` reasoning; the token is base64url and the slug is [a-z0-9-], so neither
+        // segment can carry a slash that would escape onto another handler.
         const val CALENDAR_FEED_PATTERN = "/api/calendar/*/*.ics"
         val FEED_METHODS = setOf(HttpMethod.GET.name(), HttpMethod.HEAD.name())
 

@@ -82,6 +82,9 @@ export const Shells: Story = {
       await expect(region(name).queryByRole('alert')).not.toBeInTheDocument()
       await expect(region(name).queryByText(/You declined at Bunq/)).not.toBeInTheDocument()
     }
+    // The status takes focus (the button pressed is gone). Each disconnected frame focuses its own on mount and
+    // effects run in render order, so the last of them is the one that holds it. A production build (Chromatic)
+    // runs those effects after play has started, so wait for them.
     await waitFor(() => expect(region('Disconnected, stale failure').getByRole('status')).toHaveFocus())
 
     await expect(region('Failed, connected').getByRole('alert')).toHaveTextContent('Couldn’t connect Bunq.')

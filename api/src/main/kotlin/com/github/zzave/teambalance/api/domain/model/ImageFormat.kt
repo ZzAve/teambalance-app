@@ -2,6 +2,7 @@ package com.github.zzave.teambalance.api.domain.model
 
 import java.security.MessageDigest
 
+/** The two formats browsers encode uploads in (ADR-0038), read from the bytes, never from a request header. */
 internal object ImageFormat {
     const val WEBP_TYPE = "image/webp"
     const val JPEG_TYPE = "image/jpeg"

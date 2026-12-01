@@ -9,6 +9,7 @@ export function SubstituteFace({ name, shirtNumber, size }: { name: string; shir
         name={name}
         className={size === 'md' ? 'size-16 border-2 text-body' : 'size-28 border-[3px] text-title'}
       />
+      {/* The API sends null for "no number" although the generated type says undefined. */}
       {typeof shirtNumber === 'number' && (
         <span
           aria-label={t('member.shirtNumber', { number: shirtNumber })}

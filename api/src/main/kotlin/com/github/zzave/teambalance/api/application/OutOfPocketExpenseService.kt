@@ -25,10 +25,15 @@ class OutOfPocketExpenseService(
 
     fun record(callerId: UserId, teamId: TeamId, details: Details): OutOfPocketExpense {
         requireMayManage(callerId, teamId, details.paidBy)
+        // The Virtual Member of an Act-as grant has no team_members row, so an expense cannot be theirs.
         authorizationService.requireRealMember(details.paidBy, teamId)
         return expenseOf(OutOfPocketExpenseId.random(), callerId, teamId, details).also(expenseRepository::insert)
     }
 
+    /**
+     * The caller must be allowed to manage the expense as it is stored, and as it becomes: a member cannot
+     * hand their expense to someone else. A payer who left the team stays when [Details.paidBy] is unchanged.
+     */
     fun update(callerId: UserId, teamId: TeamId, paymentId: PaymentId, details: Details): OutOfPocketExpense {
         val stored = manageable(callerId, teamId, paymentId)
         if (details.paidBy != stored.paidBy) {

@@ -48,6 +48,8 @@ class JooqInvitationRepositoryAdapter(
             .fetchOne()
             ?.toInvitation()
 
+    // Conditional single-use consume: stamps consumed_at only while still unspent, so exactly one
+    // accept of an ADMIN handover link can win.
     override fun consume(invitationId: UUID, now: Instant): Boolean =
         dsl.update(INVITATIONS)
             .set(INVITATIONS.CONSUMED_AT, now.atOffset(ZoneOffset.UTC))
@@ -65,6 +67,8 @@ class JooqInvitationRepositoryAdapter(
         return insert(replacement)
     }
 
+    // Scoped by role, so a USER rotate leaves a live ADMIN handover link untouched and vice versa: the two
+    // are independent credentials (ADR-0024 §5), each rotated/revoked on its own path.
     private fun expireActiveByRole(teamId: TeamId, role: Role, now: Instant) {
         val cutoff = now.atOffset(ZoneOffset.UTC)
         dsl.update(INVITATIONS)

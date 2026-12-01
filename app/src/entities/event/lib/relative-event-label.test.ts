@@ -6,6 +6,9 @@ import {
   relativeEventLabel,
 } from './relative-event-label'
 
+// All dates are built with the local-time Date constructor and handed to the function as ISO
+// strings, so these tests assert the same behaviour in any runner timezone: the function reads
+// calendar days in the viewer's local zone, which is exactly what "Today"/"Tomorrow" mean to a user.
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
   new Date(y, m - 1, d, h, min, 0, 0)
 const iso = (d: Date) => d.toISOString()

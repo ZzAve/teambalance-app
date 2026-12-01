@@ -1,5 +1,11 @@
 name: Deploy staging
 
+# Puts the api-stg image of a branch or PR on api.stg.teambalance.nl. CI builds that image on every
+# run and tags it `head-<12-char head SHA>`; this workflow only deploys it. Two triggers:
+#   - "Run workflow" in the Actions tab (or `gh workflow run deploy-stg.yml -f target=<branch|PR>`)
+#   - adding the `deploy:stg` label to a PR; the job removes the label again, so re-adding it redeploys
+# Only the repository owner can trigger it; anyone else's run is skipped. Its Postgres lives in the
+# container and starts empty on every cold start, so a deploy carries no data risk.
 on:
   workflow_dispatch:
     inputs:
@@ -28,6 +34,7 @@ jobs:
     environment:
       name: staging
       url: https://api.stg.teambalance.nl
+    # Shared and never cancelled, so rollouts run one at a time.
     concurrency:
       group: deploy-stg-api
       cancel-in-progress: false
@@ -66,8 +73,8 @@ jobs:
       - name: Log in to Container Registry
         run: echo "${{ secrets.SCW_SECRET_KEY }}" | docker login "${REGISTRY%%/*}" -u nologin --password-stdin
 
-      # The image's build SHA is the commit CI checked out (on a PR, the merge commit), which is what
-      # /internal/actuator/info reports.
+      # CI may still be building the image when the label goes on. The image's build SHA is the commit
+      # CI checked out (on a PR, the merge commit), which is what /internal/actuator/info reports.
       - name: Wait for the image and read its build SHA
         id: image
         run: |

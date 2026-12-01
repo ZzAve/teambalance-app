@@ -9,6 +9,7 @@ export function PlatformTeams() {
   const navigate = useNavigate()
   const { data: teams, isLoading, error } = usePlatformTeams()
   const enterActAs = useEnterActAs()
+  // Read once on arrival and cleared, so a later visit doesn't re-explain a lapse that is long over.
   const [wasExpired] = useState(consumeActAsExpiredFlag)
 
   const isForbidden = error instanceof ActAsError && error.code === 'FORBIDDEN'

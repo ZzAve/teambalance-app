@@ -8,6 +8,11 @@ import java.util.UUID
 
 private fun positionId() = PositionId(UUID.randomUUID())
 
+/**
+ * The roster requirement's own rules — the ones that must hold however the value arrives (an admin
+ * form, a JPA row, a test fixture), which is why they live on the value object rather than in a
+ * request validator that only the HTTP path would run through.
+ */
 class RosterRequirementTest : FunSpec() {
     init {
         test("tracking off with no targets is the default, and is a legitimate value") {
@@ -16,6 +21,8 @@ class RosterRequirementTest : FunSpec() {
             RosterRequirement.OFF.positionTargets shouldBe emptyList()
         }
 
+        // The whole reason trackRoster is a flag and not "are there any targets": these two are
+        // different states, and the client renders them differently (a tally panel vs. no panel).
         test("tracking on with no targets is distinct from tracking off") {
             val tally = RosterRequirement(trackRoster = true)
             val off = RosterRequirement(trackRoster = false)
@@ -25,6 +32,8 @@ class RosterRequirementTest : FunSpec() {
             (tally == off) shouldBe false
         }
 
+        // Targets survive the toggle so an admin who switches tracking off and on again gets their
+        // lineup back rather than an empty form.
         test("targets are kept while tracking is off") {
             val setter = positionId()
             val requirement = RosterRequirement(
@@ -79,6 +88,9 @@ class RosterRequirementTest : FunSpec() {
             requirement.withoutPosition(positionId()) shouldBe requirement
         }
 
+        // A target of zero is the *absence* of a target, not a target of nothing — storing one would
+        // put a row on the panel that is permanently, meaninglessly "covered". The absence is modelled
+        // by having no PositionTarget at all, so the count itself starts at one.
         test("a position's slot count must be at least one") {
             shouldThrow<IllegalArgumentException> { PositionSlots(0) }
             shouldThrow<IllegalArgumentException> { PositionSlots(-1) }
@@ -97,6 +109,8 @@ class RosterRequirementTest : FunSpec() {
             shouldThrow<IllegalArgumentException> { HeadcountTarget(HeadcountTarget.MAX + 1) }
         }
 
+        // Two targets for one position would make targetFor's answer depend on list order, and the
+        // storage (a map keyed by position) cannot represent it anyway.
         test("a position may be targeted at most once") {
             val setter = positionId()
 

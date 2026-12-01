@@ -6,6 +6,11 @@ style:
   MaxLineLength:
     maxLineLength: 140
 
+# Every rule is inactive until switched on here, so the `active: true` lines are
+# activation, not configuration. Rule PROPERTIES are deliberately left out: flock's
+# defaults already describe this codebase (port packages, port suffixes, adapter
+# packages/patterns, forbidden framework imports, DTO/service suffixes).
+#
 # Two package tokens do need overriding, because flock matches package SEGMENTS and
 # our layers are not named the way its defaults assume:
 #
@@ -21,11 +26,27 @@ hexagonal-domain:
   DomainNoPrimitiveObsession:
     active: true
     domainPackages: ['domain', 'application']
+    # Booleans are not primitive obsession. The smell this rule names is a value whose
+    # *domain meaning* is wider than its representation — a String that is really a slug,
+    # an Int that is really a count of minutes — so wrapping it buys a name, a format and
+    # somewhere for the invariant to live. A Boolean already has exactly two values and no
+    # invariant to state: `TeamMember.onboarded` is the whole vocabulary, and an
+    # `Onboarded(value: Boolean)` wrapper would add a level of unwrapping at every edge
+    # while forbidding nothing. Excluded at rule level rather than wrapped or baselined
+    # (see #207 out-of-scope).
     allowedPrimitives: ['Boolean']
   DomainNoFrameworkImports:
     active: true
     domainPackages: ['domain', 'application']
+    # It sits in `application` because both an infrastructure adapter (RecordingEmailAdapter) and an
+    # inbound controller (E2eSupportController) hold it; moving it under `infrastructure/e2e` next to
+    # E2eEnvironmentInitializer only trades these two findings for two others, since the controller
+    # would then breach ApiCannotDependOnAdapters and the email adapter AdapterCannotDependOnAdapter.
+    # Excluded by exact file glob, not by trimming `forbiddenImports`: every other file under
+    # domain/ and application/ is still held to a framework-free line (see #184 / ADR-0018).
     excludes: ['**/application/E2eMagicLinkTokenRecorder.kt']
+  # Opt-in allow-list, stricter than DomainNoFrameworkImports' deny-list. Left off
+  # (flock's own default) — the deny-list is the line this epic enforces.
   DomainModelMustBeStandalone:
     active: false
   DomainMustBeImmutable:
@@ -56,6 +77,10 @@ hexagonal-adapter:
     active: true
   AdapterCannotDependOnAdapter:
     active: true
+    # SecurityConfig puts the identity, multitenancy and rate-limit request filters into the one
+    # SecurityFilterChain in a fixed order (ADR-0012). Ordering them means naming their classes; the
+    # alternative, wiring them by bean-name strings, hides the same dependency instead of removing it.
+    # Excluded by exact file glob, so every other adapter is still held to the rule.
     excludes: ['**/src/test/**', '**/infrastructure/config/SecurityConfig.kt']
 
 hexagonal-dependency:
@@ -74,6 +99,10 @@ hexagonal-dependency:
   ApiCannotDependOnPorts:
     active: true
     apiPackages: ['interfaces']
+    # The two identity gateways answer "who is calling, and for which team" — request context the
+    # inbound adapter owns, not data the application reaches out for. Controllers read them and pass
+    # the ids in as explicit arguments, which is what keeps the services pure functions of their
+    # parameters (see #19 / ADR-0018). Exempted by exact type name, so no other port slips through.
     allowedPortTypes: ['CurrentUserGateway', 'CurrentTeamGateway']
 
 hexagonal-layering:

@@ -18,6 +18,7 @@ for _ in $(seq 1 30); do
 done
 port_open 5432 || { echo "Postgres did not come up on :5432" >&2; exit 1; }
 
+# --- Own database: the demo reset step drops every schema of its database, so e2e never shares dev's `teambalance` ---
 E2E_DB=teambalance_e2e
 run_psql() {
   if command -v psql >/dev/null 2>&1; then

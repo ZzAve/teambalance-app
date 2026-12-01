@@ -98,6 +98,7 @@ private fun FunSpec.setupTests() {
     }
 
     test("the OAuth client exists and has the redirect URL registered") {
+        // the user id comes from the stored API context, which exists only once the adapter has read something
         session.adapter().listAccounts(session.grant)
         val clients = "${userPath()}/oauth-client"
         var client = existingClient(session.call("GET", clients))

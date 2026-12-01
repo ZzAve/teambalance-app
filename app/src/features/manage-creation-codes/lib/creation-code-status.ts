@@ -3,6 +3,10 @@ import { i18n } from '@shared/i18n/i18n'
 
 export type CreationCodeStatus = 'active' | 'expired' | 'consumed'
 
+/**
+ * `consumed` wins over `expired` — a code redeemed before its expiry is reported as used, not expired.
+ * `now` is injected (not read from the clock) so the mapper stays pure and testable.
+ */
 export function deriveCreationCodeStatus(code: CreationCode, now: Date): CreationCodeStatus {
   if (code.consumedAt) return 'consumed'
   if (code.expiresAt && new Date(code.expiresAt).getTime() <= now.getTime()) return 'expired'

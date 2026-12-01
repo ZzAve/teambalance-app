@@ -46,6 +46,13 @@ abstract class TeamBalanceIT : FunSpec() {
         }
     }
 
+    /**
+     * Every test double an IT needs, registered in every context, so classes that differ only in the
+     * doubles they use share one cached Spring context instead of booting their own. The fault
+     * injectors pass through unless a test uses their sentinel value, and the Bunq gateway unless a
+     * test switches it. Skipped under `prod` (no fake Bunq adapter to wrap) and `e2e` (its own
+     * recording email adapter), so those contexts keep their real beans.
+     */
     @TestConfiguration
     @Profile("!prod & !e2e")
     @Import(

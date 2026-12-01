@@ -19,6 +19,14 @@ private const val ADMIN_USER_ID = "b0000000-0000-0000-0000-0000000000e1"
 private const val MEMBER_USER_ID = "b0000000-0000-0000-0000-0000000000e2"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
+/**
+ * Level-3 series edit/delete over a materialized series (ADR-0014, Phase 3). Proves the exact
+ * row/group outcome of each scope against a real Postgres — the transactional wiring the pure
+ * [com.github.zzave.teambalance.api.domain.model.SeriesModificationTest] cannot reach: that the
+ * split reassigns real rows, that a bulk edit keeps each occurrence's own calendar date while a
+ * changed time-of-day propagates, that a delete never splits, and that season grandfathering
+ * still holds. The clock zone is Europe/Amsterdam, so a September 18:30Z start reads as 20:30 local.
+ */
 @AutoConfigureMockMvc
 class EventSeriesControllerIT : TeamBalanceIT() {
 
@@ -42,6 +50,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val e3 = ev[2]
             val e4 = ev[3]
 
+            // Edit the 2nd of four; THIS may also move its date (to 2026-09-09 19:00 local).
             perform(
                 MockMvcRequestBuilders.put("/api/events/$e2?scope=THIS")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -111,6 +120,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val e3 = ev[2]
             val e4 = ev[3]
 
+            // Edit e2 onward, moving the wall-clock time 20:30 → 19:00 local (17:00Z in CEST).
             perform(
                 MockMvcRequestBuilders.put("/api/events/$e2?scope=THIS_AND_FOLLOWING")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -122,7 +132,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
 
             groupOf(e1) shouldBe group
             titleOf(e1) shouldBe "FOLLOWING"
-            startAt(e1) shouldBe "2026-09-01 18:30:00+00"
+            startAt(e1) shouldBe "2026-09-01 18:30:00+00" // 20:30 local, unmoved
 
             val newGroup = groupOf(e2)
             newGroup.shouldNotBeNull()
@@ -224,6 +234,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val e4 = ev[3]
             setSeason("2027-01-01", "2027-04-30")
             try {
+                // Same start as stored (20:30 local = 18:30Z) ⇒ no start moves ⇒ grandfathered.
                 perform(
                     MockMvcRequestBuilders.put("/api/events/$e1?scope=ALL")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -247,6 +258,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val e1 = ev[0]
             setSeason("2027-01-01", "2027-04-30")
             try {
+                // Changing the time-of-day moves every start ⇒ season validation fires ⇒ rejected.
                 perform(
                     MockMvcRequestBuilders.put("/api/events/$e1?scope=ALL")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -295,6 +307,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val group = UUID.randomUUID()
             val ev = seedSeries(group, "roster-clear")
 
+            // Pin the series first, so clearing it is a real change rather than a no-op.
             perform(
                 MockMvcRequestBuilders.put("/api/events/${ev[0]}?scope=ALL")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -317,6 +330,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 ADMIN_USER_ID,
             ).andExpect(MockMvcResultMatchers.status().isOk)
 
+            // Null, not a stored copy of the default — the row inherits again, and keeps inheriting.
             ev.forEach {
                 trackRosterOf(it) shouldBe null
                 totalTargetOf(it) shouldBe null
@@ -354,6 +368,8 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
+    // Four weekly occurrences (Tuesdays 2026-09-01, 08, 15, 22) at 20:30 local (18:30Z, CEST),
+    // 90 minutes long, sharing [group]. Returned in chronological order.
     private fun seedSeries(group: UUID, title: String): List<UUID> =
         listOf("2026-09-01", "2026-09-08", "2026-09-15", "2026-09-22").map { date ->
             val id = UUID.randomUUID()
@@ -384,6 +400,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
         """.trimIndent()
     }
 
+    // The requirement columns as stored: null track_roster IS "inherits the type default" (#219).
     private fun trackRosterOf(id: UUID): Boolean? =
         jdbcTemplate.queryForObject("SELECT roster_track_roster FROM public.events WHERE uuid = ?", Boolean::class.java, id)
 

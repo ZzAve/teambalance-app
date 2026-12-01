@@ -164,6 +164,11 @@ class MoneyPoolCompositionRoot {
     )
 }
 
+/**
+ * The connect settings, or null while connecting is switched off. In prod, switching it on is allowed only with the
+ * production Bunq environment: with any other environment the app does not start, so the fake and the sandbox can never
+ * be connected to in prod.
+ */
 internal fun bunqConnectConfig(
     connectEnabled: Boolean,
     isProd: Boolean,

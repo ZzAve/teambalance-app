@@ -1,6 +1,15 @@
 import { test, expect, request as playwrightRequest } from '@playwright/test'
 import { STORAGE_STATE, postAsSharedAdmin } from './helpers'
 
+// Real e2e: the join-via-paste entry path introduced by the onboarding fork. Seam uniquely covered
+// (vs login/attendance/the existing magic-link invite flow): a teamless user lands on /onboarding,
+// chooses "I have an invite", pastes a full invite URL (not clicking the link directly) on
+// /onboarding/join, and the accept-and-continue wiring carries them onward exactly like the direct
+// /invite/$token click-through does.
+//
+// Idempotent across warm-DB re-runs: a fresh invite is minted every run, and a per-run-unique joiner
+// email is always freshly teamless (the magic-link verify creates the user).
+
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 const BASE_URL = 'http://localhost:5173'
 const RUN = Date.now()
@@ -15,6 +24,8 @@ test('a teamless user joins by pasting an invite link on /onboarding/join', asyn
   const { token: inviteToken } = await inviteRes.json()
   await admin.dispose()
 
+  // 2. The joiner signs in as a brand-new, teamless user via the ordinary login/magic-link path —
+  //    NOT via /invite/$token — so the has-a-team gate sends them to the /onboarding fork.
   await page.goto('/login')
   await page.getByLabel('Email').fill(JOINER_EMAIL)
   await page.getByRole('button', { name: 'Send magic link' }).click()

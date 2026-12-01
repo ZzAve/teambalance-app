@@ -20,6 +20,11 @@ private fun tokens(salt: String = "calendar-salt", keySeed: Byte = 1) = Calendar
     ),
 )
 
+/**
+ * The mint/match/reveal trio a calendar link rests on (ADR-0039). The property that matters is that
+ * the two stored forms stay in their lanes: the hash resolves a presented token and cannot be
+ * reversed, the ciphertext can be, and neither is derivable from the other without the right secret.
+ */
 class CalendarLinkTokensTest : FunSpec({
 
     val team = TeamId(UUID.randomUUID())
@@ -37,6 +42,8 @@ class CalendarLinkTokensTest : FunSpec({
         tokens.conceal(token, team, link).value shouldNotContain token.value
     }
 
+    // 256 bits, base64url, unpadded: 43 characters from the URL-safe alphabet, so it rides a path
+    // segment with nothing to escape.
     test("a minted token is 256 bits of base64url") {
         tokens().mint().value shouldMatch Regex("[A-Za-z0-9_-]{43}")
     }
@@ -58,6 +65,8 @@ class CalendarLinkTokensTest : FunSpec({
         tokens.hash(token.value).value shouldNotContain token.value
     }
 
+    // The salt is what stops a stolen hash column being matched against a rainbow table, and what
+    // keeps calendar-link hashes from colliding with any other token kind's.
     test("the same token under a different salt hashes differently") {
         val token = CalendarToken("a-fixed-token")
         tokens(salt = "one").hash(token.value) shouldNotBe tokens(salt = "two").hash(token.value)

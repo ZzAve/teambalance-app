@@ -10,6 +10,14 @@ import {
 import { canShare, useCopyToClipboard } from '@shared/lib/copy-to-clipboard'
 import { GenerateInviteContent } from './GenerateInviteContent'
 
+/**
+ * Opening the dialog *reads* the team's current link and never writes. It used to mint one whenever
+ * it had no link in memory — which, after a page refresh, was always — so every reopen left another
+ * live link behind that no screen could show or revoke (ADR-0025). Minting is now an explicit click.
+ *
+ * The Dialog wrapper stays here: Radix unmounts the content on close, so no extra reset is needed.
+ * `trigger` is the element that opens it (the Team page's "Invite people" row); it must take a ref.
+ */
 export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

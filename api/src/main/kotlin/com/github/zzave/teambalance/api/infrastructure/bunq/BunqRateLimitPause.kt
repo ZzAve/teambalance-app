@@ -25,6 +25,7 @@ internal class BunqRateLimitPause(private val properties: BunqCallProperties, pr
         }
     }
 
+    /** Starts a pause from a 429 response [responseBody]. A pause already running is never shortened. */
     @Synchronized
     fun startFrom(responseBody: String): Duration {
         val pause = pauseFor(responseBody)

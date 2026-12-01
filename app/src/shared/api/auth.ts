@@ -11,6 +11,17 @@ export type { AuthenticatedUser } from './generated/model/AuthenticatedUser'
 /** Rejection reason for a magic-link request whose Invite Link is no longer live. */
 export const INVITE_UNAVAILABLE = 'invite-unavailable'
 
+/**
+ * The invite travels with the request rather than being stashed in this browser, because the emailed
+ * link is routinely opened somewhere else — a laptop, Safari after a tap in WhatsApp's in-app browser
+ * — and nothing written here reaches those. The server remembers it against the magic-link record and
+ * applies it on verification.
+ *
+ * A 404 means the invite named no live link, so no email was sent and the invite page says so now
+ * rather than after a round trip that would have ended on the teamless hub. It rejects with
+ * [INVITE_UNAVAILABLE] so that refusal stays distinguishable from a network failure, which is
+ * retryable and must not be reported as a dead invite.
+ */
 export function useRequestMagicLink() {
   return useMutation({
     mutationFn: async ({ email, inviteToken }: { email: string; inviteToken?: string }) => {
@@ -47,15 +58,27 @@ export function useLogout() {
   })
 }
 
+// Shared so the root route's beforeLoad guard can prime this exact query (ensureQueryData) and
+// useAuthMe reads it back from cache — no duplicate fetch, no drifting query key. A 401 probe
+// resolves to null (unauthenticated); anything else that isn't a usable user rejects and is treated
+// as unconfirmed (retried, then the router's error fallback).
 export const authMeQueryOptions = queryOptions({
   queryKey: ['auth', 'me'],
   queryFn: async () => {
     const res = await api.getAuthMe()
     if (res.status === 401) return null
+    // A 200 must carry the user. A cold or misbehaving backend can answer with an empty (0-byte) body,
+    // which the generated client rejects ("body is null"), or a truncated JSON body, which its
+    // deserialiser rejects with a SyntaxError; a body that parses but is not a user is rejected below.
+    // None of these is a signed-out session: reading it as such would bounce a valid user to /login.
+    // Each makes the query reject. The root route guard (routes/__root.tsx) sends a rejection to the
+    // router's retry/error fallback, exactly like a 5xx; other callers decide for themselves what a
+    // rejection means.
     const user = res.body as AuthenticatedUser | undefined
     if (!user || typeof user !== 'object' || !Array.isArray(user.teams)) {
       throw new Error(`Unconfirmed session: /me returned status ${res.status} without a usable body`)
     }
+    // Before the routes render, so the first screen after sign-in is already in the user's language.
     applyUserLanguage(user.language)
     return user
   },

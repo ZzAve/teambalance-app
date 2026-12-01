@@ -24,6 +24,7 @@ function user(overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser {
 }
 
 describe('accountSections', () => {
+  // The invariant the whole ADR turns on: Log out is present no matter the context.
   it.each([
     ['teamless', user()],
     ['single team', user({ teams: [TEAM], activeTeam: TEAM, role: 'USER' })],

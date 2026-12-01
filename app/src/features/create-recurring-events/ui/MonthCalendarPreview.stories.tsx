@@ -17,6 +17,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Gallery: Story = {
+  // Unused by render below — every Stack item supplies its own `preview` — but required to satisfy
+  // the story's prop contract (`preview` is required on MonthCalendarPreview).
   args: {
     preview: buildCalendarPreview(
       { frequency: 'WEEKLY', weekdays: ['TUESDAY'], startDate: '2026-09-01', endDate: '2026-09-30' },

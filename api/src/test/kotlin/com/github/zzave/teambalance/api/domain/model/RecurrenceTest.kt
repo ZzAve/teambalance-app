@@ -38,6 +38,9 @@ class RecurrenceTest : FunSpec({
     }
 
     test("bi-weekly keeps every other occurrence PER weekday, not every other row") {
+        // Tue + Thu, bi-weekly: keep the 1st, 3rd, … hit of each weekday independently.
+        // Tuesdays: 09-08 (keep), 09-15 (skip), 09-22 (keep), 09-29 (skip)
+        // Thursdays: 09-10 (keep), 09-17 (skip), 09-24 (keep), 10-01 (skip)
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.BIWEEKLY,
             weekdays = setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY),
@@ -57,6 +60,7 @@ class RecurrenceTest : FunSpec({
             startDate = date("2026-09-01"),
             endDate = date("2026-09-30"),
         )
+        // Tuesdays 1,8,15,22,29 → keep 1st,3rd,5th = 1,15,29.
         recurrence.occurrences() shouldContainExactly listOf(
             date("2026-09-01"), date("2026-09-15"), date("2026-09-29"),
         )
@@ -116,6 +120,9 @@ class RecurrenceTest : FunSpec({
     }
 
     test("generation short-circuits at exactly one over the cap instead of materializing the range") {
+        // An effectively unbounded range must not force day-by-day iteration over millennia nor build
+        // a multi-million-element list: the caller detects the over-cap case from `size > MAX`, so the
+        // rule stops the moment it has one more than the cap.
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(DayOfWeek.MONDAY),

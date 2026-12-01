@@ -17,6 +17,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Gallery: Story = {
+  // Unused by render below — Stack supplies each instance's own props — but required to satisfy
+  // the story's prop contract (title/onRetry are required on QueryErrorState).
   args: { title: "Couldn't load this event", onRetry: fn() },
   render: () => (
     <Stack

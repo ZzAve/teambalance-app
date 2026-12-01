@@ -15,6 +15,7 @@ const PAYMENTS: Payment[] = [
   { id: '1007', date: '2026-09-29', name: 'Tom Bakker', amount: 1000, direction: 'In', memberId: undefined, counterpartyName: undefined, receiptVersion: undefined, outOfPocket: false },
 ]
 
+// The roster behind the attributed payment. Named apart from the payment so the Toppers do not repeat a payment's text.
 const MEMBERS: Member[] = [
   { userId: 'u-lisa', displayName: 'Lisa V.', role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined },
 ]
@@ -36,6 +37,7 @@ const MANY_PAYMENTS: Payment[] = Array.from({ length: 18 }, (_, i) => ({
 const meta = {
   title: 'widgets/money-pool/MoneyPoolView',
   component: MoneyPoolView,
+  // The admin's link to the Bunq settings is built from the team in the URL.
   decorators: [withRouter],
   parameters: { router: { initialEntries: ['/t/setpoint-vt/money'] } },
   args: {
@@ -64,14 +66,18 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Data: Story = {
+  // MoneyPageView's Data owns the connected picture (ADR-0032 §3).
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
     const balance = within(canvas.getByRole('region', { name: 'Balance' }))
     await expect(balance.getByText('Pool balance')).toBeInTheDocument()
     await expect(balance.getByText('This season')).toBeInTheDocument()
     await expect(balance.getByText(/^€187\.50$/)).toBeInTheDocument()
+    // In and Spent are totals over the payments listed: 20 + 10 in and 45 out through the bank, and the
+    // 12.50 Lisa paid with her own money, which is in both.
     await expect(balance.getByText('In').nextElementSibling).toHaveTextContent(/42\.50/)
     await expect(balance.getByText('Spent').nextElementSibling).toHaveTextContent(/57\.50/)
+    // Contributed is the part of In that has a member: Lisa's 20 and her 12.50; Tom's 10 has none.
     await expect(balance.getByText('Contributed').nextElementSibling).toHaveTextContent(/32\.50/)
     const toppers = within(canvas.getByRole('region', { name: 'Toppers' }))
     await expect(toppers.getByText('Number 1: Lisa V., €32.50')).toBeInTheDocument()
@@ -113,6 +119,7 @@ export const Data: Story = {
 }
 
 export const Shells: Story = {
+  // Carries the dark-mode baseline for every pool state; under reduced motion, so the Toppers and the beer count are at their final state.
   parameters: { chromatic: { modes: darkMode, prefersReducedMotion: 'reduce' } },
   render: (args) => {
     const noBank = { ...args, payments: [] }
@@ -186,6 +193,7 @@ export const Shells: Story = {
     const rejectedOff = region('Rejected (admin, connecting off)')
     await expect(rejectedOff.getByText(/Bunq no longer accepts the team's connection\. Reconnect it\./)).toBeInTheDocument()
     await expect(rejectedOff.queryByText(/team settings/)).not.toBeInTheDocument()
+    // A top-up goes to the connected account, so Top up shows only on a Connected pool, whatever canTopUp says.
     for (const name of ['Off', 'Not connected (member)', 'Not connected (admin, can connect)', 'Unavailable', 'Rejected (member)', 'Rejected (admin)']) {
       await expect(region(name).queryByRole('button', { name: 'Top up' })).not.toBeInTheDocument()
     }
@@ -221,6 +229,7 @@ export const Shells: Story = {
     await expect(region('Same-day duplicates').getAllByText('Lisa de Vries')).toHaveLength(2)
     await expect(within(within(region('Roster name same as payment').getByRole('region', { name: 'Payments' })).getByRole('list')).getByText(/^Tue 6 Oct$/)).toBeInTheDocument()
     await expect(region('Missing balance').getByText(/couldn't load/i)).toBeInTheDocument()
+    // Without the roster the Toppers would name everyone a former member, so they wait for it.
     await expect(region('Roster loading').queryByRole('region', { name: 'Toppers' })).not.toBeInTheDocument()
     await expect(region('No beer price').queryByRole('group', { name: 'Beer Counter' })).not.toBeInTheDocument()
     await expect(within(region('Empty pool').getByRole('group', { name: 'Beer Counter' })).getByText(/covers 0 beers/)).toBeInTheDocument()

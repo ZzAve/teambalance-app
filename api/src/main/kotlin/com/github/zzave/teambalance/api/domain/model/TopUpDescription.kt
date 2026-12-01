@@ -1,5 +1,11 @@
 package com.github.zzave.teambalance.api.domain.model
 
+/**
+ * The payment description of a top-up: `TeamBalance · {team} · {member} · {user id}`, at most
+ * [MAX_LENGTH] characters. The prefix and the user id are always whole; the team and member names
+ * share what remains, each shortened from its end. A name shorter than its half leaves the rest to
+ * the other name.
+ */
 object TopUpDescription {
     const val SEPARATOR = " · "
     const val MAX_LENGTH = 140

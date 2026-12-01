@@ -9,6 +9,8 @@ const POSITIONS: Position[] = [
   { id: 'p2', label: 'Libero', kind: 'PLAYING' },
 ]
 
+// Kept apart from POSITIONS so the default picture stays the one every team sees before an admin
+// marks anything.
 const WITH_STAFF: Position[] = [
   { id: 'p1', label: 'Setter', kind: 'PLAYING' },
   { id: 'p3', label: 'Trainer', kind: 'STAFF' },
@@ -75,6 +77,7 @@ export const Shells: Story = {
   },
 }
 
+// Opened and left open — none of the Interactions steps can picture it, because they confirm or cancel.
 export const DeleteConfirmOpen: Story = {
   args: { usage: USAGE },
   play: async ({ canvas, userEvent, args }) => {
@@ -84,12 +87,16 @@ export const DeleteConfirmOpen: Story = {
     await expect(await dialog.findByText(/3 members become Unassigned/)).toBeInTheDocument()
     await expect(dialog.getByText(/dropped from 2 event types/)).toBeInTheDocument()
     await expect(dialog.getByText(/from 1 event with their own roster/)).toBeInTheDocument()
+    // Deliberately not confirmed: a warning is not a veto, so the Delete button stays live and
+    // nothing has fired yet.
     await expect(dialog.getByRole('button', { name: 'Delete' })).toBeEnabled()
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     await expect(args.onDelete).not.toHaveBeenCalled()
   },
 }
 
+// Several instances because some steps need a state the default one is never in (an empty list to
+// create into, a staff position to reclassify, a dialog with nothing / no answer yet to read).
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -121,6 +128,8 @@ export const Interactions: Story = {
     await userEvent.click(region('Empty').getByRole('button', { name: 'Add' }))
     await expect(args.onCreate).toHaveBeenCalledWith('Middle Blocker')
 
+    // Escape backs out of a rename without calling onRename — checked before the successful rename
+    // below, since a spy's "not called" assertion must precede any step that calls it.
     await userEvent.click(region('Positions').getByLabelText('Actions for Libero'))
     await userEvent.click(await portal.findByRole('menuitem', { name: 'Rename' }))
     const liberoField = region('Positions').getByLabelText('Label for Libero')
@@ -150,6 +159,8 @@ export const Interactions: Story = {
     await expect(await portal.findByText('Nothing currently uses this position.')).toBeInTheDocument()
     await userEvent.click(portal.getByRole('button', { name: 'Cancel' }))
 
+    // The usage query is admin-only and fires when the dialog opens, so there is a moment with no
+    // answer yet. It must not read as "nothing uses this".
     await userEvent.click(region('Usage loading').getByLabelText('Actions for Setter'))
     await userEvent.click(await portal.findByRole('menuitem', { name: 'Delete…' }))
     await expect(await portal.findByText('Checking what uses this position…')).toBeInTheDocument()

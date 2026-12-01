@@ -4,6 +4,9 @@ import { withRouter } from '@shared/testing/router-decorator'
 import { authenticatedUser, withAuthMe } from '@shared/testing/auth-decorator'
 import { BottomNav } from './BottomNav'
 
+// Covered entirely by the page composites (ADR-0032 §3): every page renders BottomNav in its real
+// frame, so no story here carries a picture. The one exception is Teamless, a bar no page composite
+// can show.
 const meta = {
   title: 'shared/ui/BottomNav',
   component: BottomNav,
@@ -111,6 +114,10 @@ export const ProfileActive: Story = {
   },
 }
 
+// A teamless caller (no slug in the path, no Active Team) gets Profile alone: the other tabs would
+// only bounce back through the dispatcher `/` (ADR-0027 consequences), and Profile keeps Log out
+// reachable. Shown on /onboarding, where the user is parked, so no tab is active. Keeps its picture:
+// every page composite is in a Team, so none of them can show this bar (ADR-0032 §3).
 export const Teamless: Story = {
   parameters: {
     router: { initialEntries: ['/onboarding'] },

@@ -2,6 +2,10 @@ import { ExternalLink } from 'lucide-react'
 import type { EventReference } from '@shared/api/events'
 import { referenceLabel } from '../lib/reference-label'
 
+/**
+ * Each chip is a real anchor — `relative z-10` lifts it above the card's stretched-link overlay so
+ * it stays independently clickable.
+ */
 export function ReferenceChips({ references, max = 2 }: { references: EventReference[]; max?: number }) {
   if (references.length === 0) return null
 

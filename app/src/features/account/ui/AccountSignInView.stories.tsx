@@ -6,6 +6,8 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { AccountSignInView } from './AccountSignInView'
 
+// Passkeys is a container that fetches, so every story turns it off (`showPasskeys: false`) to hold
+// the network line; PasskeysView has its own stories.
 const shell = appShell('account', 'Account and sign-in')
 
 const meta = {

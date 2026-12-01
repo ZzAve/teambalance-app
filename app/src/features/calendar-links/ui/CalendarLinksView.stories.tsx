@@ -43,6 +43,7 @@ const PARTNER: CalendarLink = {
   attendanceStates: ['ATTENDING'],
   showAttendancePrefix: false,
   calendarNameSuffix: 'Partner',
+  // As the API sends it: an absent type list arrives as null, not as a missing key.
   eventTypeIds: null as unknown as undefined,
 }
 
@@ -185,6 +186,7 @@ export const Interactions: Story = {
     await expect(
       await portal.findByText('Every calendar subscribed with this link stops updating.'),
     ).toBeInTheDocument()
+    // A fixed title: one built from the target would go blank while the dialog animates out.
     await expect(portal.getByRole('heading', { name: 'Delete calendar link?' })).toBeInTheDocument()
     await userEvent.click(portal.getByRole('button', { name: 'Cancel' }))
     await expect(args.onDelete).not.toHaveBeenCalled()

@@ -16,6 +16,15 @@ value class CalendarNameSuffix(val value: String) {
     }
 }
 
+/**
+ * [eventTypeIds] null means every type, including types created after the link; a set is an explicit
+ * allowlist, so a type created later is left out until the member edits the link. Archived types are
+ * never filtered out by archiving alone: an event of an archived type is still shown wherever its
+ * type is allowed.
+ *
+ * The defaults are the "Me" shape a link had before the options existed, so an option a request
+ * leaves out means what it meant before.
+ */
 data class CalendarLinkOptions(
     val attendanceStates: Set<AttendanceState> = AttendanceState.entries.toSet(),
     val eventTypeIds: Set<EventTypeId>? = null,

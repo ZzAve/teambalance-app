@@ -6,6 +6,8 @@ spring:
       enabled: true
   datasource:
     hikari:
+      # Second line of defence behind the explicit reset on transaction completion and connection close:
+      # Hikari puts any connection a caller left on another schema back on `public` when it is returned.
       schema: public
   flyway:
     enabled: true
@@ -24,16 +26,17 @@ spring:
     # redeploy — on Scaleway Serverless with min-instances=0 every new pod boot would otherwise start
     # with an empty heap-resident session table and silently log everyone out.
     jdbc:
+      # Flyway owns the schema (db/migration/V005__spring_session.sql); never let Spring Session run DDL.
       initialize-schema: never
+      # Schema-qualify so session queries always resolve to `public`, independent of the tenant
+      # search_path a tenant-routed transaction or connection may have left on a pooled connection.
       table-name: public.SPRING_SESSION
     servlet:
-      # Spring Session's repository filter must wrap the request BEFORE SessionUserContextFilter
-      # (HIGHEST_PRECEDENCE+2) and SessionTenantContextFilter (+3) call request.getSession(); its
-      # default order (MIN_VALUE+50) would run after them, so they'd read the raw servlet session
-      # instead of the JDBC-backed one. Force it to the very front (Integer.MIN_VALUE).
       filter-order: -2147483648
   http:
     client:
+      # Global default for every RestClient built from the auto-configured builder.
+      # Any future outbound client inherits these — override per-client if it needs more.
       connect-timeout: 5s
       read-timeout: 10s
 
@@ -42,8 +45,13 @@ server:
   shutdown: graceful
   servlet:
     session:
+      # Sliding idle window: a session stays valid as long as it is used at least once every 4 weeks
+      # (Spring Session refreshes the row's expiry on each request). Long by design — logging in is a
+      # magic-link round-trip, so we favour staying logged in (ADR-0015).
       timeout: 28d
       cookie:
+        # Persist the cookie across browser restarts (default is a session cookie cleared on close),
+        # up to the absolute lifetime cap so it never expires before the server-side session does.
         max-age: 90d
 
 management:
@@ -51,6 +59,9 @@ management:
     web:
       base-path: /internal/actuator
       exposure:
+        # `startup` exports the BufferingApplicationStartup timing tree (the detailed per-step boot
+        # attribution). The canonical cold-start metric remains the Spring
+        # `Started TeamBalanceApplication in X seconds` log line.
         include: health,info,metrics,startup
   metrics:
     distribution:
@@ -65,6 +76,8 @@ management:
         enabled: false
   tracing:
     sampling:
+      # Every request is traced: at this traffic the trace volume costs cents a month. The spans are
+      # only pushed when the environment sets a traces endpoint (see docs/ops/deploy.md).
       probability: 1.0
   info:
     # Surface the `info.*` properties below (the deployed image's build SHA) on /internal/actuator/info.
@@ -74,26 +87,57 @@ management:
 
 info:
   build:
+    # The git SHA of the running image, injected at container-build time (Dockerfile ARG GIT_SHA →
+    # ENV TEAMBALANCE_BUILD_SHA). The deploy pipeline reads this back from the live container to prove
+    # the exact image it pushed is actually serving. `unknown` in local/dev where nothing bakes it.
     sha: ${TEAMBALANCE_BUILD_SHA:unknown}
 
 teambalance:
   demo:
+    # Guest login for the demo team (ADR-0043). Off by default; the demo container sets TEAMBALANCE_DEMO_ENABLED=true.
+    # With it on the app refuses to start unless email.send=false, bunq.environment=fake and the datasource is loopback.
     enabled: ${TEAMBALANCE_DEMO_ENABLED:false}
   spa:
+    # Serve the SPA's built files from this location, with index.html as the fallback for client routes. Empty = not
+    # served (prod: the SPA is on its own bucket). The demo container sets file:/app/static/.
     static-location: ${TEAMBALANCE_SPA_STATIC_LOCATION:}
   csrf:
+    # Name of the XSRF cookie. The demo container serves SPA and API from one host and renames it, so it cannot
+    # collide with another app's cookie on the same site.
     cookie-name: ${TEAMBALANCE_CSRF_COOKIE_NAME:XSRF-TOKEN}
   startup:
     actuator:
+      # Perf-testing toggle for the Spring `startup` actuator endpoint. The endpoint is always
+      # registered/exposed; this flag only controls whether InternalEndpointGuardFilter lets
+      # /internal/actuator/startup through in prod. Default false: the guard 403s it. Set to true to
+      # read the BufferingApplicationStartup boot-timing tree from the live container during a
+      # perf-test window, then unset it. Spring relaxed binding maps the env var
+      # TEAMBALANCE_STARTUP_ACTUATOR_ENABLED to this property. See issue #95.
       enabled: false
   internal:
+    # Shared secret that opens the non-health `/internal` surface (actuator info/metrics) to a caller
+    # presenting it as the X-Internal-Api-Key header. Only the deploy pipeline and the container's env
+    # hold it; unset here (empty default) → InternalEndpointGuardFilter stays fail-closed and info is a
+    # 403 from the internet. Live environments provide it via INTERNAL_API_KEY.
     api-key: ${INTERNAL_API_KEY:}
   frontend-base-url: ${TEAMBALANCE_FRONTEND_BASE_URL:https://app.teambalance.nl}
+  # Public origin of THIS api — the host a calendar client fetches a calendar-link feed from
+  # (ADR-0039). Distinct from frontend-base-url: the SPA and the API are separate origins in prod,
+  # and it is the API that serves the .ics. Only the calendar-link management response embeds it.
   api-base-url: ${TEAMBALANCE_API_BASE_URL:https://api.teambalance.nl}
+  # Comma-separated platform-admin emails (PLATFORM_ADMIN_EMAILS). Empty default = fail-closed: nobody
+  # is a platform admin. Gates the creation-codes admin surface (#154 Slice 4) and receives the
+  # "code consumed → team created" audit notifications. See ADR-0019.
   platform-admins: ${PLATFORM_ADMIN_EMAILS:}
   session:
+    # Absolute session lifetime, enforced by SessionUserContextFilter (Spring Session itself only does
+    # the sliding idle timeout above). A single login — even one kept continuously active — must
+    # re-authenticate after this, bounding how long a leaked cookie stays useful. See ADR-0015.
     absolute-timeout: 90d
   rate-limit:
+    # Defense-in-depth throttle (#200) on the pre-auth and token-accepting endpoints. In-memory
+    # per-instance token bucket (RateLimitFilter) — no Redis, keeping cold start lean on the
+    # scale-to-zero serverless container (ADR-0010 / ADR-0037). Not a live-vuln fix; caps abuse.
     enabled: true
     # Prod sits behind Scaleway's edge, which sets X-Forwarded-For; the socket remoteAddr there is the
     # platform proxy. Set false anywhere the app is directly internet-facing (XFF is caller-spoofable).
@@ -104,31 +148,60 @@ teambalance:
     magic-link-verify:
       capacity: 10
       refill-period: 1m
+    # POST /webauthn/authenticate/options — every passkey sign-in starts here (ADR-0045), keyed per IP.
     passkey-login:
       capacity: 10
       refill-period: 1m
     invitation-accept:
       capacity: 10
       refill-period: 1m
+    # POST /api/demo/session — the demo container's unauthenticated guest login, keyed per IP.
     demo-session:
       capacity: 10
       refill-period: 1m
+    # GET /api/bunq/oauth/callback — public (the single-use state is the credential), keyed per IP.
     bunq-oauth-callback:
       capacity: 10
       refill-period: 1m
+    # GET /api/calendar/{slug}/{token}.ics — keyed per token, not per IP: the feed is session-less and
+    # calendar clients behind one corporate NAT would otherwise share a bucket. 30/hour against a
+    # tightest advertised cadence of PT1H, so thirty times the headroom a well-behaved client needs.
     calendar-feed:
       capacity: 30
       refill-period: 1h
+    # The second ceiling on the same request, per client IP.
     calendar-feed-per-client:
       capacity: 600
       refill-period: 1h
   calendar-link:
+    # App-wide secret salt applied to stored calendar-link token hashes. A sibling of the invitation
+    # salt, never the same value: one leaked secret must not read the other kind of link. Live
+    # environments MUST provide it via TEAMBALANCE_CALENDAR_LINK_SALT (no default → fail fast).
     token-salt: ${TEAMBALANCE_CALENDAR_LINK_SALT}
+    # App-wide AES-256 key (base64, 32 bytes) under which calendar-link tokens are stored recoverably,
+    # so a member can be shown their subscription URL again (ADR-0039). Live environments MUST provide
+    # it via TEAMBALANCE_CALENDAR_LINK_ENCRYPTION_KEY. Rotating this key makes existing links
+    # unlistable; the feeds themselves keep working, since lookup matches on the hash.
     token-encryption-key: ${TEAMBALANCE_CALENDAR_LINK_ENCRYPTION_KEY}
   bunq:
+    # Whether an Admin can connect Bunq. Off by default so a deployment stays hidden and unreachable
+    # until it is ready (the connect endpoints answer 404); dev and test switch it on. In prod it can only be on
+    # with the Bunq environment production (see environment below), otherwise the app does not start.
     connect-enabled: ${TEAMBALANCE_BUNQ_CONNECT_ENABLED:false}
+    # App-wide AES-256 key (base64, 32 bytes) under which a team's Bunq OAuth grant is stored
+    # (ADR-0042), a sibling of the invitation and calendar-link keys and never the same value. Live
+    # environments MUST provide it via TEAMBALANCE_BUNQ_TOKEN_ENCRYPTION_KEY, whether or not
+    # connect-enabled is on: no default here, so the app fails fast at startup without it. Rotating
+    # this key makes stored grants unreadable until an Admin reconnects.
     token-encryption-key: ${TEAMBALANCE_BUNQ_TOKEN_ENCRYPTION_KEY}
+    # Which Bunq the platform's OAuth client talks to: none | fake | sandbox | production. `fake` is the fake Bunq everywhere and
+    # prod accepts it only with teambalance.demo.enabled=true. `none` uses the fake
+    # Bunq outside prod and the unconfigured gateway in prod (every call fails, so the pool reads as
+    # unavailable). sandbox and production wire the real adapter and then needs the client id and secret below:
+    # the app fails fast at startup without them. An empty value fails startup too; leave it unset for none.
+    # In prod, connect-enabled is refused unless the environment is production.
     environment: ${TEAMBALANCE_BUNQ_ENVIRONMENT:none}
+    # The OAuth client registered at Bunq. Live environments provide the secret only through the env var.
     client-id: ${TEAMBALANCE_BUNQ_CLIENT_ID:}
     client-secret: ${TEAMBALANCE_BUNQ_CLIENT_SECRET:}
     service-name: TeamBalance
@@ -138,17 +211,36 @@ teambalance:
     # Setting a session up is an installation, a device and a session, which the SDK makes as one operation and which
     # Bunq limits to about ten a day. If it is interrupted halfway all three are repeated, so it gets longer than a read.
     setup-timeout: 15s
+    # After a 429 every call to Bunq is skipped for the window its message names (for example "3 calls per 3 second"),
+    # kept between rate-limit-pause-min and rate-limit-pause-max. rate-limit-pause is used when the message names none.
     rate-limit-pause: 30s
     rate-limit-pause-min: 1s
     rate-limit-pause-max: 60s
+    # The money pool is kept in memory per team and instance, so another instance keeps its own copy.
+    # A read within `refresh` of the last successful one makes no Bunq call. A later read gets the
+    # same value at once and Bunq is asked again in the background; only a read with nothing kept
+    # waits for Bunq. If Bunq does not answer, the last known balance is shown until it is `expire` old,
+    # and Bunq is asked again at most once per `retry-after`. A rejected connection stays rejected on an
+    # instance until a connect, pick, disconnect or rejected list or pick evicts it there, or it restarts.
     read-cache:
       refresh: 120s
       expire: 10m
       retry-after: 10s
   invitation:
+    # App-wide secret salt applied to stored invite-token hashes. Live environments MUST provide it
+    # via INVITATION_TOKEN_SALT (no default here → the app fails fast if it is unset). Dev and test
+    # override it with a hardcoded value in their profile config.
     token-salt: ${INVITATION_TOKEN_SALT}
+    # App-wide AES-256 key (base64, 32 bytes) under which invite tokens are stored recoverably, so an
+    # admin can be shown their team's current link again (ADR-0025). Live environments MUST provide
+    # it via INVITATION_TOKEN_ENCRYPTION_KEY; dev, test and e2e override it in their profile config.
+    # Rotating this key makes existing links unreadable — the admin-only GET then reports no link and
+    # offers to generate one; already-shared links keep working, since accept matches on the hash.
     token-encryption-key: ${INVITATION_TOKEN_ENCRYPTION_KEY}
   email:
+    # Scaleway Transactional Email (TEM). Consumed only by the prod-profile ScalewayTemEmailAdapter.
+    # api-key/project-id have no default → prod fails fast if the secrets are unset (dev/test/e2e
+    # use ConsoleEmailAdapter and never read these).
     from-name: TeamBalance
     from-address: login@teambalance.nl
     region: ${SCALEWAY_TEM_REGION:fr-par}

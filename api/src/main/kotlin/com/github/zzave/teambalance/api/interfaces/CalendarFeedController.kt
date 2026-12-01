@@ -15,11 +15,32 @@ import org.springframework.web.bind.annotation.RestController
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
+/**
+ * The webcal feed behind a **Calendar link** (ADR-0039).
+ *
+ * **Not Wirespec, on purpose.** Wirespec models JSON request/response types; this endpoint serves
+ * `text/calendar` to a calendar client, and the SPA never calls it — there is no generated client for
+ * it to be the contract of. So it is a plain Spring controller, and the contract that matters is
+ * RFC 5545, enforced in [CalendarIcs] and its tests.
+ *
+ * **Deliberately session-less.** The SecurityFilterChain requires a session for every route except a
+ * short public list, and `/api/calendar/` is on it (`SecurityConfig`), the same way the `/api/auth`
+ * endpoints are. Its CSRF check only applies to mutating methods, so it never touches this `GET`;
+ * Spring Session's filter only wraps the request, and
+ * [com.github.zzave.teambalance.api.infrastructure.identity.SessionUserContextFilter] leaves an
+ * anonymous request anonymous. The token in the path is the whole credential.
+ */
 @RestController
 class CalendarFeedController(
     private val calendarFeedService: CalendarFeedService,
     @param:Value("\${teambalance.frontend-base-url}") private val frontendBaseUrl: String,
 ) {
+    /**
+     * Every failure — unknown slug, unknown token, expired link, a token minted for another team, an
+     * owner who has since left — is the same bare 404, with nothing in the body to tell them apart.
+     * The endpoint is unauthenticated and its identifiers are guessable-looking, so telling a caller
+     * *which* of those they hit would turn it into an oracle for the others.
+     */
     @GetMapping("/api/calendar/{teamSlug}/{token}.ics")
     fun feed(
         @PathVariable teamSlug: String,
@@ -42,6 +63,11 @@ class CalendarFeedController(
             .contentType(MediaType.parseMediaType("text/calendar;charset=UTF-8"))
             .body(body)
 
+    /**
+     * Private and immediately stale: the URL is a bearer credential and the body is one member's own
+     * schedule, so no shared cache may hold it, and every fetch revalidates against the ETag rather
+     * than serving an answer the member has since changed.
+     */
     private fun revalidating(status: HttpStatus, eTag: String) =
         ResponseEntity.status(status)
             .eTag(eTag)

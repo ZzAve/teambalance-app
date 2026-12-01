@@ -17,6 +17,7 @@ import com.github.zzave.teambalance.api.interfaces.generated.model.PaymentAliasL
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
+/** Owner-or-Admin rules are enforced in [PaymentAliasService]; a refusal surfaces as 403 via the handler. */
 @RestController
 class PaymentAliasController(
     private val paymentAliasService: PaymentAliasService,
@@ -64,6 +65,7 @@ class PaymentAliasController(
             ).produce(),
         )
 
+    // Answers with the masked IBAN only, like every alias response.
     override suspend fun claimPayment(request: ClaimPayment.Request): ClaimPayment.Response<*> {
         val alias = paymentClaimService.claim(
             callerId = currentUserGateway.requireCurrentUserId(),

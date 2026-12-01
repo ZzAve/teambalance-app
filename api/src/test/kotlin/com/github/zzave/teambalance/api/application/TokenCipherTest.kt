@@ -30,6 +30,8 @@ class TokenCipherTest : FunSpec({
         cipher.decrypt(cipher.encrypt(token, aadA), aadA) shouldBe token
     }
 
+    // A fresh IV per call: two encryptions of one token must not be byte-identical, or the stored
+    // column would leak which teams share a link.
     test("encrypting the same token twice yields different ciphertexts") {
         cipher.encrypt(token, aadA).value shouldNotBe cipher.encrypt(token, aadA).value
     }
@@ -103,6 +105,7 @@ class TokenCipherTest : FunSpec({
         cipher.rebindLegacy(cipher.encrypt(token, aadA), aadA) shouldBe null
     }
 
+    // A value bound to another team is not legacy: rebinding it would move it into this team.
     test("rebindLegacy refuses a value bound to another AAD") {
         shouldThrow<AEADBadTagException> { cipher.rebindLegacy(cipher.encrypt(token, aadB), aadA) }
     }

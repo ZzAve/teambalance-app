@@ -1,3 +1,9 @@
+/**
+ * The lowest white-on-ground contrast the hero accepts. 3:1 is the WCAG floor for large text; the
+ * hero's title and countdown are large, and the brand green it has always carried white on is 3.4:1,
+ * so a stricter floor would flip the default hero to dark text. Gold (1.9:1) and orange (2.9:1) fall
+ * below it.
+ */
 const MIN_WHITE_CONTRAST = 3
 
 function luminance(hex: string): number {

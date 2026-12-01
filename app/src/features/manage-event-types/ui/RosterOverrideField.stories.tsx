@@ -47,6 +47,11 @@ export const Shells: Story = {
     <Stack
       items={{
         Inheriting: <RosterOverrideField {...args} value={undefined} />,
+        // The server puts a literal `null` on the wire for an inheriting event, while wirespec types
+        // the field as `undefined`. Before this was guarded, a null slipped past the `=== undefined`
+        // check, the editor rendered as "customised", and reading `value.trackRoster` crashed the
+        // whole edit dialog. The cast proves TypeScript says this state is impossible and the wire
+        // produces it anyway.
         'Null from the wire': <RosterOverrideField {...args} value={null as unknown as undefined} />,
         'Tracking off': (
           <RosterOverrideField

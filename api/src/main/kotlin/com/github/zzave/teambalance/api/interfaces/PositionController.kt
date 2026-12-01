@@ -31,6 +31,9 @@ class PositionController(
 
     override suspend fun listPositions(request: ListPositions.Request): ListPositions.Response<*> {
         currentUserGateway.requireCurrentUserId()
+        // Kept for its effect, not its value: since ADR-0026 the tenant schema scopes the rows, but
+        // this still refuses a caller with no Active Team — a clean 403 rather than a query against
+        // __no_tenant__ surfacing as a 500.
         currentTeamGateway.requireCurrentTeamId()
         return ListPositions.Response200(PositionList(positionService.listPositions().map { it.toDto() }))
     }
@@ -54,6 +57,8 @@ class PositionController(
         return RenamePosition.Response200(renamed.toDto())
     }
 
+    // Its own endpoint rather than a wider rename body (#281): a label is typed and saved, a kind is
+    // toggled and applies at once, and "rename" that also reclassifies would misname the contract.
     override suspend fun setPositionKind(request: SetPositionKind.Request): SetPositionKind.Response<*> {
         val caller = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
@@ -66,6 +71,8 @@ class PositionController(
         return SetPositionKind.Response200(updated.toDto())
     }
 
+    // What the delete confirmation reports before it lets the admin proceed (#219). Admin-only,
+    // because it is the delete's own dialog that reads it.
     override suspend fun getPositionUsage(request: GetPositionUsage.Request): GetPositionUsage.Response<*> {
         val usage = positionService.positionUsage(
             callerId = currentUserGateway.requireCurrentUserId(),

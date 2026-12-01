@@ -17,6 +17,7 @@ const DESCRIPTION_MAX_LENGTH = 100
 const PENDING_CLASS = 'aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
 export interface EditedExpense {
+  /** Euro cents. */
   amount: number
   date: string
   description: string
@@ -33,6 +34,10 @@ interface ExpenseFormProps {
   isPending?: boolean
   error?: ExpenseErrorCode
   editing?: EditedExpense
+  /**
+   * Reads the total on a receipt photo, in euro cents; null when it finds none. Supplied by the container
+   * for a new expense, so this View never loads the text recognition itself.
+   */
   readTotal?: (receipt: Blob) => Promise<number | null>
 }
 
@@ -65,8 +70,10 @@ function ExpenseForm({ userId, members, today, onSubmit, isPending = false, erro
   const { t } = useTranslation()
   const uid = useId()
   const fileInput = useRef<HTMLInputElement>(null)
+  // Counts the picked photos, so the total of a photo that was replaced meanwhile is dropped.
   const pickCount = useRef(0)
   const [paidBy, setPaidBy] = useState(userId)
+  // fromReceipt: the text is a total read from the receipt, so the total of another photo may replace it.
   const [amountField, setAmountField] = useState({ text: editing ? formatExpenseAmount(editing.amount) : '', fromReceipt: false })
   const amountText = amountField.text
   const [totalReading, setTotalReading] = useState<TotalReading>('idle')
@@ -84,6 +91,7 @@ function ExpenseForm({ userId, members, today, onSubmit, isPending = false, erro
   const amount = parseExpenseAmount(amountText)
   const amountInvalid = amountText.trim() !== '' && amount === null
   const complete = paidBy !== '' && amount !== null && what.trim() !== '' && date !== '' && date <= today
+  // A payer who left the team is not on the roster, but stays the payer unless the Admin picks someone else.
   const formerPayer = members && userId !== '' && !members.some((m) => m.userId === userId)
   const busy = isPending || editing?.isDeleting === true
 
@@ -107,6 +115,7 @@ function ExpenseForm({ userId, members, today, onSubmit, isPending = false, erro
     if (thisPick !== pickCount.current) return
     setTotalReading(total === null ? 'notFound' : 'read')
     if (total === null) return
+    // What the member typed, also while the photo was being read, is never replaced.
     setAmountField((current) => (current.text.trim() === '' || current.fromReceipt ? { text: formatExpenseAmount(total), fromReceipt: true } : current))
   }
 

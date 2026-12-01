@@ -21,6 +21,7 @@ function MemberDetailPage() {
   const { data: members, isLoading, error } = useMembers()
   const { data: positions } = usePositions()
   const updateMember = useUpdateMember()
+  // A second instance, so an Admin-group refusal (LAST_ADMIN) does not show up in the profile form.
   const adminUpdate = useUpdateMember()
   const removeMember = useRemoveMember()
   const uploadPhoto = useUploadTeamPhoto()
@@ -45,6 +46,7 @@ function MemberDetailPage() {
       ? adminError.message
       : t('errors.saveFailed')
     : undefined
+  // The update saves the whole member, so each Admin-group change resends the rest as it is.
   const adminSave = (change: { role?: Role; positionId?: string | null }) => {
     if (!member) return
     removeMember.reset()

@@ -24,6 +24,11 @@ private const val OTHER_ADMIN = "d0000000-0000-0000-0000-0000000000e2"
 private const val OTHER_TEAM = "d0000000-0000-0000-0000-0000000000e3"
 private const val OTHER_SCHEMA = "team_demo_guard_other"
 
+/**
+ * The demo team's write blocks (ADR-0043): its two personas cannot be removed or have their role changed, scoped to the
+ * demo team id. Everything else on the demo team, and every other team, behaves as in prod. The app has no endpoint
+ * that deletes a team, so there is no block to prove for that.
+ */
 @AutoConfigureMockMvc
 @TestPropertySource(
     properties = [
@@ -57,7 +62,9 @@ class DemoGuardRailsIT : TeamBalanceIT() {
                 OTHER_ADMIN,
             )
         }
+        // The demo schema is shared with the other ITs: leave the roster as the seed made it.
         afterSpec {
+            // The edit test sends no position or shirt number, which clears them: put the seed back.
             jdbcTemplate.update(
                 "UPDATE ${DemoPersona.SCHEMA}.member_profiles SET position_id = ?::uuid, shirt_number = 7 WHERE user_id = ?::uuid",
                 "d0000000-0000-0000-0002-000000000002",

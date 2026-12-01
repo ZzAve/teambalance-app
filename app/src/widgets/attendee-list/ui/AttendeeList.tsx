@@ -64,6 +64,14 @@ const CHIP =
   'flex min-h-11 max-w-full items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-left transition-colors'
 const CHIP_CONTROL = 'hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
+/**
+ * It is the unabridged half of what the event card shows. What the two share is the *model* and the
+ * *words*: both build their rows with [lineupRows], both lead with [verdictWord] before the fraction,
+ * and both open the one [AnswerSheet].
+ *
+ * One deliberate difference from the card: **no cap.** Crowding collapses on a card because a card
+ * has ~40px to give. A page does not.
+ */
 export function AttendeeList({
   attendees,
   roster,
@@ -118,6 +126,9 @@ export function AttendeeList({
 
   const rows = lineupRows(attendees, roster, currentUserId, substitutes, positionOrder)
 
+  // An untracked event (a social), or nobody with a position: a flat list in name order, members then
+  // substitutes, with each member's own role as the subtitle. Decided by the event, not by who is
+  // going, so the layout does not switch when an answer changes.
   if (!roster.trackRoster || rows.every((r) => r.id === 'unassigned')) {
     return (
       <div className="flex flex-wrap gap-2 p-3">
@@ -179,6 +190,9 @@ function PositionGroup({
           )}
         </span>
       </div>
+      {/* A targeted position nobody plays still gets its row — that gap is the point (#320 §3). The
+          open slots sit in the run, after the people, as on the event card; only an untargeted empty
+          position needs words. */}
       {row.members.length === 0 && !nudge ? (
         <p className="px-3 pb-2.5 text-caption italic text-muted-foreground">{t('attendee.nobodyInPosition')}</p>
       ) : (
@@ -283,6 +297,11 @@ function AttendeeRow({
   )
 }
 
+/**
+ * A Substitute in their Position group (ADR-0033): the dashed purple avatar and the "Sub" tag set
+ * them apart from Members, and "set by" always shows, since a Substitute never answers for
+ * themselves.
+ */
 function SubstituteRow({
   substitute,
   setBy,

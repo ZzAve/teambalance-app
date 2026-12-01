@@ -19,6 +19,10 @@ import java.time.Instant
 /** One event as the subscriber's calendar will show it: the event, and *their* answer to it. */
 data class CalendarFeedEntry(val event: Event, val state: AttendanceState)
 
+/**
+ * [refresh] is carried rather than derived here because it depends on *now*, which a description of
+ * what is being served has no business holding.
+ */
 data class CalendarFeed(
     val team: TeamSummary,
     val entries: List<CalendarFeedEntry>,
@@ -31,6 +35,10 @@ data class CalendarFeed(
  * each re-established per request, and every failure among them returns the same `null` — which the
  * controller turns into the same 404 — so the feed cannot be used to learn whether a team, a slug or a
  * token exists.
+ *
+ * The one thing it does not re-establish is the tenant schema: that is already bound by
+ * `CalendarFeedTenantFilter` before this runs, which is what makes the token lookup below scoped to
+ * the team the slug named.
  */
 class CalendarFeedService(
     private val teamRepository: TeamRepository,
@@ -43,6 +51,10 @@ class CalendarFeedService(
 ) {
     /**
      * The feed [presentedToken] names under [slug], or null if it names none.
+     *
+     * Membership is checked **last and always**, against `team_members` rather than against anything
+     * carried on the link: a member who leaves the team stops receiving its schedule on their next
+     * refresh, without anyone having to remember to delete their links.
      */
     fun feed(slug: Slug, presentedToken: String): CalendarFeed? {
         val now = clock.instant()
@@ -52,12 +64,22 @@ class CalendarFeedService(
             CalendarFeed(
                 team = team,
                 entries = entries.filter { link.options.includes(it.event.eventType.id, it.state) },
+                // Banded on the team's next event, not the link's: an unanswered training tomorrow the
+                // member may yet accept must reach a narrowed calendar in time (ADR-0040).
                 refresh = RefreshCadence.before(nextStart(entries, now), now),
                 options = link.options,
             )
         }
     }
 
+    /**
+     * The link the presented token names in [team], or null if it speaks for nobody. Three ways to be
+     * nobody — no such token *here*, a token past its year, an owner who has left — and all three land
+     * in the same null on purpose.
+     *
+     * The token is looked up in the tenant schema the slug resolved to, so one minted for another team
+     * is simply absent: cross-team access is a miss, not a comparison somebody had to remember to write.
+     */
     private fun subscribedLink(team: TeamSummary, presentedToken: String, now: Instant): CalendarLink? =
         calendarLinkRepository.findByTokenHash(tokens.hash(presentedToken))
             ?.takeIf { it.isLiveAt(now) }
@@ -70,6 +92,11 @@ class CalendarFeedService(
         return events.map { CalendarFeedEntry(it, states[it.id] ?: AttendanceState.NOT_RESPONDED) }
     }
 
+    /**
+     * The soonest Event still ahead of the subscriber, which is what sets the refresh cadence. Taken
+     * by minimum rather than by position: the feed reaches back thirty days, so its first entry is
+     * usually one that has already happened.
+     */
     private fun nextStart(entries: List<CalendarFeedEntry>, now: Instant): Instant? =
         entries.map { it.event.startTime }.filter { it.isAfter(now) }.minOrNull()
 

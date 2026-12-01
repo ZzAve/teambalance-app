@@ -65,6 +65,7 @@ export function SubstituteDetailView({
     onRemoveDialogChange?.(open)
   }
 
+  // The API sends null for "no number" although the generated type says undefined.
   const shirtNumber = typeof substitute?.shirtNumber === 'number' ? substitute.shirtNumber : null
   const parsedNumber = parseShirtNumber(draft)
   const draftError = editing === 'number' ? parsedNumber.error : null

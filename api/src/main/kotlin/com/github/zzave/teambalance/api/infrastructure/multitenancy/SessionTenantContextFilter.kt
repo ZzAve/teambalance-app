@@ -41,8 +41,14 @@ class SessionTenantContextFilter(
     }
 
     /**
-     * The session is read off the request rather than through [TenantRoutingGatewayAdapter]'s port
-     * because this filter runs long before Spring binds the request-scoped proxy that adapter needs.
+     * Act-as is asked first, and its answer is final — including when it is "the box ran out".
+     *
+     * That ordering is the whole expiry mechanism. A lapsed grant therefore also clears the memo
+     * and resolves to *no tenant* — fail-safe, because a Platform Admin is structurally teamless
+     * (ADR-0024 §3) and `TenantContext` routes no-tenant to a schema that intentionally does not exist.
+     *
+     * A hit is not re-verified against `team_members`, so a Member removed mid-session keeps tenant
+     * reads until their session ends. Per-action authorization still runs every request.
      */
     private fun resolveRouting(request: HttpServletRequest, userId: UserId): TenantRouting? {
         val session = request.getSession(false)
@@ -60,6 +66,13 @@ class SessionTenantContextFilter(
         }
     }
 
+    /**
+     * Does not pin a memo for a session that has none. A write from here commits at the end of the
+     * request, so one that resolved before a concurrent switch committed after it and put the previous
+     * Team back (#469). Only sign-in and a switch pin it; a session without one follows
+     * `last_active_team` on every request. (The one thing this filter does write is clearing the memo
+     * when an act-as grant has lapsed.)
+     */
     private fun memoized(session: HttpSession?, userId: UserId): TenantRouting? =
         TenantRoutingSession.read(session) ?: activeTeamService.resolveLanding(userId)
 }

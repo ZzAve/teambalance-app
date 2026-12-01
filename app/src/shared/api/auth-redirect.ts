@@ -10,8 +10,22 @@ export const LOGIN_PATH = loginPathFor(IS_DEMO_BUILD)
 /** Backend `code` (GlobalExceptionHandler) for a request that resolved to no tenant. */
 export const NO_TEAM_MEMBERSHIP_CODE = 'NO_TEAM_MEMBERSHIP'
 
+/**
+ * Routes that already own the "you have no Active Team" question. The 403 no longer means only
+ * "teamless" — a Member of several Teams gets it before choosing — so bouncing these to login would
+ * log out a perfectly authenticated person.
+ */
+// The Account screens are team-independent (ADR-0027): a teamless caller reaches them, and the
+// member fetch on `/account/sign-in` (for the photo copy offer) would 403 NO_TEAM_MEMBERSHIP — so,
+// like the other no-Active-Team screens, a stray 403 here means "no tenant yet", not "log out". Paired with the container's `enabled: !!activeTeam` guard.
 const TENANT_RESOLVING_PATHS = ['/select-team', '/onboarding', '/create-team', '/account', '/account/sign-in']
 
+/**
+ * A 403 with the "no team membership" code means the request resolved to no tenant — a
+ * session-shaped problem everywhere except on the screens that exist to fix it. Other 403s (e.g.
+ * "not a team admin") are genuine permission errors and stay inline. The 401 case is the route
+ * guard's, not this one's.
+ */
 export function shouldRedirectToLogin(params: {
   status: number
   code: string | undefined

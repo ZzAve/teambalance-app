@@ -89,6 +89,7 @@ private class TenantScopedConnections : TenantScopeGateway, BunqConnectionReposi
     private val perSchema = mutableMapOf<SchemaName, BunqConnection>()
     private var scope: SchemaName? = null
 
+    /** The schema the request itself is routed to, which is not the schema the callback must write to. */
     fun requestSchema(schema: SchemaName?) {
         scope = schema
     }
@@ -274,6 +275,7 @@ class BunqConnectionServiceTest : FunSpec() {
                 tenants.putConnectionIn(teamSchema, stored.copy(grant = newKey.encrypt(cipher.decrypt(stored.grant, aad), aad)))
             }
 
+            /** What someone with write access to the database could do: the team's row, byte for byte, in another team's schema. */
             fun copyConnectionToOtherTeam() {
                 tenants.putConnectionIn(directory.schemaOf(otherTeam), tenants.connectionIn(teamSchema)!!)
                 tenants.requestSchema(directory.schemaOf(otherTeam))
@@ -352,6 +354,9 @@ class BunqConnectionServiceTest : FunSpec() {
                 f.tenants.connectionIn(f.directory.schemaOf(f.otherTeam)) shouldBe null
             }
 
+            // Only the team that started the flow can be bound here: the service never sees the team of the request's
+            // tenant. Binding to that one instead is guarded by BunqConnectionControllerIT "the callback writes to the
+            // team that started the flow, even when the session's Active Team is another team", which must stay.
             test("binds the stored grant to the team that started the flow, so another team's id does not open it") {
                 val f = Fixture()
                 val state = f.startFlow()

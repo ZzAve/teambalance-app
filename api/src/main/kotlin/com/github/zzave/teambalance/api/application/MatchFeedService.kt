@@ -79,6 +79,10 @@ class MatchFeedService(
         return statusOf(settings)
     }
 
+    /**
+     * Reads the current team's feed again when its last check is older than [checkInterval]. Runs in the
+     * team's tenant, without a caller: the scheduler calls it for every team.
+     */
     fun checkIfDue() {
         val now = clock.instant()
         if (!repository.claimCheck(now, dueBefore = now.minus(checkInterval))) return

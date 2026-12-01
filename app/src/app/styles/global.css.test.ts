@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+// This is the lowest layer that proves the CSS fix landed — jsdom doesn't evaluate @media queries
+// against a real UA, so we assert on the text of the block itself rather than computed style.
 const cssPath = join(dirname(fileURLToPath(import.meta.url)), 'global.css')
 const css = readFileSync(cssPath, 'utf-8')
 
@@ -37,6 +39,9 @@ describe('global.css button cursor', () => {
   })
 })
 
+// Error text sits straight on the page background and on cards. Plain red is 4.42:1 on the light
+// background, under the 4.5:1 that 13px text needs, and one flat red cannot serve both themes, so
+// red-ink carries the per-theme value (like gold-ink). A visual diff does not fail on contrast.
 describe('global.css ink tokens', () => {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
 

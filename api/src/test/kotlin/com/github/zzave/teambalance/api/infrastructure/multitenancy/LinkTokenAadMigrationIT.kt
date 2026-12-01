@@ -70,6 +70,7 @@ class LinkTokenAadMigrationIT : TeamBalanceIT() {
             calendarLinkTokens.reveal(calendarToken(link), TEAM, link).value shouldBe "legacy-calendar"
         }
 
+        // Startup brings every schema to head first, so this is a broken tenant; it must not stop the others.
         test("a team whose schema cannot be read does not stop the other teams' links from being rebound") {
             jdbcTemplate.update("DELETE FROM public.teams WHERE id = ?", BROKEN.value)
             CalendarLinkFixture.team(jdbcTemplate, BROKEN.value.toString(), "AAD Broken", "aad-broken", "aad_broken_never_provisioned")

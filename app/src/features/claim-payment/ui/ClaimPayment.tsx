@@ -13,10 +13,12 @@ export function ClaimPayment({ payment, variant }: { payment: Payment; variant: 
 
 function MemberClaim({ payment }: { payment: Payment }) {
   const user = useCurrentUser()
+  // Never undefined here: the slot only renders for a signed-in user.
   return <Claim payment={payment} variant="member" userId={user?.id ?? ''} names={user ? { [user.id]: user.displayName } : {}} />
 }
 
 function AdminClaim({ payment }: { payment: Payment }) {
+  // Current members only: a substitute has no account to claim for (ADR-0033). Rows share one query.
   const members = useMembers().data ?? []
   return <Claim payment={payment} variant="admin" userId="" members={members} names={Object.fromEntries(members.map((m) => [m.userId, m.displayName]))} />
 }

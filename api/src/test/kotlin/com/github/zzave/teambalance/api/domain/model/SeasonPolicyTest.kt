@@ -114,6 +114,8 @@ class SeasonPolicyTest : FunSpec({
     }
 
     test("a start is resolved to a calendar date in the clock zone, not UTC") {
+        // 2026-09-30T23:00Z is 2026-10-01 01:00 in Amsterdam (summer, +02:00) — one day PAST the
+        // window end. Resolving in UTC would wrongly read 2026-09-30 (inside); the zone rejects it.
         val ex = shouldThrow<EventOutsideSeasonException> {
             policy.requireCreatable(Instant.parse("2026-09-30T23:00:00Z"))
         }
@@ -121,6 +123,8 @@ class SeasonPolicyTest : FunSpec({
     }
 
     test("the zone can also pull a start INTO the window that UTC would exclude") {
+        // 2026-08-31T23:00Z is 2026-09-01 01:00 in Amsterdam — the first day of the window.
+        // In UTC it would read 2026-08-31 (before the start) and be rejected; the zone allows it.
         shouldNotThrowAny { policy.requireCreatable(Instant.parse("2026-08-31T23:00:00Z")) }
     }
 })

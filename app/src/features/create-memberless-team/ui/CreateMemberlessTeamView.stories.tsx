@@ -18,6 +18,7 @@ export const Data: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Team name')).toBeInTheDocument()
     await expect(canvas.getByLabelText('Team address')).toBeInTheDocument()
+    // No creation code — the /admin allowlist is the gate.
     await expect(canvas.queryByLabelText('Creation code')).not.toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Create team' })).toBeDisabled()
   },
@@ -61,6 +62,10 @@ export const Shells: Story = {
   },
 }
 
+// A single live instance — not a Stack — because the form's inputs use static ids
+// (ml-team-name/ml-team-slug), and two mounted instances would collide on them and break
+// getByLabelText. The malformed-address step runs first so the "never called" assertion happens
+// before any step that could call the spy.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {

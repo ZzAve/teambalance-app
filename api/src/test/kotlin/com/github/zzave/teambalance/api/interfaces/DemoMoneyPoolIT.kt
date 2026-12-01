@@ -35,6 +35,7 @@ class DemoMoneyPoolIT : TeamBalanceIT() {
     lateinit var jdbcTemplate: JdbcTemplate
 
     init {
+        // The demo schema is shared with the other ITs: put the seeded beer price back.
         afterSpec {
             jdbcTemplate.update("UPDATE ${DemoPersona.SCHEMA}.money_pool_settings SET beer_price_cents = 270 WHERE id = 1")
         }

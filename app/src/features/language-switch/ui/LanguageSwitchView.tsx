@@ -8,11 +8,16 @@ interface LanguageSwitchViewProps {
   isSaving?: boolean
 }
 
+// Each language in its own name, so a member who cannot read the current one still finds theirs.
 const OPTIONS: { value: Language; label: string }[] = [
   { value: 'nl', label: 'Nederlands' },
   { value: 'en', label: 'English' },
 ]
 
+/**
+ * The same native-radio pattern as ThemeToggleView, for the same reasons: arrow keys, the checked state
+ * and the group relationship come from the platform.
+ */
 export function LanguageSwitchView({ value, onChange, isSaving = false }: LanguageSwitchViewProps) {
   const { t } = useTranslation()
   const headingId = useId()

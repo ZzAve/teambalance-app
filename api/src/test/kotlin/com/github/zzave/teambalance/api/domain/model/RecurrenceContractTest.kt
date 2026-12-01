@@ -11,6 +11,17 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
+/**
+ * CROSS-SEAM CONTRACT for the two recurrence rules that live in both Kotlin and TypeScript and must
+ * stay in lockstep (ADR-0014): occurrence generation and the edit/delete split matrix. This spec and
+ * its frontend twins (`app/src/**/*.contract.test.ts`) read the SAME golden fixture
+ * (`contracts/recurrence-rules.golden.json`). If the Kotlin implementation drifts from the vectors,
+ * `make test-api` fails; if the TypeScript one drifts, `make test-app` fails — so the wizard's instant
+ * local preview can never silently disagree with the backend it mimics.
+ *
+ * The fixture is the single source of truth: it is NOT re-derived here. This spec only feeds each
+ * vector through the real domain logic and asserts the pinned result.
+ */
 class RecurrenceContractTest : FunSpec({
 
     val fixture = loadGoldenFixture()
@@ -47,6 +58,8 @@ class RecurrenceContractTest : FunSpec({
                     .map { idByUuid.getValue(it) } shouldBe expected
             }
 
+            // A scoped EDIT's affected set is its `edited` occurrences — the "affects N" the UI
+            // previews (the regrouped THIS-tail keeps its fields and is deliberately not "affected").
             test("$name - planEdit.edited") {
                 SeriesModification.planEdit(series, currentId, scope, EDIT, TAIL_GROUP, ZoneId.of("UTC"))
                     .edited.map { idByUuid.getValue(it.id) } shouldBe expected

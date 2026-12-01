@@ -20,6 +20,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
+// Namespaced after ADR-0050, for the reason RosterFillIT gives: every IT shares one `public` schema.
 private const val ADMIN_USER_ID = "00500000-0000-0000-0000-000000000001"
 private const val MEMBER_USER_ID = "00500000-0000-0000-0000-000000000002"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"

@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test'
 
+// Real e2e: the demo guest login (ADR-0043) - browser -> API -> DB, with no prior session.
+// Seams uniquely covered: the unauthenticated session-creating endpoint, the tenant pin it sets
+// (the guest lands in the seeded demo team without any membership choice) and a tenant-schema write.
+//
+// The team is seeded by the backend's `e2e` profile (teambalance.demo.enabled in application-e2e.yml).
+// Mutation-tolerant like attendance.spec.ts: asserts a transition, so re-runs on a warm DB stay green.
+
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('demo guest login: /demo -> Sanne -> answer Going -> the answer persists', async ({ page }) => {
@@ -45,6 +52,9 @@ test('demo guest login: /demo -> Sanne -> answer Going -> the answer persists', 
   await expect(page).toHaveURL(/\/demo$/, { timeout: 10_000 })
 })
 
+// Last in the file on purpose: the reset drops the whole database, `team_test` and the other specs' sessions
+// included. The `demo` project therefore runs after the `chromium` project (playwright.real.config.ts).
+// The backend clock moves through the e2e-only hook; the reset runs inside the next guest login.
 test('demo reset: after an hour the next guest login finds the answer gone', async ({ page, request }) => {
   const backend = process.env.BACKEND_URL ?? 'http://localhost:8080'
   await page.goto('/demo')

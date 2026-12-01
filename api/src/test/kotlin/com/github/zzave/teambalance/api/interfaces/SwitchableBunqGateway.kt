@@ -15,6 +15,10 @@ import org.springframework.context.annotation.Primary
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 
+/**
+ * The fake gateway until [failing] or [rejecting] is set, then every balance and payments call throws.
+ * [reads] counts the balance calls, one per read of a money pool from Bunq.
+ */
 class SwitchableBunqGateway(private val delegate: BunqGateway) : BunqGateway {
     @Volatile
     var failing = false
@@ -47,6 +51,7 @@ class SwitchableBunqGateway(private val delegate: BunqGateway) : BunqGateway {
     }
 }
 
+/** Wraps the context's own fake, so the fake approval page and the gateway still share their codes and grants. */
 @TestConfiguration
 class SwitchableBunqGatewayConfig {
     @Bean

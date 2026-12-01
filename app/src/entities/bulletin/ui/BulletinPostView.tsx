@@ -69,6 +69,7 @@ function EditHistory({ authorName, postedAt, edits }: { authorName: string; post
       <Popover>
         <PopoverTrigger
           aria-label={t('bulletin.editHistory')}
+          // after:-inset-3 keeps a 44px touch target around the small icon (F7).
           className="relative flex h-5 w-5 items-center justify-center rounded-full after:absolute after:-inset-3 hover:text-foreground"
         >
           <Info size={14} />

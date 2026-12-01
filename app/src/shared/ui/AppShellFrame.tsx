@@ -72,6 +72,8 @@ export function AppShellFrame({ teamSwitcher, banner, nav, sideNav, wide, childr
                 <span aria-hidden="true" className="hidden font-display text-title font-bold text-blue md:inline">
                   Team<span className="text-green">Balance</span>
                 </span>
+                {/* public/tb-monogram.svg drawn with theme tokens instead of its literal hexes, so the
+                    tile and the letters follow .dark; keep the paths in step with that file. */}
                 <svg viewBox="0 0 512 512" aria-hidden="true" className="h-8 w-8 rounded-sm md:hidden">
                   <rect width="512" height="512" fill="var(--color-background)" />
                   <g transform="translate(2 0)" fill="none" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round">
@@ -93,6 +95,9 @@ export function AppShellFrame({ teamSwitcher, banner, nav, sideNav, wide, childr
           </div>
         </header>
         {banner}
+        {/* Bottom padding clears the fixed nav (~6rem) plus the home-indicator inset, so the last
+            row of content is never hidden behind the bar on notched devices. Without a nav only the
+            normal py-6 gap and the inset remain. */}
         <main
           className={`${APP_COLUMN} ${lgWide} py-6 ${nav ? 'pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]'} ${sideNav ? 'lg:pb-[calc(1.5rem+env(safe-area-inset-bottom))]' : ''}`}
         >

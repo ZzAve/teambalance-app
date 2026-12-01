@@ -5,7 +5,9 @@ export type TopperPeriod = 'season' | 'last30'
 
 export interface Topper {
   memberId: string
+  /** Euro cents. */
   total: number
+  /** Standard competition rank: equal totals share a rank and the next rank is skipped (1, 1, 3). */
   rank: number
 }
 
@@ -21,10 +23,12 @@ export function rankTotals(totals: Map<string, number>, nameOf: (memberId: strin
   return ranked
 }
 
+/** ISO calendar date `days` before `date`. Calendar arithmetic in UTC, so no DST or zone shifts. */
 function daysBefore(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
 }
 
+/** The payments in the period; Last 30 days is `date >= today − 30` by calendar date, inclusive. Season is what the API returned. */
 export function periodPayments(payments: Payment[], period: TopperPeriod, today: string): Payment[] {
   if (period === 'season') return payments
   const from = daysBefore(today, 30)
@@ -47,6 +51,10 @@ export function toppers(payments: Payment[], period: TopperPeriod, today: string
   return { ranking: rankTotals(totals, nameOf, memberIds), toppedUp, unmatched: incoming - toppedUp }
 }
 
+/**
+ * The podium is the top 3 with money; everyone else, members at zero included, goes in the list below it.
+ * Members with an equal total are never split: a tie that does not fit in the 3 places goes to the list as a whole.
+ */
 export function splitPodium(ranking: Topper[]): { podium: Topper[]; rest: Topper[] } {
   const tiedBeyondThird = ranking[3] && ranking[3].total > 0 ? ranking[3].rank : undefined
   const podium = ranking.slice(0, 3).filter((r) => r.total > 0 && r.rank !== tiedBeyondThird)

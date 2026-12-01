@@ -25,6 +25,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// Ids dedicated to this spec: the Testcontainers DB is shared across specs with no per-test rollback.
 private const val ADMIN_ID = "d0000000-0000-0000-0000-0000000000b1"
 private const val MEMBER_ID = "d0000000-0000-0000-0000-0000000000b2"
 private const val OTHER_ID = "d0000000-0000-0000-0000-0000000000b3"
@@ -82,6 +83,7 @@ class PhotoControllerIT : TeamBalanceIT() {
         return mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(started))
     }
 
+    // Signs in through a real magic link, so /api/auth/me is answered for the session that link starts.
     private fun meAs(userId: String): ResultActions {
         val email = jdbcTemplate.queryForObject("SELECT email FROM public.users WHERE id = ?::uuid", String::class.java, userId)
         val token = "photo-it-${UUID.randomUUID()}"

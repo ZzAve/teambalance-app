@@ -24,12 +24,26 @@ interface NextEventHeroViewProps {
   defaultRosterOpen?: boolean
 }
 
+/**
+ * The three answers the hero offers, in the order every other answer control uses (ADR-0041).
+ *
+ * Each `ink` is the colour on the chosen button, which is white in both themes, so the inks must be
+ * the values that clear 4.5:1 on white in both: green-dark and red-dark hold their value in dark
+ * mode, while gold-ink is re-pointed to gold-dark there (2.6:1 on white, #336), so the hero keeps
+ * gold-ink's light value by hand.
+ */
 const ANSWERS: { state: AttendanceState; Icon: ComponentType<{ size?: number }>; ink: string }[] = [
   { state: 'ATTENDING', Icon: Check, ink: 'var(--color-green-dark)' },
   { state: 'MAYBE', Icon: HelpCircle, ink: '#8C6600' },
   { state: 'ABSENT', Icon: X, ink: 'var(--color-red-dark)' },
 ]
 
+/**
+ * Prop-only, and mounted conditionally — the parent decides whether there is a hero at all
+ * (`selectHeroEvent`), and drops the event from the list below so it never renders twice. There is
+ * deliberately no empty state here: when nothing is near, the page has no hero, not a hero saying
+ * nothing is near.
+ */
 export function NextEventHeroView({
   event,
   myState,
@@ -43,6 +57,8 @@ export function NextEventHeroView({
   const { t, i18n } = useTranslation()
   const locale = formatLocale(i18n.language)
   const [lineupOpen, setLineupOpen] = useState(defaultRosterOpen)
+  // `Keep open` is a preference, not merely an initial value: when it flips, follow it — the same
+  // render-time reset EventAnswerRow does, so the hero and the cards open and close together.
   const [appliedDefault, setAppliedDefault] = useState(defaultRosterOpen)
   if (appliedDefault !== defaultRosterOpen) {
     setAppliedDefault(defaultRosterOpen)
@@ -72,6 +88,8 @@ export function NextEventHeroView({
         className="pointer-events-none absolute -right-8 -top-10 h-[150px] w-[150px] rounded-full bg-white/15 blur-sm"
       />
 
+      {/* pointer-events-none: this block sits above the title's stretched overlay (z-10 keeps it
+          clear of the decorative blur), so without it the countdown would be a dead patch. */}
       <div className="pointer-events-none absolute right-4 top-4 z-10 text-right">
         <span className="font-display block text-title font-extrabold leading-none">
           {countdown.value}
@@ -86,12 +104,22 @@ export function NextEventHeroView({
         <SectionLabel as="p" className="text-hero-ink/90">
           {t('hero.label')}
         </SectionLabel>
+        {/* The card's type tag, in the hero's ink: the type's own tint has no contrast on its own colour. */}
         <span className="rounded-full bg-hero-ink/20 px-2 py-0.5 text-caption font-semibold">
           {eventTypeName(event.eventType)}
         </span>
       </div>
 
       <h3 className="font-display mb-1 mt-2 pr-12 text-title font-extrabold leading-[1.08]">
+        {/* Stretched-link pattern, as EventCard uses in the list below: the card is not an anchor,
+            the title's after:inset-0 overlay makes the whole hero open the event. The controls that
+            live inside it — the RSVP buttons, the lineup disclosure — are lifted back above the
+            overlay with relative z-10, so widening the target costs none of them.
+            Hover and focus hang off this link (a wash, no underline: the whole card is the link)
+            rather than a `group` on the card, because the overlay *is* the link's own hit area: the
+            wash then answers exactly where a tap would navigate, and stays quiet over the controls,
+            which are not part of it. The ring is inset so `overflow-hidden` can't clip it, and
+            traces the real target — the whole card. */}
         <Link
           to={routes.event(event.id)}
           className="after:absolute after:inset-0 after:rounded-lg after:bg-hero-ink/0 after:transition-colors after:duration-200 hover:after:bg-hero-ink/[0.07] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-hero-ink"
@@ -110,6 +138,8 @@ export function NextEventHeroView({
       {event.location && (
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-small text-hero-ink/95">
           <MapPin size={13} className="shrink-0" />
+          {/* Plain text, as on the list cards: a maps link would compete with the card's own
+              (ADR-0030 §9). */}
           {event.location}
         </p>
       )}
@@ -121,6 +151,11 @@ export function NextEventHeroView({
         </p>
       )}
 
+      {/* The headcount and the viewer's answer on the left; the roster verdict on the right (#275).
+          One row, not two: with no verdict to give the badge renders nothing and the row collapses
+          to the height of the status line, so a social reserves no space for a chip it never shows.
+          The badge is deliberately *not* lifted above the stretched overlay — it is information, not
+          a control, so tapping it opens the event like the rest of the passive rows. */}
       <div className="mt-2.5 flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-small text-hero-ink/90">
           <Users size={13} className="shrink-0" />
@@ -129,6 +164,10 @@ export function NextEventHeroView({
         <ReadinessBadge roster={event.roster} variant="hero" pending={isSaving} />
       </div>
 
+      {/* The answer the viewer has given is the solid button; the others recede. With no answer yet,
+          "Going" is solid because it is the invitation, not because it has been chosen, and the other
+          two stay a notch brighter than once an answer exists, so an open question reads as open.
+          min-h-11 holds the 44px touch target (F7); px-2 keeps three labels off the edge at 360px. */}
       <div className="relative z-10 mt-3.5 flex gap-2">
         {ANSWERS.map(({ state, Icon, ink }) => {
           const chosen = myState === state
@@ -153,6 +192,8 @@ export function NextEventHeroView({
         })}
       </div>
 
+      {/* The lineup's disclosure, a quieter row under the answers: it is a way in, not a third
+          answer. Lifted above the stretched overlay like the buttons; min-h-11 keeps the target. */}
       {lineup && (
         <button
           type="button"
@@ -170,6 +211,8 @@ export function NextEventHeroView({
         </button>
       )}
 
+      {/* On a light surface of its own: the panel is drawn in the card's palette. relative z-10 lifts
+          its chips above the stretched overlay. */}
       {lineup && lineupOpen && (
         <div id={lineupId} className="relative z-10 mt-3 rounded-md bg-card p-3 text-foreground">
           {lineup}

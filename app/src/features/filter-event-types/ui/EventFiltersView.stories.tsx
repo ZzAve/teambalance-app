@@ -57,6 +57,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+// Picture owned by the page composite (pages/EventsPageView) — behavioural only (ADR-0032 §3).
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
@@ -76,9 +77,13 @@ export const Shells: Story = {
         'Clear filters visible': (
           <WithSlot {...args} activeTypeIds={new Set(['et-2'])} resultCount={2} />
         ),
+        // The result count is announced, not shown — a chip tap gives no other sign that the list
+        // below moved. Rendered here closed: the sr-only region sits outside the section, so it
+        // needs no interaction to read.
         'Announces result count': <WithSlot {...args} resultCount={1} />,
         'Without event types': <WithSlot {...args} eventTypes={[]} activeTypeIds={new Set<string>()} />,
         'Without turnout': <WithSlot {...args} showTurnout={false} />,
+        // Opened by the play below: the page composite only ever shows the section closed.
         Open: (
           <WithSlot
             {...args}
@@ -124,6 +129,10 @@ export const Shells: Story = {
   },
 }
 
+// Picture owned by Data and Shells — behavioural only (ADR-0032 §1). Several instances because some
+// steps need a state the default one is never in (no event types, no Turnout group, a narrowed
+// selection already in effect). Each cycle below opens, acts, asserts, then closes (Escape) before
+// the next opens, so a query never meets two open sections.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -170,6 +179,8 @@ export const Interactions: Story = {
     await expect(args.onToggleState).toHaveBeenCalledWith('NOT_RESPONDED')
     await userEvent.click(region('Default').getByRole('button', { name: 'Spots open' }))
     await expect(args.onToggleTurnout).toHaveBeenCalledWith('spots-open')
+    // The section closes on a second tap of the trigger and on Escape — the Escape handler is on
+    // the document, so it works wherever focus is.
     const trigger = region('Default').getByRole('button', { name: 'Filters' })
     await expect(region('Default').getByRole('region', { name: 'Filters' })).toBeInTheDocument()
     await userEvent.click(trigger)

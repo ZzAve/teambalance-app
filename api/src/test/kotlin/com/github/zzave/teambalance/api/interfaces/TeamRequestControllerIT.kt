@@ -27,6 +27,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
+// The admin allowlist in application-test.yml holds `team-requests-admin@test.com`.
 @AutoConfigureMockMvc
 class TeamRequestControllerIT : TeamBalanceIT() {
 
@@ -182,6 +183,7 @@ class TeamRequestControllerIT : TeamBalanceIT() {
             post("/api/admin/team-requests/$id/approve", admin).andExpect(MockMvcResultMatchers.status().isConflict)
             post("/api/admin/team-requests/$id/reject", admin).andExpect(MockMvcResultMatchers.status().isConflict)
 
+            // Past the service's pre-check (a decision racing it): the code insert is rolled back with the 409.
             val raced = CreationCodeAdminService.generateCode()
             shouldThrow<TeamRequestNotPendingException> {
                 teamRequestRepository.approve(

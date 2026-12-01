@@ -161,6 +161,10 @@ export const Data: Story = {
   },
 }
 
+// Hosted in the app column rather than the real shell (unlike Data/Interactions): one header and
+// one tab bar around a Stack of four pages would frame them as a single page. Data already proves
+// the real shell renders this View correctly; this story's job is the four prop shapes, not the
+// chrome.
 export const Shells: Story = {
   decorators: [...appColumn.decorators, withRouter],
   render: (args) => (

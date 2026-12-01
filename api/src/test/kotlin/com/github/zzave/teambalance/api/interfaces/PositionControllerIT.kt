@@ -22,6 +22,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// Ids dedicated to this spec so its position/roster assertions are isolated from other specs and the
+// demo seed migration, which also write to the shared platform tables in the one Testcontainers DB.
 private const val ADMIN_USER_ID = "e0000000-0000-0000-0000-0000000000a1"
 private const val MEMBER_USER_ID = "e0000000-0000-0000-0000-0000000000a2"
 private const val TEAM_ID = "f0000000-0000-0000-0000-0000000000aa"
@@ -59,6 +61,9 @@ class PositionControllerIT : TeamBalanceIT() {
                 "VALUES ('$TEAM_ID'::uuid, 'Position IT Team', 'position-it-team', '$TEAM_SCHEMA') " +
                 "ON CONFLICT DO NOTHING",
         )
+        // Shared DB, no per-test rollback — reset this team's roster and positions to a known state.
+        // Since ADR-0026 the positions the API reads are the TENANT ones, so clearing only the
+        // platform tables would leave a previous test's labels in place and every create would 409.
         jdbcTemplate.execute("DELETE FROM public.team_members WHERE team_id = '$TEAM_ID'::uuid")
         jdbcTemplate.execute("DELETE FROM public.team_positions WHERE team_id = '$TEAM_ID'::uuid")
         jdbcTemplate.execute("DELETE FROM $TEAM_SCHEMA.member_profiles")
@@ -247,6 +252,8 @@ class PositionControllerIT : TeamBalanceIT() {
         test("DELETE /api/positions/{id} deletes it and resets assigned members to no position") {
             seedTeam()
             val id = createPositionReturningId("Setter")
+            // Assign the position to the plain member, then delete it. The assignment is a tenant
+            // row since ADR-0026 — the position was created through the API and so exists only here.
             jdbcTemplate.update(
                 "INSERT INTO $TEAM_SCHEMA.member_profiles (user_id, display_name, position_id) " +
                     "VALUES (?::uuid, 'Pos Member', ?::uuid) " +
@@ -286,6 +293,8 @@ class PositionControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }
 
+        // Concurrent creates all pass the service's uniqueness check, so the repository is what
+        // uq_positions_label has to be reported through.
         test("concurrent creates of one label leave one position and refuse the rest as taken") {
             seedTeam()
             val attempts = 10

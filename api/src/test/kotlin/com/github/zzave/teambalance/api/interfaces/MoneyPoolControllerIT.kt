@@ -45,10 +45,17 @@ private const val MEMBER_USER_ID = "b0000000-0000-0000-0000-0000000000b9"
 private const val ADMIN_USER_ID = "b0000000-0000-0000-0000-0000000000b8"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
+// Ids of the fake Bunq adapter's Teamkas payments: Lisa de Vries pays in, Sporthal De Kuil is an expense.
 private const val LISA_PAYMENT_ID = "1005"
 private const val SPORTHAL_PAYMENT_ID = "1006"
+// The user id the fake Bunq's first payment names in its top-up description.
 private const val DESCRIBED_USER_ID = "b0000000-0000-0000-0000-000000000002"
 
+/**
+ * Covers the money pool read path (ADR-0042) against the fake Bunq gateway. All tests share the
+ * single 'public' tenant schema, so every test restores the defaults (enabled, not connected,
+ * Bunq reachable, nothing cached) and removes its member after it runs.
+ */
 @AutoConfigureMockMvc
 @Suppress("LargeClass")
 class MoneyPoolControllerIT : TeamBalanceIT() {
@@ -131,6 +138,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             seedTeamAndMember()
             addMember(DESCRIBED_USER_ID, "money-described@test.com", "USER")
             connectBunq()
+            // Fake payments: Lisa de Vries (top-up description naming DESCRIBED_USER_ID), Tom Bakker, Jan Jansen (IBAN DE89...).
             insertAlias(MEMBER_USER_ID, name = "tom bakker")
             insertAlias(ADMIN_USER_ID, iban = "DE89370400440532013000")
 
@@ -158,6 +166,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 MEMBER_USER_ID,
             )
 
+            // A member who is neither Admin nor the alias owner.
             perform(MockMvcRequestBuilders.get("/api/team/money-pool"), DESCRIBED_USER_ID)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(MEMBER_USER_ID))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].name").value(memberName))
@@ -215,6 +224,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             storedAliases(MEMBER_USER_ID) shouldBe emptyList()
         }
 
+        // Fake payments by id: 1007 Tom Bakker IN (IBAN NL02...), 1008 Jan Jansen IN (IBAN DE89...), 1006 Sporthal De Kuil OUT.
         test("a member claims an unmatched payment for themselves: name and IBAN stored, the IBAN never answered") {
             seedTeamAndMember()
             connectBunq()
@@ -253,6 +263,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
 
             claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID, ""","useName":false,"useIban":false""")
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
+            // 1010 has no IBAN, so an IBAN-only claim has nothing to store.
             claim(MEMBER_USER_ID, "1010", MEMBER_USER_ID, ""","useName":false""")
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
             storedAliases(MEMBER_USER_ID) shouldBe emptyList()
@@ -304,6 +315,8 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             (bunqGateway.reads - before) shouldBe 1
         }
 
+        // A cache of its own with a 1 ms refresh interval, over the context's reader and tenant scope: the
+        // context's cache refreshes after 120 s of the real clock.
         test("a read after the refresh interval has Bunq asked again in the background, in the schema of the team") {
             seedTeamAndMember()
             connectBunq()
@@ -377,6 +390,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.balance").doesNotExist())
         }
 
+        // Dev and staging rows made before the AAD existed: the Admin connects again.
         test("GET /api/team/money-pool is Rejected, not an error, when the stored grant was made without an AAD") {
             seedTeamAndMember()
             connectBunq(aad = TokenCipher.NO_AAD)
@@ -538,6 +552,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 "UPDATE public.member_profiles SET display_name = 'Zoë Müller' WHERE user_id = '$MEMBER_USER_ID'::uuid",
             )
 
+            // The team row is shared with other ITs, so its encoded name sits in the unasserted middle.
             perform(getTopUpLink(20), MEMBER_USER_ID)
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(
@@ -574,6 +589,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
 
             perform(getTopUpLink(0), MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isBadRequest)
             perform(getTopUpLink(501), MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isBadRequest)
+            // 4294967316 is 2^32 + 20: narrowed to an Int before the range check it would pass as 20.
             perform(getTopUpLink(4_294_967_316L), MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isBadRequest)
         }
 
@@ -770,6 +786,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.state").value("Unavailable"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments.length()").value(2))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].id").value(second))
+            // A Bunq expense cannot take a receipt while its payment cannot be read.
             sendReceipt(MockMvcRequestBuilders.put(receiptUrl(SPORTHAL_PAYMENT_ID)), MEMBER_USER_ID, bytes)
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
         }

@@ -23,6 +23,8 @@ const pay = (id: string, name: string): Payment => ({
   memberId: undefined,
   counterpartyName: undefined,
 })
+// p1-p4 are unmatched (what the form preview counts). p5-p7 were attributed to u1 by the saved aliases,
+// which is what the saved rows count.
 const mine = (id: string, counterpartyName: string): Payment => ({ ...pay(id, 'Ada Lovelace'), memberId: 'u1', counterpartyName })
 const PAYMENTS = [
   pay('p1', 'I.M. VISSER'),
@@ -34,6 +36,7 @@ const PAYMENTS = [
   mine('p7', 'FAM VISSER-DE JONG'),
 ]
 
+// Holds the container's error the way the real one does: editing a field clears it.
 function RejectedIban(props: React.ComponentProps<typeof PaymentAliasesView>) {
   const [code, setCode] = useState<'INVALID_IBAN' | null>('INVALID_IBAN')
   return (

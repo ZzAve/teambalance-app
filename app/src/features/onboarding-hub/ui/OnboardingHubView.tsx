@@ -7,6 +7,9 @@ interface OnboardingHubViewProps {
   inviteUnavailable?: boolean
 }
 
+/**
+ * Deliberately not personalized (displayName is an email-derived placeholder for new users).
+ */
 export function OnboardingHubView({ onChooseJoin, requestTeam, inviteUnavailable }: OnboardingHubViewProps) {
   const { t } = useTranslation()
   return (

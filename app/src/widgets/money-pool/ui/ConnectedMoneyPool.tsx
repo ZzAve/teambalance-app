@@ -23,10 +23,12 @@ interface ConnectedMoneyPoolProps {
   claim?: (payment: Payment) => ReactNode
   seasonSet?: boolean
   today: string
+  /** Undefined until the roster is loaded: the Toppers wait for it, so no one shows as a former member meanwhile. */
   members: Member[] | undefined
   youId?: string
 }
 
+/** The count-up animates a registered custom property, so it needs @property support. */
 const CAN_COUNT_UP = typeof CSS !== 'undefined' && 'registerProperty' in CSS
 
 export function ConnectedMoneyPool({ balance, payments, beerPrice, beerCount, topUp, recordExpense, editExpense, receipt, claim, seasonSet, today, members, youId }: ConnectedMoneyPoolProps) {
@@ -39,6 +41,7 @@ export function ConnectedMoneyPool({ balance, payments, beerPrice, beerCount, to
         <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t('money.poolBalance')}</p>
         <p className="font-display text-page font-extrabold leading-none">{formatEuro(balance)}</p>
         {beerPrice !== undefined && beerCount !== undefined && (
+          // The number counts up from 0 on first render (global.css .beer-count; off under prefers-reduced-motion).
           <div role="group" aria-label={t('money.beerCounter')} className="mt-2 flex items-center gap-2">
             <Beer size={18} className="shrink-0 text-blue" aria-hidden="true" />
             <p className="text-small text-muted-foreground" aria-hidden="true">

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp, Pin, X } from 'lucide-react'
 import { APP_COLUMN } from '@shared/ui/AppShellFrame'
 
+// The strip is in the app shell, so a static import would put the Markdown parser in the entry bundle
+// of every page. The closed strip shows only a title; the parser loads when a member opens it.
 const Markdown = lazy(() => import('@shared/ui/Markdown').then((module) => ({ default: module.Markdown })))
 
 export interface StripPost {

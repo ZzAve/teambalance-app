@@ -6,6 +6,11 @@ import { Stack } from '@shared/testing/stack'
 import { darkMode } from '../../../../.storybook/modes'
 import { ToppersView } from './ToppersView'
 
+// The visual podium and list are aria-hidden, so the assertions read the text ranking (an ordered
+// list) that is complete at every step.
+//
+// The entrance and the ticks are motion, so the snapshot is taken under reduced motion: the final state, with no
+// animation frame to land on (Chromatic's prefersReducedMotion). Interactions runs with motion on, to prove the entrance ends.
 const member = (userId: string, displayName: string): Member => ({
   userId,
   displayName,
@@ -141,7 +146,7 @@ export const Shells: Story = {
     fireEvent.change(equalSlider, { target: { value: '3' } })
     await expect(podiumPlaces('Everyone equal')).toBe(0)
     await expect(podiumHeight()).toBe(filled)
-    fireEvent.change(equalSlider, { target: { value: '5' } })
+    fireEvent.change(equalSlider, { target: { value: '5' } }) // back to now for the snapshot
     await expect(within(canvas.getByRole('region', { name: 'Podium you' })).getAllByText('You')).toHaveLength(1)
     await expect(within(canvas.getByRole('region', { name: 'Zero you' })).getAllByText('You')).toHaveLength(1)
     await expect(region('Last 90 days').getByRole('button', { name: 'Last 90 days' })).toHaveAttribute('aria-pressed', 'true')
@@ -154,6 +159,7 @@ export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
     const card = canvas.getByRole('slider', { name: 'Day' }).parentElement!
+    // Into view whatever the viewport, so the observer's 35% threshold is met.
     card.scrollIntoView({ block: 'center' })
     await waitFor(() => expect(card).toHaveClass('toppers-enter'))
     fireEvent.change(canvas.getByRole('slider', { name: 'Day' }), { target: { value: '0' } })

@@ -6,10 +6,14 @@ import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
 
 interface TabConfig {
+  // Stable React key, independent of the language (label) and the slug (`to` is `/` for Events, Team and Money until /me loads).
   id: 'events' | 'season' | 'team' | 'money' | 'profile'
   icon: LucideIcon
   label: string
   to: string
+  // How to match the current path to this tab. Events is the Team home, so it cannot prefix-match
+  // (that would light it on every screen); it owns the home and the screens opened from it (an
+  // event's detail, the calendar links). Team owns its nested routes (e.g. .../team/settings).
   isActive: (pathname: string) => boolean
   /** Shown in the sidebar only: the season grid needs desktop width. */
   sideOnly?: boolean
@@ -40,7 +44,7 @@ function tabsFor(routes: TeamRoutes, showMoney: boolean): TabConfig[] {
  * active check.
  */
 export function useNavTabs() {
-  useTranslation()
+  useTranslation() // re-render the tab labels on a language change
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const me = useAuthMe().data
   const slug = teamSlugFromPath(pathname) ?? me?.activeTeam?.slug ?? null

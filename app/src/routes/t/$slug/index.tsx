@@ -29,20 +29,32 @@ export const Route = createFileRoute('/t/$slug/')({
 
 function EventListPage() {
     const {slug} = Route.useParams()
+    // All four filter dimensions live in the store, restored from this team's local preferences
+    // (ADR-0030 §1, reversing ADR-0029 §8): members reach the detail page by mis-tapping a card, and
+    // losing the filter as the penalty for that is worse than the misreporting §8 guarded against.
     const {
         showPast, hiddenTypeIds, activeStates, activeTurnouts,
         openTeam, setShowPast, toggleType, toggleState, toggleTurnout, clearFilters,
     } = useEventFiltersStore()
+    // The card panel's two display preferences, in their own store: `Clear filters` clears where the
+    // member was and must leave how they like to look at it alone (ADR-0030 §3). No team binding —
+    // a taste follows the member across their teams, so there is nothing to restore on entry.
     const {defaultExpanded, setDefaultExpanded} = useEventPanelStore()
     const {data: events, isLoading, error} = useEvents(showPast)
     const {data: eventTypes} = useEventTypes()
     const isAdmin = useCurrentUser()?.role === 'ADMIN'
     const isActingAs = !!useCurrentUser()?.actAs
 
+    // Per team, so a member of two teams does not carry one team's type filter into the other. The
+    // restore lands after the first render, so a persisted `showPast` costs one extra events
+    // request on entry — the alternative is holding the whole page back on local storage.
     useEffect(() => {
         openTeam(slug)
     }, [slug, openTeam])
 
+    // One ticking clock for the whole page, so the hero's countdown, the hero cut-off and every
+    // card's relative label are read off the same instant and can never disagree with each other —
+    // and so a screen left open overnight stops claiming "Tomorrow" about today.
     const now = useNow()
 
     const currentUserId = useCurrentUser()?.id ?? null
@@ -51,12 +63,18 @@ function EventListPage() {
 
     const respondFor = (eventId: string, userId: string, state: Event['myState']) =>
         setAttendance({eventId, userId, state})
+    // One Substitute picker for the whole page (#359), aimed at one card's event and, from an open
+    // spot, one Position. Any Member may call Substitutes in (ADR-0033). The target outlives `open`
+    // so the sheet can animate out.
     const [picker, setPicker] = useState<{eventId: string, position: PositionRef | null, open: boolean} | null>(null)
     const pickerEvent = events?.find(e => e.id === picker?.eventId) ?? null
     const setSubstituteAttendance = useSetSubstituteAttendance()
     const removeSubstituteAttendance = useRemoveSubstituteAttendance()
     const pendingSubstituteEvents = usePendingSubstituteEvents()
 
+    // The lineup panel, built once for the list cards and the hero: both need the page's attendance
+    // write and its one Substitute picker. The hero drops the header summary — its badge and status
+    // line already state the verdict and the headcount (#386).
     const {data: positions} = usePositions()
     const positionOrder = positions?.map(p => p.label)
     const lineupPanel = (event: Event, {summary = true} = {}) => (
@@ -83,6 +101,10 @@ function EventListPage() {
     }
 
     const allTypeIds = useMemo(() => (eventTypes ?? []).map(t => t.id), [eventTypes])
+    // The types to show, derived rather than stored: what the member switched off is what persists,
+    // so a type deleted since the last visit is inert and a type added since defaults to on
+    // (ADR-0030, #325). That is also why there is no bootstrap effect any more — before the types
+    // load there is simply nothing to derive, and filtering is withheld until then.
     const activeTypeIds = useMemo(
         () => reconcileTypeIds(hiddenTypeIds, allTypeIds),
         [hiddenTypeIds, allTypeIds],
@@ -115,6 +137,8 @@ function EventListPage() {
                 onToggleState: toggleState,
                 onToggleTurnout: toggleTurnout,
                 onToggleShowPast: setShowPast,
+                // A restored filter must never be invisible (ADR-0030 §2): the dot on the
+                // trigger says *that* something is filtered, this says undo it.
                 onClearFilters: clearFilters,
             }}
             panelMenu={{
@@ -124,6 +148,8 @@ function EventListPage() {
             heroEventId={heroEvent?.id}
             hero={heroEvent && (
                 <NextEventHero
+                    // Keyed like the cards, so a re-pick (a filter, an event starting) hands the new
+                    // hero a fresh disclosure rather than the one the member opened on the last.
                     key={heroEvent.id}
                     event={heroEvent}
                     now={now}
@@ -137,6 +163,9 @@ function EventListPage() {
                 onRespond: respond,
                 pendingEventIds: pendingAttendanceEvents,
                 currentUserId,
+                // What each card's roster disclosure opens onto (ADR-0030 §5-§7, as amended by the
+                // lineup panel). Injected from here because the panel is a widget and the card is an
+                // entity — the card cannot build one itself.
                 defaultRosterOpen: defaultExpanded,
                 rosterPanel: lineupPanel,
                 isLoading: listLoading,

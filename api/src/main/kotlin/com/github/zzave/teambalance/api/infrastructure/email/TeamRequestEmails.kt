@@ -6,6 +6,9 @@ import org.springframework.web.util.HtmlUtils
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
+/**
+ * Team name, purpose and reason are user input, so they are HTML-escaped in the HTML part.
+ */
 object TeamRequestEmails {
 
     fun adminCreationCodesUrl(frontendBaseUrl: String) = "$frontendBaseUrl/admin/creation-codes"

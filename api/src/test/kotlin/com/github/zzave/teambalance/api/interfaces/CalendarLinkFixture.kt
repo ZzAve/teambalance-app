@@ -10,6 +10,15 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
+/**
+ * The teams, members and events the calendar-link specs run against (ADR-0039).
+ *
+ * Shared between them because they need the *same* two-team shape — a token minted in one team must
+ * be a miss under the other's slug, which needs two real tenant schemas and two sole-membership
+ * users — and because the one Testcontainers database is shared with no truncation between specs, so
+ * a second set of ids would be a second thing to keep from colliding. Ids are namespaced `c832…` /
+ * `b832…` after this feature's ADR for exactly that reason.
+ */
 object CalendarLinkFixture {
     const val ALPHA_TEAM = "c8320000-0000-0000-0000-000000000001"
     const val BETA_TEAM = "c8320000-0000-0000-0000-000000000002"
@@ -19,13 +28,16 @@ object CalendarLinkFixture {
     const val BETA_SLUG = "cal-beta"
     const val ALPHA_NAME = "Calendar Alpha"
 
+    /** Sole member of Alpha, so `loginAs` resolves their Active Team without pinning one. */
     const val ALPHA_MEMBER = "b8320000-0000-0000-0000-000000000001"
     const val BETA_MEMBER = "b8320000-0000-0000-0000-000000000002"
 
+    /** Also an Alpha member; specs deactivate them to prove a departure stops the feed. */
     const val LEAVER = "b8320000-0000-0000-0000-000000000003"
 
     const val TRAINING = "Tuesday training"
 
+    /** Seeded per tenant by V002, with a fixed uuid — so an event edit can name its type. */
     const val TRAINING_TYPE = "c0000000-0000-0000-0000-000000000001"
     const val MATCH_TYPE = "c0000000-0000-0000-0000-000000000002"
 
@@ -50,9 +62,11 @@ object CalendarLinkFixture {
         user(jdbc, ALPHA_MEMBER, "cal-alpha-member@test.com", "Alpha Member")
         user(jdbc, BETA_MEMBER, "cal-beta-member@test.com", "Beta Member")
         user(jdbc, LEAVER, "cal-leaver@test.com", "Cal Leaver")
+        // Admin, so CalendarFeedIT can edit an event through the real service and watch the feed move.
         member(jdbc, ALPHA_TEAM, ALPHA_MEMBER, role = "ADMIN")
         member(jdbc, ALPHA_TEAM, LEAVER)
         member(jdbc, BETA_TEAM, BETA_MEMBER)
+        // Every spec starts from no links, since the cap counts rows and the database is shared.
         jdbc.execute("DELETE FROM $ALPHA_SCHEMA.calendar_links")
         jdbc.execute("DELETE FROM $BETA_SCHEMA.calendar_links")
         seedTraining(jdbc)
@@ -105,6 +119,7 @@ object CalendarLinkFixture {
         )
     }
 
+    /** A new Alpha event type, named uniquely because the database is shared between specs. Its uuid. */
     fun eventType(jdbc: JdbcTemplate, name: String, archived: Boolean = false): String {
         val id = UUID.randomUUID().toString()
         jdbc.update(
@@ -135,6 +150,10 @@ object CalendarLinkFixture {
         )
     }
 
+    /**
+     * A stored link, minted straight into the schema so a spec can choose its expiry and options. The
+     * defaults are the "Me" shape (ADR-0040): every answer, prefixed, no suffix.
+     */
     fun link(
         jdbc: JdbcTemplate,
         tokens: CalendarLinkTokens,

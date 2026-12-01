@@ -35,11 +35,25 @@ class MemberService(
 
     fun listMembers(teamId: TeamId): List<TeamMember> = teamMemberRepository.findByTeamId(teamId)
 
+    /**
+     * Renames the caller within their team. Self-only — the controller enforces that [userId] is the
+     * authenticated principal. The name is trimmed and must stay unique within the team
+     * (case-insensitive), ignoring the caller's own current name so a no-op rename is allowed.
+     */
     fun updateOwnDisplayName(teamId: TeamId, userId: UserId, rawName: String): TeamMember {
         applyDisplayName(teamId, userId, rawName)
         return getMember(teamId, userId)
     }
 
+    /**
+     * Edits a member's display name and role. Self-edits (caller == target) skip the admin check so a
+     * member can still rename themselves; editing anyone else requires the caller to be a team admin.
+     * Role changes are guarded: a caller may not elevate their own role, and the team must always keep
+     * at least one admin. A non-null [positionId] must identify a position of this team; null clears the
+     * assignment (the backend is lenient — "required when positions exist" is a frontend concern). The
+     * [shirtNumber] is the member's full state too: null clears it. All guards are checked before any
+     * write so a rejected change leaves the name untouched.
+     */
     fun updateMember(
         callerId: UserId,
         teamId: TeamId,
@@ -79,12 +93,23 @@ class MemberService(
         }
     }
 
+    // A non-null position must exist in this tenant; null clears the assignment. Takes no team id
+    // since ADR-0026: the routed schema is what makes a position "this team's", so there is nothing
+    // left to compare it against — an id from another team is simply not a row this can see.
     private fun requirePositionInThisTeam(positionId: PositionId?) {
         if (positionId != null && !positionRepository.exists(positionId)) {
             throw PositionNotFoundException(positionId)
         }
     }
 
+    /**
+     * Completes the caller's one-time onboarding: applies the member's own display name and position
+     * and stamps onboarded_at, as one unit. Role is left untouched. A null [shirtNumber] keeps the
+     * current number, so one an Admin set beforehand is carried over; a value sets it, validated like
+     * an edit.
+     * Idempotent: re-running keeps the member onboarded and simply re-applies name/position. The
+     * controller enforces that [userId] is the authenticated principal (self-only).
+     */
     fun completeOnboarding(
         userId: UserId,
         teamId: TeamId,
@@ -124,6 +149,7 @@ class MemberService(
         return DisplayName(name)
     }
 
+    // Unique among the team's current members only: a removed member no longer holds one (ADR-0038).
     private fun validateShirtNumber(teamId: TeamId, targetUserId: UserId, rawNumber: Int?): ShirtNumber? {
         val number = rawNumber?.let(::ShirtNumber) ?: return null
         val taken = teamMemberRepository.findByTeamId(teamId)

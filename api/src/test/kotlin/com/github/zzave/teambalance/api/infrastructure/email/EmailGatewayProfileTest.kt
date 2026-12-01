@@ -17,6 +17,8 @@ class EmailGatewayProfileTest : FunSpec({
     fun runnerFor(profile: String) = ApplicationContextRunner()
         .withInitializer { it.environment.setActiveProfiles(profile) }
         .withBean(RestClient.Builder::class.java, { RestClient.builder() })
+        // The scan registers EmailProperties (@Profile("prod")), which the Scaleway sender binds;
+        // it registers only under the prod run, exactly as in the real app.
         .withUserConfiguration(
             EmailPropertiesScan::class.java,
             ScalewayTemEmailAdapter::class.java,

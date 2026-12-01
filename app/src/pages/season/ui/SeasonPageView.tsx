@@ -64,6 +64,7 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
                   </th>
                 )),
                 <th className="p-0 align-bottom">
+                  {/* Vertical, so the label does not widen the marker column. */}
                   <span className="mx-auto block rotate-180 text-caption font-bold text-blue [writing-mode:vertical-rl]">{t('season.today')}</span>
                 </th>,
               )}

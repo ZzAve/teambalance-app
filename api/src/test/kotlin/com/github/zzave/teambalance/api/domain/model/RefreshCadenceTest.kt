@@ -55,10 +55,14 @@ class RefreshCadenceTest : FunSpec({
         cadenceWithEventIn(Duration.ofMinutes(10)) shouldBe RefreshCadence.IMMINENT
     }
 
+    // Defensive rather than reachable — the feed only ever offers it a future start — but "the event
+    // already began" must not wrap round to the relaxed end of the table.
     test("a start that has already passed does not fall back to relaxed") {
         RefreshCadence.before(NOW.minus(Duration.ofHours(2)), NOW) shouldBe RefreshCadence.IMMINENT
     }
 
+    // Java renders a Duration as ISO-8601, which RFC 5545's DURATION is a subset of. CalendarIcs
+    // writes the interval straight out, so a band that did not render as `PT..H` would be malformed.
     test("every band renders as an RFC 5545 duration, loosest first") {
         RefreshCadence.entries.map { it.interval.toString() } shouldBe listOf("PT12H", "PT6H", "PT3H", "PT1H")
     }

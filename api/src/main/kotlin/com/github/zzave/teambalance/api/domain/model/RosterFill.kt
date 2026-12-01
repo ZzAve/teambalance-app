@@ -1,5 +1,11 @@
 package com.github.zzave.teambalance.api.domain.model
 
+/**
+ * What an event's roster looks like right now: its effective requirement joined with who is actually
+ * attending. The server owns this arithmetic so there is exactly one tested place where "2 of 3
+ * setters" becomes a status; the client maps the numbers to chip text, colour and pips and does no
+ * counting of its own.
+ */
 enum class RosterState {
     OFF,
 
@@ -60,6 +66,22 @@ data class RosterFill(
 ) {
     companion object {
 
+        /**
+         * Joins [requirement] with [attendingByPosition] — attending members counted per position id,
+         * with unpositioned attendees under the null key. Only attending members fill slots; maybe,
+         * absent and no-response deliberately do not.
+         *
+         * [positions] is the team's live vocabulary, in the order it should render, and it is also the
+         * filter: a target naming a position that no longer exists simply has no row to appear in, so
+         * a stale target cannot surface as a slot nobody can fill.
+         *
+         * Rows are the positions that have a target OR at least one attendee. An untargeted, empty
+         * position is omitted rather than rendered as `0/—`, which is what keeps the panel from
+         * becoming a wall of zeroes on a team with a long vocabulary.
+         *
+         * Attending Substitutes are already inside [attendingByPosition], so they fill spots like
+         * anyone else; [substituteAttending] only says how many of them there are.
+         */
         fun of(
             requirement: RosterRequirement,
             attendingByPosition: Map<PositionId?, Int>,
@@ -70,6 +92,9 @@ data class RosterFill(
             val unassigned = attendingByPosition[null] ?: 0
 
             if (!requirement.trackRoster) {
+                // Tracking off draws no playing/staff line: there is no target for staff to be
+                // excluded from, so splitting the headcount would invent a distinction a social
+                // never made.
                 return RosterFill(
                     trackRoster = false,
                     totalTarget = null,
@@ -94,6 +119,10 @@ data class RosterFill(
                 }
                 .filter { it.required != null || it.attending.value > 0 }
 
+            // A headcount is a target for players (#281). Staff are whoever holds a position the
+            // team marked STAFF; everyone else counts, unpositioned attendees included — "no position
+            // set" is not "not a player", and the likeliest answer for an unknown position is that
+            // they play. An attendee at a position outside the vocabulary counts for the same reason.
             val staffAttending = positions
                 .filter { it.kind == PositionKind.STAFF }
                 .sumOf { attendingByPosition[it.id] ?: 0 }
@@ -120,6 +149,17 @@ data class RosterFill(
             )
         }
 
+        /**
+         * The layered, position-priority status. Position targets win whenever there are any: a
+         * lineup that is short of a setter is short of a setter regardless of how many people are
+         * coming in total, and merging the two axes into one number would hide exactly that. A
+         * headcount set alongside them still shows in the panel as a secondary "X/Y going"; it just
+         * does not decide the chip.
+         *
+         * A target on a STAFF position is still a target and still
+         * drives the position axis: an admin who explicitly asked for a Trainer gets a Trainer row
+         * that behaves like any other.
+         */
         private fun stateOf(
             targeted: List<RosterPositionFill>,
             totalTarget: HeadcountTarget?,

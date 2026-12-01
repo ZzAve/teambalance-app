@@ -138,6 +138,12 @@ internal fun String.consumeEventTitle(): EventTitle = EventTitle(this)
 
 internal fun EventTitle.produce(): String = value
 
+// EventDescription and EventLocation get no such pair on purpose. Each conversion is a bare
+// constructor reference with nothing to centralise (`?.let(::EventDescription)` in, `?.value` out —
+// the same way the persistence adapters inline them), and this file holds 10 top-level functions against
+// detekt's stock TooManyFunctions ceiling of 11, so one symmetric pair would push it to 12 (and the
+// two pairs both optional free-text fields would want, to 14) for a suppression they do not earn.
+
 private fun GeneratedEventSeriesScope?.consume(): DomainEventSeriesScope = when (this) {
     null, GeneratedEventSeriesScope.THIS -> DomainEventSeriesScope.THIS
     GeneratedEventSeriesScope.THIS_AND_FOLLOWING -> DomainEventSeriesScope.THIS_AND_FOLLOWING
@@ -156,12 +162,16 @@ private fun com.github.zzave.teambalance.api.interfaces.generated.model.CreateEv
         rosterOverride = rosterOverride?.consume(),
     )
 
+// The wire type carries an optional reference list; a null list is simply "no references". Each is
+// funnelled through EventReference.of so the http/https-only guard and length caps apply on the way
+// in (ADR-0016) — an invalid URL throws IllegalArgumentException, which the handler maps to 400.
 internal fun List<EventReference>?.internalize(): List<DomainEventReference> =
     orEmpty().map { DomainEventReference.of(title = it.title, url = it.url) }
 
 private fun List<DomainEventReference>.externalize(): List<EventReference> =
     map { EventReference(title = it.title?.value, url = it.url.value) }
 
+// Takes the already-resolved Event so mapping stays free of data access (no per-event N+1).
 internal fun ResolvedEvent.produce(viewerId: UserId): Event =
     Event(
         id = event.id.produce(),
@@ -174,6 +184,8 @@ internal fun ResolvedEvent.produce(viewerId: UserId): Event =
         references = event.references.externalize(),
         recurringGroup = event.recurringGroup?.toString(),
         attendanceSummary = attendance.summary().produce(attendance.attendingRoleBreakdown()),
+        // Every current member, non-responders included — mapped from the projection the caller
+        // already resolved, exactly as getEvent does, so the listing gains no query (ADR-0030 §8).
         attendances = attendance.entries.map { it.produce() },
         substitutes = attendance.substitutes.map { it.produce() },
         myState = attendance.stateOf(viewerId).produce(),

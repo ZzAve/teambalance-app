@@ -53,7 +53,15 @@ class AuthService(
     /**
      * Sends a magic link, remembering the Invite Link it was requested from (#342).
      *
-     * Returns false, having sent nothing, when [inviteToken] names no live invitation.
+     * Returns false, having sent nothing, when [inviteToken] names no live invitation. Resolving the
+     * invite here rather than on the click is what lets a dead link be refused while the joiner is
+     * still looking at the invite page, instead of after an email round trip. The refusal is
+     * deliberately no more specific than that: like accept, it does not separate unknown from expired.
+     *
+     * Storing the resolved id rather than the token keeps the emailed link a pure identity credential.
+     * An Invite Link is reusable and lives until an admin rotates it, while this magic link is
+     * single-use and expires in [TOKEN_TTL], so writing the token into the email would have left a
+     * long-lived join credential sitting in every joiner's mailbox.
      *
      * [language] is the language of the page that asked; the email uses it only when the recipient
      * has stored none (ADR-0043 §4).
@@ -87,10 +95,20 @@ class AuthService(
 
     fun findTeamsFor(userId: UserId): List<TeamSummary> = activeTeamService.teamsOf(userId)
 
+    /**
+     * Identity-shaped ("who is this caller, here?"), unlike [AuthorizationService], which answers
+     * "may this caller do X on team Y?". The Active Team is an argument because a caller with several
+     * memberships has several Roles, and only the active one is theirs for this request.
+     */
     fun findRoleIn(teamId: TeamId, userId: UserId): Role? = teamMemberRepository.findRole(teamId, userId)
 
     /**
      * Opens the session and returns the Active Team pinned for it, or null if none resolved.
+     *
+     * Any open **Act-as** is closed first (ADR-0024): the grant outlives a session by design — it is
+     * a durable, time-boxed record — but a fresh sign-in must not *resume* one, or act-as stops being
+     * a mode you enter and becomes one you find yourself in. Same reasoning as `pinLanding` clearing
+     * the routing unconditionally: a sign-in inherits nothing.
      */
     fun startSession(userId: UserId): TeamId? {
         authSessionGateway.startSession(userId)
@@ -111,6 +129,17 @@ class AuthService(
 
     /**
      * Verifies a magic link and, when it was requested from an Invite Link, joins the team (#342).
+     *
+     * Accepting here is what makes the invite survive the trip: the browser that clicks the emailed
+     * link need not be the one that started at `/invite/:token`, because the only thing that travels
+     * is the URL, and the pending invitation hangs off the record it names.
+     *
+     * The accept sits **outside** the atomic consume-and-resolve pair and **before** the session
+     * starts. Outside, because an invitation that expired or was rotated inside the link's 15 minutes
+     * is an ordinary outcome, not a reason to refuse a valid proof of identity — landing signed in but
+     * teamless has its own onboarding hub, so it no longer withholds the session (amends ADR-0008).
+     * Before, because accepting remembers the joined Team as the caller's last active one, which is
+     * what [startSession]'s landing pin then reads (ADR-0023 §4); reversed, the two would disagree.
      */
     fun verifyMagicLink(token: String): MagicLinkSignIn? {
         val now = clock.instant()
@@ -118,6 +147,9 @@ class AuthService(
             ?.takeIf { it.usedAt == null && it.expiresAt.isAfter(now) }
             ?: return null
 
+        // Consuming the token and resolving (creating if absent) the user is one atomic unit: a
+        // failure to create the user must not burn the single-use token. No display name is collected
+        // at magic-link signup, so derive a placeholder from the email for a first-time sign-in.
         return magicLinkTokenRepository.consumeAndResolveUser(
             consumedToken = record.copy(usedAt = now),
             displayName = DisplayName(record.email.value.substringBefore("@")),

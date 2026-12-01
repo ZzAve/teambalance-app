@@ -23,6 +23,13 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.ZoneOffset
 import java.util.UUID
 
+/**
+ * Calendar links, tenant-schema rows (ADR-0039) — every query here is scoped by the routed connection
+ * rather than by a team id predicate, exactly as [JooqPositionRepositoryAdapter] is.
+ *
+ * A link is stored across three tables: the row itself, its attendance states and its event-type
+ * allowlist. Reads are `@Transactional(readOnly = true)` so the three selects see one snapshot.
+ */
 @Repository
 class JooqCalendarLinkRepositoryAdapter(
     private val dsl: DSLContext,
@@ -44,6 +51,17 @@ class JooqCalendarLinkRepositoryAdapter(
             .withChildren()
             .singleOrNull()
 
+    /**
+     * Count-then-insert made atomic per member.
+     *
+     * A transaction-scoped Postgres advisory lock, keyed on the member, is what makes the count
+     * trustworthy: at READ COMMITTED two concurrent inserts would otherwise both read the same count
+     * and both proceed, leaving a member with one more standing credential than the cap allows. The
+     * lock releases when the transaction ends, whichever way it ends.
+     *
+     * Keyed on a hash of the user id, so a collision between two members only means they briefly
+     * serialise, which costs nothing for something that runs once per deliberate click.
+     */
     @Transactional
     override fun saveWithinCap(link: CalendarLink, max: Int): Boolean {
         dsl.select(DSL.field("pg_advisory_xact_lock({0}, {1})", CALENDAR_LINK_LOCK_CLASS, link.userId.value.hashCode()))
@@ -55,6 +73,13 @@ class JooqCalendarLinkRepositoryAdapter(
         return true
     }
 
+    /**
+     * Rewrites the label, the options and the child rows of the stored link, leaving its token and
+     * dates as they were. The row is locked while ownership is checked: without the lock, a concurrent
+     * delete would make the child inserts fail on their foreign key to `calendar_links`; with it, the
+     * delete waits until this update commits, and an update that starts after a delete finds no row
+     * and returns null (not found).
+     */
     @Transactional
     override fun updateOwned(
         id: CalendarLinkId,
@@ -81,6 +106,7 @@ class JooqCalendarLinkRepositoryAdapter(
         return stored.toDomain(emptyList(), emptyList()).copy(label = label, options = options)
     }
 
+    /** The child rows go with the link through their `ON DELETE CASCADE`. */
     @Transactional
     override fun deleteOwned(id: CalendarLinkId, userId: UserId): Boolean =
         dsl.deleteFrom(CALENDAR_LINKS)
@@ -88,6 +114,10 @@ class JooqCalendarLinkRepositoryAdapter(
             .and(CALENDAR_LINKS.USER_ID.eq(userId.value))
             .execute() > 0
 
+    /**
+     * The type ids were checked against this tenant by the service, so a miss here is a type removed
+     * since, which types never are (they are archived instead).
+     */
     private fun insertChildren(linkId: UUID, options: CalendarLinkOptions) {
         if (options.attendanceStates.isNotEmpty()) {
             dsl.batch(
@@ -153,6 +183,7 @@ private fun CalendarLinksRecord.toDomain(attendanceStates: List<String>, eventTy
     options = CalendarLinkOptions(
         attendanceStates = attendanceStates.map(String::toAttendanceState).toSet()
             .ifEmpty { AttendanceState.entries.toSet() },
+        // No rows is every type (ADR-0040).
         eventTypeIds = eventTypeUuids.map(::EventTypeId).toSet().takeIf { it.isNotEmpty() },
         showAttendancePrefix = showAttendancePrefix,
         calendarNameSuffix = calendarNameSuffix?.let(::CalendarNameSuffix),

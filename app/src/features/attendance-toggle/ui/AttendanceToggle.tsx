@@ -12,6 +12,7 @@ interface ResponseOption {
   inactiveClass: string
 }
 
+// `label` getters read the words in the current language at render, not at module load.
 const RESPONSE_OPTIONS: ResponseOption[] = [
   {
     value: 'ATTENDING',
@@ -58,6 +59,8 @@ export function AttendanceToggle({ value, onToggle, disabled = false }: Attendan
             disabled={disabled}
             onClick={handleClick}
             className={[
+              // min-h-11 holds the 44px touch target that the reduced vertical padding would
+              // otherwise drop below; px-2 keeps the label off the border.
               'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border-2 px-2 py-2.5 text-small font-semibold transition-all active:scale-95',
               isActive ? activeClass : inactiveClass,
               disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',

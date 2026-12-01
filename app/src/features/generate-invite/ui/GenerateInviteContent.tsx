@@ -27,6 +27,13 @@ interface GenerateInviteContentProps {
   onExpire: () => void
 }
 
+/**
+ * The no-link state is what the dialog shows instead of silently minting on open: generating is now
+ * something the admin asks for, not a side effect of looking (ADR-0025).
+ *
+ * Revoking asks for confirmation first (issue #341): it is irreversible and offers no replacement,
+ * unlike rotate which lands on a new link in the same click.
+ */
 export function GenerateInviteContent({
   isLoading,
   isError,

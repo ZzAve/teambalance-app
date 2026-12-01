@@ -90,6 +90,7 @@ export const Shells: Story = {
             canEdit={false}
             canChangePhoto={false}
             canRemovePhoto={false}
+            // shirtNumber null, as the API sends "no number" (the generated type says undefined).
             member={{ ...ADA, userId: 'u3', displayName: 'Alan Turing', role: 'USER', position: undefined, shirtNumber: null as unknown as undefined }}
           />
         ),

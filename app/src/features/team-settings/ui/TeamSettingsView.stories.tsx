@@ -50,6 +50,10 @@ export const Shells: Story = {
   },
 }
 
+// A single live instance — not a Stack — because the date fields use static ids (season-start/
+// season-end), and two mounted instances would collide on them and break getByLabelText. The
+// invalid-range detour runs first and is fixed back up, so the same instance can carry on to a
+// change-warning save.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {

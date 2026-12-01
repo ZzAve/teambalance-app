@@ -47,6 +47,8 @@ class CurrentTeamContextAdapterTest : FunSpec() {
             failure.message shouldContain userId.toString()
         }
 
+        // A lapse is not "you may not do this" — the frontend returns the Platform Admin to the
+        // console on ACT_AS_EXPIRED, and cannot tell the two apart if both arrive as the same 403.
         test("no pinned team after an act-as lapse is reported as the lapse, not as a bare denial") {
             val operator = UserId.random()
             val ranOut = ActAs.enter(operator, TeamId(UUID.randomUUID()), Instant.parse("2026-08-23T10:00:00Z"))

@@ -5,9 +5,15 @@ import { useTranslation } from 'react-i18next'
 interface TeamSwitcherViewProps {
   teams: TeamRef[]
   activeTeam: TeamRef | null
+  /** Called with the chosen Team's slug. Opening `/t/:slug` is what performs the switch. */
   onSelect: (slug: string) => void
 }
 
+/**
+ * Always **names the current Team** (ADR-0023 §3) — not decoration: with one kind of switch, opening
+ * a teammate's link re-homes your default, and seeing which Team you are in is what makes that a
+ * one-tap correction rather than a mystery.
+ */
 export function TeamSwitcherView({ teams, activeTeam, onSelect }: TeamSwitcherViewProps) {
   const { t } = useTranslation()
   if (!activeTeam) return null

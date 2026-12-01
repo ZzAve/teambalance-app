@@ -73,6 +73,8 @@ export function EventDetailView({
   const { t, i18n } = useTranslation()
   const [openSubstituteId, setOpenSubstituteId] = useState<string | null>(null)
 
+  // The bar keeps its back link while the event loads, fails or is missing, so it doesn't jump
+  // between the top-level and the nested shape on the way in.
   const header = <PageHeader title={event?.title ?? ''} backTo={backTo} backLabel={t('eventDetail.back')} />
 
   if (isLoading)
@@ -113,7 +115,6 @@ export function EventDetailView({
     <div>
       {header}
 
-      {/* Event info — identity, then one icon-marked row per detail */}
       <div className="mt-2 rounded-lg border border-border/40 bg-card p-5 shadow-sm">
         <div className="flex items-start gap-4">
           <EventTypeIcon type={event.eventType} size="md" />
@@ -151,7 +152,6 @@ export function EventDetailView({
               <p className="leading-relaxed text-muted-foreground">{event.description}</p>
             </InfoRow>
           )}
-          {/* The event's References (Nevobo, match form, …), shown in full */}
           {event.references.length > 0 && (
             <InfoRow icon={Link2} label={t('eventDetail.additionalInfo')}>
               <ReferenceChips references={event.references} max={event.references.length} />
@@ -173,7 +173,6 @@ export function EventDetailView({
 
       {adminNotice && <div className="mt-4">{adminNotice}</div>}
 
-      {/* Your Response */}
       {currentUserId && (
         <div className="mt-6">
           <SectionLabel as="p" className="mb-3">
@@ -214,7 +213,6 @@ export function EventDetailView({
         </div>
       </div>
 
-      {/* Substitutes — directly under the Position groups (ADR-0033). */}
       <SubstitutesBlock
         substitutes={event.substitutes}
         members={event.attendances}
@@ -232,10 +230,8 @@ export function EventDetailView({
         pending={isSubstitutePending}
       />
 
-      {/* Part of a series peek */}
       {seriesPeek && <SeriesPeek peek={seriesPeek} />}
 
-      {/* Admin Actions — scoped series edit/delete (ADR-0014 Phase 3); standalone events skip the prompt */}
       {adminActions && (
         <div className="mt-6 flex flex-wrap gap-2.5 border-t border-border/40 pt-5">{adminActions}</div>
       )}

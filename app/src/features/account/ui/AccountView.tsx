@@ -23,6 +23,11 @@ interface AccountViewProps {
   onLogout: () => void
 }
 
+/**
+ * It reads no member data. **Log out is rendered unconditionally**, in its own trailing card, so
+ * nothing that loads or fails can hide it. That invariant is the whole point of the ADR, and every
+ * story asserts it.
+ */
 export function AccountView({
   sections,
   userId,

@@ -19,6 +19,11 @@ import com.github.zzave.teambalance.api.interfaces.generated.model.PlatformTeamL
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
+/**
+ * Every gate is delegated — the platform-admin allowlist to [ActAsService], the team-scoped read to
+ * [AuthorizationService] — so this controller decides nothing; error responses are mapped from the
+ * thrown domain exceptions by [GlobalExceptionHandler].
+ */
 @RestController
 class ActAsController(
     private val actAsService: ActAsService,
@@ -46,6 +51,15 @@ class ActAsController(
         return ExitActAs.Response204
     }
 
+    /**
+     * Admin-only (ADR-0024 §4): the record is shown to the people who can act on it, and an
+     * unexplained "someone was in here" in front of a player is alarm without recourse. The endpoint
+     * enforces that rather than leaving it to the Admin-only screen — a rule only the UI keeps is not
+     * a rule.
+     *
+     * A Platform Admin currently inside the Team passes through their Virtual Member, so they can
+     * read the record they are writing.
+     */
     override suspend fun listActAsRecords(request: ListActAsRecords.Request): ListActAsRecords.Response<*> {
         val teamId = currentTeamGateway.requireCurrentTeamId()
         authorizationService.requireAdmin(currentUserGateway.requireCurrentUserId(), teamId)
@@ -55,6 +69,9 @@ class ActAsController(
 
 internal fun EnteredActAs.produce() = ActAs(team = team.produce(), expiresAt = actAs.expiresAt.toString())
 
+// The Admin-readable projection. Deliberately no user id and no email: the actor is the platform, and
+// resolving a name would fail anyway — findMemberSummariesByUserIds joins team_members, and a
+// Platform Admin is a Member of nothing (ADR-0024 §3, §4). `created_by` keeps the truth underneath.
 private fun DomainActAs.produce() = ActAsRecord(
     actorKind = actorKind.produce(),
     enteredAt = enteredAt.toString(),

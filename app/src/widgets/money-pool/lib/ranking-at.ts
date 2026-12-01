@@ -10,7 +10,7 @@ export interface PlaybackFrame {
 export function playbackFrames(payments: Payment[], period: TopperPeriod, today: string, nameOf: (memberId: string) => string, memberIds: readonly string[] = []): PlaybackFrame[] {
   const attributed = periodPayments(payments, period, today)
     .filter(isAttributedTopUp)
-    .reverse()
+    .reverse() // the API sends newest first
   const totals = new Map<string, number>()
   const frames: PlaybackFrame[] = []
   attributed.forEach((p, i) => {

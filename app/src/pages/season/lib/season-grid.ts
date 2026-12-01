@@ -2,6 +2,12 @@ import type { Event } from '@shared/api/events'
 import type { Season } from '@shared/api/season'
 import { lineupRows, type LineupRow, type LineupState } from '@entities/event/lib/lineup'
 
+/**
+ * The season grid's view model: members down the side grouped by Position, the season's events
+ * across, one Attendance State per cell. The grouping and the per-Position verdicts come from
+ * `lineupRows`, the lineup panel's own model, so the grid and the panel cannot disagree.
+ */
+
 /** Null where the member is not on that event (they joined after it). */
 export type CellState = LineupState | null
 
@@ -57,6 +63,7 @@ export function seasonGrid(events: Event[], positionOrder: string[], now: Date):
   }))
   const pastCount = columns.filter((c) => c.isPast).length
 
+  // Every event lists every current member, so the latest one gives the roster and each Position.
   const latest = events.at(-1)
   const groups = latest
     ? lineupRows(latest.attendances, latest.roster, null, [], positionOrder)

@@ -28,8 +28,14 @@ interface ConnectBunqViewProps {
   onConnect: () => void
 }
 
+// Error texts sit on a card; red-ink clears 4.5:1 there in both themes.
 const ERROR_CLASS = 'rounded-lg bg-card p-3 text-small text-red-ink'
 
+/**
+ * A declined trip is the Admin's choice and reads as plain status; only a failure is an alert. The
+ * status line is mounted before it has anything to say; when the page was opened by Bunq's return the
+ * result also takes focus, so a screen reader reads it even though it arrived with the page.
+ */
 export function ConnectBunqView({
   connected,
   accountPicked,
@@ -44,6 +50,7 @@ export function ConnectBunqView({
   error,
   onConnect,
 }: ConnectBunqViewProps) {
+  // A result still in the URL from an earlier trip says nothing about what the Admin has just done.
   const result = disconnected ? undefined : tripResult
   const { t } = useTranslation()
   const hintId = useId()
@@ -60,6 +67,8 @@ export function ConnectBunqView({
     if (focusResult && result) onResultShown?.()
   }, [focusResult, result, onResultShown])
 
+  // Disconnect removes the button the Admin pressed, so focus would fall to the page. It goes to the status
+  // line once the connection reads as gone, which is a moment after the request succeeded.
   useEffect(() => {
     if (disconnected && !connected) resultRef.current?.focus()
   }, [disconnected, connected])
@@ -67,6 +76,7 @@ export function ConnectBunqView({
   const failed = result === 'error'
   const statusKey = failed ? undefined : statusOf(result, connected, accountPicked, rejected, checking, disconnected)
   const showForm = !connected || reconnecting || !!isConnecting
+  // While the browser is on its way to Bunq the acknowledgement stays ticked and disabled, as does the button.
   const ticked = acknowledged || !!isConnecting
 
   return (
@@ -79,6 +89,7 @@ export function ConnectBunqView({
         )}
       </div>
 
+      {/* Right under the heading: the page opens here after Bunq, and the result is the first thing to read. */}
       <p
         ref={failed ? undefined : resultRef}
         role="status"
@@ -103,6 +114,7 @@ export function ConnectBunqView({
           aria-controls={showForm ? formId : undefined}
           disabled={isConnecting}
           onClick={() => {
+            // Closing the form takes the consent back: it is asked for again when the form is reopened.
             if (reconnecting) setAcknowledged(false)
             setReconnecting(!reconnecting)
           }}
@@ -113,6 +125,7 @@ export function ConnectBunqView({
 
       {showForm && (
         <div id={formId} className="flex flex-col gap-4">
+          {/* The whole row is the label, so the tick and the text are one 44px-high target. */}
           <label className="flex min-h-11 items-start gap-3 py-2 text-small leading-relaxed">
             <input
               type="checkbox"
@@ -165,7 +178,10 @@ function statusOf(
   disconnected?: boolean,
 ): StatusKey | undefined {
   if (result === 'declined') return 'connectBunq.declined'
+  // The accounts slot says the access is refused; saying it here too would be announced twice.
   if (connected && rejected) return undefined
+  // Not known yet whether the access works: claiming "Connected" now could be retracted a moment later. The
+  // result of a trip back from Bunq is not held back.
   if (connected && checking && !result) return undefined
   if (connected) return accountPicked ? 'connectBunq.connected' : 'connectBunq.connectedPick'
   return disconnected ? 'connectBunq.disconnected' : undefined

@@ -22,10 +22,6 @@ interface EventFiltersViewProps {
   activeStates: Set<AttendanceState>
   /** Turnout bands currently shown. Every band active = no turnout filter in effect. */
   activeTurnouts: Set<TurnoutBucket>
-  /**
-   * Whether the list spans two or more Turnout bands (ADR-0029 §5). False hides the whole group:
-   * for a team that sets no targets it would be four chips that provably filter nothing.
-   */
   showTurnout: boolean
   showPast: boolean
   /** How many events survive the current filter — announced, never shown (ADR-0029). */
@@ -45,6 +41,9 @@ interface EventFiltersViewProps {
   viewRow?: ReactNode
 }
 
+/** The answer chips, worded as the member's own answer control words them (#273, CONTEXT.md).
+ *  Exported for `EventFiltersView.chips.test.ts` — a bare `text-gold` fails contrast as ink (#336),
+ *  so `inactive` must always reach for `text-gold-ink` instead. */
 export const STATE_CHIPS: { state: AttendanceState; label: string; active: string; inactive: string }[] = [
   {
     state: 'ATTENDING',
@@ -67,11 +66,18 @@ export const STATE_CHIPS: { state: AttendanceState; label: string; active: strin
   {
     state: 'NOT_RESPONDED',
     get label() { return ATTENDANCE_WORDS.NOT_RESPONDED.word },
+    // No semantic color: not responding is the absence of an answer, not a fourth verdict.
     active: 'bg-muted-foreground border-muted-foreground text-white',
     inactive: 'border-muted-foreground/40 text-muted-foreground',
   },
 ]
 
+/**
+ * The Turnout chips, in the order the bands run from most to least short of people. The first three
+ * carry the card's own roster tones — red / gold / green — so the filter and the card say the same
+ * thing about a state. `No target set` carries none: a tally and a social are not verdicts, and
+ * colouring them would invent the judgement the card deliberately withholds (ADR-0029 §4).
+ */
 export const TURNOUT_CHIPS: { bucket: TurnoutBucket; label: string; active: string; inactive: string }[] = [
   {
     bucket: 'missing-position',
@@ -120,6 +126,9 @@ export function EventFiltersView({
   viewRow,
 }: EventFiltersViewProps) {
   const [open, setOpen] = useState(false)
+  // A dot on the trigger so an active filter is visible with the section closed — otherwise a
+  // filtered list looks like an empty one. Every dimension counts, or the answer chips would narrow
+  // the list invisibly.
   const hasActiveFilter =
     showPast ||
     activeTypeIds.size < eventTypes.length ||
@@ -131,6 +140,8 @@ export function EventFiltersView({
 
   const content = (
     <>
+      {/* A team with no event types (or a types request that failed) still gets the past
+          toggle — it is the only way to reach past events now that the tab bar is gone. */}
       {eventTypes.length > 0 && (
         <>
           <div role="group" aria-labelledby="event-types-filter-heading">
@@ -213,6 +224,11 @@ export function EventFiltersView({
 
   return (
     <div className="flex items-center gap-2">
+      {/* A restored filter must never be invisible (ADR-0030 §2). The dot below says *that*
+          something is filtered; this says how to undo it — the one thing a member who did not set
+          the filter this visit actually needs. Deliberately not a summary chip row naming the active
+          filters: variable height above a list on a phone is the cost a closed filter control
+          avoids (ADR-0029 §4). */}
       {hasActiveFilter && (
         <button
           onClick={onClearFilters}
@@ -238,6 +254,8 @@ export function EventFiltersView({
           )}
         </button>
 
+        {/* The result count is announced, not shown: a member who taps a chip gets no other
+            feedback that the list below moved. */}
         <p aria-live="polite" className="sr-only">
           {t('filters.result', { count: resultCount })}
         </p>

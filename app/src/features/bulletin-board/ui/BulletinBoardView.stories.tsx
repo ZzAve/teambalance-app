@@ -73,6 +73,7 @@ export const Data: Story = {
     await expect(canvas.getAllByRole('button', { name: 'Post actions' })).toHaveLength(2)
     await expect(canvas.getByText('1 deleted post')).toBeInTheDocument()
     await expect(canvas.getByText('Old training times')).not.toBeVisible()
+    // ADR-0050: no HTML from a Post reaches the page, and only http(s) links become links.
     await expect(canvasElement.querySelector('script')).toBeNull()
     await expect(canvas.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument()
     await expect(canvas.queryByRole('link', { name: 'a bad link' })).not.toBeInTheDocument()

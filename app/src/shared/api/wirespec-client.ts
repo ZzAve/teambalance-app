@@ -35,6 +35,7 @@ const transport = async (req: Wirespec.RawRequest): Promise<Wirespec.RawResponse
 
   const res = await fetch(url, {
     method: req.method,
+    // Send the cross-subdomain session cookie (backend prod CORS sets allowCredentials=true).
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -48,6 +49,8 @@ const transport = async (req: Wirespec.RawRequest): Promise<Wirespec.RawResponse
 
   const code = errorCode(text)
 
+  // A lapsed act-as is checked BEFORE the teamless bounce: a Platform Admin whose box ran out is
+  // teamless by construction (ADR-0024 §3), and belongs on the console, not on the login screen.
   if (isActAsExpired({ status: res.status, code })) {
     returnToConsole()
   } else if (shouldRedirectToLogin({ status: res.status, code, currentPath: window.location.pathname })) {

@@ -76,6 +76,8 @@ const meta = {
     onSetSubstituteState: fn(),
     onTakeOffSubstitute: fn(),
   },
+  // Card width: the panel lives inside an event card in a list, which is the width its chips have to
+  // wrap and cap against. Judging it any wider would hide the only layout pressure it is under.
   decorators: [
     (Story) => (
       <div className="mx-auto w-full max-w-[360px] rounded-2xl border border-border/40 bg-card p-3.5">
@@ -88,6 +90,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+// Picture owned by the page composite (pages/EventsPageView) — behavioural only (ADR-0032 §3).
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
@@ -155,6 +158,7 @@ export const Shells: Story = {
       region('Crowded position collapsed').queryByRole('button', { name: /Iris Kok/ }),
     ).not.toBeInTheDocument()
 
+    // Expand the twin instance and leave it open — this is the frame the snapshot keeps.
     await userEvent.click(
       region('Crowded position expanded').getByRole('button', { name: /^Show \d+ more in Outside$/ }),
     )
@@ -172,11 +176,15 @@ export const Shells: Story = {
     await expect(
       await within(document.body).findByRole('button', { name: 'Going' }),
     ).toBeDisabled()
+    // The sheet is a portal with fixed positioning: a disabled toggle can't auto-close it by
+    // answering, so close it explicitly or it is still open — on top of every other section — in
+    // the frame this story snapshots.
     await userEvent.keyboard('{Escape}')
     await expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument()
   },
 }
 
+// Picture owned by the page composite (pages/EventsPageView) — behavioural only (ADR-0032 §3).
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -196,6 +204,8 @@ export const Interactions: Story = {
     await userEvent.click(region('Squad').getByRole('button', { name: 'Show fewer in Outside' }))
     await expect(region('Squad').queryByRole('button', { name: /Iris Kok/ })).not.toBeInTheDocument()
 
+    // Answering for a teammate — the sheet is portalled out of the canvas, so it is queried from the
+    // document (as the manage-positions dialogs are).
     await userEvent.click(region('Squad').getByRole('button', { name: /Lotte Dijkstra — Maybe/ }))
     const teammateSheet = await body.findByRole('dialog')
     await expect(teammateSheet).toHaveTextContent('Lotte Dijkstra')
@@ -230,6 +240,8 @@ export const Interactions: Story = {
     await userEvent.click(region('Squad').getByRole('button', { name: 'Call in substitutes' }))
     await expect(args.onCallInSubstitutes).toHaveBeenCalledWith(null)
 
+    // A Substitute's chip opens the Substitute sheet, never the Member answer sheet: that one writes
+    // Member attendance, and a Substitute's id must not reach it (ADR-0033).
     await userEvent.click(region('Squad').getByRole('button', { name: /Jan de Vries, substitute — Maybe/ }))
     const subSheet = within(await body.findByRole('dialog', { name: 'Jan de Vries' }))
     await expect(subSheet.getByText('Substitute · Libero · set by Eva Smit')).toBeInTheDocument()

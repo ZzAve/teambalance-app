@@ -6,6 +6,11 @@ import java.time.Instant
 import java.time.ZoneId
 
 @JvmInline
+/**
+ * A Nevobo poule programme feed (`programma.rss`). Only `https://api.nevobo.nl/export/poule/.../programma.rss`
+ * is constructible, because the server fetches this URL: any other host or path would let an admin make the
+ * server call an address of their choice.
+ */
 value class NevoboFeedUrl(val value: String) {
     init {
         require(PATTERN.matches(value)) { "Not a Nevobo poule programme feed: $value" }

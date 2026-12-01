@@ -1,6 +1,16 @@
 import * as Sentry from '@sentry/react'
 import type { Breadcrumb, BrowserOptions, ErrorEvent } from '@sentry/react'
 
+/**
+ * Error tracking with Bugsink (EU, hosted), through the Sentry SDK. Only the production deploy sets
+ * VITE_BUGSINK_DSN; every other build (dev, e2e, demo, Storybook, tests) has no DSN and never starts
+ * the SDK. Events are uncaught errors, unhandled promise rejections and what RootErrorBoundary catches.
+ *
+ * Privacy: no member ID, email or name (no `setUser`, and `dataCollection` turns off user info, so the
+ * server does not infer the IP either), no cookies, headers or bodies, no traces, no replay, no browser
+ * sessions. URLs lose their query, hash and invite token: the magic-link and invite tokens
+ * would otherwise be in Bugsink.
+ */
 export interface ErrorReportingEnv {
   dsn: string | undefined
   /** The commit SHA of the build, the same value as the API's release. */

@@ -15,6 +15,10 @@ interface MagicLinkTokenRepository {
      * the token was already consumed by a concurrent verify. If user resolution
      * fails the token stays unused, so a single-use magic link is never burned without producing a
      * signed-in user.
+     *
+     * Sign-in is one of the two operations whose atomicity spans two aggregates (`magic_link_tokens`
+     * and `users`); it is expressed as a single port call so the application states the intent and
+     * the adapter makes it atomic, keeping "one port call is one transaction" intact.
      */
     fun consumeAndResolveUser(consumedToken: MagicLinkToken, displayName: DisplayName): User?
 }

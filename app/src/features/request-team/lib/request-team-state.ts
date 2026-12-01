@@ -6,6 +6,10 @@ export type RequestTeamState =
   | { kind: 'approved'; teamName: string; code: string }
   | { kind: 'rejected'; reason: string | undefined }
 
+/**
+ * An APPROVED request without a `creationCode` has been used or has lapsed, so the person may ask
+ * again: the form.
+ */
 export function deriveRequestTeamState(request: TeamRequest | null | undefined): RequestTeamState {
   if (!request) return { kind: 'form' }
   switch (request.status) {

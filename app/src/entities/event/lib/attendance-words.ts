@@ -24,6 +24,9 @@ export const LOWER_WORD: Record<AttendanceState, string> = {
   get NOT_RESPONDED() { return ATTENDANCE_WORDS.NOT_RESPONDED.word.toLowerCase() },
 }
 
+// Getters, read at render, so every surface keeps reading the map as it always has and still says the
+// words in the current language (ADR-0043). A surface re-renders on a language change when it, or a
+// parent, uses `useTranslation`.
 function words(state: AttendanceState) {
   return {
     get word() { return i18n.t(`attendance.word.${state}`) },

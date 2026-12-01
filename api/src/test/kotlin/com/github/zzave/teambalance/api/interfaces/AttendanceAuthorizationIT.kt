@@ -13,6 +13,15 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+/**
+ * Attendance editing is trust-based *within a team* (ADR-0003): any member may edit another member's
+ * attendance. That trust stops at the team boundary — a caller must not be able to write attendance
+ * for a `userId` that is not a member of their resolved team.
+ *
+ * Following AttendanceControllerTest's cross-team pattern: teams carry unique schema names, the
+ * caller's resolved team id comes from their own membership, while the event lives in the
+ * `public`-pinned schema (`loginAs(..., tenant = "public")`), so only the *target user's* membership is in play.
+ */
 @AutoConfigureMockMvc
 class AttendanceAuthorizationIT : TeamBalanceIT() {
 

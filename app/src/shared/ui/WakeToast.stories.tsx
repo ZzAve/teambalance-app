@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { WakeToast } from './WakeToast'
 
+// `contain-layout` makes each box the containing block for the `fixed` toast, as in UpdateToast.stories.
 const meta = {
   title: 'shared/ui/WakeToast',
   component: WakeToast,

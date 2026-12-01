@@ -32,7 +32,7 @@ interface RecurringEventsWizardProps {
 
 const STEPS = ['details', 'repeat', 'confirm'] as const
 
-const FALLBACK_ACCENT = '#225C9C'
+const FALLBACK_ACCENT = '#225C9C' // brand blue when a type has no colour
 
 export function RecurringEventsWizard({
   eventTypes,
@@ -52,6 +52,7 @@ export function RecurringEventsWizard({
   const [durationMinutes, setDurationMinutes] = useState(90)
   const [location, setLocation] = useState('')
   const [description, setDescription] = useState('')
+  // One shared link set fanned out to every occurrence in the series (e.g. the Nevobo page).
   const [references, setReferences] = useState<ReferenceRow[]>([])
 
   const [frequency, setFrequency] = useState<RecurrenceFrequency>('WEEKLY')
@@ -83,7 +84,7 @@ export function RecurringEventsWizard({
     setWeekdays((prev) => {
       const next = new Set(prev)
       if (next.has(day)) {
-        if (next.size > 1) next.delete(day)
+        if (next.size > 1) next.delete(day) // keep at least one selected
       } else {
         next.add(day)
       }

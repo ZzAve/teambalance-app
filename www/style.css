@@ -15,6 +15,7 @@
 }
 
 :root {
+  /* Chat and dusk colours live here on purpose; brand and attendance colours come from design-tokens/tokens.css. */
   --dusk: #12294a;
   --dusk-deep: #0b1b33;
   --dusk-bubble: #1f3c66;
@@ -36,6 +37,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dusk-wordmark-a: #8db8ea;
   --dusk-wordmark-b: #3cc48c;
+  /* tokens.css ends this stack in cursive, which shows a script face until Grandstander loads */
   --font-display: 'Grandstander Variable', 'Grandstander', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
 }
 
@@ -837,7 +839,7 @@ h3 {
   color: var(--color-red-dark);
 }
 .start .form-msg.ok {
-  color: color-mix(in srgb, var(--color-green-dark) 82%, #000);
+  color: color-mix(in srgb, var(--color-green-dark) 82%, #000); /* green-dark alone is 4.9:1 here; this keeps it near 6.4:1 */
 }
 
 .dusk.sec .lead {
@@ -893,6 +895,7 @@ footer :focus-visible {
   .btn:active {
     transform: none;
   }
+  /* landing.js adds .pre at load and .in once the clip is on screen: the phone settles upright */
   .clip video {
     transition: transform 900ms var(--ease-out);
   }
@@ -956,6 +959,7 @@ footer :focus-visible {
     width: 320px;
   }
 }
+/* from 720px the bar fits three section links in both languages; the FAQ link joins at 900px */
 @media (min-width: 720px) {
   .topnav .sec-link:not(.sec-faq) {
     display: inline-flex;

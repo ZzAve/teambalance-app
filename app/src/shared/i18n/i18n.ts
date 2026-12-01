@@ -8,6 +8,9 @@ export type Language = (typeof LANGUAGES)[number]
 
 export const resources = { en: { translation: en }, nl: { translation: nl } } as const
 
+// Bundled catalogues and a synchronous init: no fetch (the PWA works offline) and no render before the
+// words exist. English is the start language, so every test and story is English unless it says
+// otherwise; the app itself switches at boot (`startLanguage`).
 void i18n.use(initReactI18next).init({
   resources,
   lng: 'en',

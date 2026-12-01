@@ -7,6 +7,11 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+/**
+ * A value as [TokenCipher] stored it before AAD existed, built with plain `javax.crypto` and no `updateAAD`:
+ * base64(iv || ciphertext || tag). The invite and calendar links already in the database look like this, so a
+ * test that opens one through the service proves those callers still use no AAD.
+ */
 internal fun legacyEncrypt(key: ByteArray, plaintext: String): EncryptedToken {
     val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
     val sealed = Cipher.getInstance("AES/GCM/NoPadding").apply {

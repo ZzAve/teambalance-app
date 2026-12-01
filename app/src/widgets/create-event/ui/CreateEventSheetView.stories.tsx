@@ -6,6 +6,11 @@ import { makeEventType } from '@shared/testing/event-fixtures'
 import { Stack } from '@shared/testing/stack'
 import { CreateEventSheetView } from './CreateEventSheetView'
 
+// SheetTitle/SheetDescription are Radix Dialog primitives, so the stories mount the View under a
+// controlled <Sheet open> to give them their context — no portal, no network.
+//
+// Sheet content, not shown by any page composite, so unlike this file's siblings both stories keep
+// their snapshot (ADR-0032 §1).
 const EVENT_TYPES: EventTypeItem[] = [
   makeEventType({ id: 'et-1', name: 'Training', color: '#22c55e' }),
   makeEventType({ id: 'et-2', name: 'Match', color: '#3b82f6' }),

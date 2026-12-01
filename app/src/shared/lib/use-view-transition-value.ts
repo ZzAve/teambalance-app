@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { prefersReducedMotion } from './prefers-reduced-motion'
 
+/** Set on <html> while a transition runs; global.css names the cards and hero only under it. */
 const ACTIVE_CLASS = 'list-motion'
 
 const canAnimate = () => typeof document.startViewTransition === 'function' && !prefersReducedMotion()
@@ -25,6 +26,7 @@ export function useViewTransitionValue<T>(value: T, signature: string | null): T
 
   if (changed && !animated) setShownSignature(signature)
 
+  // The previous render's value has to come from a ref: state would re-render on every new object.
   // eslint-disable-next-line react-hooks/refs
   const rendered = animated ? lastRendered.current : value
 

@@ -14,6 +14,11 @@ interface PlatformTeamsViewProps {
   onEnter: (team: TeamRef) => void
 }
 
+/**
+ * The platform console's team list (ADR-0024 §6): **every** team, because restricting the list would
+ * be theatre — a Platform Admin owns the database. What makes it defensible is that entering is
+ * explicit, time-boxed and recorded.
+ */
 export function PlatformTeamsView({
   teams = [],
   isLoading,
@@ -47,6 +52,8 @@ export function PlatformTeamsView({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {teams.map((team) => (
                 <li key={team.id} className="flex items-center gap-3 p-3">
+                  {/* Name over slug rather than beside it: side by side, the slug started wherever
+                      the name happened to end, so no two rows lined up. */}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-small font-medium">{team.name}</p>
                     <p className="truncate font-mono text-caption text-muted-foreground">/{team.slug}</p>

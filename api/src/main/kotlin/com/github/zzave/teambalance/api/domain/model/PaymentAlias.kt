@@ -37,6 +37,7 @@ data class PaymentAlias(
     val name: PaymentAliasName?,
     val iban: Iban?,
 ) {
+    // Name and IBAN are personal data and must not reach logs (ADR-0046).
     override fun toString(): String = "PaymentAlias(id=$id)"
 
     init {

@@ -15,6 +15,9 @@ export const Route = createFileRoute('/invite/$token')({
 function InvitePage() {
   const { token } = Route.useParams()
   const navigate = useNavigate()
+  // The root guard exempts /invite/*, so this route never goes through the beforeLoad session
+  // probe — fetch it here instead. An already-authenticated visitor (re-clicking their own invite
+  // link, or an existing member) accepts immediately rather than being asked to sign in again.
   const { data: user, isLoading: isLoadingSession } = useAuthMe()
   const requestMagicLink = useRequestMagicLink()
   const acceptInvitation = useAcceptInvitation()
@@ -57,10 +60,16 @@ function InvitePage() {
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    // The invite rides along with the request, so the server remembers it against the magic-link
+    // record and applies it on verification (#342). It used to be stashed in this browser's
+    // localStorage, which never reached the browser that opened the email.
     requestMagicLink.mutate(
       { email, inviteToken: token },
       {
         onSuccess: () => setSent(true),
+        // A dead link is refused before any email goes out, so say so here rather than letting them
+        // wait for mail that will not come. Anything else — a dropped connection, a 500 — is
+        // retryable and falls through to the form's try-again message instead.
         onError: (err) => {
           if (err.message === INVITE_UNAVAILABLE) setError(t('invite.invalid'))
         },

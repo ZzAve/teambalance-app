@@ -6,6 +6,8 @@ import { MoneyPageView } from '@pages/money/ui/MoneyPageView'
 import { MoneyPool } from '@widgets/money-pool/ui/MoneyPool'
 
 export const Route = createFileRoute('/t/$slug/money/')({
+  // A team that switched the money pool off has no Money page at all (ADR-0042). /t/$slug's gate has
+  // already switched to this slug, so /me describes this Team.
   beforeLoad: async ({ params }) => {
     const user = await queryClient.ensureQueryData(authMeQueryOptions).catch(() => null)
     if (user?.moneyPoolEnabled === false) throw redirect({ to: teamRoutes(params.slug).events })

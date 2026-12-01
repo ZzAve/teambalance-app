@@ -49,6 +49,8 @@ class JdbcTeamRepositoryAdapterTest : TeamBalanceIT() {
             teamRepository.findTeamsOf(seedUser()).shouldBeEmpty()
         }
 
+        // Team names are deliberately not unique, so the order must be TOTAL. Which one comes first
+        // is not asserted; that it is the same one every time is.
         test("findTeamsOf orders stably when two teams share a name") {
             val userId = seedUser()
             seedMembership(userId, seedTeam("Heren 3"))

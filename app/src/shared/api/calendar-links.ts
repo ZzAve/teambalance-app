@@ -25,6 +25,8 @@ export function useCreateCalendarLink() {
   return useMutation({
     mutationFn: async (request: CalendarLinkRequest) => {
       const res = await api.createCalendarLink({ body: request })
+      // 409 is the cap of three; the View already disables Generate at three, so this only fires
+      // when the list was stale. The refetch below shows the member why.
       if (res.status !== 201) throw apiErrorOf(res, `Couldn't create calendar link (${res.status})`)
       return res.body
     },

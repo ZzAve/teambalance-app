@@ -11,6 +11,15 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+/**
+ * The attendance summary/roster must reflect *current team membership*, not the set of attendance
+ * rows that happened to be created when the event was made. Two failure modes this guards:
+ *  - a member who joins AFTER an event exists (no pre-created row) must still count as not-responded
+ *    and appear in the roster;
+ *  - a member who is removed must drop out of the counts even if they had responded.
+ * These tests share the suite's single `public`-schema team, so they assert against a dynamically
+ * queried member count rather than hardcoded totals.
+ */
 @AutoConfigureMockMvc
 class AttendanceMembershipIT : TeamBalanceIT() {
 

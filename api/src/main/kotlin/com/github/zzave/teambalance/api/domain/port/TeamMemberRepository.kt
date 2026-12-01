@@ -11,6 +11,8 @@ import com.github.zzave.teambalance.api.domain.model.UserId
 import java.time.Instant
 import java.util.UUID
 
+// Cohesive data-access surface for team_members; the member-management feature grew it past the
+// default 11-function limit. Splitting a single port/adapter would be artificial.
 @Suppress("TooManyFunctions")
 interface TeamMemberRepository {
     fun findByTeamId(teamId: TeamId): List<TeamMember>

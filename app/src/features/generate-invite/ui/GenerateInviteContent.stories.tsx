@@ -124,6 +124,7 @@ export const Interactions: Story = {
 
     await userEvent.click(region('Active link').getByRole('button', { name: 'Copy' }))
     await expect(args.onCopy).toHaveBeenCalledTimes(1)
+    // Share and Copy are one action (the container shares, or copies where it can't): same callback.
     await userEvent.click(region('Share available').getByRole('button', { name: 'Share' }))
     await expect(args.onCopy).toHaveBeenCalledTimes(2)
     await userEvent.click(region('Active link').getByRole('button', { name: 'Rotate link' }))
@@ -140,6 +141,8 @@ export const Interactions: Story = {
     await userEvent.click(await dialog.findByRole('button', { name: 'Revoke link' }))
     await expect(args.onExpire).toHaveBeenCalled()
 
+    // Both no-link and just-expired route through onGenerate — a running total proves each click
+    // fired its own call rather than the spy's earlier state leaking through.
     await userEvent.click(region('No link').getByRole('button', { name: 'Generate link' }))
     await expect(args.onGenerate).toHaveBeenCalledTimes(1)
 

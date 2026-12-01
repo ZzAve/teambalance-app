@@ -30,6 +30,7 @@ export const Open: Story = {
     await userEvent.click(sheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespond).toHaveBeenCalledWith('u-4', 'ABSENT')
     await expect(args.onClose).toHaveBeenCalled()
+    // The click left focus on the button; its ring would read as a second selection in the picture.
     ;(document.activeElement as HTMLElement | null)?.blur()
   },
 }

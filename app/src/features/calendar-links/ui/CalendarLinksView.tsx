@@ -12,6 +12,7 @@ import { optionsSummary } from '../model/options-summary'
 import { optionsOf } from '../model/preset'
 import { CalendarLinkForm } from './CalendarLinkForm'
 
+/** The server's per-member cap, expired links included (ADR-0039). */
 const MAX_LINKS = 3
 
 interface CalendarLinksViewProps {
@@ -61,9 +62,11 @@ export function CalendarLinksView({
   onCopy,
   onRetry,
 }: CalendarLinksViewProps) {
+  // A new link is offered the active types only; archived ones exist to keep naming what a link lists.
   const { t } = useTranslation()
   const activeTypes = eventTypes.filter((type) => !type.archived)
   const [editingId, setEditingId] = useState<string | null>(null)
+  // Bumped on every submit, so the create form starts over at Me.
   const [createFormKey, setCreateFormKey] = useState(0)
   const [confirmTarget, setConfirmTarget] = useState<CalendarLink | null>(null)
   const atCap = links.length >= MAX_LINKS
@@ -110,6 +113,7 @@ export function CalendarLinksView({
                     setEditingId(null)
                   }}
                   onUpdate={(request) =>
+                    // Closes only this row: another may have been opened while the save was in flight.
                     onUpdate(link.id, request, () => setEditingId((open) => (open === link.id ? null : open)))
                   }
                   onRequestDelete={setConfirmTarget}
@@ -136,6 +140,7 @@ export function CalendarLinksView({
                 {t('calendarLinks.atCap', { max: MAX_LINKS })}
               </p>
             )}
+            {/* While a row is being edited the error belongs to that row, next to the edits. */}
             {actionError && editingId === null && <FormError>{t('calendarLinks.actionFailed')}</FormError>}
           </div>
 
@@ -191,6 +196,7 @@ function CalendarLinkRow({
   const name = linkDisplayLabel(link)
   const options = optionsOf(link)
   const summary = optionsSummary(options, teamName, eventTypes)
+  // The active types, plus the archived ones this link already lists so an edit can keep them.
   const pickable = eventTypes.filter((type) => !type.archived || link.eventTypeIds?.includes(type.id))
 
   return (
@@ -240,6 +246,8 @@ function CalendarLinkRow({
                 </Button>
               </>
             ) : (
+              // A key rotation leaves a link whose token cannot be decrypted: it still counts toward the
+              // cap, so it stays listed to be deleted, but there is no URL to offer.
               <p className="text-small text-muted-foreground">{t('calendarLinks.unreadable')}</p>
             )}
             {!link.expired && (

@@ -23,6 +23,8 @@ export function MemberRosterView({ members = [], isLoading, isError }: MemberRos
       {isError && <p className="mt-4 text-small text-red-ink">{t('members.loadFailed')}</p>}
 
       {!isLoading && !isError && (
+        // A team with no members is the state a memberless team sits in until its first Admin
+        // accepts the handover link (ADR-0024 §5).
         members.length === 0 ? (
           <p className="mt-4 rounded-lg border border-dashed border-border px-3 py-6 text-center text-small text-muted-foreground">
             {t('members.empty')}

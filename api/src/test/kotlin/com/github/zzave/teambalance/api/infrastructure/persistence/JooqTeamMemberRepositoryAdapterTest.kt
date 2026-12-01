@@ -74,6 +74,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.onboarded shouldBe true
         }
 
+        // The membership predicate IS the authorization, so only a real database proves these.
         test("findTenantRouting resolves schema and team id together for a member of that team") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             val routing = teamMemberRepository.findTenantRouting(teamId, userId)
@@ -122,6 +123,8 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findSoleTenantRouting(UserId(seedUser())) shouldBe null
         }
 
+        // (team_id, user_id) is UNIQUE and a removed member keeps a deactivated row, so an INSERT
+        // cannot re-join them.
         test("addMember re-joins a previously removed member by reactivating their row") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             teamMemberRepository.deactivate(teamId, userId)
@@ -197,6 +200,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN
         }
 
+        // The ADMIN accept is held before its first team_members write while a USER accept commits.
         test("a removed member ends as ADMIN when the USER accept commits during the ADMIN accept") {
             val (teamId, userId) = seedRemovedMember()
             val adminAcceptName = "admin-accept"
@@ -284,6 +288,9 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             "INSERT INTO public.teams (id, name, slug, schema_name) VALUES (?, ?, ?, ?)",
             teamId.value, "Test Team", "test-team-$teamId", schemaName,
         )
+        // Since ADR-0026 the member summary reads the tenant's positions, so findByTeamId needs a
+        // provisioned schema AND a routed connection — unrouted, the transaction fails closed and the
+        // unqualified join fails loudly, which is the intended behaviour rather than a test quirk.
         tenantSchemaAdapter.provisionTenantSchema(schemaName)
         TenantContext.set(schemaName)
         val userId = seedMemberOnTeam(teamId, role, active)

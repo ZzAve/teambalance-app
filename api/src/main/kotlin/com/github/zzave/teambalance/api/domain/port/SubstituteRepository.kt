@@ -11,6 +11,10 @@ import com.github.zzave.teambalance.api.domain.model.SubstituteId
 import com.github.zzave.teambalance.api.domain.model.UserId
 import java.time.Instant
 
+/**
+ * The current tenant's Substitutes and their attendance on its Events (ADR-0033). Like
+ * [PositionRepository], no method takes a team id: the routed schema is the team.
+ */
 interface SubstituteRepository {
     /** Every Substitute of the current tenant, ordered by name. */
     fun list(): List<Substitute>

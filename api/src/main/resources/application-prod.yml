@@ -1,3 +1,9 @@
+# Production profile — activated on the Scaleway Serverless Container (fr-par) via
+# SPRING_PROFILES_ACTIVE=prod. The datasource and all secrets (DB creds, INVITATION_TOKEN_SALT,
+# Scaleway TEM api-key/project-id, TEAMBALANCE_FRONTEND_BASE_URL) are supplied as container
+# environment variables via Spring relaxed binding — never committed here. This profile also
+# activates ScalewayTemEmailAdapter (@Profile("prod")) in place of ConsoleEmailAdapter.
+
 spring:
   datasource:
     hikari:
@@ -8,6 +14,8 @@ spring:
       # connectionTimeout. See docs/plans/2026-07-17-v1-production-launch-scaleway.md.
       minimum-idle: 0
 
+# Split-origin CORS (launch blocker #3): the SPA (app.teambalance.nl) and landing page
+# (teambalance.nl) call api.teambalance.nl cross-origin with the session cookie. See WebConfig.
 teambalance:
   cors:
     allowed-origins: https://app.teambalance.nl,https://teambalance.nl
@@ -31,17 +39,26 @@ management:
   endpoints:
     web:
       exposure:
+        # Blocker #5: expose only the health probe, the startup timing endpoint, and `info` in prod.
+        # metrics (exposed in the base config for local use) stays off. InternalEndpointGuardFilter is
+        # the real boundary: it 403s everything under /internal/actuator except `health` — `startup`
+        # only while the teambalance.startup.actuator.enabled flag is set, and `info` only for a caller
+        # presenting the X-Internal-Api-Key. `info` is registered here so the guarded deploy-verify
+        # probe can read the running image's build SHA; without the key it is a 403 from the internet.
         include: health,startup,info
   otlp:
     metrics:
       export:
         headers:
+          # The Cockpit push token (a secret env on the container). Unused while the push is off.
           X-Token: ${SCALEWAY_COCKPIT_METRICS_TOKEN:}
   opentelemetry:
     tracing:
       export:
         otlp:
           headers:
+            # The Cockpit push token for the traces data source (a secret env on the container). Unused
+            # while no traces endpoint is set.
             X-Token: ${SCALEWAY_COCKPIT_TRACES_TOKEN:}
 
 # Error events to Bugsink (EU, hosted) through the Sentry SDK. Only the prod container sets SENTRY_DSN;
@@ -52,7 +69,9 @@ management:
 sentry:
   dsn: ${SENTRY_DSN:}
   environment: ${SENTRY_ENVIRONMENT:prod}
+  # The commit SHA of the image (api/Dockerfile), the same value as the SPA's release.
   release: ${TEAMBALANCE_BUILD_SHA:unknown}
+  # No member ID, email, name, IP address or cookies in an event.
   send-default-pii: false
   in-app-includes: com.github.zzave.teambalance
   logging:

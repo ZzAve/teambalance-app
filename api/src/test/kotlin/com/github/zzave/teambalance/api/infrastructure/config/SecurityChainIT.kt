@@ -45,6 +45,7 @@ class SecurityChainIT : TeamBalanceIT() {
         }
 
         test("the magic-link endpoints need no CSRF token, so a browser's first request can sign in") {
+            // signIn sends neither the XSRF-TOKEN cookie nor the header.
             signIn("first-visit-${UUID.randomUUID()}@test.com").shouldNotBeNull()
         }
 
@@ -69,6 +70,7 @@ class SecurityChainIT : TeamBalanceIT() {
         }
 
         test("the guest login needs no CSRF token when it is JSON, and a form post to it is refused") {
+            // 404 with the demo switch off: the request got past the CSRF check to the handler.
             perform(
                 post("/api/demo/session").contentType(MediaType.APPLICATION_JSON).content("""{"persona":"MEMBER"}"""),
             ).status shouldBe 404
@@ -95,6 +97,7 @@ class SecurityChainIT : TeamBalanceIT() {
         test("a GET issues the XSRF-TOKEN cookie, and echoing its raw value as X-XSRF-TOKEN is accepted") {
             val session = signIn("echo-${UUID.randomUUID()}@test.com")
             val xsrf = perform(get("/api/auth/me").cookie(session)).getCookie(XSRF_COOKIE).shouldNotBeNull()
+            // Host-only outside prod: the parent-domain scope is prod's alone (ProdProfileSmokeIT).
             xsrf.domain shouldBe null
 
             val logout = perform(
@@ -122,6 +125,7 @@ class SecurityChainIT : TeamBalanceIT() {
             perform(get("/api/ping")).status shouldBe 204
             perform(get("/api/auth/me")).status shouldBe 401
             perform(get("/internal/actuator/health")).status shouldBe 200
+            // The feed's own refusal (an unknown team) rather than the chain's 401.
             perform(get("/api/calendar/no-such-team/no-such-token.ics")).status shouldBe 404
             // Bunq returns the browser here without a session; an unknown state is sent back to the app.
             perform(get("/api/bunq/oauth/callback?state=unknown")).status shouldBe 302

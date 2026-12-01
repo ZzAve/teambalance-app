@@ -12,6 +12,8 @@ export type TeamRequestErrorCode =
   | 'FORBIDDEN'
   | 'GENERIC'
 
+// 409 means "already pending" on submit and "already decided" on approve/reject; one code, worded
+// per context by the View.
 export class TeamRequestError extends Error {
   constructor(public readonly code: TeamRequestErrorCode, message: string) {
     super(message)
@@ -50,10 +52,12 @@ export function useSubmitTeamRequest() {
       if (res.status === 201) return res.body
       throw toTeamRequestError(res.status, bodyCode(res.body))
     },
+    // Also on failure: a 409 means the card's copy of the latest request is stale.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['team-requests'] }),
   })
 }
 
+// Platform admins only: 403 throws FORBIDDEN, retry is off since it can't help.
 export function useTeamRequests() {
   return useQuery({
     queryKey: ['team-requests', 'admin'],
@@ -76,6 +80,7 @@ export function useApproveTeamRequest() {
       if (res.status === 200) return res.body
       throw toTeamRequestError(res.status, bodyCode(res.body))
     },
+    // Also on failure: a 409 means the list is stale. Approving mints a code, so the codes list on the same page is stale too.
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['team-requests'] }),

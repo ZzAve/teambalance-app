@@ -37,15 +37,25 @@ const PILL_TONE: Record<MyAnswer['tone'], { className: string; Icon?: ComponentT
   prompt: { className: 'bg-foreground text-background font-bold' },
 }
 
+// `label` is a getter so it is read in the current language at render, not frozen at module load.
 const OPTIONS: { value: AttendanceState; readonly label: string; active: string; inactive: string }[] = [
   { value: 'ATTENDING', get label() { return ATTENDANCE_WORDS.ATTENDING.word }, active: 'bg-green text-white border-green', inactive: 'border-green/30 text-green' },
   { value: 'MAYBE', get label() { return ATTENDANCE_WORDS.MAYBE.word }, active: 'bg-gold text-white border-gold', inactive: 'border-gold/30 text-gold-ink' },
   { value: 'ABSENT', get label() { return ATTENDANCE_WORDS.ABSENT.word }, active: 'bg-red text-white border-red', inactive: 'border-red/30 text-red-ink' },
 ]
 
+// Shared trigger chrome: lifted above the card link's stretched overlay (relative z-10) so a tap opens
+// its panel instead of navigating, and `min-h-11` gives it a real 44px thumb target (#324) — the
+// height sits on the button, so the pill inside keeps its size and the padding above it is tappable.
 const TRIGGER =
   'relative z-10 flex min-h-11 items-center gap-1.5 rounded-full ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
+/**
+ * Both may be open at once, and the attendance panel is always rendered *first in the DOM* so it sits
+ * above the roster panel whichever order they were opened in (①): the answer control has one stable
+ * home, and DOM order == visual order == focus order keeps that accessible. Picking an answer collapses
+ * the attendance panel (④) — its job is done — while the roster panel, if open, stays put.
+ */
 export function EventAnswerRow({
   roster,
   myState,
@@ -58,6 +68,10 @@ export function EventAnswerRow({
 }: EventAnswerRowProps) {
   const [attnOpen, setAttnOpen] = useState(defaultAttnOpen)
   const [rosterOpen, setRosterOpen] = useState(defaultRosterOpen)
+  // `Keep open` is a preference, not merely an initial value: when it flips, follow it — a member
+  // switching it on expects every card to open now, not on their next visit. Adjusted during render
+  // rather than in an effect (the React-recommended shape for "reset state when a prop changes"), and
+  // only on an actual change, so a panel this member collapsed by hand stays collapsed.
   const [appliedDefault, setAppliedDefault] = useState(defaultRosterOpen)
   if (appliedDefault !== defaultRosterOpen) {
     setAppliedDefault(defaultRosterOpen)
@@ -125,6 +139,8 @@ export function EventAnswerRow({
         )}
       </div>
 
+      {/* Attendance panel — always FIRST in the DOM, so it sits above the roster panel when both are
+          open (①). Picking an option collapses it (④). */}
       {attnOpen && (
         <div id={attnId} className="relative z-10 mt-3 flex w-full gap-2 border-t border-dashed border-border pt-3">
           {OPTIONS.map(({ value, label, active, inactive }) => {

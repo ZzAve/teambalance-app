@@ -37,6 +37,11 @@ private val ROUTING = TenantRouting(ALPHA, SchemaName(CalendarLinkFixture.ALPHA_
 private val BETA_ROUTING = TenantRouting(BETA, SchemaName(CalendarLinkFixture.BETA_SCHEMA))
 private val NOW = Instant.parse("2026-10-28T12:00:00Z")
 
+/**
+ * `BunqSessions` end to end with the real persistence adapter and the real cipher: the ciphertext of the row's grant that
+ * `find()` hands over is the one `save()` must match, which a double of the port cannot show. Two tenant schemas, because
+ * what the team id as AAD guards against only exists with a second team: a value of one team's row in another's.
+ */
 class BunqSessionsPersistenceIT : TeamBalanceIT() {
 
     @Autowired
@@ -161,6 +166,9 @@ class BunqSessionsPersistenceIT : TeamBalanceIT() {
             }
         }
 
+        // SessionTenantContextFilter routes the callback to the Admin's Active Team, which can be another team than the one
+        // the grant is for. The read there finds a row that is not this grant's, writes nothing, and the first read in the
+        // grant's own team stores the session, bound to that team.
         test("a session made while another team's tenant was in scope is stored by the first read in the grant's own team") {
             FakeBunqServer().use { fake ->
                 connect(ROUTING, grantOf(ALPHA))
@@ -183,6 +191,8 @@ class BunqSessionsPersistenceIT : TeamBalanceIT() {
             }
         }
 
+        // The next two tests write the wrong-purpose value themselves, with the plaintext that is right for its column, so
+        // that only the purpose differs. With the purpose ignored both would pass through BunqSessions as valid.
         fun setColumns(grant: EncryptedToken?, context: EncryptedToken?) {
             jdbcTemplate.update(
                 "UPDATE ${CalendarLinkFixture.ALPHA_SCHEMA}.bunq_connection SET access_token_encrypted = ?, api_context_encrypted = ?",

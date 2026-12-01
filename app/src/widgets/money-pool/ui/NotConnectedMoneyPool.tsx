@@ -7,7 +7,15 @@ import { useTeamRoutes } from '@shared/lib/team-routes'
 import { Button } from '@shared/ui/button'
 
 interface NotConnectedMoneyPoolProps {
+  /**
+   * Whether connecting Bunq is switched on for this deployment: true links to the Bunq settings, false says it
+   * is coming. Undefined (not known yet, or the status could not be read) says neither.
+   */
   connectAvailable?: boolean
+  /**
+   * The team connected Bunq but no account is picked yet: the admin is sent to the Bunq settings to pick one,
+   * as long as connecting is switched on, since those settings show nothing about Bunq otherwise.
+   */
   accountPending?: boolean
 }
 

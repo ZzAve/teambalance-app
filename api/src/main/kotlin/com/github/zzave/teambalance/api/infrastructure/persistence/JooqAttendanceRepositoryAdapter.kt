@@ -16,6 +16,10 @@ import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.ZoneOffset
 
+/**
+ * One call to a port method is one transaction (ADR-0018). The event is referenced by its uuid and
+ * resolved to `events.id` inside the SQL, so no write reads the event table in a separate round trip.
+ */
 @Repository
 class JooqAttendanceRepositoryAdapter(
     private val dsl: DSLContext,
@@ -41,6 +45,10 @@ class JooqAttendanceRepositoryAdapter(
             .and(EVENTS.UUID.`in`(eventIds.map { it.value }))
             .fetch { it.toAttendance() }
 
+    // Upsert on (event, member): concurrent first responses each carry their own new uuid, and all but
+    // the first must update the stored row instead of failing the unique constraint. Only the
+    // response itself is rewritten, so the stored row keeps its identity and the returned attendance
+    // is the persisted one.
     @Transactional
     override fun save(attendance: Attendance): Attendance {
         val stored = insertForEvent(attendance)
@@ -59,6 +67,8 @@ class JooqAttendanceRepositoryAdapter(
         )
     }
 
+    // Each row resolves its own event: a batch may span events (Bulk Attend, ADR-0020). Insert-only;
+    // a row that already exists fails the batch on the uuid or (event, user) unique constraint.
     @Transactional
     override fun saveAll(attendances: List<Attendance>): List<Attendance> {
         attendances.forEach {
@@ -67,6 +77,7 @@ class JooqAttendanceRepositoryAdapter(
         return attendances
     }
 
+    // Returns exactly the rows deleted: a repeat finds nothing, so Undo is idempotent.
     override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<EventId> {
         if (eventIds.isEmpty()) return emptyList()
         return dsl.deleteFrom(ATTENDANCES)

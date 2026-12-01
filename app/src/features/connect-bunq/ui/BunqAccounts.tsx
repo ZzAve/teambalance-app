@@ -10,13 +10,17 @@ import { i18n } from '@shared/i18n/i18n'
 import { accountsShell } from '../lib/accounts-shell'
 import { BunqAccountsView } from './BunqAccountsView'
 
+/** Mounted only while connected, since the accounts are a 404 otherwise. */
 export function BunqAccounts({ onDisconnected }: { onDisconnected: () => void }) {
   const accounts = useBunqAccounts()
+  // The parent reads the status; this only observes whether the read after a disconnect failed.
   const status = useBunqConnection(false)
   const pick = usePickBunqAccount()
   const disconnect = useDisconnectBunq(onDisconnected)
   const shell = accountsShell(accounts, disconnect, { ...status, isConnected: status.data?.connected === true })
 
+  // The picker is replaced by a shell while the accounts cannot be shown; when it comes back it must not
+  // announce and take focus for a pick made before.
   const { reset: resetPick, isSuccess: pickSaved } = pick
   const pickerGone = shell.isLoading || shell.isError
   useEffect(() => {
@@ -47,6 +51,7 @@ export function BunqAccounts({ onDisconnected }: { onDisconnected: () => void })
 
 function mutationError(pickError: Error | null, disconnectError: Error | null) {
   if (disconnectError) return i18n.t('bunq.disconnectFailed')
+  // A rejected grant has its own message, which says to connect again.
   if (pickError && !isBunqGrantRejected(pickError)) return i18n.t('bunq.pickFailed')
   return null
 }

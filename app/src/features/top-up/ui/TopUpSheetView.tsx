@@ -11,6 +11,7 @@ const ERROR_CLASS = 'text-small text-red-ink'
 interface TopUpSheetViewProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Whole euros, 1 to 500. */
   onPick: (euros: number) => void
   isPending?: boolean
   error?: string | null

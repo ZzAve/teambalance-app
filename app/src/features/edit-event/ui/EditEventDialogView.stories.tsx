@@ -83,6 +83,8 @@ export const Shells: Story = {
       region('Error').getByText('Could not save changes. Please try again.'),
     ).toBeInTheDocument()
 
+    // A bulk scope locks the per-occurrence date: the datetime-local inputs swap for time-only ones
+    // and a lock note appears. Left on this scope — this is the frame the snapshot keeps.
     await userEvent.click(region('Series').getByRole('button', { name: 'This & following' }))
     await expect(region('Series').getByLabelText('Start time')).toHaveAttribute('type', 'time')
     await expect(region('Series').getByLabelText('End time')).toHaveAttribute('type', 'time')
@@ -90,6 +92,10 @@ export const Shells: Story = {
   },
 }
 
+// Picture owned by Data — behavioural only (ADR-0032 §1). Submits with the default THIS scope, and
+// proves an inheriting event stays inheriting — the update is a whole replacement, so an omitted
+// rosterOverride reads server-side as "drop back to the type default". A prop-contract spy is the
+// only layer that can catch the omission — a getByText would not see it.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   args: { event: { ...EVENT, attendanceSummary: { ...EVENT.attendanceSummary, attending: 2, absent: 1 } } },
@@ -111,6 +117,10 @@ export const Interactions: Story = {
   },
 }
 
+// Behavioural twin of Interactions, in a separate story rather than a Stack instance: the form's
+// fields carry static ids (#edit-title and friends), so two instances side by side would collide on
+// them and mis-pair labels (ADR-0032 §1 "prefer the Stack" — except where a component's own ids rule
+// it out). Renaming an event must not silently drop its customised roster.
 export const InteractionsRosterOverride: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   args: { event: EVENT_WITH_ROSTER_OVERRIDE },

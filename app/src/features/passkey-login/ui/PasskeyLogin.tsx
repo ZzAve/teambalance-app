@@ -47,6 +47,7 @@ export function PasskeyLogin() {
     <PasskeyLoginView
       isPending={login.isPending}
       isLast={lastMethod === 'passkey'}
+      // Cancelling the browser dialog is not a failure worth a message.
       errorMessage={
         login.isError
           ? passkeyErrorKey(login.error) === 'passkeys.error.cancelled'

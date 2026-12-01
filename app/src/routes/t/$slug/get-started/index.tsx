@@ -20,6 +20,7 @@ export const Route = createFileRoute('/t/$slug/get-started/')({
   component: GetStartedPage,
 })
 
+/** A failed copy does not hold them up: the photo can still be set from their page. */
 function GetStartedPage() {
   const navigate = useNavigate()
   const routes = useTeamRoutes()

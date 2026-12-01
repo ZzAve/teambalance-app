@@ -6,6 +6,11 @@ interface KeepPanelsOpenRowProps {
   onDefaultExpandedChange: (defaultExpanded: boolean) => void
 }
 
+/**
+ * It is one page-wide setting, so it sits in the page header's control rather than inside each
+ * panel: a control drawn once per open card reads as a per-card one, and charges every open panel a
+ * row for a setting a member touches once.
+ */
 export function KeepPanelsOpenRow({ defaultExpanded, onDefaultExpandedChange }: KeepPanelsOpenRowProps) {
   const { t } = useTranslation()
   return (

@@ -11,6 +11,10 @@ interface PhotoPickerProps {
   onPicked: (photo: Blob) => void
 }
 
+/**
+ * Cropping and scaling happen here in the browser, so the server only ever receives a small finished
+ * image.
+ */
 export function PhotoPicker({ label, disabled, onPicked }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null)
   const { t } = useTranslation()

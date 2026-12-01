@@ -1,5 +1,6 @@
 import { i18n } from '@shared/i18n/i18n'
 
+// The three types seeded into every tenant by V002__seed_event_types.sql: fixed uuid -> seeded English name.
 const SEEDED_DEFAULTS: Record<string, { name: string; key: 'eventType.defaults.training' | 'eventType.defaults.match' | 'eventType.defaults.other' }> = {
   'c0000000-0000-0000-0000-000000000001': { name: 'Training', key: 'eventType.defaults.training' },
   'c0000000-0000-0000-0000-000000000002': { name: 'Match', key: 'eventType.defaults.match' },

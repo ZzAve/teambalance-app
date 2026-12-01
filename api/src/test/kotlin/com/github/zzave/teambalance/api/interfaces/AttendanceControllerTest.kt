@@ -15,6 +15,9 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// A dedicated id (NOT a demo-seed user) so this user belongs only to this spec's team — the member
+// lookup for attendance assumes one team per user, so reusing a demo user would resolve their position
+// ambiguously across two teams.
 private const val JAN_USER_ID = "b0000000-0000-0000-0000-0000000000b2"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000002"
 

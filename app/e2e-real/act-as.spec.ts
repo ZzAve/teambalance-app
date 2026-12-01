@@ -1,6 +1,19 @@
 import { test, expect, request as playwrightRequest, type Page } from '@playwright/test'
 import { STORAGE_STATE, csrfHeader } from './helpers'
 
+/**
+ * Real e2e: **Act-as** (ADR-0024) — a Platform Admin enters a Team they are a Member of nothing in,
+ * writes inside it, and leaves.
+ *
+ * Justified under the PR gate as a genuinely new seam: a **cross-tenant write by a caller with no
+ * membership at all**. The login and attendance flows only ever exercise callers writing inside a
+ * team they belong to, and the switch-team flow only exercises picking between memberships — neither
+ * can reach a tenant the caller has no row for.
+ *
+ * Idempotent across warm-DB re-runs: the Position label is per-run unique and deleted at the end, and
+ * the seed fixture closes any act-as episode a previous run left open.
+ */
+
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 const RUN = Date.now()
 const PLATFORM_EMAIL = 'platform@example.com'
@@ -11,6 +24,8 @@ const POSITION = `Platform Curated ${RUN}`
 test.use({ storageState: { cookies: [], origins: [] } })
 
 async function signIn(page: Page, email: string) {
+  // The add-a-passkey prompt (ADR-0045) floats over the bottom of the page and blocks clicks on the settings
+  // page's lower rows; this spec is not about passkeys, so this device has already said "not now".
   await page.addInitScript(() => localStorage.setItem('tb.pref.passkey-prompt-dismissed', 'true'))
   const requested = await page.request.post('/api/auth/magic-link/request', { data: { email } })
   expect(requested.status()).toBe(202)
@@ -29,6 +44,8 @@ test('a Platform Admin enters a team, writes in it, and leaves without ever join
   await expect(teamRow).toBeVisible()
   await teamRow.getByRole('button', { name: 'Enter' }).click()
 
+  // 3. Inside: the banner NAMES the team. That name is the guard against prepping a season into the
+  //    wrong one of twelve near-identically-named squads (ADR-0024 §4).
   await expect(page).toHaveURL(new RegExp(`/t/${TEAM.slug}`), { timeout: 15_000 })
   await expect(page.getByRole('status', { name: 'Acting as the platform' })).toContainText(TEAM.name)
 
@@ -49,6 +66,8 @@ test('a Platform Admin enters a team, writes in it, and leaves without ever join
   await expect(platformRecords).not.toHaveAttribute('open')
   await platformAccess.getByText(/The TeamBalance owner worked here/).click()
   await expect(platformRecords).toHaveAttribute('open')
+  // .first(): a warm DB carries earlier episodes, and this asserts the platform is IN the record,
+  // not how many times it has been here.
   await expect(platformAccess.getByText('The TeamBalance owner worked in your team').first()).toBeVisible()
   await expect(platformAccess.getByText(OPERATOR_NAME)).toHaveCount(0)
 
@@ -67,6 +86,7 @@ test('a Platform Admin enters a team, writes in it, and leaves without ever join
   const names = (await members.json()).members.map((m: { displayName: string }) => m.displayName)
   expect(names).not.toContain(OPERATOR_NAME)
 
+  // Leave the shared team as we found it, so warm-DB re-runs don't accumulate positions.
   const created = curated.find((p) => p.label === POSITION)!
   expect((await teamAdmin.delete(`/api/positions/${created.id}`, { headers: await csrfHeader(teamAdmin) })).status()).toBe(204)
   await teamAdmin.dispose()

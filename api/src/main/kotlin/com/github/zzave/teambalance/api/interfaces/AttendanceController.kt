@@ -61,6 +61,9 @@ class AttendanceController(
         )
     }
 
+    // Bulk Attend (ADR-0020). Same shape as the single write above: the tenant and the acting user are
+    // server-resolved, while the *target* member and the ids come from the body — trust-based editing
+    // means the target may be a teammate, and the service still gates that they are one.
     override suspend fun bulkAttend(request: BulkAttend.Request): BulkAttend.Response<*> {
         val created = attendanceService.bulkAttend(
             teamId = currentTeamGateway.requireCurrentTeamId(),
@@ -101,6 +104,7 @@ internal fun GeneratedAttendanceState.consume(): AttendanceState = when (this) {
 internal fun AttendanceId.produce(): String = value.toString()
 
 internal fun MemberAttendance.produce() = AttendanceEntry(
+    // A responded member keys off their real row; a not-responded member falls back to their user id.
     id = responseId?.produce() ?: member.userId.produce(),
     userId = member.userId.produce(),
     displayName = member.displayName.value,

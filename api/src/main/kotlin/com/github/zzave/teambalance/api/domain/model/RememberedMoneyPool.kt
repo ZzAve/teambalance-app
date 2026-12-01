@@ -18,6 +18,7 @@ data class RememberedMoneyPool(val value: MoneyPool, val readAt: Instant, val re
             else -> null
         }
 
+    /** A [MoneyPool.Rejected] stays so until the Admin connects again, so Bunq is not asked about it. */
     fun mayBeReloaded(): Boolean = value != MoneyPool.Rejected
 
     fun reloaded(answer: MoneyPool, now: Instant, retention: MoneyPoolRetention): RememberedMoneyPool =

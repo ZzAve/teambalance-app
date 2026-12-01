@@ -17,6 +17,12 @@ import java.time.Instant
 import java.util.UUID
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 
+/**
+ * `POST /api/teams/{slug}/activate` over a **real signed-in session** (magic-link verify, then the
+ * session cookie) rather than `loginAs`, which starts a new session per request, because the two properties worth proving are both
+ * about a *subsequent request on the same session*: that the switch overwrote the session memo, and
+ * that "not yours" and "no such Team" answer byte-identically.
+ */
 @AutoConfigureMockMvc
 class ActivateTeamControllerIT : TeamBalanceIT() {
 
@@ -55,6 +61,8 @@ class ActivateTeamControllerIT : TeamBalanceIT() {
 
             activate(secondSlug, session).andExpect(MockMvcResultMatchers.status().isOk)
 
+            // Without the re-pin this still reads firstSlug, and every tenant-scoped read on this
+            // session lands in the previous Team's schema.
             activeTeamOnMe(session) shouldBe secondSlug
         }
 

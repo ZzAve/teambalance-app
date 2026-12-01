@@ -64,6 +64,7 @@ function PaymentRow({
     : member?.displayName !== payment.name && memberName
   const amountLabel = payment.outOfPocket ? t('money.outOfPocket') : isIncoming ? t('money.incoming') : t('money.outgoing')
   return (
+    // The row is focusable so focus can land on it after a claim removes its button.
     <li tabIndex={-1} className="flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
       {payment.memberId ? (
         <span aria-hidden="true" className="shrink-0">
@@ -83,6 +84,7 @@ function PaymentRow({
         {!payment.outOfPocket && <span aria-hidden="true">{isIncoming ? '+' : '−'}</span>}
         {formatEuro(payment.amount)}
       </span>
+      {/* An incoming payment without a claim control keeps the receipt's width free, so the amounts stay in one column. */}
       {(receipt || claim) && (isIncoming ? (claim?.(payment) ?? <span className="w-10 shrink-0" aria-hidden="true" />) : receipt?.(payment))}
       {payment.outOfPocket && editExpense?.(payment)}
     </li>

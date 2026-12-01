@@ -8,6 +8,9 @@ import com.github.zzave.teambalance.api.domain.port.UserRepository
 import org.springframework.stereotype.Component
 import java.util.UUID
 
+/**
+ * Fail-closed: an unknown user or an empty allowlist (the default) forbids everyone.
+ */
 @Component
 class PlatformAdminGatewayAdapter(
     private val userRepository: UserRepository,

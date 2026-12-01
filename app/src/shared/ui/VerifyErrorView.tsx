@@ -3,22 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@shared/ui/button'
 
 interface VerifyErrorViewProps {
-  /** The failure copy — a missing/expired magic link, or the invite-accept-failure message. */
   message: string
-  /**
-   * Local escape hatch (ADR-0027 §3): a client-only `clearSession()`. Present when a session exists —
-   * or might (e.g. the "authenticated but stranded" invite-accept-failure); omitted once the auth
-   * probe has resolved to "no user".
-   */
   onLogout?: () => void
 }
 
-/**
- * The `/auth/verify` error state, rendered *instead of* RootLayout (ADR-0027 §3). "Back to login" is
- * always offered; the escape hatch is added when a session exists — most importantly the
- * "authenticated but stranded, no team" invite-accept-failure edge, where a client-only logout is the
- * only way out. Prop-only; the container reads the session and passes `onLogout`.
- */
 export function VerifyErrorView({ message, onLogout }: VerifyErrorViewProps) {
   const { t } = useTranslation()
   return (

@@ -18,6 +18,7 @@ const STATIC_FILES = [
   ['app/public/apple-touch-icon-180x180.png', 'apple-touch-icon-180x180.png'],
 ]
 
+// Latin subset only; the families are app dependencies, so `npm ci` in app/ provides them.
 const FONT_FILES = [
   ['dm-sans', 'dm-sans-latin-opsz-normal.woff2'],
   ['grandstander', 'grandstander-latin-wght-normal.woff2'],
@@ -42,6 +43,8 @@ const copy = (from, to) => {
   copyFileSync(from, to)
 }
 
+// Plausible site of the landing page (docs/ops/deploy.md, "Analytics to Plausible"). Only the prod
+// deploy sets it; without it no page loads the tracker and dist has no tracker files.
 const plausibleDomain = process.env.PLAUSIBLE_WWW_DOMAIN?.trim()
 const ANALYTICS_FILES = [
   ['app/node_modules/@plausible-analytics/tracker/plausible.js', 'plausible.js'],

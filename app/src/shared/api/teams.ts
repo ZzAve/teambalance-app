@@ -58,6 +58,7 @@ export interface CreateTeamInput {
 export const createTeamMutationOptions = {
   onSuccess: resetCacheForNewTenant,
   mutationFn: async ({ name, slug, creationCode }: CreateTeamInput) => {
+    // The page's language, for the team-created email when the founder has stored none (ADR-0043 §4).
     const language = i18n.language === 'nl' ? 'NL' : 'EN'
     const res = await api.createTeam({ body: { name, slug, creationCode, language } }).catch((error: unknown) => {
       throw new CreateTeamError('GENERIC', i18n.t('errors.createTeam.generic'), statusOf(error))

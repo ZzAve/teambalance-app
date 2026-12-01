@@ -238,6 +238,7 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
     private fun ResultActions.idOf(): String =
         Regex(""""id":"([^"]+)"""").find(andReturn().response.contentAsString)!!.groupValues[1]
 
+    // The Testcontainers DB is shared and not rolled back between tests, so the team is rebuilt for each test.
     private fun seedTeam() {
         tenantSchemaAdapter.provisionPlatformSchema()
         tenantSchemaAdapter.provisionTenantSchema(TEAM_SCHEMA)

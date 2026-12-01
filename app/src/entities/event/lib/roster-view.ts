@@ -1,6 +1,14 @@
 import { i18n } from '@shared/i18n/i18n'
 import type { EventRoster, RosterPosition } from '@shared/api/events'
 
+/**
+ * The roster panel's whole view model, derived from the server-computed roster.
+ *
+ * The backend owns the *status* (#219): it decides `state` and `openSlots`, and this module never
+ * re-derives them — it only turns those numbers into the words, tone and pips the card draws. Keep
+ * it that way; a second status implementation here would be free to drift from the tested one.
+ */
+
 /** Which semantic colour a chip or row carries. Mirrors the attendance palette: green / gold / red. */
 export type RosterTone = 'covered' | 'short' | 'critical'
 
@@ -9,7 +17,13 @@ interface RosterChip {
   tone: RosterTone
 }
 
-/** The collapsed status chip, or null when the event shows none. */
+/**
+ * The collapsed status chip, or null when the event shows none.
+ *
+ * Two states deliberately have no chip: tracking off is not a roster event at all, and a tally has
+ * nothing to fall short of, so a chip would invent a judgement the team never asked for. Both still
+ * differ from each other — the tally opens to a panel, the off event has none.
+ */
 export function rosterChip(roster: EventRoster): RosterChip | null {
   switch (roster.state) {
     case 'OFF':
@@ -19,6 +33,11 @@ export function rosterChip(roster: EventRoster): RosterChip | null {
       return { text: i18n.t('roster.lineupSet'), tone: 'covered' }
     case 'SPOTS_OPEN':
       return { text: i18n.t('roster.spotsOpen', { count: roster.openSlots }), tone: 'short' }
+    // Different words, not merely a different tone (#313). Both states used to read "3 spots open"
+    // and only gold-vs-red told them apart, which is unavailable to anyone who cannot distinguish
+    // the two and absent from the accessible name — WCAG 1.4.1. The open-slot count is also the
+    // wrong news here: what makes this "chase now" is a position sitting at nobody, not how far the
+    // rest of the lineup is off.
     case 'CRITICAL': {
       const empty = emptyPositions(roster).length
       return { text: empty > 1 ? i18n.t('roster.missingPositions', { count: empty }) : i18n.t('roster.missingPosition'), tone: 'critical' }
@@ -47,7 +66,11 @@ interface RosterRow {
   tone: RosterTone | null
 }
 
-/** One row per position the server sent, in the order it sent them (the team's own vocabulary order). */
+/**
+ * One row per position the server sent, in the order it sent them (the team's own vocabulary order).
+ * The server already dropped the positions that are neither targeted nor attended, so no filtering
+ * happens here — what arrives is what shows.
+ */
 export function rosterRows(roster: EventRoster): RosterRow[] {
   return roster.positions.map((position) => ({
     id: position.id,
@@ -71,9 +94,6 @@ function rowTone(position: RosterPosition): RosterTone | null {
   if (position.attending === 0) return 'critical'
   return position.attending >= position.required ? 'covered' : 'short'
 }
-
-/** The chase callout, split so the caller can bold the subject without owning any of the copy. */
-
 
 /** The targeted positions with nobody at all — the fact that separates a critical roster from a short one. */
 function emptyPositions(roster: EventRoster): RosterRow[] {

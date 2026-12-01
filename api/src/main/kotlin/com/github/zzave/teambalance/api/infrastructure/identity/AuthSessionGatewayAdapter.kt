@@ -6,6 +6,10 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Component
 import java.util.UUID
 
+/**
+ * This is the same key and the same string format `SessionUserContextFilter` reads back, which is
+ * why it lives in the shared [SessionKeys] object.
+ */
 @Component
 class AuthSessionGatewayAdapter(
     private val request: HttpServletRequest,

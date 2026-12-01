@@ -12,6 +12,7 @@ interface ReferenceRowsEditorProps {
   hint?: string
 }
 
+/** Blank rows and URL normalization are handled by cleanReferences at submit time, not here. */
 export function ReferenceRowsEditor({ rows, onChange, hint }: ReferenceRowsEditorProps) {
   const { t } = useTranslation()
   const update = (index: number, field: 'title' | 'url', value: string) =>

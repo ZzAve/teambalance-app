@@ -10,6 +10,14 @@ interface BulkAttendBarViewProps {
   pendingTypeId?: string | null
 }
 
+/**
+ * The label is the confirmation: there is no modal, so the count and the type are visible before
+ * the tap.
+ *
+ * Wraps rather than scrolls: a team with several event types gets a second line instead of buttons
+ * sliding out of reach off the edge, which on a phone is the difference between an action you can
+ * see and one you cannot.
+ */
 export function BulkAttendBarView({ groups, onAttend, pendingTypeId = null }: BulkAttendBarViewProps) {
   if (groups.length === 0) return null
 

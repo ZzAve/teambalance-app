@@ -6,6 +6,10 @@ import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import org.slf4j.LoggerFactory
 
+/**
+ * The one place that seals a team's Bunq grant for storage and opens it again, bound to the team and to
+ * [Purpose.BUNQ_GRANT] (ADR-0042).
+ */
 class BunqGrantSeal(private val cipher: TokenCipher) {
 
     fun seal(grant: BunqGrant, teamId: TeamId): EncryptedToken =

@@ -27,17 +27,24 @@ const REDUCED_MOTION_STEP_MS = 700
 const SETTLE_MS = 400
 const PODIUM_STEP_HEIGHTS = [52, 36, 24] as const
 const RANK_TOKENS = ['--color-rank-1', '--color-rank-2', '--color-rank-3'] as const
+/** The entrance (global.css .toppers-enter) is over by then: the trophy lands at 940ms. */
 const ENTRANCE_MS = 1000
 const ENTRANCE_COUNT_MS = 600
 const ENTRANCE_COUNT_DELAYS = [340, 250, 160] as const
 const TICK_MS = 250
 const ENTRANCE_ROW_CAP = 8
 
+/** Where the time bar stands, as a frame index; no position means now. `frames` ties it to the frames it indexes, so a refetch drops it. */
 interface Position {
   frames: PlaybackFrame[]
   index: number
 }
 
+/**
+ * The entrance: `pending` holds the podium and the list at the entrance's start until the podium scrolls into
+ * view, `entering` runs it, `done` is the final state. Without motion, or without IntersectionObserver to start
+ * it, it is `done` from the first render, so nothing is ever left hidden.
+ */
 type Entrance = 'pending' | 'entering' | 'done'
 
 export function ToppersView({ payments, today, members, seasonSet, youId }: ToppersViewProps) {
@@ -63,6 +70,7 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
   const frames = useMemo(() => playbackFrames(payments, period, today, nameOf, memberIds), [payments, period, today, nameOf, memberIds])
 
   const last = frames.length - 1
+  // The last frame is now: a bar at its end, or a playback that got there, is the same as no position at all.
   const position = stored && stored.frames === frames && stored.index < last ? stored : null
   const index = position?.index ?? last
   const playing = playRequested && position !== null
@@ -80,6 +88,7 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
     return () => window.clearTimeout(id)
   }, [showSummary, summaryText])
 
+  // "Back to now" unmounts when the position ends (reset, a refetch, the bar or a playback reaching now); focus then moves to the play button, not <body>.
   const atNow = position === null
   useEffect(() => {
     if (atNow && resetHadFocus.current) {
@@ -88,6 +97,8 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
     }
   }, [atNow])
 
+  // The entrance plays once, the first time the podium is mostly in view (Toppers sit below the fold). The
+  // podium may only appear later (a refetch with the first top-up), so the observer starts when it renders.
   const hasPodium = result.toppedUp > 0
   const pending = phase === 'pending'
   useEffect(() => {
@@ -121,6 +132,7 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
     return () => window.clearTimeout(id)
   }, [playing, frames, index])
 
+  // Play, the time bar, reset and the period all end the entrance at its final state, so two motions never overlap.
   const choosePeriod = (next: TopperPeriod) => {
     endEntrance()
     setPeriod(next)
@@ -254,6 +266,11 @@ interface PartProps {
   motion: boolean
 }
 
+/**
+ * Second, first and third place side by side; the visual stands in for the ranking list, which carries the text.
+ * The slots are keyed by position, so a step changes height in place; the face inside is keyed by member, so a new one fades in.
+ * `holdHeight` keeps the height of a filled podium while the time bar is off now, so a step without a podium (a tie too large for it) does not move the list.
+ */
 function Podium({ ref, top, holdHeight, memberById, nameOf, youId, motion, phase }: PartProps & { ref: Ref<HTMLDivElement>; top: Topper[]; holdHeight: boolean; phase: Entrance }) {
   const { t } = useTranslation()
   const entering = phase === 'entering'
@@ -265,6 +282,7 @@ function Podium({ ref, top, holdHeight, memberById, nameOf, youId, motion, phase
         return (
           <div key={slot} data-place={place} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
             {r.rank === 1 && <Trophy data-podium-trophy size={18} className="text-gold-ink" />}
+            {/* The rise (entrance) and the swap (a new face) are on separate elements, so ending the entrance does not restart the swap. */}
             <div data-podium-rise className="flex min-w-0 max-w-full flex-col items-center">
               <div key={r.memberId} className={`flex min-w-0 max-w-full flex-col items-center gap-1${motion ? ' toppers-swap' : ''}`}>
                 <MemberAvatar memberId={r.memberId} member={memberById.get(r.memberId)} name={nameOf(r.memberId)} size={r.rank === 1 ? 'md' : 'sm'} />
@@ -295,6 +313,7 @@ function Podium({ ref, top, holdHeight, memberById, nameOf, youId, motion, phase
   )
 }
 
+/** Everyone below the podium. Rows keep their DOM order and move by transform, so a rank change slides (off under reduced motion). */
 function RankingList({ rest, memberById, nameOf, youId, motion }: PartProps & { rest: Topper[] }) {
   if (rest.length === 0) return null
   const byMember = [...rest].sort((a, b) => a.memberId.localeCompare(b.memberId))

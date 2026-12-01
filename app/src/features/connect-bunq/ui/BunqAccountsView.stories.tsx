@@ -57,6 +57,7 @@ export const Shells: Story = {
         ),
         'Pick failed': <BunqAccountsView {...args} error="Couldn’t save the account. Please try again." />,
         Rejected: <BunqAccountsView {...args} accounts={undefined} selectedAccountId={undefined} isError rejected />,
+        // Last, because a saved pick focuses its announcement on mount and the last frame to do so keeps focus.
         Saved: <BunqAccountsView {...args} saved />,
       }}
     />

@@ -16,6 +16,7 @@ import java.time.Clock
 @Configuration
 class InvitationCompositionRoot {
 
+    // A bean of its own so the startup re-encryption of stored links (LinkTokenAadMigration) uses the same key.
     @Bean(INVITATION_TOKEN_CIPHER)
     fun invitationTokenCipher(
         @Value("\${teambalance.invitation.token-encryption-key}") tokenEncryptionKey: String,

@@ -42,8 +42,11 @@ class SeriesModificationTest : FunSpec({
     val d2 = occurrence("2026-09-08")
     val d3 = occurrence("2026-09-15")
     val d4 = occurrence("2026-09-22")
+    // Deliberately unsorted, to prove the planner orders by start time itself.
     val series = listOf(d3, d1, d4, d2)
 
+    // An edit that changes the type/title/description/location and moves the time-of-day 20:30 → 19:00,
+    // keeping the 90-minute duration. Its date (on d2, 2026-09-08) is only honoured for THIS.
     fun editOn(date: String = "2026-09-08", time: LocalTime = LocalTime.of(19, 0)): EventEdit {
         val start = LocalDate.parse(date).atTime(time).atZone(zone).toInstant()
         return EventEdit(
@@ -87,6 +90,9 @@ class SeriesModificationTest : FunSpec({
         }
         plan.toPersist.map { it.id } shouldContainExactly listOf(d2.id, d3.id, d4.id)
 
+        // The write path stamps a revision time on what it edited, and leaves the detached tail alone:
+        // nothing a calendar subscriber can see about those occurrences changed, so bumping them would
+        // churn every subscription for a split that is invisible to it (ADR-0039).
         val revised = java.time.Instant.parse("2026-11-02T10:00:00Z")
         plan.revisedAt(revised).associate { it.id to it.updatedAt } shouldBe mapOf(
             d2.id to revised,
@@ -144,6 +150,7 @@ class SeriesModificationTest : FunSpec({
     }
 
     test("edit ALL that does not change the time-of-day leaves every start exactly where it was") {
+        // Same 20:30 as the originals — grandfathering hinges on the start being genuinely unchanged.
         val plan = SeriesModification.planEdit(
             series, d2.id, EventSeriesScope.ALL, editOn(time = LocalTime.of(20, 30)), tailGroup, zone,
         )
@@ -178,6 +185,9 @@ class SeriesModificationTest : FunSpec({
         }
     }
 
+    // The roster requirement propagates exactly like every other edited field: a scoped edit means
+    // "these occurrences now need this lineup". Setting it on one Tuesday and not the rest would be
+    // an edit that silently did less than the scope it was given.
     test("edit THIS applies the roster requirement to the target alone") {
         val plan = SeriesModification.planEdit(series, d2.id, EventSeriesScope.THIS, editOn().withRoster(twoSetters), tailGroup, zone)
 
@@ -201,6 +211,8 @@ class SeriesModificationTest : FunSpec({
     }
 
     test("a bulk edit carrying no override drops the whole scope back to inheriting the type default") {
+        // The override is a whole replacement, so "no override" is a value the edit carries, not an
+        // omission: a series previously pinned to its own lineup returns to following its type.
         val pinned = series.map { it.copy(rosterOverride = twoSetters) }
 
         val plan = SeriesModification.planEdit(pinned, d2.id, EventSeriesScope.ALL, editOn(), tailGroup, zone)

@@ -29,6 +29,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
 
+// Ids dedicated to this spec: the Testcontainers DB is shared across specs with no per-test rollback.
 private val OWNER = UUID.fromString("e1000000-0000-0000-0000-0000000000b1")
 private val STRANGER = UUID.fromString("e1000000-0000-0000-0000-0000000000b2")
 private val CREDENTIAL_ID = Bytes(byteArrayOf(1, 2, 3, 4))
@@ -151,6 +152,8 @@ class PasskeyEndpointsIT : TeamBalanceIT() {
                 MockMvcRequestBuilders.post("/login/webauthn").contentType("application/json").content("{}"),
             ).andExpect(status().isUnauthorized).andReturn().response
 
+            // The real server sets no SESSION cookie here (the load reads the session without opening one); MockMvc's
+            // test CSRF support may add one, so this asserts the part that matters: nobody is signed in.
             val me = MockMvcRequestBuilders.get("/api/auth/me")
             settled(mockMvc.perform(response.getCookie("SESSION")?.let { me.cookie(it) } ?: me)).andExpect(status().isUnauthorized)
         }

@@ -22,6 +22,7 @@ private const val JOINER_USER_ID = "c0000000-0000-0000-0000-000000000003"
 private const val EXPIRED_JOINER_USER_ID = "c0000000-0000-0000-0000-000000000004"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
+// Must match application-test.yml (teambalance.invitation.token-salt).
 private const val TEST_SALT = "test-invitation-salt"
 
 private fun sha256Hex(salt: String, token: String): String =
@@ -85,6 +86,8 @@ class InvitationControllerTest : TeamBalanceIT() {
         )
     }
 
+    // These ITs share one Postgres with no truncation between them, so a link left active by an
+    // earlier test would be handed back by the now-idempotent POST. Tests that care start from none.
     private fun expireAllInvitations() {
         val now = jvmNow()
         jdbcTemplate.update(
@@ -141,6 +144,8 @@ class InvitationControllerTest : TeamBalanceIT() {
 
             val token = objectMapper.readTree(createInvitationAs(JAN_USER_ID)).get("token").asText()
 
+            // Since ADR-0025 the token is recoverable, but it is still never written down in the
+            // clear: `token` holds the salted hash and `token_encrypted` holds ciphertext.
             val plaintextRows = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.invitations WHERE token = ? OR token_encrypted = ?",
                 Long::class.java,
@@ -162,6 +167,8 @@ class InvitationControllerTest : TeamBalanceIT() {
             ciphertext.isNullOrBlank() shouldBe false
         }
 
+        // Previously each call minted another concurrently-valid link, and since none of them could
+        // be read back the team accumulated invisible credentials (ADR-0025). A team has one link.
         test("POST /api/invitations twice returns the same link, and only one is active") {
             seedAdmin()
             expireAllInvitations()
@@ -475,6 +482,7 @@ class InvitationControllerTest : TeamBalanceIT() {
                 .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
             accept(JOINER_USER_ID).andExpect(MockMvcResultMatchers.status().isOk)
+            // The second accept of the spent link joins nobody — 404, indistinguishable from unknown.
             accept(EXPIRED_JOINER_USER_ID).andExpect(MockMvcResultMatchers.status().isNotFound)
 
             jdbcTemplate.queryForObject(

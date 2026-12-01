@@ -1,6 +1,8 @@
 import Markdown_, { type Components } from 'react-markdown'
 import { cn } from '@shared/lib/utils'
 
+// ADR-0050: Markdown becomes React elements, never HTML (no rehype-raw), so raw HTML shows as text.
+// Images are left out; any other element is replaced by its children.
 const ALLOWED_ELEMENTS = [
   'p', 'br', 'strong', 'em', 'del', 'ul', 'ol', 'li', 'a', 'blockquote', 'code', 'pre', 'hr',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',

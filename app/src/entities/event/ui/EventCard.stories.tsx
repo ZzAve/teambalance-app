@@ -6,7 +6,7 @@ import { Stack } from '@shared/testing/stack'
 import { darkMode } from '../../../../.storybook/modes'
 import { EventCard } from './EventCard'
 
-const NOW = new Date(2026, 7, 10, 9, 0)
+const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
 const on = (day: number, hour = 20, minute = 0) => new Date(2026, 7, day, hour, minute).toISOString()
 
 const PANEL = <p>Setter · Sanne, Sofia</p>
@@ -36,6 +36,8 @@ export const Gallery: Story = {
         'Quiet relative label': <EventCard {...args} event={makeEvent({ startTime: on(13) })} />,
         'Solid relative label': <EventCard {...args} event={makeEvent({ startTime: on(11) })} />,
         'No relative label': <EventCard {...args} event={makeEvent({ startTime: on(31) })} />,
+        // Labelled "Social event" rather than "Social" — the card's own type badge reads "Social" too,
+        // and the two would collide on the same text query within this region.
         'Social event': (
           <EventCard
             {...args}
@@ -273,8 +275,11 @@ export const Interactions: Story = {
 
     const answerTrigger = region('Answer trigger band').getByRole('button', { name: /Change your answer/ })
     const answerPillEl = region('Answer trigger band').getByText('Respond')
+    // The Stack holds several cards, so the target may sit outside the current scroll position —
+    // bring it into view before trusting its on-screen coordinates.
     answerPillEl.scrollIntoView({ block: 'center' })
     const pill = answerPillEl.getBoundingClientRect()
+    // 6px above the pill: inside the strip's top spacing, where a high thumb lands.
     const answerHit = hitAt(canvasElement, pill.left + pill.width / 2, pill.top - 6)
     await expect(answerTrigger.contains(answerHit)).toBe(true)
     await expect(answerHit?.closest('a')).toBeNull()

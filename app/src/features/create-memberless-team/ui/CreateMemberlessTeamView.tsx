@@ -16,6 +16,10 @@ interface CreateMemberlessTeamViewProps {
   onSubmit: (values: { name: string; slug: string }) => void
 }
 
+/**
+ * No creation code field — the platform-admin allowlist on `/admin` is the gate — and no member is
+ * created, so there is no founder to name.
+ */
 export function CreateMemberlessTeamView({
   isPending,
   error,

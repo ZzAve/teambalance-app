@@ -12,6 +12,17 @@ import org.springframework.util.StringUtils
 import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.UrlPathHelper
 
+/**
+ * SECURITY: binding a schema from a caller-supplied slug grants nothing on its own. The slug is public
+ * (it is in every team-scoped URL the SPA uses), and every row the feed goes on to serve is still
+ * gated on a token that must hash to a link *in this schema*, on that link being live, and on its
+ * owner still being a member. What this filter decides is only *which* team's links the presented
+ * token will be matched against — and getting that wrong is a miss, not a leak.
+ */
+// Last of the app's filters in the SecurityFilterChain, after SessionUserContextFilter,
+// SessionTenantContextFilter and RateLimitFilter (see SecurityConfig), so the throttle still runs before
+// any database work and so this filter's own clear-up happens inside the session filter's — it must not
+// clear a tenant the session filter is still relying on.
 @Component
 class CalendarFeedTenantFilter(
     private val teamRepository: TeamRepository,
@@ -29,6 +40,8 @@ class CalendarFeedTenantFilter(
         try {
             filterChain.doFilter(request, response)
         } finally {
+            // Only what this filter set: on any other request the session filter owns the context and
+            // clearing it here would unbind a tenant mid-request.
             if (bound) {
                 TenantContext.clear()
                 CurrentTeamContext.clear()
@@ -36,6 +49,10 @@ class CalendarFeedTenantFilter(
         }
     }
 
+    /**
+     * Routing for the team at [slug], with **no membership check** — there is no authenticated user on
+     * this request to check one against.
+     */
     private fun bind(slug: Slug): Boolean =
         teamRepository.findBySlug(slug)
             ?.let { teamRepository.findTenantRoutingUnchecked(it.id) }

@@ -1,6 +1,24 @@
 import type { AttendanceEntry, EventRoster, RosterPosition, SubstituteEntry } from '@shared/api/events'
 import { i18n } from '@shared/i18n/i18n'
 
+/**
+ * The lineup panel's view model: one row per position, each carrying the people who play it.
+ *
+ * Neither existing model fits, which is why this one exists. `roster-view` knows the *targets* but
+ * not the people; `attendee-groups` knows the people but drops every position nobody attends. The
+ * panel needs both at once — a Libero row reading "0/1, Nina can't" is precisely the row worth
+ * seeing — so this joins them.
+ *
+ * **Where each number comes from matters.** `required` and `kind` are configuration and come from
+ * the server's positions. `attending`, though, is counted from the very members this row renders,
+ * rather than read off `RosterPosition.attending`. That is not a second implementation of the roster
+ * status the backend owns (#219) — the panel never derives `RosterState` or the event-level
+ * `openSlots`, which stay the server's and drive the readiness badge. It is the narrower rule that a
+ * row must not contradict itself: the chips beside the fraction are the same people the fraction
+ * counts, so an optimistic answer moves both together instead of turning a chip green next to a
+ * count that still reads 1/2 (see `attendance-cache`, which deliberately leaves `roster` stale).
+ */
+
 export type LineupState = AttendanceEntry['state']
 
 
@@ -44,8 +62,13 @@ export const UNASSIGNED = 'Unassigned'
 
 /**
  * One row per position, in the team's position order ([positionOrder], labels), with Unassigned last.
+ * The order is fixed so a row never moves when an answer changes; without it the roster's own order
+ * is used, which shifts when the server starts or stops sending a position.
  *
- * The rows are the union of the server's positions and the positions the attendees actually name.
+ * Wider than `rosterRows` on purpose: the server drops a position nobody attends, but this panel
+ * lists non-attendees too, so the rows are the union of the server's positions and the positions the
+ * attendees actually name. A stale label nobody has cleaned up therefore still shows its people
+ * rather than silently moving them to Unassigned.
  *
  * [substitutes] join the row of their Position, in whatever state they are, and an attending one
  * counts toward it like an attending Member (ADR-0033).
@@ -96,6 +119,16 @@ export function lineupRows(
   return withDistinctNames(rows)
 }
 
+/**
+ * Give every member a chip name that actually names them: the first name where that is unambiguous,
+ * the whole name where it is not.
+ *
+ * Uniqueness is judged across the **whole panel**, not per row: a reader compares names down the
+ * panel, and a member must not change how they are written by moving position. Falling all the way
+ * back to the full name rather than adding a surname initial is deliberate — an initial does not
+ * always disambiguate either ("E2E Tester" and "E2E Teammate" share one), and a rule that sometimes
+ * works is worse than one that always does.
+ */
 function withDistinctNames(rows: LineupRow[]): LineupRow[] {
   const seen = new Map<string, number>()
   for (const member of rows.flatMap((r) => r.members)) {
@@ -130,6 +163,7 @@ function toMember(a: AttendanceEntry, currentUserId?: string | null): LineupMemb
   return {
     userId: a.userId,
     displayName: a.displayName,
+    // Replaced by `withDistinctNames` once the whole panel is known.
     chipName: a.displayName,
     state: a.state,
     isSelf: a.userId === currentUserId,
@@ -149,6 +183,10 @@ function substituteMember(s: SubstituteEntry): LineupMember {
   }
 }
 
+/**
+ * Members, then Substitutes, each in name order — never answer order: the same people stand in the
+ * same place on the card and on the event page, and nobody moves when an answer changes.
+ */
 function sortMembers(members: LineupMember[]): LineupMember[] {
   return members.sort(
     (a, b) => Number(a.isSubstitute) - Number(b.isSubstitute) || a.displayName.localeCompare(b.displayName),
@@ -175,7 +213,8 @@ export function openLine(rows: LineupRow[]): string | null {
 }
 
 /**
- * "7 players · 2 subs · 1 Coach": who is going, for the events list. Subs and
+ * "7 players · 2 subs · 1 Coach": who is going, for the events list. Counted from the rows rather
+ * than the server's roster, so it moves with an optimistic answer together with the chips. Subs and
  * staff roles nobody from is going are left out.
  */
 export function comingLine(rows: LineupRow[]): string | null {

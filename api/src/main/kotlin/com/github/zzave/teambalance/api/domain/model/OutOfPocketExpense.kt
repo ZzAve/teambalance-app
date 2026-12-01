@@ -3,6 +3,11 @@ package com.github.zzave.teambalance.api.domain.model
 import java.time.LocalDate
 import java.util.UUID
 
+/**
+ * An expense a member paid for the team with their own money (ADR-0048). The app stores it; Bunq never
+ * sees it. The money pool shows it as one [Payment] that is an expense and a contribution of [paidBy]
+ * of the same amount, so the balance does not change.
+ */
 data class OutOfPocketExpense(
     val id: OutOfPocketExpenseId,
     val paidBy: UserId,
@@ -30,6 +35,7 @@ data class OutOfPocketExpense(
 }
 
 @JvmInline
+/** Shares the id space of [PaymentId] under a prefix no Bunq id has, so a [Receipt] is stored under it like under any payment. */
 value class OutOfPocketExpenseId(val value: UUID) {
     val paymentId: PaymentId get() = PaymentId(PREFIX + value)
 

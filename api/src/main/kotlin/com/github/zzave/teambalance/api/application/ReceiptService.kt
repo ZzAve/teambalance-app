@@ -19,6 +19,7 @@ class ReceiptService(
         return receiptRepository.find(paymentId) ?: throw ReceiptNotFoundException(paymentId)
     }
 
+    /** Only for an expense the pool shows now, so receipts cannot be stored under made-up ids. */
     fun uploadReceipt(callerId: UserId, teamId: TeamId, paymentId: PaymentId, bytes: ByteArray) {
         authorizationService.requireMember(callerId, teamId)
         val receipt = Receipt(bytes)

@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// Proves the PWA output of `vite build` (F2, #159). Chained onto `npm run build`, so every
+// build — local, CI, deploy — fails loudly if the installable shell silently stops being emitted
+// (plugin dropped, workbox misconfigured, icons deleted from public/).
+//
+// The manifest's *shape* is asserted at the unit layer (src/app/pwa/manifest.test.ts); this
+// checks the artefacts that only exist after a build.
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -15,6 +21,9 @@ const read = (file) => (existsSync(resolve(dist, file)) ? readFileSync(resolve(d
 
 const sw = read('sw.js')
 check('dist/sw.js is missing — the app has no service worker', sw !== null)
+// Registration is bundled into the app itself (SwUpdateManager → virtual:pwa-register/react), not a
+// plugin-injected registerSW.js (`injectRegister: null`), so the app owns update timing (Phase 3).
+// Prove some hashed app chunk still registers the worker rather than checking for the dropped file.
 const assetsDir = resolve(dist, 'assets')
 const registersSW =
   existsSync(assetsDir) &&
@@ -58,6 +67,8 @@ const html = read('index.html')
 check('dist/index.html is missing', html !== null)
 if (html) {
   check('index.html does not link the web manifest', /<link[^>]+rel="manifest"/.test(html))
+  // The SW is no longer registered from index.html (no registerSW.js link); the app module below
+  // registers it (verified against the app chunk above). index.html must still load that module.
   check('index.html does not load the app module bundle', /<script[^>]+type="module"[^>]+src="[^"]+"/.test(html))
   check('index.html has no theme-color', /<meta[^>]+name="theme-color"/.test(html))
   check('index.html has no apple-touch-icon', /<link[^>]+rel="apple-touch-icon"/.test(html))

@@ -8,6 +8,8 @@ import { CreateTeamForm } from '@features/create-team/ui/CreateTeamForm'
 import { Trans, useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute('/create-team/')({
+  // Authenticated callers only: ADR-0023 lifted ADR-0019 §3's teamless requirement, so someone
+  // already playing in a Team can start another.
   beforeLoad: async () => {
     const user = await queryClient.ensureQueryData(authMeQueryOptions).catch(() => null)
     if (!user) throw redirect({ to: LOGIN_PATH })
@@ -55,6 +57,8 @@ function CreateTeamPage() {
             createTeam.mutate(values, {
               onSuccess: (team) => {
                 if (!team) return
+                // A brand-new team is empty: the roster is where the owner starts (invite people,
+                // then curate positions under team settings), not the events home.
                 navigate({ to: teamRoutes(team.slug).team })
               },
             })

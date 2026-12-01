@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 private const val SPA_ORIGIN = "https://app.example.test"
 
+/** In prod the SPA calls Spring Security's passkey endpoints cross-origin (ADR-0045). */
 @AutoConfigureMockMvc
 @TestPropertySource(properties = ["teambalance.cors.allowed-origins=$SPA_ORIGIN"])
 class PasskeyCorsIT : TeamBalanceIT() {

@@ -21,7 +21,7 @@ import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { eventsPageContent } from '../lib/events-page-content'
 import { EventsPageView } from './EventsPageView'
 
-const NOW = new Date(2026, 7, 10, 9, 0)
+const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
 const at = (day: number, month = 7, hour = 20) => new Date(2026, month, day, hour, 0).toISOString()
 
 const TRAINING = makeEventType({ id: 'et-1', name: 'Training', color: '#249E6C' })
@@ -163,6 +163,7 @@ function EventsPageHarness(args: HarnessArgs) {
     <EventsPageView
       createAction={
         args.isAdmin && (
+          // Same markup as CreateEventSheet's trigger: icon-only below sm.
           <Button className="max-sm:size-11 max-sm:px-0">
             <Plus size={16} />
             <span className="sr-only sm:not-sr-only">New Event</span>
@@ -283,6 +284,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+/** The hero's own controls, scoped so "Going" cannot resolve to a list card's answer button. */
 const hero = (canvas: ReturnType<typeof within>) => within(canvas.getByRole('region', { name: 'Next up' }))
 
 export const Data: Story = {
@@ -322,6 +324,7 @@ export const Data: Story = {
     ]) {
       await expect(canvas.getByText(title)).toBeInTheDocument()
     }
+    // The sidebar repeats the team chip from `lg`; at this width only the header's is visible.
     await expect(canvas.getAllByText('Setpoint VT').filter((el) => el.checkVisibility())).toHaveLength(1)
     await expect(canvas.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
   },
@@ -346,6 +349,10 @@ const STATIC = {
   panelMenu: { defaultExpanded: false, onDefaultExpandedChange: noop },
 }
 
+// Hosted in the app column rather than the real shell (unlike Data/Interactions): one header and
+// one tab bar around a Stack of four pages would frame them as a single page. Data already proves
+// the real shell renders this View correctly; this story's job is the four prop shapes, not the
+// chrome.
 export const Shells: Story = {
   decorators: [...appColumn.decorators, withRouter],
   render: () => (
@@ -386,6 +393,8 @@ export const Shells: Story = {
   },
 }
 
+// The cards and the hero change inside a view transition (useViewTransitionValue), so what a filter
+// leaves on the page shows after a frame or two: those assertions wait.
 const countViewTransitions = () => {
   const started = fn()
   const original = document.startViewTransition.bind(document)
@@ -454,6 +463,7 @@ async function interactions(
     await expect(canvas.getAllByRole('button', { name: /Hide lineup/ })).toHaveLength(4)
     await expect(within(canvas.getByRole('region', { name: 'Next up' })).getByText('Lineup')).toBeInTheDocument()
 
+    // The hero's lineup comes first in the DOM, so the match card's chip is the second.
     await userEvent.click(canvas.getAllByRole('button', { name: /Sofia — Maybe/ })[1])
     const sheet = within(await within(document.body).findByRole('dialog'))
     await expect(sheet.getByText(/you are answering for them/)).toBeInTheDocument()
@@ -462,6 +472,7 @@ async function interactions(
 
     const change = canvas.getAllByRole('button', { name: /Change your answer/ })[0]
     await userEvent.click(change)
+    // The hero offers Maybe too, so the pick is scoped to the panel this trigger controls.
     const options = within(document.getElementById(change.getAttribute('aria-controls')!)!)
     await userEvent.click(options.getByRole('button', { name: 'Maybe' }))
     await expect(args.onRespond).toHaveBeenCalledWith('evt-match', 'MAYBE')

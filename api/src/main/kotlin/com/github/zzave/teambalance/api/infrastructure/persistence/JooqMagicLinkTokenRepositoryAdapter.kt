@@ -31,6 +31,10 @@ class JooqMagicLinkTokenRepositoryAdapter(
             .fetchOne()
             ?.toMagicLinkToken()
 
+    // Conditional single-use consume: stamps used_at only while the token is still unused and unexpired
+    // at the moment it is stamped (the caller's clock), so exactly one of two concurrent verifies of
+    // the same link wins, and a link that lapsed after the service's check is not consumed. The loser
+    // gets null and no user.
     @Transactional
     override fun consumeAndResolveUser(consumedToken: MagicLinkToken, displayName: DisplayName): User? {
         val usedAt = checkNotNull(consumedToken.usedAt) { "a consumed token carries its usedAt" }
@@ -43,6 +47,8 @@ class JooqMagicLinkTokenRepositoryAdapter(
             .execute()
         if (consumed == 0) return null
 
+        // Insert-if-absent rather than look-up-then-insert: two first sign-ins for the same new email
+        // (two links) resolve to the one user instead of the loser failing on the unique email.
         dsl.insertInto(USERS)
             .set(USERS.ID, UUID.randomUUID())
             .set(USERS.EMAIL, consumedToken.email.value)

@@ -1,5 +1,10 @@
+// Plausible config for the landing page (teambalance.nl). Its paths (/, /en/, /privacy/) hold no
+// tokens or IDs, so the tracker sends its own pageviews. Query strings, fragments and custom
+// properties are still removed, as in the SPA (app/src/shared/lib/analytics.ts).
+
 const withoutQueryAndHash = (url) => url.replace(/[?#].*$/, '')
 
+/** The tracker config, or null when there is no domain: then the tracker must not start. */
 export const plausibleConfig = (domain) => {
   if (!domain?.trim()) return null
   return {

@@ -24,6 +24,10 @@ class InvalidTeamRequestTextException(message: String, code: String) : BadReques
 
 class InvalidSlugException(message: String) : BadRequestException(message, "INVALID_SLUG")
 
+// A roster requirement naming a position that is not this team's → 400 UNKNOWN_ROSTER_POSITION. A
+// 400 rather than a 404, because the missing thing is not the resource being addressed: the caller is
+// writing an event and got one field of the body wrong. Rejecting is what keeps a target from being
+// stored that no member can ever fill and no delete cascade can ever reach (#219).
 class UnknownRosterPositionException(id: PositionId) :
     BadRequestException("Roster requirement names an unknown position: $id", "UNKNOWN_ROSTER_POSITION")
 
@@ -42,6 +46,7 @@ class ReceiptTooLargeException(maxBytes: Int) :
     BadRequestException("Receipt is larger than $maxBytes bytes", "RECEIPT_TOO_LARGE")
 
 class InvalidReceiptException(message: String) : BadRequestException(message, "INVALID_RECEIPT")
+// The message never carries the rejected value: it is personal data (ADR-0046).
 class InvalidIbanException : BadRequestException("Not a valid IBAN", "INVALID_IBAN")
 
 class InvalidPaymentAliasException(message: String) : BadRequestException(message, "INVALID_PAYMENT_ALIAS")
@@ -63,6 +68,7 @@ sealed class NotFoundException(message: String) : TeambalanceException(message)
 
 class PaymentNotFoundException(id: PaymentId) : NotFoundException("Payment not found: $id")
 
+// Also the answer for an alias that belongs to another member, so an id cannot be probed.
 class PaymentAliasNotFoundException(id: PaymentAliasId) : NotFoundException("Payment alias not found: $id")
 
 class EventNotFoundException(id: EventId) : NotFoundException("Event not found: $id")
@@ -81,12 +87,22 @@ class PhotoNotFoundException(userId: UserId) : NotFoundException("No photo for $
 
 class NoPersonalPhotoException(userId: UserId) : NotFoundException("User $userId has no personal photo")
 
+// The codes-admin CRUD (#154 Slice 4) targets a code that does not exist → 404. Distinct from the
+// opaque INVALID_CREATION_CODE 403 the redeem path returns: this is an authenticated platform admin
+// managing codes, not a founder probing them, so a plain not-found is appropriate.
 class CreationCodeNotFoundException(code: String) : NotFoundException("Creation code not found: $code")
 
 class TeamRequestNotFoundException(id: UUID) : NotFoundException("Team request not found: $id")
 
+// The caller asked to delete a calendar link that is not theirs, or does not exist. One exception for
+// both: which of the two it is, is exactly what a caller probing other members' link ids would want
+// to learn (ADR-0039).
 class CalendarLinkNotFoundException(id: CalendarLinkId) : NotFoundException("Calendar link not found: $id")
 
+// Act-as was asked to enter a team that does not exist (ADR-0024). A plain 404: the caller is an
+// authenticated platform admin who already sees every team in the console, so there is nothing to
+// keep opaque here — unlike the member-facing activate path, where "not yours" and "no such team"
+// must be indistinguishable.
 class TeamNotFoundException(teamId: TeamId) : NotFoundException("Team not found: $teamId")
 
 sealed class ForbiddenException(message: String, val code: String) : TeambalanceException(message)
@@ -94,6 +110,8 @@ sealed class ForbiddenException(message: String, val code: String) : Teambalance
 class NotTeamAdminException(userId: UserId, teamId: TeamId) :
     ForbiddenException("User $userId is not an admin of team $teamId", "NOT_TEAM_ADMIN")
 
+// Opaque by design: a creation code that is unknown, already consumed, or expired all surface the same
+// 403 with the same code/message, so a caller can't enumerate which codes exist or probe their state.
 class InvalidCreationCodeException :
     ForbiddenException("Invalid creation code", "INVALID_CREATION_CODE")
 
@@ -103,12 +121,22 @@ class NoTeamMembershipException(userId: UserId) :
 class NotPlatformAdminException(userId: UUID) :
     ForbiddenException("User $userId is not a platform admin", "NOT_PLATFORM_ADMIN")
 
+// The caller entered Act-as (ADR-0024) and the 60-minute box ran out. Deliberately NOT a generic 403:
+// "your act-as ran out" and "you may not do this" call for different things from the frontend — the
+// first returns the Platform Admin to the console, the second is an error to read. A lapse is
+// fail-safe rather than fail-dangerous: a Platform Admin is structurally teamless (ADR-0024 §3), so
+// there is no membership to silently fall back into and the request resolves to no tenant at all.
 class ActAsExpiredException(userId: UserId) :
     ForbiddenException("Act-as for user $userId has expired", "ACT_AS_EXPIRED")
 
 class CannotChangeOwnRoleException(userId: UserId) :
     ForbiddenException("User $userId cannot elevate their own role", "CANNOT_SELF_PROMOTE")
 
+// Blocked for the duration of an Act-as grant (ADR-0024). A Calendar link is a standing credential
+// issued to a *person*, so minting or revoking one while operating as somebody else's Admin would
+// leave a member holding a subscription they never asked for — or lose one they rely on — with only
+// the generic Act-as Record to show for it. Refused rather than attributed: act-as is full read and
+// write on the team's own data, and this is not that.
 class NotUnderActAsException :
     ForbiddenException("This is not available while acting as a team", "ACT_AS_NOT_PERMITTED")
 
@@ -155,6 +183,7 @@ class MoneyPoolNotReadableException :
 class PaymentNotClaimableException :
     ConflictException("This payment cannot be claimed", "PAYMENT_NOT_CLAIMABLE")
 
+// Another alias in the team has the same name or IBAN. The message does not say which, or whose.
 class PaymentAliasTakenException :
     ConflictException("Another payment alias in this team has this name or IBAN", "PAYMENT_ALIAS_TAKEN")
 
@@ -199,6 +228,7 @@ class PlatformAdminHasMembershipException(userId: UserId) :
 
 class TopUpUnavailableException : NotFoundException("Top-up is not available for this team")
 
+// Connecting Bunq is switched off for this deployment; reads as a missing feature, not a denial.
 class BunqConnectDisabledException : NotFoundException("Connecting Bunq is not available")
 
 class BunqNotConnectedException : NotFoundException("This team has not connected Bunq")

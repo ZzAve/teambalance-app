@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
 
+// The boot splash, but time-aware. The prod backend scales to zero, so a cold first load can stall
+// ~12s while the container wakes. A frozen wordmark for that long reads as a hang, so the splash
+// escalates as it waits — warm loads (<~2.5s) never see anything but the brand mark.
+
 export type SplashStage = 'brand' | 'waking' | 'warming'
 
 export const WAKING_AFTER_MS = 2_500
@@ -19,6 +23,11 @@ export function wakingMessageFor(elapsedMs: number): string {
 
 export const WARMING_STEPS = ['shell.splash.wakingServer', 'shell.splash.connecting', 'shell.splash.loadingTeam'] as const
 
+/**
+ * Which step is currently in flight. Earlier steps render checked, later ones dim. The final step
+ * ("Loading your team") stays active until the route actually resolves and the splash unmounts —
+ * so the one milestone we truly know (real completion) is never faked.
+ */
 export function activeWarmingStep(elapsedMs: number): number {
   if (elapsedMs < 15_000) return 1
   if (elapsedMs < 22_000) return 2

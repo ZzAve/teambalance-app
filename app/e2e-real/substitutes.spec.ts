@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test'
 import { csrfHeader } from './helpers'
 
+// Real e2e: a member calls in a Substitute for an event (ADR-0033, #359 slice 1).
+//
+// Seam uniquely covered: attendance for someone WITHOUT an account, written inside the tenant. Every
+// other attendance flow writes a Member's row keyed by their user id; a Substitute's state lives in
+// its own tenant table and reaches the event page through a separate read, so neither the login nor
+// the attendance flow exercises it.
+//
+// Runs as the seeded admin (shared storageState) on the seeded "E2E Training". Deterministic across
+// warm-DB re-runs: the Substitute gets a name unique to this run, the flow ends by taking them off
+// the event again, and afterEach removes them from the Team's list, so the list does not grow by one
+// per run. That removal is cleanup through the API, not part of the flow under test.
+
 const name = `Sub ${Date.now()}`
 
 test.afterEach(async ({ page }) => {

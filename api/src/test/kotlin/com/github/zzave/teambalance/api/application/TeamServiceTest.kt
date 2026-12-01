@@ -41,6 +41,8 @@ private class FakeCodeRepo(private val redeemable: Boolean) : TeamCreationCodeRe
     override fun delete(code: CreationCode) = Unit
 }
 
+// Both the provisioner and the registrar append to one shared log so tests can assert ordering
+// (provision-first) as well as whether each step ran at all.
 private class RecordingProvisioner(private val calls: MutableList<String>, private val fail: Boolean = false) :
     TenantProvisioningGateway {
     override fun provisionTenant(schemaName: SchemaName) {
@@ -99,6 +101,8 @@ class TeamServiceTest : FunSpec() {
         val founder = UserId.random()
         val founderUser = User(id = founder, email = Email("founder@example.com"), displayName = DisplayName("Founder"))
 
+        // The faked registrar still writes what a real one commits — the Team row and the founder's
+        // ADMIN membership — because the Active Team switch that follows depends on it.
         fun fixture(
             calls: MutableList<String> = mutableListOf(),
             existingSlugs: Set<Slug> = emptySet(),
@@ -194,6 +198,7 @@ class TeamServiceTest : FunSpec() {
                 service(calls, redeemable = false)
                     .createTeam(founder, "Setpoint VT", "setpoint-vt", CreationCode("BADCODE"))
             }
+            // The peek gates provisioning — a bad code never leaves an orphan schema behind.
             calls shouldBe emptyList()
         }
 
@@ -251,6 +256,8 @@ class TeamServiceTest : FunSpec() {
             calls shouldContainExactly listOf("provision:team_dames_5", "registerMemberless:dames-5")
         }
 
+        // The teamless invariant (ADR-0024 §3): the platform account must never hold a membership. If a
+        // fixture had to grant one to make this pass, the design would be broken, not the test.
         test("createMemberlessTeam writes NO membership for the creating admin") {
             val (directory, _, service) = fixture(platformAdmins = setOf(admin))
 
@@ -260,6 +267,8 @@ class TeamServiceTest : FunSpec() {
             directory.membershipsOf(admin).contains(created.id) shouldBe false
         }
 
+        // The admin enters via act-as; the new team must not silently become their Active Team, or the
+        // route gate would treat a teamless platform admin as having a team.
         test("createMemberlessTeam does NOT make the new team the admin's Active Team") {
             val (directory, gateway, service) = fixture(platformAdmins = setOf(admin))
 

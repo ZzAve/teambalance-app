@@ -101,6 +101,10 @@ export const Shells: Story = {
   },
 }
 
+// The archive dialog is the one screen that has to answer "will this delete my events?", and it
+// leads with the migration offer rather than burying it. The Interactions play below confirms it
+// twice (with and without migration), so the dialog is gone before Chromatic shoots — this one opens
+// it (via the row's ⋯ menu) and stops, so that wording carries a baseline (ADR-0035 §2).
 export const ArchiveDialogOpen: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByLabelText('Actions for Match'))
@@ -115,6 +119,8 @@ export const ArchiveDialogOpen: Story = {
   },
 }
 
+// Three instances because the create flow needs an empty list to create into and restoring needs an
+// archived type, while the rest edit and archive types already on the list.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (

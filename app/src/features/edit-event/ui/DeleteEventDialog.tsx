@@ -21,6 +21,9 @@ interface DeleteEventDialogProps {
   siblings?: Event[]
 }
 
+/**
+ * On success it navigates back to the event list, since the detail route may be gone.
+ */
 export function DeleteEventDialog({ eventId, title, siblings = [] }: DeleteEventDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

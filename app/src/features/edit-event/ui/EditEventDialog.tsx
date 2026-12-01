@@ -18,6 +18,9 @@ interface EditEventDialogProps {
 export function EditEventDialog({ event, siblings = [] }: EditEventDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  // Archived types included: an event may hold one that was archived without migration, and the
+  // picker must still be able to show the type this event actually has. The View narrows the
+  // choices back down to the active ones plus that.
   const { data: eventTypes } = useEventTypes(true)
   const { data: positions } = usePositions()
   const updateEvent = useUpdateEvent()

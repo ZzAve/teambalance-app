@@ -6,9 +6,16 @@ import { UpdateToast } from '@shared/ui/UpdateToast'
 import { WakeToast } from '@shared/ui/WakeToast'
 import { applyDeferredUpdate, applyUpdate, onUpdatePrompt, setDirty } from './sw-registration'
 
+/**
+ * It also owns the bottom pill slot: the reload prompt takes precedence over the wake notice because
+ * it needs an action, and the wake notice yields to the pending-route splash, which already says the
+ * same thing.
+ */
 export function SwUpdateManager() {
   const [showPrompt, setShowPrompt] = useState(false)
 
+  // isDirty — pending mutations. Mirrored into the bootstrap controller so its register-once
+  // onNeedRefresh callback reads a live value.
   const pendingMutations = useIsMutating()
   useEffect(() => {
     setDirty(pendingMutations > 0)
@@ -19,6 +26,8 @@ export function SwUpdateManager() {
 
   useEffect(() => onUpdatePrompt(setShowPrompt), [])
 
+  // Defer seam — a route navigation. A navigation already unmounts the current view, so applying a
+  // waiting update there loses nothing. Skips the first run (nothing deferred yet at mount).
   const href = useRouterState({ select: (s) => s.location.href })
   const didMountRef = useRef(false)
   useEffect(() => {

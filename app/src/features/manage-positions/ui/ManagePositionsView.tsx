@@ -15,6 +15,10 @@ import { validatePositionLabel } from '../lib/validate-position-label'
 
 interface ManagePositionsViewProps {
   positions?: Position[]
+  /**
+   * What deleting `confirmTarget` would touch, once the container has fetched it. Undefined while
+   * it is still loading — the dialog says so rather than implying "nothing".
+   */
   usage?: PositionUsage
   onConfirmTargetChange?: (position: Position | null) => void
   isLoading?: boolean
@@ -195,6 +199,8 @@ function PositionRow({ position, isSaving, onRename, onSetKind, onRequestDelete 
       <label className="flex shrink-0 items-center gap-1.5 text-small text-muted-foreground">
         <input
           type="checkbox"
+          // Named per row, because "Staff" alone repeats down the list and says nothing about which
+          // position it belongs to — the same reason the label field is "Label for Setter".
           aria-label={t('positions.isStaff', { label: position.label })}
           className="size-4 accent-green"
           checked={position.kind === 'STAFF'}
@@ -228,6 +234,10 @@ function PositionRow({ position, isSaving, onRename, onSetKind, onRequestDelete 
   )
 }
 
+/**
+ * Only the non-zero parts are named, so a position nothing uses reads as a clean removal rather than
+ * a list of three zeroes.
+ */
 function deleteImpact(usage: PositionUsage): string {
   const parts: string[] = []
   if (usage.memberCount > 0) parts.push(i18n.t('positions.impact.members', { count: usage.memberCount }))

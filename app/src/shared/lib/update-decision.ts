@@ -18,6 +18,9 @@ export function decideUpdateAction({
   isDirty,
 }: UpdateSignals): UpdateAction {
   if (!hasController) return 'activate'
+  // Unsaved / in-flight state — never auto-reload; let the user pick the moment. This takes
+  // precedence over the hidden-tab case: a half-filled form still lives in memory even when the tab
+  // is backgrounded, and a silent reload there would discard it just the same.
   if (isDirty) return 'prompt'
   if (visibility === 'hidden') return 'auto'
   if (!hasInteracted) return 'auto'

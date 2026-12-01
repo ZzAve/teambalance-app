@@ -2,6 +2,11 @@ import { PaymentAliasError, type PaymentAliasErrorCode, useCreatePaymentAlias, u
 import { useMoneyPool } from '@shared/api/money-pool'
 import { PaymentAliasesView } from './PaymentAliasesView'
 
+/**
+ * Rendered only for the member and Admins (the list is 403 for anyone else), so it fetches
+ * unconditionally. The "matches N payments" preview reads the money-pool query the Money tab already
+ * fills.
+ */
 export function PaymentAliases({ userId }: { userId: string }) {
   const aliases = usePaymentAliases(userId)
   const pool = useMoneyPool()

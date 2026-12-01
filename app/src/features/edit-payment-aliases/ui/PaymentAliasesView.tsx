@@ -34,6 +34,9 @@ const HINT = 'text-caption text-muted-foreground'
 
 const lastFour = (masked: string) => masked.replace(/\s+/g, '').slice(-4)
 
+/**
+ * The IBAN is write-only: the list only ever shows what the API returns, the masked form.
+ */
 export function PaymentAliasesView({
   userId,
   aliases = [],
@@ -51,6 +54,8 @@ export function PaymentAliasesView({
   const [adding, setAdding] = useState(false)
   const showForm = aliases.length === 0 || adding
   const root = useRef<HTMLElement>(null)
+  // Where focus goes once the control that held it is gone: the Add button, or the next row's Remove
+  // (then Add, or the name field when the last alias went). Waits while a request is in flight.
   const [focusNext, setFocusNext] = useState<{ remove?: string; orForm?: boolean } | null>(null)
   useEffect(() => {
     if (!focusNext || isSaving) return
@@ -233,8 +238,10 @@ function AliasForm({
   const hasPart = trimmedName !== '' || check.state !== 'empty'
   const canSave = hasPart && (check.state === 'empty' || check.state === 'valid') && !isSaving
   const preview = trimmedName === '' ? null : matchingPayments(trimmedName, payments)
+  // The server's verdict on the IBAN counts as an error too, until the field is edited.
   const serverRejected = errorCode === 'INVALID_IBAN'
   const ibanInvalid = check.state === 'error' || serverRejected
+  // Only the verdict is announced; the per-keystroke hints are not.
   const status = ibanInvalid
     ? t(`paymentAliases.iban.${check.state === 'error' ? check.reason : 'checksum'}`)
     : check.state === 'valid'

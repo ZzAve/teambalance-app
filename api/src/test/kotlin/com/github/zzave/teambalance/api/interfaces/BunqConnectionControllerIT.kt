@@ -55,6 +55,11 @@ private const val MONEY_POOL = "/api/team/money-pool"
 private const val TEAMKAS = "fake-account-1"
 private const val PRIVE = "fake-account-2"
 
+/**
+ * Connecting Bunq through the fake approval page (ADR-0042), end to end against two real tenant
+ * schemas: the callback must write to the team whose Admin started the flow, whatever the browser's
+ * session is routed to.
+ */
 @AutoConfigureMockMvc
 class BunqConnectionControllerIT : TeamBalanceIT() {
 
@@ -261,6 +266,7 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
 
             connectionRows(ALPHA_SCHEMA) shouldBe 1
             connectionRows(BETA_SCHEMA) shouldBe 0
+            // Bound to Alpha, the team that started the flow, not to Beta, whose tenant the callback ran in.
             val stored = EncryptedToken(storedGrant(ALPHA_SCHEMA))
             grantCipher.decrypt(stored, aadOf(ALPHA_TEAM)).isNotEmpty() shouldBe true
             shouldThrow<AEADBadTagException> { grantCipher.decrypt(stored, aadOf(BETA_TEAM)) }

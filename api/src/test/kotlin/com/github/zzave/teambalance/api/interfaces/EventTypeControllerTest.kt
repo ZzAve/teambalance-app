@@ -48,6 +48,8 @@ class EventTypeControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.request().asyncStarted())
                 .andReturn()
 
+            // Matched by name rather than by index: the seed's order is not part of the contract,
+            // but the name/colour pairing is.
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.eventTypes[?(@.name=='Training')].color").value("#249E6C"))

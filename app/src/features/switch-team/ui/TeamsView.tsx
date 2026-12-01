@@ -44,7 +44,6 @@ export function TeamsView({ teams, activeTeam, onSelect, onJoin, requestTeam }: 
     <div>
       <h1 className="font-display text-title font-bold">{t('account.teams')}</h1>
 
-      {/* Section 1 — the teams you belong to; tapping one switches to it (ADR-0023). */}
       <section className="mt-6">
         <SectionLabel as="h2" className="mb-2 px-1 text-small">
           {t('teams.yours')}
@@ -72,7 +71,6 @@ export function TeamsView({ teams, activeTeam, onSelect, onJoin, requestTeam }: 
         </ul>
       </section>
 
-      {/* Section 2 — ways to gain another team, split off by a hairline divider for a clear break. */}
       <section className="mt-8 border-t border-border pt-6">
         <SectionLabel as="h2" className="mb-2 px-1 text-small">
           {t('teams.joinOrCreate')}

@@ -37,6 +37,9 @@ export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs 
     if (!slugDirty) setSlug(suggestSlug(value))
   }
 
+  // While a submit is in flight, reveal the reassurance line after the delay. The timer is only armed
+  // when pending; the elapsed flag is reset in cleanup (when pending clears), so each submit waits
+  // afresh. Display is additionally gated by isPending below.
   useEffect(() => {
     if (!isPending) return
     const timer = setTimeout(() => setReassuranceElapsed(true), reassuranceDelayMs)
@@ -52,6 +55,7 @@ export function CreateTeamForm({ isPending, error, onSubmit, reassuranceDelayMs 
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    // Hard double-submit guard: a second submit against the same (now-consumed) code must be impossible.
     if (!canSubmit) return
     onSubmit({ name: name.trim(), slug, creationCode: creationCode.trim() })
   }

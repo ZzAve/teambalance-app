@@ -10,6 +10,7 @@ import { PRESET_OPTIONS, presetOf, type LinkOptions, type Preset } from '../mode
 import { AdvancedOptions } from './AdvancedOptions'
 import { PresetControl } from './PresetControl'
 
+/** The server's label limit. */
 const MAX_LABEL_LENGTH = 50
 const PARTNER_LABEL = 'Partner'
 
@@ -30,6 +31,7 @@ interface CalendarLinkFormProps {
   onCancel?: () => void
 }
 
+/** Owns its field state from `initial` on; a parent that wants a fresh form renders it under a new `key`. */
 export function CalendarLinkForm({
   initial = { label: '', ...PRESET_OPTIONS.me },
   teamName,
@@ -49,6 +51,8 @@ export function CalendarLinkForm({
     calendarNameSuffix: initial.calendarNameSuffix,
     eventTypeIds: initial.eventTypeIds,
   })
+  // Any edit makes the form Custom, even one that lands back on a preset's shape: the member chose
+  // their own options, and the control should say so until they pick a preset again.
   const [customised, setCustomised] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(() => presetOf(options) === 'custom')
   const preset: Preset = customised ? 'custom' : presetOf(options)
@@ -84,6 +88,7 @@ export function CalendarLinkForm({
           setOptions(PRESET_OPTIONS[next])
           setCustomised(false)
           if (next === 'partner' && label.trim() === '') setLabel(PARTNER_LABEL)
+          // Back to Me takes Partner's auto-filled label with it; a label the member typed stays.
           if (next === 'me' && label === PARTNER_LABEL) setLabel('')
         }}
       />

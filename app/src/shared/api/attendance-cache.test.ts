@@ -136,6 +136,9 @@ describe('applyOptimisticAttendance', () => {
     expect(next.attendanceSummary.absent).toBe(1)
   })
 
+  // The roster is server-authoritative (#219): its counts could be moved here, but openSlots/state
+  // could not without re-implementing the layered status the backend owns, and a half-patched roster
+  // is worse than a briefly stale one. Pinned so nobody "fixes" it into a second implementation.
   it('leaves the server-computed roster untouched rather than deriving a new one', () => {
     const roster = makeRoster({ totalAttending: 4, openSlots: 1, state: 'SPOTS_OPEN' })
     const event = makeEventDetail({

@@ -32,6 +32,8 @@ export function MemberChip({ member, onSelect }: MemberChipProps) {
     <button
       type="button"
       onClick={() => onSelect(member.userId)}
+      // One string for the whole control. Without it the visible first name lands in the accessible
+      // name alongside the full one and a screen reader says "Anna Anna Bakker — Going".
       aria-label={t('memberChip.label', { who, word: ATTENDANCE_WORDS[member.state].word })}
       title={t('memberChip.title', { name: member.displayName, word: ATTENDANCE_WORDS[member.state].word })}
       className={`${CHIP} ${PILL[member.state]} ${member.isSelf ? 'shrink-0' : ''}`}

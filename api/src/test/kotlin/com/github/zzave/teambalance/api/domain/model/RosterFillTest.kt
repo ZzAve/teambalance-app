@@ -7,6 +7,11 @@ import java.util.UUID
 private fun position(label: String, kind: PositionKind = PositionKind.PLAYING) =
     Position(PositionId(UUID.randomUUID()), PositionLabel(label), kind)
 
+/**
+ * The roster fill arithmetic — the single tested place where targets plus attendance become a
+ * status. The client maps these numbers to chip text, colour and pips and counts nothing itself, so
+ * every rule the panel depends on is pinned here rather than in a component.
+ */
 class RosterFillTest : FunSpec() {
     init {
         val setter = position("Setter")
@@ -216,6 +221,8 @@ class RosterFillTest : FunSpec() {
             result.positions.map { it.position.label.value } shouldBe listOf("Setter", "Libero", "Middle")
         }
 
+        // Unassigned attendees are a nudge ("N going haven't set a position"), not a roster row: they
+        // feed the headcount but cannot cover a targeted slot, since nobody knows what they'd play.
         test("unassigned attendees feed the total but never fill a targeted slot") {
             val result = fill(
                 RosterRequirement(trackRoster = true, positionTargets = targets(setter to 2)),
@@ -229,6 +236,9 @@ class RosterFillTest : FunSpec() {
             result.positions.map { it.position } shouldBe listOf(setter)
         }
 
+        // The delete cascade and the write-time check both aim to prevent this, but neither is a
+        // transaction the other shares. If one ever does slip through, it must render as nothing —
+        // not as a permanently unfillable slot, and above all not as a CRITICAL nobody can clear.
         test("a target naming a position outside the vocabulary is ignored entirely") {
             val ghost = position("Deleted")
             val result = fill(
@@ -242,6 +252,10 @@ class RosterFillTest : FunSpec() {
             result.state shouldBe RosterState.LINEUP_SET
         }
 
+        // The bug this section exists for. A headcount target is a target for *players*: an admin
+        // asking for 12 at a training means twelve on the court, not eleven and the coach. Counting
+        // the coach reported a squad that was a player short as "Full", which is precisely the
+        // moment the panel is supposed to speak up.
         test("a staff attendee does not fill a headcount target") {
             val result = fill(
                 RosterRequirement(trackRoster = true, totalTarget = HeadcountTarget(12)),
@@ -252,6 +266,9 @@ class RosterFillTest : FunSpec() {
             result.openSlots.value shouldBe 1
         }
 
+        // The three counts partition the attendees: `totalAttending` stays the honest answer to "how
+        // many people are coming", `playingAttending` is the one the target is measured against, and
+        // `staffAttending` is the difference. The client renders each directly and subtracts nothing.
         test("the attending counts partition into playing and staff") {
             val result = fill(
                 RosterRequirement(trackRoster = true, totalTarget = HeadcountTarget(12)),
@@ -263,6 +280,9 @@ class RosterFillTest : FunSpec() {
             result.staffAttending.value shouldBe 1
         }
 
+        // Excluded from the target, not hidden. A coach who said yes is still coming, and the panel
+        // still lists them under their own position — the fix is to stop *counting* them, not to
+        // stop showing them.
         test("a staff attendee still gets a row of their own") {
             val result = fill(
                 RosterRequirement(trackRoster = true, totalTarget = HeadcountTarget(12)),
@@ -273,6 +293,9 @@ class RosterFillTest : FunSpec() {
             result.positions.single { it.position == trainer }.attending.value shouldBe 1
         }
 
+        // "No position set" is not "not a player". An attendee with no position is someone whose
+        // position we do not know, and the overwhelmingly likely answer is that they play — so they
+        // keep counting toward the headcount exactly as before.
         test("unpositioned attendees still count toward the headcount") {
             val result = fill(
                 RosterRequirement(trackRoster = true, totalTarget = HeadcountTarget(3)),

@@ -12,6 +12,15 @@ import com.github.zzave.teambalance.api.domain.port.ActAsGateway
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 
 /**
+ * Team-scoped authorization checks — the single chokepoint every team-scoped decision passes through
+ * (ADR-0023 §1).
+ *
+ * It answers from one of two sources: a real `team_members` row, or the **Virtual Member** a
+ * **Platform Admin** holds inside a Team during **Act-as** (ADR-0024 §2). The synthesis lives here,
+ * in the application layer, because this is where act-as state is knowable; the repository keeps
+ * answering the truth (`null` — they are not a member), since a data-access adapter has no business
+ * inventing memberships that every roster and count would then have to remember to filter out.
+ *
  * SECURITY CONTRACT — this primitive is only as safe as its arguments:
  * - [userId] MUST be the authenticated principal (from the session, e.g. `UserContext.get()`),
  *   never a user-supplied id from a request body/path/query — otherwise this is trivially bypassed.
@@ -38,7 +47,6 @@ class AuthorizationService(
         throw lapsedOr(userId) { NotTeamAdminException(userId, teamId) }
     }
 
-    /** True when [userId] is an active member of [teamId], regardless of role. */
     fun isMember(userId: UserId, teamId: TeamId): Boolean = findRole(userId, teamId) != null
 
     /**
@@ -53,7 +61,9 @@ class AuthorizationService(
 
     /**
      * Asserts [userId] has a real `team_members` row in [teamId]. Unlike [requireMember], the
-     * **Virtual Member** of an **Act-as** grant never satisfies it. Throws [MemberNotFoundException] (a 404).
+     * **Virtual Member** of an **Act-as** grant never satisfies it: it is synthesized per request and
+     * written nowhere, so it has no face, no payment aliases and nothing else that hangs off a row.
+     * Throws [MemberNotFoundException] (a 404).
      *
      * [userId] may be any user's id, also one taken from a request. This grants the caller nothing:
      * call [requireMember] or [requireAdmin] on the caller first.
@@ -64,19 +74,37 @@ class AuthorizationService(
 
     /**
      * Refuses the whole operation when the request runs under **Act-as** ([NotUnderActAsException]),
-     * for operations that act as the caller's own person (ADR-0039 §"Act-as").
+     * for operations that act as the caller's own person (ADR-0039 §"Act-as"). A **Platform Admin** is
+     * no member of the team they entered, so such an operation would attach their Virtual Member's
+     * identity to something that outlives the request.
      */
     fun requireNotUnderActAs() {
         if (actAsGateway.current() != null) throw NotUnderActAsException()
     }
 
+    /**
+     * The caller's Role here: their real one, or `ADMIN` synthesized for the duration of the request
+     * from an act-as grant. Nothing is written — the roster, the attendance denominator, the Position
+     * breakdown and the contributor rankings never see a Virtual Member.
+     */
     private fun findRole(userId: UserId, teamId: TeamId): Role? =
         teamMemberRepository.findRole(teamId, userId)
             ?: Role.ADMIN.takeIf { isActingAs(userId, teamId) }
 
+    // Both the caller and the team must match the grant: `userId` is not always the principal (a
+    // service may ask about another member), and a grant on one team says nothing about another.
     private fun isActingAs(userId: UserId, teamId: TeamId): Boolean =
         actAsGateway.current()?.let { it.userId == userId && it.teamId == teamId } == true
 
+    /**
+     * A lapsed act-as is reported as itself, not as a bare denial: the frontend returns the Platform
+     * Admin to the console on `ACT_AS_EXPIRED`, and would have no way to tell that from "you may not
+     * do this" if both arrived as the same 403.
+     *
+     * Only for the caller the lapsed episode names. A refusal about *someone else* — "is this member
+     * an admin?" asked inside a lapsed request — is an ordinary denial, and dressing it as a lapse
+     * would send the frontend to recover from something that never expired.
+     */
     private inline fun lapsedOr(userId: UserId, otherwise: () -> RuntimeException): RuntimeException =
         if (actAsGateway.lapsed()?.userId == userId) ActAsExpiredException(userId) else otherwise()
 }

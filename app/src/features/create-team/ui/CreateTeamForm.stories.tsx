@@ -27,6 +27,7 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
+        // reassuranceDelayMs: 0 forces the delayed "still setting up" line visible without a real wait.
         Submitting: <CreateTeamForm {...args} isPending reassuranceDelayMs={0} />,
         'Code invalid': (
           <CreateTeamForm {...args} error={new CreateTeamError('INVALID_CREATION_CODE', "That creation code isn't valid.")} />
@@ -34,6 +35,8 @@ export const Shells: Story = {
         'Slug taken': (
           <CreateTeamForm {...args} error={new CreateTeamError('SLUG_TAKEN', 'That address is already taken — try another.')} />
         ),
+        // GENERIC is the only error with nowhere better to go than a banner, now that ADR-0023 lifted
+        // ALREADY_IN_TEAM — so this shell keeps that slot covered.
         'Generic failure': (
           <CreateTeamForm
             {...args}
@@ -62,6 +65,10 @@ export const Shells: Story = {
   },
 }
 
+// A single live instance — not a Stack — because the fields use static ids (team-name/team-slug/
+// creation-code), and two mounted instances would collide on them and break getByLabelText. The
+// invalid-slug detour runs first, then the slug is fixed back up so the same instance can carry on
+// to a valid submit.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {

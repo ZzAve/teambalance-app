@@ -13,6 +13,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 
+/**
+ * Reset Attendance: an admin clears every member's answer on one event, so each member reads as
+ * NOT_RESPONDED again. Follows BulkAttendIT's setup: the caller's team id comes from their own
+ * membership while the events live in the `public`-pinned schema.
+ */
 @AutoConfigureMockMvc
 class ResetAttendanceIT : TeamBalanceIT() {
 

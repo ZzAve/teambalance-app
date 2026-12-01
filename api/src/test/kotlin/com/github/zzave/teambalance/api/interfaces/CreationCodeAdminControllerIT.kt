@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
 import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
+// The codes-admin CRUD (#154 Slice 4) is gated on the platform-admin allowlist. The test profile's
+// allowlist (application-test.yml) holds this class's admin email; the admin user is seeded with it.
 @AutoConfigureMockMvc
 class CreationCodeAdminControllerIT : TeamBalanceIT() {
 
@@ -85,6 +87,9 @@ class CreationCodeAdminControllerIT : TeamBalanceIT() {
     }
 
     init {
+        // Fixed ids + spec-namespaced emails so the seed is idempotent and can't clash with other
+        // specs' fixtures: public.users.email is UNIQUE and seedUser's ON CONFLICT (id) doesn't
+        // cover it, so a plain `outsider@test.com` collides with AttendanceAuthorizationIT's user.
         val admin = "cc000000-0000-0000-0000-000000000001"
         val outsider = "cc000000-0000-0000-0000-000000000002"
         beforeTest {

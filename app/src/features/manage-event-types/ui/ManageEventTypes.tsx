@@ -9,6 +9,10 @@ import {
 import { usePositions } from '@shared/api/positions'
 import { ManageEventTypesView } from './ManageEventTypesView'
 
+/**
+ * It asks for archived types too: this is the one screen that shows them, and the only place they
+ * can be restored from.
+ */
 export function ManageEventTypes() {
   const { data: eventTypes, isLoading, error } = useEventTypes(true)
   const { data: positions } = usePositions()

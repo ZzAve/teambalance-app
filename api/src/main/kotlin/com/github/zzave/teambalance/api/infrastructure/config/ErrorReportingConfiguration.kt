@@ -58,7 +58,7 @@ class ErrorReportingConfiguration {
         // A suspend handler fails in the async dispatch: report there too.
         override fun shouldNotFilterAsyncDispatch() = false
 
-        @Suppress("TooGenericExceptionCaught")
+        @Suppress("TooGenericExceptionCaught") // Reports any exception, then rethrows it unchanged.
         override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
             try {
                 chain.doFilter(request, response)

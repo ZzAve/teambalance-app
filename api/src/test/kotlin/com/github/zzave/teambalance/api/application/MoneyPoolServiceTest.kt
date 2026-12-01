@@ -58,6 +58,7 @@ private val MEMBER = UserId.random()
 
 private val ACCOUNT = BunqAccountId("account-1")
 private val TODAY = LocalDate.of(2026, 10, 11)
+// The season has no start in these tests, so the pool covers the last 90 days.
 private val HISTORY_START = TODAY.minusDays(90)
 private val GRANT_CIPHER = TokenCipher.fromBase64Key(Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() }), "test-key")
 private const val GRANT_TOKEN = "grant-token"

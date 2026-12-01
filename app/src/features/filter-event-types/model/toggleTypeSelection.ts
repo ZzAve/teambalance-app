@@ -1,3 +1,10 @@
+/**
+ * Isolate-first selection for a chip group: from the all-active state a tap isolates the tapped
+ * chip; from a subset a tap toggles it; deselecting the last chip restores all.
+ *
+ * Generic over the chip id because every filter dimension toggles this way (ADR-0029 §3) — event
+ * types and Attendance States share this one implementation rather than each growing their own.
+ */
 export function toggleTypeSelection<T extends string>(
     active: Set<T>,
     allIds: readonly T[],

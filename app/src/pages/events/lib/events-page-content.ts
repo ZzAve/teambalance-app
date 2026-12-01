@@ -29,6 +29,11 @@ export interface EventsPageContent {
   error: unknown
 }
 
+/**
+ * Everything on the page follows the filter — hero, list and Bulk Attend alike (ADR-0029 §6) — so they
+ * are all derived here from the one filtered list, in the order that makes that true: filter, sort,
+ * pick the hero, drop it from the list, then read Bulk Attend off the list that remains (#386).
+ */
 export function eventsPageContent({
   events,
   allTypeIds,
@@ -42,6 +47,7 @@ export function eventsPageContent({
 }: EventsPageInput): EventsPageContent {
   const loaded = events ?? []
   const filtered = allTypeIds ? filterEvents(loaded, activeTypeIds, activeStates, activeTurnouts) : loaded
+  // The API returns upcoming ascending but "all" descending, and the list is flat, so sort here.
   const sorted = [...filtered].sort((a, b) => a.startTime.localeCompare(b.startTime))
 
   const heroEvent = showPast ? null : selectHeroEvent(sorted, now)
@@ -51,6 +57,8 @@ export function eventsPageContent({
     heroEvent,
     listEvents,
     bulkAttendEvents: eligibleEvents(listEvents, activeTypeIds, now),
+    // Read off the unfiltered list (ADR-0029 §5): narrowing another dimension must not make the
+    // group vanish underneath a Turnout selection that is still in effect.
     showTurnout: hasTurnoutTargets(loaded),
     resultCount: sorted.length,
     emptyMessage: emptyEventsMessage({
@@ -61,6 +69,8 @@ export function eventsPageContent({
       activeStates,
       activeTurnouts,
     }),
+    // A rendered hero IS loaded data — it was pulled out of this very list — so an empty list beneath
+    // it means "nothing else", never a failure.
     isLoading: heroEvent ? false : isLoading,
     error: heroEvent ? undefined : error,
   }

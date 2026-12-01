@@ -22,6 +22,12 @@ class PositionService(
     private val teamMemberRepository: TeamMemberRepository,
     private val authorizationService: AuthorizationService,
 ) {
+    /**
+     * The team's positions. Any active member may read them; no admin check.
+     *
+     * Takes no team id since ADR-0026: positions are tenant rows, so the resolved schema is already
+     * the team. The write paths below still take one — not to find rows, but to authorize.
+     */
     fun listPositions(): List<Position> = positionRepository.list()
 
     fun createPosition(callerId: UserId, teamId: TeamId, rawLabel: String): Position {
@@ -55,6 +61,13 @@ class PositionService(
         )
     }
 
+    /**
+     * Admin-only. Deletes a position. Everything that referenced it goes with it, and none of that is
+     * this method's work any more (ADR-0026): members assigned to it become Unassigned via
+     * `member_profiles`' ON DELETE SET NULL, and the position drops out of every event type's roster
+     * default and every event's roster override via those tables' ON DELETE CASCADE. Deleting is
+     * destructive by design — the admin UI warns what it is about to touch, using [positionUsage].
+     */
     fun deletePosition(callerId: UserId, teamId: TeamId, id: PositionId) {
         authorizationService.requireAdmin(callerId, teamId)
         if (!positionRepository.exists(id)) throw PositionNotFoundException(id)

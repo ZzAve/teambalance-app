@@ -1,5 +1,22 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 
+/**
+ * Real e2e: the **memberless-team handover** (ADR-0024 §5, issue #240). A Platform Admin creates a
+ * team with no members, enters it via act-as, and hands it over with a single-use ADMIN invite link;
+ * the recipient clicks the link and lands as **Admin** of the prepared team.
+ *
+ * Justified under the PR gate as a genuinely new seam: **acceptance grants ADMIN**. The login,
+ * attendance and existing invite flows only ever add a plain User — a link that makes the accepter an
+ * Admin of a team they had no prior relationship to is a new auth path, and it is the only path by
+ * which a memberless team gets its first Admin. (The act-as write itself is already covered by
+ * act-as.spec.ts; this spec exercises the create-memberless → handover-link → accept-as-admin chain
+ * around it.)
+ *
+ * Idempotent across warm-DB re-runs: the team slug and the recipient email are per-run unique, so each
+ * run provisions a fresh team and a freshly-teamless recipient (magic-link verify creates the user).
+ * Runs as platform2@example.com so it never races act-as.spec.ts for platform@example.com's token.
+ */
+
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 const RUN = Date.now()
 const PLATFORM_EMAIL = 'platform2@example.com'
@@ -10,6 +27,11 @@ const BASE_URL = 'http://localhost:5173'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
+/**
+ * Signs an email in through the real magic-link flow, leaving the session on `page`. The final
+ * `/auth/verify` is a page navigation, so the caller must wait for the app to settle (a `toHaveURL`)
+ * before relying on the session — used for the interactive Platform Admin flow below.
+ */
 async function signIn(page: Page, email: string) {
   const requested = await page.request.post('/api/auth/magic-link/request', { data: { email } })
   expect(requested.status()).toBe(202)
@@ -19,6 +41,12 @@ async function signIn(page: Page, email: string) {
   await page.goto(`/auth/verify?token=${token}`)
 }
 
+/**
+ * Establishes a session on a browser context via the API — POST verify directly rather than through
+ * the verify page — so it is synchronous: the cookie is set the moment this returns, and any page in
+ * the context is immediately authenticated. Used for the recipient contexts, whose very next action is
+ * opening the invite link (which auto-accepts only for an already-authenticated visitor).
+ */
 async function authViaApi(context: BrowserContext, email: string) {
   const requested = await context.request.post('/api/auth/magic-link/request', { data: { email } })
   expect(requested.status()).toBe(202)
@@ -56,6 +84,9 @@ test('a Platform Admin creates a memberless team, preps it, and hands it over as
   const handoverUrl = await page.getByLabel('Admin handover link').inputValue()
   expect(handoverUrl).toContain('/invite/')
 
+  // 6. The recipient — a brand-new, teamless user in their own browser context — authenticates, then
+  //    opens the handover link. A direct /invite/$token visit auto-accepts for an authenticated
+  //    visitor, so the session must be established first (authViaApi is synchronous).
   const recipientContext = await browser.newContext({ baseURL: BASE_URL })
   try {
     await authViaApi(recipientContext, RECIPIENT_EMAIL)

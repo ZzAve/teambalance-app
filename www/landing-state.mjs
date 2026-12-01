@@ -25,6 +25,7 @@ export const answer = (state, ev, a) => {
 
 export const showOldWay = (state) => ({ ...state, quiet: false })
 
+// copy: { idle, oldBack, '<event>_<answer>': sentence }
 export const statusText = (state, copy) => {
   if (!state.last) return copy.idle
   if (!state.quiet) return copy.oldBack

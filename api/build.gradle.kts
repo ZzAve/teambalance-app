@@ -152,6 +152,10 @@ tasks.named<ProcessAot>("processAot") {
     systemProperty("spring.profiles.active", "prod")
 }
 
+// The ITs run without spring.aot.enabled, so the AOT code the plugin generates for every test context
+// would only be compiled and never used. Generating it boots each test context once more (~45 s in CI).
+tasks.named("processTestAot") { enabled = false }
+
 // Applying the AOT plugin puts the `aot` source-set output on the main runtime classpath, which
 // drags `processAot` (a prod-profile run) into `bootRun`'s task graph — so every local `make api`
 // would pay AOT processing even though bootRun launches the plain (non-AOT) main classes under the

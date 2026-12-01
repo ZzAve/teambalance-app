@@ -214,10 +214,11 @@ class JooqTeamMemberRepositoryAdapter(
             if (role != Role.ADMIN) requireAnotherAdmin(teamId, userId)
             setRole(teamId, userId, role)
         }
-        writeProfile(userId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
+        // team_members before member_profiles, the same order as deactivate, so the two cannot deadlock.
         if (markOnboardedAt != null) {
             markOnboarded(teamId, userId, markOnboardedAt)
         }
+        writeProfile(userId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
     }
 
     override fun markOnboarded(teamId: TeamId, userId: UserId, at: Instant) {

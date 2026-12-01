@@ -82,7 +82,9 @@ abstract class TeamBalanceIT : FunSpec() {
                     pool.hikariPoolMXBean.softEvictConnections()
                     admin(pool, db) { st ->
                         st.execute("DROP DATABASE IF EXISTS \"$template\"")
-                        st.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()")
+                        st.execute(
+                            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$db' AND pid <> pg_backend_pid()",
+                        )
                         st.execute("CREATE DATABASE \"$template\" TEMPLATE \"$db\"")
                     }
                 } else {

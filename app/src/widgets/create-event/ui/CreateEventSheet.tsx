@@ -6,6 +6,7 @@ import { useEventTypes } from '@shared/api/event-types'
 import { usePositions } from '@shared/api/positions'
 import { useSeason } from '@shared/api/season'
 import { useCreateEvent, type EventInput } from '@shared/api/events'
+import { useOpenFormHold } from '@shared/lib/open-forms'
 import {
   RecurringCreateError,
   useCreateRecurringEvents,
@@ -23,6 +24,7 @@ export function CreateEventSheet() {
   const { data: season } = useSeason()
   const createEvent = useCreateEvent()
   const createSeries = useCreateRecurringEvents()
+  useOpenFormHold(mode !== 'closed')
 
   const today = new Date().toLocaleDateString('en-CA') // 'YYYY-MM-DD' in the local zone
 

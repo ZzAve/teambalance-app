@@ -7,6 +7,7 @@ import { useUpdateEvent, type Event, type EventDetail } from '@shared/api/events
 import { useEventTypes } from '@shared/api/event-types'
 import { usePositions } from '@shared/api/positions'
 import { useResetAttendance } from '@shared/api/attendances'
+import { useOpenFormHold } from '@shared/lib/open-forms'
 import { EditEventDialogView } from './EditEventDialogView'
 
 interface EditEventDialogProps {
@@ -18,6 +19,7 @@ interface EditEventDialogProps {
 export function EditEventDialog({ event, siblings = [] }: EditEventDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  useOpenFormHold(open)
   // Archived types included: an event may hold one that was archived without migration, and the
   // picker must still be able to show the type this event actually has. The View narrows the
   // choices back down to the active ones plus that.

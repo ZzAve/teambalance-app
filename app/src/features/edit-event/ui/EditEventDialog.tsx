@@ -28,8 +28,16 @@ export function EditEventDialog({ event, siblings = [] }: EditEventDialogProps) 
   const updateEvent = useUpdateEvent()
   const resetAttendance = useResetAttendance()
 
+  // Held open while saving, so the save's success closes the dialog it came from; a close drops the
+  // error so a reopen starts clean.
+  const onOpenChange = (next: boolean) => {
+    if (!next && updateEvent.isPending) return
+    setOpen(next)
+    if (!next) updateEvent.reset()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" className="flex-1">
           <Pencil size={15} />
@@ -52,6 +60,7 @@ export function EditEventDialog({ event, siblings = [] }: EditEventDialogProps) 
               onSuccess: () => {
                 if (resetResponses) resetAttendance.mutate(event.id)
                 setOpen(false)
+                updateEvent.reset()
               },
             })
           }

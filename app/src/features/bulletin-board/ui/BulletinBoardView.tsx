@@ -210,7 +210,15 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        // Held open while saving, so this save's success can only close this sheet.
+        if (!next && saving) return
+        if (!next) setFailed(false)
+        onOpenChange(next)
+      }}
+    >
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{isEdit ? t('bulletin.editPost') : t('bulletin.newPost')}</SheetTitle>

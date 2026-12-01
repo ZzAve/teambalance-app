@@ -33,8 +33,15 @@ export function DeleteEventDialog({ eventId, title, siblings = [] }: DeleteEvent
 
   const isSeries = siblings.length > 1
 
+  // Held open while deleting; a close drops the error so a reopen starts clean.
+  const onOpenChange = (next: boolean) => {
+    if (!next && deleteEvent.isPending) return
+    setOpen(next)
+    if (!next) deleteEvent.reset()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <Button
         variant="outline"
         className="flex-1 border-red/30 text-red-ink hover:bg-red/5 hover:text-red-ink"
@@ -58,7 +65,7 @@ export function DeleteEventDialog({ eventId, title, siblings = [] }: DeleteEvent
           onDelete={(scope) =>
             deleteEvent.mutate({ id: eventId, scope }, { onSuccess: () => navigate({ to: routes.events }) })
           }
-          onCancel={() => setOpen(false)}
+          onCancel={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>

@@ -30,6 +30,10 @@ export function ReceiptButton({ paymentId, receiptVersion, name, amount }: Recei
         upload.reset()
         remove.mutate()
       }}
+      onDismissError={() => {
+        upload.reset()
+        remove.reset()
+      }}
     />
   )
 }

@@ -50,7 +50,7 @@ private class RecordingAttendanceRepo(private val rows: List<Attendance>) : Atte
     override fun findByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<Attendance> = error("unused")
     override fun save(attendance: Attendance): Attendance = error("unused")
     override fun saveAll(attendances: List<Attendance>): List<Attendance> = error("unused")
-    override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<EventId> = error("unused")
+    override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> = error("unused")
     override fun deleteByEventId(eventId: EventId) = error("unused")
 }
 

@@ -77,13 +77,15 @@ class JooqAttendanceRepositoryAdapter(
         return attendances
     }
 
-    // Returns exactly the rows deleted: a repeat finds nothing, so Undo is idempotent.
-    override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<EventId> {
+    // Returns exactly the rows deleted: a repeat finds nothing, so Undo is idempotent. Only rows [changedBy]
+    // still owns are deleted, so an answer someone else gave after the bulk attend survives the Undo.
+    override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> {
         if (eventIds.isEmpty()) return emptyList()
         return dsl.deleteFrom(ATTENDANCES)
             .using(EVENTS)
             .where(ATTENDANCES.EVENT_ID.eq(EVENTS.ID))
             .and(ATTENDANCES.USER_ID.eq(userId.value))
+            .and(ATTENDANCES.CHANGED_BY.eq(changedBy.value))
             .and(EVENTS.UUID.`in`(eventIds.map { it.value }))
             .returningResult(EVENTS.UUID)
             .fetch { EventId(it.value1()) }

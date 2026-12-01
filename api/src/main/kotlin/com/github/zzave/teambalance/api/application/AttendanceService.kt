@@ -104,16 +104,17 @@ class AttendanceService(
     }
 
     /**
-     * Undo for [bulkAttend]: deletes [userId]'s rows for [eventIds], returning those actually deleted.
+     * Undo for [bulkAttend]: deletes [userId]'s rows for [eventIds] that [changedBy] last wrote, returning
+     * those actually deleted. An answer someone else gave after the bulk attend is therefore kept.
      * It carries no non-destructive guard — that guard is what makes it necessary, since the rows Undo
      * must reach are precisely the ones a second POST would now skip. The caller hands back only the
      * ids [bulkAttend] reported creating, so a deliberate answer is never in range; repeating it finds
      * nothing and is therefore idempotent.
      */
-    fun bulkUndo(teamId: TeamId, userId: UserId, eventIds: List<EventId>): List<EventId> {
+    fun bulkUndo(teamId: TeamId, userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> {
         authorizationService.requireMember(userId, teamId)
         if (eventIds.isEmpty()) return emptyList()
-        return attendanceRepository.deleteByUserIdAndEventIds(userId, eventIds)
+        return attendanceRepository.deleteByUserIdAndEventIds(userId, eventIds, changedBy)
     }
 
     /**

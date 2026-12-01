@@ -15,10 +15,11 @@ interface AttendanceRepository {
     fun saveAll(attendances: List<Attendance>): List<Attendance>
 
     /**
-     * Deletes one user's rows for [eventIds], returning the event ids actually deleted. Undo's
-     * reciprocal of [saveAll]: naturally idempotent, since a repeat simply finds nothing to delete.
+     * Deletes one user's rows for [eventIds] that [changedBy] last wrote, returning the event ids actually
+     * deleted. Undo's reciprocal of [saveAll]: naturally idempotent, since a repeat simply finds nothing to
+     * delete, and an answer someone else gave in between is left alone.
      */
-    fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<EventId>
+    fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId>
 
     fun deleteByEventId(eventId: EventId)
 }

@@ -80,6 +80,7 @@ class AttendanceController(
             teamId = currentTeamGateway.requireCurrentTeamId(),
             userId = request.body.userId.consumeUserId(),
             eventIds = request.body.eventIds.map { it.consumeEventId() },
+            changedBy = currentUserGateway.requireCurrentUserId(),
         )
         return BulkUndoAttend.Response200(BulkAttendanceResult(eventIds = deleted.map { it.produce() }))
     }

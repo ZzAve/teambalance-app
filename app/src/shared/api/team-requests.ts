@@ -32,7 +32,6 @@ export function toTeamRequestError(status: number, code: string | undefined): Te
 
 const bodyCode = (body: unknown) => (body as { code?: string } | undefined)?.code
 
-// 404 = the caller never asked: null, not an error.
 export function useMyTeamRequest() {
   return useQuery({
     queryKey: ['team-requests', 'mine'],

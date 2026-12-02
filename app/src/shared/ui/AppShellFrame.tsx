@@ -1,11 +1,6 @@
 import { createContext, use, useMemo, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 
-/**
- * The centred content column every in-shell page renders in. Exported so a story can host a
- * component in the same column the app does, which is what makes a wider viewport show the width
- * the component actually gets (up to the column's cap) rather than an unbounded stretch.
- */
 export const APP_COLUMN = 'mx-auto max-w-2xl px-4'
 
 interface PageHeaderSlot {
@@ -36,20 +31,10 @@ interface AppShellFrameProps {
   children: ReactNode
 }
 
-/**
- * The in-shell page frame: sticky header (the context bar, #505), an optional banner, the centred
- * `max-w-2xl` main column and the fixed bottom nav, which a left sidebar replaces from `lg` up. The header has a slot the page fills through the
- * PageHeader widget: a top-level page puts its title between the monogram and the team chip; a nested
- * page replaces both with its back link, title and actions. A page without a PageHeader gets the
- * monogram and the team chip only. The root route renders it around the router
- * outlet; the Storybook app-shell decorator renders the same frame around a page composite, so a
- * story's snapshot is the phone's actual screen rather than a floating component (ADR-0032 §3).
- */
 export function AppShellFrame({ teamSwitcher, banner, nav, sideNav, wide, children }: AppShellFrameProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [nested, setNested] = useState(false)
   const pageHeader = useMemo(() => ({ slot, setNested }), [slot])
-  // What the sidebar takes over from `lg` up: hidden there only when a sidebar is rendered.
   const lgHidden = sideNav ? 'lg:hidden' : ''
   const lgWide = wide ? 'lg:max-w-none' : ''
 
@@ -72,11 +57,6 @@ export function AppShellFrame({ teamSwitcher, banner, nav, sideNav, wide, childr
         </aside>
       )}
       <div className={sideNav ? 'lg:pl-60' : undefined}>
-        {/* The tab bar (BottomNav) is the primary nav below `lg`, the sidebar from `lg` up — the
-            header carries identity and the page's context, no nav links. Horizontal safe-area insets keep it clear of a landscape notch
-            now that viewport-fit=cover lets content into the inset region. Its height is fixed to
-            --header-height (global.css). Its row has the main column's width at every viewport, as the
-            tab bar does, so the back link and the title line up with the page under them. */}
         <header
           data-app-chrome="header"
           className="sticky top-0 z-40 h-[var(--header-height)] border-b border-border/40 bg-card/88 backdrop-blur-lg"
@@ -89,8 +69,8 @@ export function AppShellFrame({ teamSwitcher, banner, nav, sideNav, wide, childr
                 aria-label="TeamBalance"
                 className={`flex h-11 w-11 shrink-0 items-center justify-center md:w-auto md:px-2 ${lgHidden}`}
               >
-                {/* From md up the header has room for the full wordmark; below it, the monogram. */}
-                <span aria-hidden="true" className="hidden font-display text-title font-bold text-blue md:inline">
+                {/* Nudged down like a top-level PageHeader title, so the two Grandstander words share a baseline. */}
+                <span aria-hidden="true" className="relative top-[0.1em] hidden font-display text-title font-bold text-blue md:inline">
                   Team<span className="text-green">Balance</span>
                 </span>
                 {/* public/tb-monogram.svg drawn with theme tokens instead of its literal hexes, so the

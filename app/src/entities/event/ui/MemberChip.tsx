@@ -5,21 +5,6 @@ import { findSomeone, type LineupMember, type LineupState } from '../lib/lineup'
 import { ATTENDANCE_WORDS } from '../lib/attendance-words'
 import { useTranslation } from 'react-i18next'
 
-/**
- * A person in a lineup row: their colour, their first name, their answer.
- *
- * **Identity is the dot, state is the pill.** A single circle cannot carry both meanings at once —
- * a teammate whose avatar colour is gold read as "maybe" next to one whose was green — so the two
- * are split. The dot keeps the colour the team page and the attendee list already know them by; the
- * pill carries green / gold / red / neutral for the answer.
- *
- * **Chips sit apart, and are width-capped.** The position's box groups them, so they no longer
- * overlap. The name is capped near 16 characters and ellipsed past it; the full name stays in the
- * tooltip and the accessible name. Crowding is still absorbed by [OverflowChip].
- *
- * Presentational and prop-only (ADR-0017): the answer arrives as a prop and the tap is a callback.
- */
-
 const PILL: Record<LineupState, string> = {
   ATTENDING: 'bg-green/12 border-green/45 text-green-dark',
   MAYBE: 'bg-gold/20 border-gold/55 text-gold-dark',
@@ -78,12 +63,7 @@ export function MemberChip({ member, onSelect }: MemberChipProps) {
   )
 }
 
-/**
- * The rest of a crowded run, collapsed. Every avatar group this borrows from caps the visible items
- * and hands the remainder to a counter (Atlassian at four, Emplifi at five); doing the same here is
- * what lets [MemberChip] refuse to clip a name — the overflow goes somewhere rather than into the
- * letters.
- */
+/** The rest of a crowded run, collapsed. */
 export function OverflowChip({
   hidden,
   expanded,
@@ -111,9 +91,8 @@ export function OverflowChip({
 }
 
 /**
- * A row's required slots with nobody in them, one "+" per slot at chip height, so a gap sits *in*
- * the row rather than after it. One button for all of them: tapping looks for someone to fill the
- * Position, and the picker opens for it (#359). The purple matches the other Substitute controls.
+ * A row's required slots with nobody in them, one "+" per slot at chip height. One button for all
+ * of them: tapping looks for someone to fill the Position.
  */
 export function OpenSlotChip({
   positionLabel,
@@ -129,7 +108,6 @@ export function OpenSlotChip({
       type="button"
       onClick={onFind}
       aria-label={findSomeone(positionLabel)}
-      // The "+" keeps chip size; `tap-band` stretches the tap target to 44px each way (F7).
       className="tap-band after:-inset-x-1.5 flex flex-wrap items-center gap-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {Array.from({ length: openSlots }, (_, i) => (

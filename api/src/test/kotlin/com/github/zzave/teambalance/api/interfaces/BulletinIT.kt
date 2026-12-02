@@ -25,7 +25,6 @@ private const val ADMIN_USER_ID = "00500000-0000-0000-0000-000000000001"
 private const val MEMBER_USER_ID = "00500000-0000-0000-0000-000000000002"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
-/** The Bulletin Board end to end (ADR-0050): real rows in the tenant, and who may write them. */
 @AutoConfigureMockMvc
 class BulletinIT : TeamBalanceIT() {
 

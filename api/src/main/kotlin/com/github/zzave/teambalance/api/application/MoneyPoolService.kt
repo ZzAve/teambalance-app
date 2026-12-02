@@ -38,9 +38,6 @@ class MoneyPoolService(
     private val demoTeam: TeamId? = null,
 ) {
     /**
-     * Readable by any member. What Bunq answered ([MoneyPoolReader]) is remembered per team by [cache];
-     * the beer figures come from the current settings. Payments are attributed for [viewerId] (see [withMembers]).
-     *
      * The out-of-pocket expenses and the receipt versions are read after the cache, which holds only what Bunq
      * answered. They are listed in every state but Off: without a working connection the expenses are all there is.
      */
@@ -53,7 +50,6 @@ class MoneyPoolService(
             CachedMoneyPool(MoneyPool.Off, refreshing = false)
         }
         val pool = cached.pool.withBeerFigures(settings).withMembers(teamId, viewerId)
-        // A top-up goes to the connected account, the only shared view of the team's money (ADR-0048).
         val canTopUp = pool is MoneyPool.Connected && settings.topUpLink != null
         if (pool == MoneyPool.Off) return MoneyPoolOverview(pool, canTopUp, cached.refreshing)
 
@@ -72,7 +68,6 @@ class MoneyPoolService(
         )
     }
 
-    /** Whether the current team switched the money pool on; read by every member's navigation. */
     fun isEnabled(): Boolean = settingsRepository.get().enabled
 
     fun getSettings(callerId: UserId, teamId: TeamId): MoneyPoolSettings {
@@ -80,7 +75,6 @@ class MoneyPoolService(
         return settingsRepository.get()
     }
 
-    /** Admin-only. Replaces all settings; a null price or link clears it. In demo mode the link may not change. */
     fun updateSettings(callerId: UserId, teamId: TeamId, settings: MoneyPoolSettings): MoneyPoolSettings {
         authorizationService.requireAdmin(callerId, teamId)
         if (teamId == demoTeam && settings.bunqMeLink != settingsRepository.get().bunqMeLink) throw DemoTopUpLinkLockedException()

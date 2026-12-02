@@ -16,7 +16,6 @@ export interface SeriesPeek {
   hiddenCount: number
 }
 
-// Show at most this many occurrences inline before collapsing the middle into "+N more".
 const HEAD = 2
 const TAIL = 2
 
@@ -35,7 +34,6 @@ export function buildSeriesPeek(siblings: Event[], currentId: string): SeriesPee
 
   const entry = (e: Event): SeriesPeekEntry => ({ id: e.id, startTime: e.startTime, isCurrent: e.id === currentId })
 
-  // Short series: show every occurrence inline, no gap.
   if (sorted.length <= HEAD + TAIL) {
     return {
       total: sorted.length,

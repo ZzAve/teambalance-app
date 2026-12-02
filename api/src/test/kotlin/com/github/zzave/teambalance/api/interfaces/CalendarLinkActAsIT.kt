@@ -89,8 +89,6 @@ class CalendarLinkActAsIT : TeamBalanceIT() {
             ).andExpect(status().isForbidden).andExpect(jsonPath("$.code").value("ACT_AS_NOT_PERMITTED"))
         }
 
-        // The refusal is about the grant, not about the endpoint: an ordinary member in the same team
-        // is unaffected, which is what makes it a scoped rule rather than a switched-off feature.
         test("an ordinary member of the same team is unaffected") {
             enterActAs()
 

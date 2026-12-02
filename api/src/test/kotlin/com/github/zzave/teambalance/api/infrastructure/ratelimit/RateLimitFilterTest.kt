@@ -102,7 +102,6 @@ class RateLimitFilterTest : FunSpec({
 
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 200
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 429
-        // A different client IP has its own fresh allowance.
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.9").status shouldBe 200
     }
 
@@ -111,7 +110,6 @@ class RateLimitFilterTest : FunSpec({
 
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 200
         f.call(path = REQUEST_PATH, forwardedFor = "203.0.113.1").status shouldBe 429
-        // Exhausting request must not throttle verify.
         f.call(path = VERIFY_PATH, forwardedFor = "203.0.113.1").status shouldBe 200
     }
 
@@ -120,7 +118,6 @@ class RateLimitFilterTest : FunSpec({
         val alice = UUID.randomUUID()
         val bob = UUID.randomUUID()
 
-        // Same shared IP, but two different users each keep their own allowance.
         f.call(path = ACCEPT_PATH, forwardedFor = "203.0.113.1", userId = alice).status shouldBe 200
         f.call(path = ACCEPT_PATH, forwardedFor = "203.0.113.1", userId = alice).status shouldBe 429
         f.call(path = ACCEPT_PATH, forwardedFor = "203.0.113.1", userId = bob).status shouldBe 200

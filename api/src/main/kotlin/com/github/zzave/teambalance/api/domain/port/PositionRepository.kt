@@ -15,13 +15,10 @@ interface PositionRepository {
     /** All positions of the current tenant, ordered by label. */
     fun list(): List<Position>
 
-    /** Creates a new position and returns it. */
     fun create(label: PositionLabel): Position
 
-    /** Renames an existing position and returns the updated value. */
     fun rename(id: PositionId, label: PositionLabel): Position
 
-    /** Reclassifies a position as played or staffed and returns the updated value (#281). */
     fun setKind(id: PositionId, kind: PositionKind): Position
 
     /**
@@ -32,6 +29,5 @@ interface PositionRepository {
 
     fun findById(id: PositionId): Position?
 
-    /** True if [positionId] names a position of the current tenant. */
     fun exists(positionId: PositionId): Boolean
 }

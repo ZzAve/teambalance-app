@@ -15,7 +15,6 @@ describe('heroCountdown', () => {
   })
 
   it('rounds down, so a countdown never overstates how long you have', () => {
-    // 35 hours out is "1d", not "2d"; 23 hours out has not earned a day yet.
     expect(countdown(at(2026, 8, 11, 20, 0))).toEqual({ value: '1d', unit: 'away' })
     expect(countdown(at(2026, 8, 11, 8, 0))).toEqual({ value: '23h', unit: 'away' })
   })

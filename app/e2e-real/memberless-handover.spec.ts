@@ -63,27 +63,22 @@ test('a Platform Admin creates a memberless team, preps it, and hands it over as
   page,
   browser,
 }) => {
-  // 1. Teamless Platform Admin lands on the console.
   await signIn(page, PLATFORM_EMAIL)
   await expect(page).toHaveURL(/\/admin\/teams/, { timeout: 15_000 })
 
-  // 2. Create a team with NO members — the /admin form, no creation code.
   await page.getByLabel('Team name').fill(TEAM_NAME)
   await page.getByLabel('Team address').fill(TEAM_SLUG)
   await page.getByRole('button', { name: 'Create team' }).click()
   await expect(page.getByRole('status')).toContainText(TEAM_NAME, { timeout: 15_000 })
 
-  // 3. The new team shows up in the console list; enter it via act-as.
   const teamRow = page.getByRole('listitem').filter({ hasText: TEAM_NAME })
   await expect(teamRow).toBeVisible({ timeout: 15_000 })
   await teamRow.getByRole('button', { name: 'Enter' }).click()
   await expect(page).toHaveURL(new RegExp(`/t/${TEAM_SLUG}`), { timeout: 15_000 })
 
-  // 4. The zero-member state is real: the roster says so rather than showing an empty box.
   await page.goto(`/t/${TEAM_SLUG}/team`)
   await expect(page.getByText('No members yet.')).toBeVisible({ timeout: 15_000 })
 
-  // 5. Mint the single-use ADMIN handover link from the admin settings page (Virtual Member = ADMIN).
   await page.goto(`/t/${TEAM_SLUG}/team/settings/handover`)
   await page.getByRole('button', { name: 'Create admin handover link' }).click()
   const handoverUrl = await page.getByLabel('Admin handover link').inputValue()
@@ -98,7 +93,6 @@ test('a Platform Admin creates a memberless team, preps it, and hands it over as
     const recipient = await recipientContext.newPage()
     await recipient.goto(handoverUrl)
 
-    // 7. They land as ADMIN of the prepared team — the whole point: one link, and control is handed over.
     await expect(async () => {
       const me = await recipientContext.request.get('/api/auth/me')
       expect(me.ok()).toBeTruthy()
@@ -107,7 +101,6 @@ test('a Platform Admin creates a memberless team, preps it, and hands it over as
       expect(body.activeTeam?.slug).toBe(TEAM_SLUG)
     }).toPass({ timeout: 15_000 })
 
-    // 8. Single-use: a second person opening the same link gets nothing.
     const secondContext = await browser.newContext({ baseURL: BASE_URL })
     try {
       await authViaApi(secondContext, `handover-second-${RUN}@example.com`)
@@ -116,7 +109,6 @@ test('a Platform Admin creates a memberless team, preps it, and hands it over as
       await expect(second.getByText('Invite link invalid')).toBeVisible({ timeout: 15_000 })
       const me = await secondContext.request.get('/api/auth/me')
       const body = await me.json()
-      // Never became a member of the team.
       expect((body.teams ?? []).some((t: { slug: string }) => t.slug === TEAM_SLUG)).toBe(false)
     } finally {
       await secondContext.close()

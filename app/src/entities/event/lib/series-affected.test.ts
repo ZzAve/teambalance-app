@@ -3,8 +3,6 @@ import type { Event } from '@shared/api/events'
 import { makeEvent } from '@shared/testing/event-fixtures'
 import { buildAffectedPreview } from './series-affected'
 
-// Built from the shared fixture so a new field on the generated Event contract lands in one place.
-// Series logic reads only ids and times; the rest is here to satisfy the type.
 const event = (id: string, startTime: string): Event =>
   makeEvent({
     id,
@@ -16,7 +14,6 @@ const event = (id: string, startTime: string): Event =>
     attendanceSummary: { attending: 0, maybe: 0, absent: 0, notResponded: 0, roleBreakdown: [] },
   })
 
-// Four occurrences, deliberately out of order to prove chronological sorting.
 const siblings = [
   event('c', '2026-09-15T18:30:00Z'),
   event('a', '2026-09-01T18:30:00Z'),
@@ -46,7 +43,6 @@ describe('buildAffectedPreview', () => {
     const preview = buildAffectedPreview(siblings, 'b', 'THIS_AND_FOLLOWING')!
     expect(preview.affectedCount).toBe(3)
     expect(preview.nodes.filter((n) => n.affected).map((n) => n.id)).toEqual(['b', 'c', 'd'])
-    // The earlier occurrence is untouched.
     expect(preview.nodes.find((n) => n.id === 'a')!.affected).toBe(false)
   })
 

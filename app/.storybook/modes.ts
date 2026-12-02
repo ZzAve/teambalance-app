@@ -1,7 +1,7 @@
 // Chromatic modes (ADR-0032 §4-§5) and the Storybook viewport axis they share their widths with.
 //
 // A mode re-renders a story with globals and/or a browser viewport flipped: same args, same `play`,
-// one extra snapshot with its own baseline. Two axes live here:
+// one extra snapshot with its own baseline.
 //
 //   - viewport — the app is a single-column, mobile-first layout (`max-w-2xl` main container), so the
 //     phone width is the picture that matters. preview.ts applies `xs` globally, which means *every*

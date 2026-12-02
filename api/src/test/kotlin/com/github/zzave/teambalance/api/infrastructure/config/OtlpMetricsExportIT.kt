@@ -25,11 +25,6 @@ import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Boots the `prod` profile with the metrics push switched on, the way the live container is configured
- * through its environment, and receives the OTLP pushes on a local HTTP server in place of Scaleway
- * Cockpit. It proves the endpoint metrics arrive as one histogram per route template and status, with
- * the latency buckets from application.yml and the Cockpit token header from application-prod.yml.
- *
  * Two routes, because they are mapped in two ways: the calendar feed by a hand-written
  * `@GetMapping`, the calendar-link delete by the Wirespec-generated controller interface.
  */
@@ -89,7 +84,6 @@ class OtlpMetricsExportIT : TeamBalanceIT() {
         }
     }
 
-    /** Stands in for the Cockpit OTLP endpoint: records every pushed payload and its token header. */
     class OtlpReceiver {
         private val payloads = CopyOnWriteArrayList<ExportMetricsServiceRequest>()
         val tokens = CopyOnWriteArrayList<String?>()

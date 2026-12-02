@@ -7,7 +7,6 @@ interface MoneyPageViewProps {
   pool: ReactNode
 }
 
-/** The Money tab laid out (ADR-0032 §3): the page title over the team's money pool. */
 export function MoneyPageView({ pool }: MoneyPageViewProps) {
   const { t } = useTranslation()
   return (

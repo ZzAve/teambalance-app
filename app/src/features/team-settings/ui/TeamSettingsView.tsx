@@ -7,27 +7,14 @@ import type { SeasonInput } from '@shared/api/season'
 import { isSeasonConfigured, seasonChanged, validateSeasonRange, type SeasonBounds } from '../lib/season'
 
 interface TeamSettingsViewProps {
-  /** The saved season (the baseline the draft is compared against); defaults to an unset season. */
   season?: SeasonBounds
-  /** The season query is in flight — render the loading shell instead of the form. */
   isLoading?: boolean
-  /** The season query failed — render the error shell instead of the form. */
   isError?: boolean
   isSaving?: boolean
-  /** Backend error surfaced from the container (e.g. a rejected save), shown inline. */
   error?: string | null
   onSave: (bounds: SeasonInput) => void
 }
 
-/**
- * Presentational Team Settings UI — the complete section, heading and all: the season start/end
- * pickers. Owns only local draft state; the query + mutation live in the TeamSettings container.
- *
- * The load/error/data shells are props-driven (isLoading / isError) rather than lived in the
- * container, so every state — loading / error / unset / set / change-warning — renders purely from
- * props as a story (see TeamSettingsView.stories.tsx), with no network. Editing an already-configured
- * season surfaces a non-blocking warning — changing the window never moves or deletes existing events.
- */
 export function TeamSettingsView({ season = {}, isLoading, isError, isSaving, error, onSave }: TeamSettingsViewProps) {
   const { t } = useTranslation()
   const [start, setStart] = useState(season.start ?? '')
@@ -36,7 +23,6 @@ export function TeamSettingsView({ season = {}, isLoading, isError, isSaving, er
   const draft: SeasonBounds = { start, end }
   const rangeError = validateSeasonRange(draft)
   const dirty = seasonChanged(season, draft)
-  // Warn only once the user has actually changed a previously-meaningful window (or set/cleared one).
   const showWarning = dirty && (isSeasonConfigured(season) || isSeasonConfigured(draft))
 
   const handleSave = () => {

@@ -3,10 +3,7 @@ import { expect, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { WakeToast } from './WakeToast'
 
-// The cold-start notice. Prop-only: visibility and elapsed time are props, so it renders with no
-// query client. One gallery story (ADR-0032 §2) stacks hidden, waking and escalated; there are no
-// callbacks, so no Interactions story. `contain-layout` makes each box the containing block for the
-// `fixed` toast, as in UpdateToast.stories.
+// `contain-layout` makes each box the containing block for the `fixed` toast, as in UpdateToast.stories.
 const meta = {
   title: 'shared/ui/WakeToast',
   component: WakeToast,

@@ -3,7 +3,6 @@ import { expect, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { Avatar } from './avatar'
 
-// A stand-in photo that needs no network: a flat portrait as an inline SVG.
 const PHOTO =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
@@ -39,7 +38,6 @@ export const Data: Story = {
             <Avatar {...args} size="lg" photoUrl={PHOTO} />
           </div>
         ),
-        // A photo that cannot be fetched shows the initials, never a broken image.
         'Photo fails to load': <Avatar {...args} size="md" photoUrl="/no-such-photo.webp" />,
       }}
     />

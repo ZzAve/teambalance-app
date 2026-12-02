@@ -2,7 +2,6 @@ import { ApiError, apiErrorOf } from './api-error'
 
 const BUNQ_ME_PREFIX = 'https://bunq.me/'
 
-/** The in-app page the demo build opens instead of the pool's bunq.me page. */
 export const DEMO_TOP_UP_PATH = '/demo-top-up'
 
 /** The demo team's seeded link only has to look like a bunq.me page (the API and topUpUrlOf require it); nothing pays. */

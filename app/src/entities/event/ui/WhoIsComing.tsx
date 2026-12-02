@@ -3,11 +3,6 @@ import { SectionLabel } from '@shared/ui/SectionLabel'
 import { whoIsComing } from '../lib/roster-view'
 import { useTranslation } from 'react-i18next'
 
-/**
- * How many people are going, split into members playing, substitutes and each staff role. The
- * per-position verdicts live with the people in the attendee list below; this answers the other
- * question — who will actually be in the room. Chrome-free: the caller supplies the card.
- */
 export function WhoIsComing({ roster, staffRoles }: { roster: EventRoster; staffRoles?: { id: string; label: string }[] }) {
   const { t } = useTranslation()
   const { total, players, substitutes, staff } = whoIsComing(roster, staffRoles)

@@ -8,11 +8,6 @@ const SIZES = {
   lg: 'h-28 w-28 text-title',
 }
 
-/**
- * A person's avatar: their photo when there is one and it loads, else a deterministic colour circle (keyed on
- * userId) with their initials. Shared across every listing — the event attendee list and the team
- * roster — so one person reads the same everywhere. Colour + initials logic lives in @shared/lib/avatar.
- */
 export function Avatar({
   userId,
   name,
@@ -24,8 +19,6 @@ export function Avatar({
   size?: keyof typeof SIZES
   photoUrl?: string
 }) {
-  // The URL that failed to load, so a photo that cannot be fetched (offline, removed meanwhile)
-  // falls back to initials instead of a broken image; a new URL gets a fresh try.
   const [failedUrl, setFailedUrl] = useState<string>()
   if (photoUrl && photoUrl !== failedUrl) {
     // Decorative: every place an avatar appears also shows or labels the name.

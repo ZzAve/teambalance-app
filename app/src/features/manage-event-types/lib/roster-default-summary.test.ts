@@ -20,8 +20,6 @@ describe('rosterDefaultSummary', () => {
     expect(rosterDefaultSummary(req({ trackRoster: false }), POSITIONS)).toBe('No roster')
   })
 
-  // The state most easily mistaken for a bug: tracked, but nothing to fall short of. It has to say
-  // what it is rather than render as an empty cell.
   it('names the tracked-but-unrequired state explicitly', () => {
     expect(rosterDefaultSummary(req(), POSITIONS)).toBe('Tracked, nothing required')
   })
@@ -40,8 +38,6 @@ describe('rosterDefaultSummary', () => {
     expect(rosterDefaultSummary(req({ totalTarget: 8 }), POSITIONS)).toBe('8 total')
   })
 
-  // A target can outlive its position for the instant between the delete's two writes. The summary
-  // skips it rather than printing a raw uuid at an admin.
   it('skips a target whose position no longer exists', () => {
     const r = req({ positionTargets: [{ positionId: 'gone', count: 2 }, { positionId: 'p1', count: 1 }] })
     expect(rosterDefaultSummary(r, POSITIONS)).toBe('1 Setter')

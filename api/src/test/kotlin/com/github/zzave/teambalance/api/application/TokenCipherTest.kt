@@ -15,7 +15,6 @@ import javax.crypto.AEADBadTagException
 
 private fun key(seed: Byte) = Base64.getEncoder().encodeToString(ByteArray(32) { seed })
 
-// Named in every rejection message so an operator is told which of the sibling keys is misconfigured.
 private const val PROPERTY = "teambalance.invitation.token-encryption-key"
 
 class TokenCipherTest : FunSpec({
@@ -46,8 +45,6 @@ class TokenCipherTest : FunSpec({
         shouldThrowAny { TokenCipher.fromBase64Key(key(2), PROPERTY).decrypt(encrypted, aadA) }
     }
 
-    // GCM authenticates, so a tampered row fails loudly instead of yielding a token that would then
-    // be handed to an admin as if it were the real link.
     test("a tampered ciphertext fails to decrypt") {
         val raw = Base64.getDecoder().decode(cipher.encrypt(token, aadA).value)
         raw[raw.lastIndex] = (raw[raw.lastIndex] + 1).toByte()
@@ -55,8 +52,6 @@ class TokenCipherTest : FunSpec({
         shouldThrowAny { cipher.decrypt(EncryptedToken(Base64.getEncoder().encodeToString(raw)), aadA) }
     }
 
-    // The point of the AAD: a value copied into another team's row must not open there, even though the
-    // key is the same.
     test("a token encrypted for one team cannot be decrypted with another team's AAD") {
         val encrypted = cipher.encrypt(token, aadA)
 
@@ -75,8 +70,6 @@ class TokenCipherTest : FunSpec({
         aadA.contentEquals(aadB) shouldBe false
     }
 
-    // Same key, same team: a value made for one purpose must not open as the other, so a Context put in the grant
-    // column (or a grant in the Context column) is not read as the other.
     test("a value made for one purpose of a team does not open as the other purpose of the same team") {
         val grantAad = TokenCipher.aadOf(teamA, Purpose.BUNQ_GRANT)
         val contextAad = TokenCipher.aadOf(teamA, Purpose.BUNQ_API_CONTEXT)
@@ -98,7 +91,6 @@ class TokenCipherTest : FunSpec({
             "invite-link:11111111-1111-1111-1111-111111111111".toByteArray(Charsets.UTF_8)
     }
 
-    // The invite and calendar links stored before #465 were made without any AAD (issue #465).
     test("rebindLegacy re-encrypts a value made without any AAD so it opens with the AAD and no longer without") {
         val stored = legacyEncrypt(ByteArray(32) { 1 }, token)
 
@@ -118,8 +110,6 @@ class TokenCipherTest : FunSpec({
         shouldThrow<AEADBadTagException> { cipher.rebindLegacy(cipher.encrypt(token, aadB), aadA) }
     }
 
-    // A mis-sized key is a deployment mistake; it must surface at startup, not on an admin's first
-    // click.
     test("a key of the wrong length is rejected when the cipher is built") {
         shouldThrow<IllegalArgumentException> {
             TokenCipher.fromBase64Key(Base64.getEncoder().encodeToString(ByteArray(16)), PROPERTY)

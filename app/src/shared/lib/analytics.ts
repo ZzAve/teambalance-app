@@ -29,7 +29,6 @@ interface Match {
   globalNotFound?: boolean
 }
 
-/** The part of the TanStack router that the analytics needs. */
 export interface PageviewRouter {
   state: { matches: readonly Match[] }
   subscribe: (type: 'onResolved', fn: (event: { pathChanged: boolean }) => void) => () => void

@@ -15,8 +15,6 @@ describe('teamSlugFromPath', () => {
     expect(teamSlugFromPath('/create-team')).toBeNull()
   })
 
-  // A near-miss must not be read as a Team: `/team` is a legacy path and `/t/` names no Team at all.
-  // Getting this wrong would send the route gate off to switch to a Team called "eam".
   it('is null for near-misses', () => {
     expect(teamSlugFromPath('/team')).toBeNull()
     expect(teamSlugFromPath('/team/settings')).toBeNull()
@@ -44,8 +42,6 @@ describe('teamRoutes', () => {
     expect(routes.getStarted).toBe('/t/setpoint-vt/get-started')
   })
 
-  // Without a Team in the URL there is no team-scoped destination to name; `/` is the dispatcher
-  // that resolves the Active Team and redirects into it.
   it('collapses to the dispatcher when no Team is in scope', () => {
     const routes = teamRoutes(null)
     expect(routes.events).toBe('/')
@@ -62,16 +58,12 @@ describe('teamRoutes', () => {
     expect(teamSlugFromPath(teamRoutes('setpoint-vt').teamSettings)).toBe('setpoint-vt')
   })
 
-  // Profile is no longer a team-scoped destination — it moved to the team-independent /account
-  // (ADR-0027 §1), so teamRoutes must not name it any more.
   it('no longer names a team-scoped profile destination', () => {
     expect('profile' in teamRoutes('setpoint-vt')).toBe(false)
   })
 })
 
 describe('ACCOUNT_PATH', () => {
-  // The Account tab is a constant, team-independent route (ADR-0027 §1) — never built from a slug —
-  // so the BottomNav Profile tab and the /account route can both reference the same literal.
   it('is the team-independent /account route', () => {
     expect(ACCOUNT_PATH).toBe('/account')
     expect(teamSlugFromPath(ACCOUNT_PATH)).toBeNull()

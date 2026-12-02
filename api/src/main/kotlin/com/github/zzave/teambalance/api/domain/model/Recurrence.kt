@@ -4,7 +4,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
-/** Materialization frequency for a recurring series (ADR-0014). No monthly / arbitrary interval. */
 enum class RecurrenceFrequency { WEEKLY, BIWEEKLY }
 
 /**
@@ -58,7 +57,6 @@ data class Recurrence(
     }
 
     companion object {
-        /** A single batch may materialize at most this many occurrences (ADR-0014). */
         const val MAX_OCCURRENCES = 200
 
         private const val WEEKLY_STEP_DAYS = 7L

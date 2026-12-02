@@ -33,7 +33,6 @@ class DemoTeamSeeder(
         if (enabled) seed()
     }
 
-    /** Also called by [DemoResetAdapter] after it has rebuilt the platform schema. */
     fun seed() {
         log.info("Seeding demo team 'VC De Smashers' and its tenant schema")
         tenantProvisioningGateway.provisionTenant(SchemaName(DemoPersona.SCHEMA))

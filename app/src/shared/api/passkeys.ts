@@ -42,7 +42,6 @@ async function postJson(path: string, body?: unknown): Promise<Response> {
   return res
 }
 
-/** The message key for a failed ceremony. Pure, so the browser's error names are unit-tested. */
 export function passkeyErrorKey(
   error: unknown,
 ): 'passkeys.error.cancelled' | 'passkeys.error.alreadyRegistered' | 'passkeys.error.failed' {
@@ -67,7 +66,6 @@ export function usePasskeys() {
   })
 }
 
-/** Registers a passkey on this device for the signed-in person. */
 export function useRegisterPasskey() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -145,7 +143,6 @@ export async function forgetIfUnknownPasskey(
   if (rpId && api?.signalUnknownCredential) await api.signalUnknownCredential({ rpId, credentialId }).catch(() => undefined)
 }
 
-// "Not now" on the add-a-passkey prompt is a taste of this device, not state the server acts on (ADR-0045, ADR-0030).
 export const passkeyPromptDismissedKey = appPreferenceKey('passkey-prompt-dismissed')
 
 export const isPasskeyPromptDismissed = (storage: PreferenceStorage | null) =>

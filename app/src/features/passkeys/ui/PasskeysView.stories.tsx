@@ -3,8 +3,6 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { PasskeysView } from './PasskeysView'
 
-// ADR-0032 cap: Data carries the pixels, Shells the loading/empty/error/busy/unsupported states as props,
-// Interactions proves the wiring (add, and remove behind the confirmation).
 const PASSKEYS = [
   { id: 'abc', label: 'This device', createdAt: '2026-05-01T10:00:00Z', lastUsedAt: '2026-06-01T10:00:00Z' },
   { id: 'def', label: 'Security key', createdAt: '2026-05-02T10:00:00Z', lastUsedAt: undefined },
@@ -44,7 +42,6 @@ export const Shells: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText('No passkeys yet.')[0]).toBeInTheDocument()
     await expect(canvas.getByText('This browser does not support passkeys.')).toBeInTheDocument()
-    // A removal in flight disables Add without claiming to wait for the device.
     await expect(within(canvas.getByRole('region', { name: 'Removing' })).getByRole('button', { name: 'Add a passkey' })).toBeDisabled()
     await expect(canvas.getByRole('alert')).toHaveTextContent('That did not work. Try again.')
   },

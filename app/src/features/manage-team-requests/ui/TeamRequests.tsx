@@ -6,7 +6,6 @@ import {
 } from '@shared/api/team-requests'
 import { TeamRequestsView } from './TeamRequestsView'
 
-/** Container: wires the admin queries and mutations to the View; a refetch follows each decision. Covered by IT, not a story (ADR-0017). */
 export function TeamRequests() {
   const { data, isLoading, error } = useTeamRequests()
   const approve = useApproveTeamRequest()

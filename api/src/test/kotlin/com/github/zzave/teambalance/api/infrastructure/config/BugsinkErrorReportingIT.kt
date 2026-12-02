@@ -32,13 +32,6 @@ import java.util.zip.GZIPInputStream
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Boots the `prod` profile with a Bugsink DSN, the way the live container is configured through its
- * environment, and receives the Sentry SDK's envelopes on a local HTTP server in place of Bugsink. It
- * proves that an unhandled exception and an ERROR log line become events with the environment, the
- * release and the OTel trace ID of the request, without user data or request secrets, and that a
- * domain exception mapped to a 4xx does not.
- */
 @AutoConfigureMockMvc
 @ProdWithTelemetryReceivers
 class BugsinkErrorReportingIT : TeamBalanceIT() {
@@ -156,7 +149,6 @@ class BugsinkErrorReportingIT : TeamBalanceIT() {
         }
     }
 
-    /** Stands in for Bugsink: records the event items of every envelope the Sentry SDK posts. */
     class EnvelopeReceiver {
         private val received = CopyOnWriteArrayList<JsonNode>()
         private val json = JsonMapper.builder().build()

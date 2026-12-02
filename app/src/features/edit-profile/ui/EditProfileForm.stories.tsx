@@ -4,14 +4,6 @@ import type { Position } from '@shared/api/positions'
 import { Stack } from '@shared/testing/stack'
 import { EditProfileForm } from './EditProfileForm'
 
-// EditProfileForm is the presentational form behind the /profile route container. It owns only the
-// text field, the position picker + inline validation; the member query and update mutation stay in
-// the container, so every state (default, editing, saving, name-taken, position) renders from props.
-//
-// Three stories (ADR-0032 §1): Data is the one live instance — no positions defined for the team, so
-// no picker shows. Shells stacks the saving / name-taken / position-required / position-preselected
-// states in one frame. Interactions keeps every onSubmit spy assertion — plus the editing and
-// position-picking gestures that lead up to it — in a multi-step play.
 const POSITIONS: Position[] = [
   { id: 'p1', label: 'Setter', kind: 'PLAYING' },
   { id: 'p2', label: 'Libero', kind: 'PLAYING' },
@@ -36,7 +28,6 @@ type Story = StoryObj<typeof meta>
 export const Data: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Display name')).toHaveValue('Ada Lovelace')
-    // No positions defined for the team → no picker is shown.
     await expect(canvas.queryByLabelText('Position')).not.toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled()
   },
@@ -48,10 +39,7 @@ export const Shells: Story = {
       items={{
         Saving: <EditProfileForm {...args} isSaving />,
         'Name taken': <EditProfileForm {...args} errorCode="NAME_TAKEN" />,
-        // Required-when-available: the team defines positions but this member has none yet, so the
-        // picker shows and Save stays disabled until one is picked.
         'Position required': <EditProfileForm {...args} positions={POSITIONS} currentPositionId={null} />,
-        // A member with an existing position: the picker is preselected.
         'Position preselected': <EditProfileForm {...args} positions={POSITIONS} currentPositionId="p1" />,
       }}
     />
@@ -76,9 +64,6 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1). Three instances: the default form (editing
-// the name, then saving), and the required/preselected position configurations, each proving onSubmit
-// carries the right (name, positionId) pair.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
@@ -93,8 +78,6 @@ export const Interactions: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    // Editing leaves the form structurally identical to Data — the field value and Save's enabled
-    // state are the only visible change.
     const nameField = region('Default').getByLabelText('Display name')
     await userEvent.clear(nameField)
     await userEvent.type(nameField, 'Grace Hopper')
@@ -110,7 +93,6 @@ export const Interactions: Story = {
     await userEvent.click(requiredSave)
     await expect(args.onSubmit).toHaveBeenLastCalledWith('Ada Lovelace', 'p2', null)
 
-    // Preselected: submitting carries the id already chosen, with no picker interaction needed.
     await userEvent.click(region('Position preselected').getByRole('button', { name: 'Save' }))
     await expect(args.onSubmit).toHaveBeenLastCalledWith('Ada Lovelace', 'p1', null)
   },

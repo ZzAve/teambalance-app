@@ -7,8 +7,8 @@ export type RequestTeamState =
   | { kind: 'rejected'; reason: string | undefined }
 
 /**
- * What the request card shows for the caller's latest request (ADR-0047). An APPROVED request without
- * a `creationCode` has been used or has lapsed, so the person may ask again: the form.
+ * An APPROVED request without a `creationCode` has been used or has lapsed, so the person may ask
+ * again: the form.
  */
 export function deriveRequestTeamState(request: TeamRequest | null | undefined): RequestTeamState {
   if (!request) return { kind: 'form' }

@@ -24,15 +24,13 @@ import java.security.MessageDigest
  * The match is on the DECODED, NORMALIZED path (the same one the servlet container routes on), not
  * the raw request URI, so equivalent spellings — `//internal`, `/./internal`, a `%2e`-encoded prefix,
  * or `/internal/actuator/health/../metrics` — can't slip past the guard onto an internal handler.
- * `application-prod.yml` additionally narrows actuator exposure to `health`, so info/metrics are a
- * 404 there too — this filter is the defence-in-depth layer that also covers any future `/internal`.
  *
  * The `startup` timing endpoint is always registered/exposed (application.yml keeps it in the actuator
  * include list), but this guard is what decides whether it is reachable in prod. It is a perf-testing
  * tool gated behind `teambalance.startup.actuator.enabled` (default false): when the flag is set the guard
  * lets `/internal/actuator/startup` through so the live container's BufferingApplicationStartup boot-timing
  * tree is readable during a perf-test window; unsetting it closes the endpoint again. Spring relaxed binding
- * maps the env var TEAMBALANCE_STARTUP_ACTUATOR_ENABLED to the flag. Default: only `health` gets through. See #95.
+ * maps the env var TEAMBALANCE_STARTUP_ACTUATOR_ENABLED to the flag.
  *
  * The internal API key (`teambalance.internal.api-key`, env INTERNAL_API_KEY) opens the rest of the
  * `/internal` surface — the actuator's `info`/`metrics` — to a caller that presents the matching
@@ -64,7 +62,6 @@ class InternalEndpointGuardFilter(
         val isInternal = path == INTERNAL_PREFIX || path.startsWith("$INTERNAL_PREFIX/")
         val normalized = path.removeSuffix("/")
         val isHealth = normalized == HEALTH_PATH
-        // Perf-testing allowance: only open the startup timing endpoint while the flag is set.
         val isStartupProbe = startupActuatorEnabled && normalized == STARTUP_PATH
         val isAllowed = isHealth || isStartupProbe || hasValidApiKey(request)
         if (isInternal && !isAllowed) {
@@ -82,16 +79,11 @@ class InternalEndpointGuardFilter(
     }
 
     private companion object {
-        // The private namespace convention. `/internal/actuator` (application.yml
-        // management.endpoints.web.base-path) lives under it; a future admin surface would too.
         const val INTERNAL_PREFIX = "/internal"
         const val HEALTH_PATH = "/internal/actuator/health"
 
-        // The buffered startup timing tree, readable from the live prod container only while the
-        // teambalance.startup.actuator.enabled flag is set (perf-testing window). See #95.
         const val STARTUP_PATH = "/internal/actuator/startup"
 
-        // Shared secret carrying access to the non-health `/internal` surface (deploy-time info probe).
         const val API_KEY_HEADER = "X-Internal-Api-Key"
     }
 }

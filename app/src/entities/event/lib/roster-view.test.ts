@@ -23,15 +23,10 @@ const pos = (
 
 const roster = (overrides: Partial<EventRoster>) => makeRoster(overrides)
 
-// These are the numbers→words/pips rules and nothing else. The *status* (state, openSlots) is the
-// server's, computed and tested in RosterFillTest — nothing here re-derives it.
 describe('rosterChip', () => {
   it('shows no chip when the roster is not tracked', () => {
     expect(rosterChip(NO_ROSTER)).toBeNull()
   })
-
-  // A tally has nothing to fall short of, so a chip would invent a judgement nobody asked for. It
-  // still differs from "off": the panel opens.
 
   it('reads "Lineup set" when every targeted position is covered', () => {
     const covered = [pos('Setter', 2, 2), pos('Libero', 1, 1)]
@@ -49,11 +44,7 @@ describe('rosterChip', () => {
     })
   })
 
-  // Critical is not "more of the same shortfall": a position has nobody, and that is what the chip
-  // says. The count of open slots is the wrong news here — Setter being two short is not why this
-  // event needs chasing now.
   it('names the missing position rather than the open-slot count when a position has nobody', () => {
-    // Libero at zero is what makes it critical; Setter's two missing bring openSlots to three.
     const criticalBy3 = [pos('Setter', 3, 1), pos('Libero', 1, 0)]
     expect(rosterChip(roster({ state: 'CRITICAL', openSlots: 3, positions: criticalBy3 }))).toEqual({
       text: 'Missing a position',
@@ -68,9 +59,6 @@ describe('rosterChip', () => {
     )
   })
 
-  // WCAG 1.4.1 (#313). Before this, both states read "3 spots open" and only gold-vs-red told them
-  // apart — unavailable to anyone who cannot distinguish the two, and absent from the accessible
-  // name entirely. The words, not the tone, must carry the difference.
   it('distinguishes critical from merely short by text, not only by tone', () => {
     const short = rosterChip(roster({ state: 'SPOTS_OPEN', openSlots: 3, positions: [pos('Setter', 3, 0)] }))
     const critical = rosterChip(roster({ state: 'CRITICAL', openSlots: 3, positions: [pos('Setter', 3, 0)] }))
@@ -83,8 +71,6 @@ describe('rosterChip', () => {
   })
 
   it('reads as a headcount when only a total is set', () => {
-    // No position carries a target, which is the only way the headcount can be the driving axis —
-    // so openSlots here is the headcount shortfall, not a sum over rows.
     const counts = { positions: [], totalAttending: 10, totalTarget: 12 }
     expect(rosterChip(roster({ state: 'HEADCOUNT_SHORT', openSlots: 2, ...counts }))).toEqual({
       text: '2 more needed · 10/12',
@@ -106,7 +92,6 @@ describe('rosterRows', () => {
     expect(row.tone).toBe('short')
   })
 
-  // Every pip empty AND nobody attending is the alarm case, distinct from merely short.
   it('marks every pip missing when the position has nobody', () => {
     const [row] = rosterRows(roster({ positions: [pos('Libero', 2, 0)] }))
     expect(row.pips).toEqual(['missing', 'missing'])
@@ -116,7 +101,6 @@ describe('rosterRows', () => {
 
   it('fills every pip and reports the surplus when over-filled', () => {
     const [row] = rosterRows(roster({ positions: [pos('Setter', 2, 5)] }))
-    // The surplus gets no pips of its own — it is the "+N", not extra slots the team asked for.
     expect(row.pips).toEqual(['filled', 'filled'])
     expect(row.surplus).toBe(3)
     expect(row.tone).toBe('covered')
@@ -130,7 +114,6 @@ describe('rosterRows', () => {
     expect(row.tone).toBeNull()
   })
 
-  // The server already ordered and filtered them; the panel must not reshuffle.
   it('keeps the order the server sent', () => {
     const r = roster({ positions: [pos('Zeta', 1, 1), pos('Alpha', 1, 1)] })
     expect(rosterRows(r).map((row) => row.label)).toEqual(['Zeta', 'Alpha'])
@@ -177,7 +160,6 @@ describe('whoIsComing', () => {
   })
 })
 
-// ADR-0043: the chip words in the Dutch UI.
 describe('rosterChip in Dutch', () => {
   afterEach(() => i18n.changeLanguage('en'))
 

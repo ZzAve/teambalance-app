@@ -33,7 +33,6 @@ describe('presetOf', () => {
     expect(presetOf(options({ attendanceStates: ['ATTENDING', 'MAYBE'], showAttendancePrefix: false }))).toBe('custom')
   })
 
-  // An explicit list of types is a choice neither preset makes: both serve every type (ADR-0040).
   it('is Custom for an explicit list of event types, whatever the states and prefix', () => {
     expect(presetOf(options({ eventTypeIds: ['training'] }))).toBe('custom')
     expect(
@@ -59,7 +58,6 @@ describe('PRESET_OPTIONS', () => {
 })
 
 describe('optionsOf', () => {
-  // The API sends an absent option as null, which the generated type calls undefined.
   const fromServer = (overrides: Record<string, unknown>) =>
     ({
       id: 'l1',

@@ -49,7 +49,6 @@ class PaymentAliasService(
     ): PaymentAlias {
         requireMayManage(callerId, teamId, ownerId)
         val stored = paymentAliasRepository.findByUser(ownerId).firstOrNull { it.id == id } ?: throw PaymentAliasNotFoundException(id)
-        // IllegalArgumentException is a 400 at the edge.
         require(!clearIban || iban.isNullOrBlank()) { "Send either a new IBAN or clearIban, not both" }
         val newIban = when {
             clearIban -> null

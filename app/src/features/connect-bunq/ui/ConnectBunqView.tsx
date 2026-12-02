@@ -32,10 +32,6 @@ interface ConnectBunqViewProps {
 const ERROR_CLASS = 'rounded-lg bg-card p-3 text-small text-red-ink'
 
 /**
- * Presentational "connect Bunq" section for the team settings: what connecting grants, a tick to
- * acknowledge it, and the Connect button that stays disabled until it is ticked. Owns only the tick and
- * whether a connected team has opened the form to connect another login. A connected team sees its
- * status and the account picker instead, with the form behind a text button.
  * A declined trip is the Admin's choice and reads as plain status; only a failure is an alert. The
  * status line is mounted before it has anything to say; when the page was opened by Bunq's return the
  * result also takes focus, so a screen reader reads it even though it arrived with the page.

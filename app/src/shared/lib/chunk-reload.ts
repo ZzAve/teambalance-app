@@ -10,14 +10,8 @@
  * fall through to the router's error fallback instead of looping forever.
  */
 
-/** Sentinel key: set once per tab session after we've reloaded for a chunk error. */
 const CHUNK_RELOAD_SENTINEL = 'tb-chunk-reload'
 
-/**
- * Pure decision: reload once when we haven't yet this session; otherwise the fresh shell also
- * failed, so fall back rather than loop. The window/sessionStorage/reload wiring around this is thin
- * and covered by manual verification; this is the irreducible logic.
- */
 export function shouldReloadForChunkError(sentinelPresent: boolean): 'reload' | 'fallback' {
   return sentinelPresent ? 'fallback' : 'reload'
 }
@@ -44,12 +38,6 @@ function sentinelPresent(): boolean {
   }
 }
 
-/**
- * Wire the chunk-error recovery at app bootstrap. Listens for Vite's `vite:preloadError` (dispatched
- * by the built-in preload helper when a lazy chunk fails to load). On the first failure this session
- * it sets the sentinel and reloads to the fresh shell; on a second it clears the sentinel and lets
- * the router's `defaultErrorComponent` render the retry fallback.
- */
 export function installChunkErrorHandler(): void {
   window.addEventListener('vite:preloadError', (event) => {
     // We own the recovery — suppress Vite's default (which rethrows the rejection).

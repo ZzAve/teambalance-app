@@ -13,7 +13,6 @@ import jakarta.servlet.http.HttpSession
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 
-// Runs in the SecurityFilterChain right after SessionUserContextFilter (see SecurityConfig).
 @Component
 class SessionTenantContextFilter(
     private val activeTeamService: ActiveTeamService,
@@ -44,21 +43,12 @@ class SessionTenantContextFilter(
     /**
      * Act-as is asked first, and its answer is final — including when it is "the box ran out".
      *
-     * That ordering is the whole expiry mechanism. Schema and team id are memoized on the session as
-     * a pair and **a hit is not re-verified**, so an act-as grant that resolved through the memo like
-     * an ordinary membership would keep routing for the four-week life of the session (ADR-0015) and
-     * become the standing property ADR-0024 §2 forbids. A lapsed grant therefore also clears the memo
+     * That ordering is the whole expiry mechanism. A lapsed grant therefore also clears the memo
      * and resolves to *no tenant* — fail-safe, because a Platform Admin is structurally teamless
      * (ADR-0024 §3) and `TenantContext` routes no-tenant to a schema that intentionally does not exist.
      *
-     * For everyone else (the overwhelming majority) nothing changed: since ADR-0023 §2 the memo decides
-     * which Team the request is scoped to, so [ActiveTeamService] overwrites it on every switch; a
-     * missed overwrite is a cross-tenant read, not a slow request. A hit is not re-verified against
-     * `team_members`, so a Member removed mid-session keeps tenant reads until their session ends.
-     * Per-action authorization still runs every request.
-     *
-     * The session is read off the request rather than through [TenantRoutingGatewayAdapter]'s port
-     * because this filter runs long before Spring binds the request-scoped proxy that adapter needs.
+     * A hit is not re-verified against `team_members`, so a Member removed mid-session keeps tenant
+     * reads until their session ends. Per-action authorization still runs every request.
      */
     private fun resolveRouting(request: HttpServletRequest, userId: UserId): TenantRouting? {
         val session = request.getSession(false)

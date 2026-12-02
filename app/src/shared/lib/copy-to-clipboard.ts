@@ -16,7 +16,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed'
 
-/** The browser has a native share sheet: most phones yes, most desktop browsers no. */
 export const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
 /**

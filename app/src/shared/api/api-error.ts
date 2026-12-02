@@ -20,7 +20,6 @@ export function codeOf(body: unknown): string | undefined {
   return typeof code === 'string' ? code : undefined
 }
 
-/** The error for a non-success response. */
 export function apiErrorOf(res: { status: number; body?: unknown }, message?: string): ApiError {
   return new ApiError(res.status, codeOf(res.body), message)
 }

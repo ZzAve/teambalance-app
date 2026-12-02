@@ -30,13 +30,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Boots the `prod` profile with the trace export switched on, the way the live container is configured
- * through its environment, and receives the OTLP pushes on a local HTTP server in place of Scaleway
- * Cockpit's Tempo. It proves each request arrives as a server span with its route template and status,
- * with the Cockpit token header from application-prod.yml, that a log line written inside a
- * `suspend` handler carries the trace ID of that span, and that the health probe makes no spans.
- */
 @AutoConfigureMockMvc
 @ProdWithTelemetryReceivers
 class OtlpTracesExportIT : TeamBalanceIT() {
@@ -165,7 +158,6 @@ class OtlpTracesExportIT : TeamBalanceIT() {
         }
     }
 
-    /** Stands in for the Cockpit OTLP endpoint: records every pushed payload and its token header. */
     class OtlpReceiver {
         private val payloads = CopyOnWriteArrayList<ExportTraceServiceRequest>()
         val tokens = CopyOnWriteArrayList<String?>()

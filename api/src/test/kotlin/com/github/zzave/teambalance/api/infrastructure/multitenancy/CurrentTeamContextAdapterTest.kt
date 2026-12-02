@@ -59,8 +59,6 @@ class CurrentTeamContextAdapterTest : FunSpec() {
             }
         }
 
-        // Someone else's lapse is not this caller's story: it must not turn their plain teamlessness
-        // into a recover-from-this error.
         test("another caller's lapse is still a plain membership failure") {
             val ranOut = ActAs.enter(UserId.random(), TeamId(UUID.randomUUID()), Instant.parse("2026-08-23T10:00:00Z"))
 

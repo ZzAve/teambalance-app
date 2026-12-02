@@ -181,7 +181,6 @@ class DemoGuardRailsIT : TeamBalanceIT() {
         caller,
     )
 
-    // The other team's admin belongs to that team only; the demo callers are pinned to the demo schema.
     private fun perform(builder: MockHttpServletRequestBuilder, caller: String): ResultActions {
         val tenant = if (caller == OTHER_ADMIN) OTHER_SCHEMA else DemoPersona.SCHEMA
         return mockMvc.perform(builder.with(loginAs(caller, tenant)))

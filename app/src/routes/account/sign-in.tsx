@@ -5,6 +5,7 @@ import { useCurrentMember } from '@shared/api/members'
 import { passkeysOffered } from '@shared/api/passkeys'
 import {
   PhotoError,
+  personalPhotoUrl,
   useCopyPersonalPhotoToTeam,
   useRemovePersonalPhoto,
   useUploadPersonalPhoto,
@@ -14,7 +15,6 @@ import { AccountSignInView } from '@features/account/ui/AccountSignInView'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 import { useTranslation } from 'react-i18next'
 
-/** Account → "Account and sign-in". Team-independent like `/account`, and allow-listed with it. */
 export const Route = createFileRoute('/account/sign-in')({
   component: AccountSignInPage,
 })
@@ -48,7 +48,7 @@ function AccountSignInPage() {
         displayName={user.displayName}
         email={user.email}
         showPasskeys={passkeysOffered()}
-        personalPhotoVersion={user.personalPhotoVersion ?? null}
+        personalPhotoUrl={user.personalPhotoVersion ? personalPhotoUrl(user.personalPhotoVersion) : null}
         isPhotoSaving={photoMutations.some((m) => m.isPending)}
         photoErrorMessage={
           photoError ? t(`photo.error.${photoError instanceof PhotoError ? photoError.code : 'FAILED'}`) : undefined
@@ -57,7 +57,6 @@ function AccountSignInPage() {
         onUploadPersonalPhoto={(photo) => {
           resetPhotoErrors()
           setOfferCopy(false)
-          // Offered once, right after the upload, and only while this Team shows initials (ADR-0038).
           uploadPhoto.mutate(photo, { onSuccess: () => setOfferCopy(!!member && !member.photoVersion) })
         }}
         onRemovePersonalPhoto={() => {

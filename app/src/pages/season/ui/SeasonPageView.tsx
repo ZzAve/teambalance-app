@@ -26,13 +26,6 @@ const CELL: Record<LineupState, string> = {
 // A mark besides the colour, so the state does not rest on colour alone (WCAG 1.4.1); the calendar links use the same three.
 const MARK: Record<LineupState, string> = { ATTENDING: '✓', MAYBE: '?', ABSENT: '✗', NOT_RESPONDED: '' }
 
-/**
- * The season at a glance: members by Position down the side, the season's events across, an answer
- * per cell, a today marker between past and upcoming, and under the grid each targeted Position's
- * verdict per event. Prop-only (ADR-0017); the route builds the grid. Wide: the frame lifts its
- * column cap for this page from `lg`, and the table scrolls sideways at any width (a season is
- * more columns than any screen).
- */
 export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer }: SeasonPageViewProps) {
   const { t, i18n } = useTranslation()
   const day = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' })
@@ -44,7 +37,6 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
 
     const { columns, pastCount, groups, verdictLabels } = grid
     const span = columns.length + 3
-    // The today marker sits between the past and the upcoming columns.
     const withToday = (cells: ReactNode[], today: ReactNode) => [
       ...cells.slice(0, pastCount),
       <Fragment key="today">{today}</Fragment>,

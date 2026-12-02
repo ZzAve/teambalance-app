@@ -45,8 +45,6 @@ interface AttendeeListProps {
   positionOrder?: string[]
 }
 
-// The chip's border and wash in the answer's colour, so the list reads at a glance. Not responded is
-// a quiet neutral — here it is a fact about a teammate, not the viewer's own call to act.
 const CHIP_TONE: Record<AttendanceState, string> = {
   ATTENDING: 'border-green/45 bg-green/10',
   MAYBE: 'border-gold/55 bg-gold/15',
@@ -67,21 +65,12 @@ const CHIP =
 const CHIP_CONTROL = 'hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /**
- * The event-detail attendance list: everyone under their position as a chip, Unassigned last, tinted
- * by their answer, and any chip opens the answer sheet.
- *
- * It is the unabridged half of what the event card shows. The card compresses a position into
- * overlapping chips capped at five; here the chips stand apart, with room for the avatar, the
- * `set by …` attribution and the role, so nothing is dropped. What the two share is the *model* and the
+ * It is the unabridged half of what the event card shows. What the two share is the *model* and the
  * *words*: both build their rows with [lineupRows], both lead with [verdictWord] before the fraction,
- * and both open the one [AnswerSheet]. A reader who learned the card has nothing new to learn here.
+ * and both open the one [AnswerSheet].
  *
- * Both keep roster order and sort by name inside a position, never by answer (see `lineupRows`).
  * One deliberate difference from the card: **no cap.** Crowding collapses on a card because a card
  * has ~40px to give. A page does not.
- *
- * Prop-only apart from which row's sheet is open (ADR-0017): grouping and name resolution are pure
- * helpers, and the mutation (and its Undo toast) live in the route container.
  */
 export function AttendeeList({
   attendees,
@@ -188,13 +177,11 @@ function PositionGroup({
   const verdict = verdictWord(row)
   const nudge = row.openSlots > 0 ? onFind : undefined
 
-  // A light box per position, so the heading, its verdict and its people read as one group.
   return (
     <section aria-label={row.label} className="rounded-md bg-muted/40">
       <div className="flex items-baseline justify-between gap-3 px-3 pb-1 pt-2.5">
         <SectionLabel as="h3">{row.label}</SectionLabel>
         <span className="flex items-baseline gap-1.5">
-          {/* The verdict leads and the fraction is demoted — the same order the card uses. */}
           {verdict && <span className={`text-caption font-semibold ${VERDICT_TONE[row.tone ?? 'short']}`}>{verdict}</span>}
           {row.required != null && (
             <span className="text-caption font-bold tabular-nums text-foreground/70">
@@ -222,10 +209,6 @@ function PositionGroup({
   )
 }
 
-/**
- * A short Position's open slots, one dashed "+" per slot at chip height, in the run after its people,
- * as the event card does it. One button for all of them: tapping opens the Substitute picker (#359).
- */
 function OpenSlots({ label, openSlots, onFind }: { label: string; openSlots: number; onFind: () => void }) {
   const { t } = useTranslation()
   return (
@@ -266,8 +249,6 @@ function AttendeeRow({
   onOpen?: () => void
 }) {
   const { t } = useTranslation()
-  // Attribution takes the subtitle when present; otherwise, in the flat list only, the member's own
-  // position — unless it is the non-informative "Unassigned".
   const subtitle = attribution
     ? t('attendee.setBy', { name: attribution })
     : showRole && attendance.role && attendance.role !== UNASSIGNED

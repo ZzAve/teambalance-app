@@ -13,7 +13,6 @@ export interface PostEditEntry {
 
 interface BulletinPostViewProps {
   markdown: string
-  /** The author's display name; the container resolves it from the Roster. */
   authorName: string
   postedAt: string
   pinned?: boolean
@@ -27,7 +26,6 @@ interface BulletinPostViewProps {
   actions?: ReactNode
 }
 
-/** One Post on the Bulletin Board (ADR-0050): who posted it and when, then the Markdown. */
 export function BulletinPostView({
   markdown, authorName, postedAt, pinned, showUntil, ended, edits = [], actions,
 }: BulletinPostViewProps) {

@@ -17,19 +17,10 @@ interface SeriesScopeFieldProps {
 
 const SCOPES: EventSeriesScope[] = ['THIS', 'THIS_AND_FOLLOWING', 'ALL']
 
-// Plain-language split semantics per scope (`seriesScope.editCaption` / `deleteCaption`) — accurate
-// to the backend (a delete never splits).
-
 function formatOccurrence(iso: string): string {
   return new Date(iso).toLocaleDateString(formatLocale(), { day: 'numeric', month: 'short' })
 }
 
-/**
- * The scope selector + live affected-preview shown when editing or deleting one occurrence of a
- * recurring series (ADR-0014, Phase 3 — the guided scope prompt from prototype A over prototype B's
- * before│this│after timeline). Presentational: `scope` and its setter are owned by the dialog, so
- * every state is a plain render arg. Standalone events don't render this at all.
- */
 export function SeriesScopeField({
   siblings,
   currentId,
@@ -53,7 +44,6 @@ export function SeriesScopeField({
         <SectionLabel as="p" className="mb-1.5">
           {danger ? t('seriesScope.delete') : t('seriesScope.applyTo')}
         </SectionLabel>
-        {/* Segmented scope control — exactly one is pressed. */}
         <div role="group" aria-label={t('seriesScope.label')} className="flex gap-1.5">
           {SCOPES.map((value) => {
             const active = scope === value
@@ -79,7 +69,6 @@ export function SeriesScopeField({
         </div>
       </div>
 
-      {/* Affected panel: count + before│this│after timeline + split caption. */}
       <div className={`rounded-md border p-3 ${panelClass}`}>
         <p className={`text-small font-bold ${countClass}`}>
           {t(danger ? 'seriesScope.removes' : 'seriesScope.affects', { affected: preview.affectedCount, count: preview.total })}
@@ -93,7 +82,6 @@ export function SeriesScopeField({
         </p>
       </div>
 
-      {/* Bulk edit locks the per-occurrence date — a changed time still propagates. */}
       {!danger && scope !== 'THIS' && (
         <p className="flex items-start gap-1.5 rounded-lg bg-muted/60 px-3 py-2 text-caption text-muted-foreground">
           <Lock size={13} className="mt-0.5 shrink-0" />
@@ -115,7 +103,6 @@ function AffectedTimeline({
   return (
     <div className="mt-2 flex items-center gap-1" aria-hidden="true">
       {preview.nodes.map((node, i) => {
-        // A split marker sits where affected and unaffected occurrences meet (edit's visual split).
         const prev = preview.nodes[i - 1]
         const boundary = prev && prev.affected !== node.affected
         return (

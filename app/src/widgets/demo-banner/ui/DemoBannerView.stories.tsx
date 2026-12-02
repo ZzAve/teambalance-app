@@ -3,9 +3,6 @@ import { expect, fn, userEvent } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { DemoBannerView } from './DemoBannerView'
 
-// The permanent banner of the demo build (ADR-0043). Presentational: the logout and the redirect live in the container.
-// Three-story shape (ADR-0032 §1): Data (the banner), Shells (switching, and the picker without the button),
-// Interactions (the role switch reaches onSwitchRole).
 const meta = {
   title: 'widgets/demo-banner/DemoBannerView',
   component: DemoBannerView,
@@ -33,7 +30,6 @@ export const Shells: Story = {
     <Stack
       items={{
         Switching: <DemoBannerView {...args} isSwitching />,
-        // On the picker there is no role to leave, so no button.
         'On the picker': <DemoBannerView {...args} onSwitchRole={undefined} />,
       }}
     />

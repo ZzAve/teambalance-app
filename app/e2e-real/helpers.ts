@@ -3,7 +3,6 @@ import { type APIRequestContext, type BrowserContext, expect } from '@playwright
 const TEST_EMAIL = 'e2e@example.com'
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 
-// The shared authenticated session other authed specs reuse.
 export const STORAGE_STATE = 'e2e-real/.auth/user.json'
 // A separate, disposable session for the logout spec: logging it out invalidates only THIS
 // session server-side, never the shared one above. Both are minted in the serial setup phase
@@ -37,13 +36,6 @@ export async function csrfHeader(context: APIRequestContext | BrowserContext): P
   return token ? { 'X-XSRF-TOKEN': token } : {}
 }
 
-// Several specs open their OWN admin APIRequestContext on the shared STORAGE_STATE session (rather
-// than authenticating fresh) to act as the team's admin alongside a separately-authenticated actor.
-// The first tenant-scoped call on that session caches the resolved tenant schema as a session
-// attribute; Spring Session's JDBC store inserts (not upserts) that attribute, so two such contexts
-// racing their first tenant-scoped write on the exact same session id can collide with a transient
-// 500. One retry is sufficient: whichever request wins leaves the attribute in place, so the retry
-// (or any other concurrent request) becomes a plain update, not a colliding insert.
 export async function postAsSharedAdmin(
   context: APIRequestContext,
   url: string,

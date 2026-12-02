@@ -47,7 +47,6 @@ class AuthorizationService(
         throw lapsedOr(userId) { NotTeamAdminException(userId, teamId) }
     }
 
-    /** True when [userId] is an active member of [teamId], regardless of role. */
     fun isMember(userId: UserId, teamId: TeamId): Boolean = findRole(userId, teamId) != null
 
     /**

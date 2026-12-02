@@ -3,7 +3,6 @@ package com.github.zzave.teambalance.api.domain.port
 import com.github.zzave.teambalance.api.domain.model.PaymentId
 import com.github.zzave.teambalance.api.domain.model.Receipt
 
-/** Receipts on expenses, one per payment, scoped by the routed tenant schema like the Team Photo. */
 interface ReceiptRepository {
     fun find(paymentId: PaymentId): Receipt?
 

@@ -12,11 +12,6 @@ import {
 } from './filter-preferences'
 import { ALL_TURNOUT_BUCKETS, type TurnoutBucket } from './turnout'
 
-// What the events list remembers between visits (ADR-0030 §1), and — the substance of it — what has
-// to happen to a remembered filter before it is trusted. A filter is restored blind: the event types
-// it names may have been deleted since, new ones may have appeared, and the value itself may have
-// been written by another build. Every one of those has to end in a list the member can explain.
-
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
   return {
@@ -42,8 +37,6 @@ describe('reconcileTypeIds', () => {
     expect(reconcileTypeIds(new Set(['b']), ['a', 'b', 'c'])).toEqual(new Set(['a', 'c']))
   })
 
-  // The stale-id case: a type hidden last visit has since been deleted or archived. It must not
-  // narrow anything — the ids that remain are the only ones that can be judged.
   it('ignores a hidden id that no longer exists', () => {
     expect(reconcileTypeIds(new Set(['gone', 'b']), ['a', 'b'])).toEqual(new Set(['a']))
   })
@@ -52,14 +45,10 @@ describe('reconcileTypeIds', () => {
     expect(reconcileTypeIds(new Set(['gone', 'also-gone']), ['a', 'b'])).toEqual(new Set(['a', 'b']))
   })
 
-  // The new-type case: a type created since the last visit was never switched off, so it is on. An
-  // admin who adds a type must not have it silently invisible to everyone who ever filtered.
   it('defaults a newly added type to on', () => {
     expect(reconcileTypeIds(new Set(['b']), ['a', 'b', 'new'])).toEqual(new Set(['a', 'new']))
   })
 
-  // The empty case: every type that loaded is hidden. That is not a filter a member can recognise
-  // or undo from the list, so all-on is the safer answer than an empty page.
   it('falls back to all-on when the hidden set covers every type that loaded', () => {
     expect(reconcileTypeIds(new Set(['a', 'b']), ['a', 'b'])).toEqual(new Set(['a', 'b']))
   })
@@ -90,9 +79,6 @@ describe('restoreSelection', () => {
     expect(restoreSelection(['MAYBE', 'PERHAPS'], ALL_ATTENDANCE_STATES)).toEqual(new Set(['MAYBE']))
   })
 
-  // An empty selection is not reachable through the isolate-first toggler (ADR-0029 §3), so it can
-  // only be stale or hand-edited — and showing an empty list because of it would be the worst
-  // possible reading of "remember where I was".
   it('falls back to the whole universe on an empty selection', () => {
     expect(restoreSelection([], ALL_TURNOUT_BUCKETS)).toEqual(new Set(ALL_TURNOUT_BUCKETS))
   })
@@ -120,8 +106,6 @@ describe('parseStoredEventFilters', () => {
     }
   })
 
-  // Lenient per field: a value from an older or newer build should cost the fields that changed,
-  // not the ones that did not.
   it('defaults the fields it cannot read, keeping the ones it can', () => {
     expect(parseStoredEventFilters({ showPast: 'yes', hiddenTypeIds: [1, 'a'], states: 'MAYBE' })).toEqual({
       showPast: false,
@@ -146,8 +130,6 @@ describe('readEventFilters / writeEventFilters', () => {
     expect(readEventFilters(storage, 'setpoint-vt')).toEqual(written)
   })
 
-  // Per team, not per member: someone who plays in two teams must not carry one team's type filter
-  // into the other.
   it('keeps each team separate', () => {
     const storage = fakeStorage()
     writeEventFilters(storage, 'setpoint-vt', filters({ showPast: true, hiddenTypeIds: new Set(['et-2']) }))
@@ -165,8 +147,6 @@ describe('readEventFilters / writeEventFilters', () => {
     expect(readEventFilters(storage, 'setpoint-vt')).toEqual(filters())
   })
 
-  // Private mode: storage that throws on every access. Neither direction may take the page down —
-  // the member simply gets the unfiltered list they would have had before any of this existed.
   it('degrades to the defaults when storage throws, and never throws itself', () => {
     const throwing: PreferenceStorage = {
       getItem: () => {

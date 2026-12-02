@@ -124,8 +124,6 @@ class MagicLinkSignInBoundaryIT : TeamBalanceIT() {
         IllegalArgumentException("injected persistence failure creating the user")
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
     private fun verify(rawToken: String): ResultActions =
         mockMvc.perform(
             MockMvcRequestBuilders.post("/api/auth/magic-link/verify")
@@ -136,7 +134,6 @@ class MagicLinkSignInBoundaryIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    // Both requests wait on a latch so they are in flight together rather than one after the other.
     private fun verifyConcurrently(rawTokens: List<String>): List<Int> {
         val start = CountDownLatch(1)
         val futures = rawTokens.map { token ->

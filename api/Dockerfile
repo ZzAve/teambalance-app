@@ -1,29 +1,8 @@
-# TeamBalance API — container image for Scaleway Serverless Containers.
-# Multi-stage: build the Spring Boot fat jar, bake a JDK-25 AOT cache, then run it on a slim JRE.
-# JDK/JRE 25 to match the build toolchain (gradle.properties: javaVersion=25).
-# Build the jar first, then build from the repo root:
-#   make api-jar && docker build -f api/Dockerfile -t teambalance-api .
-# Staging image (prod image + in-container Postgres + demo data, see the `stg` stage):
-#   make api-jar && docker build -f api/Dockerfile --target stg -t teambalance-api-stg .
-#
-# Startup-time optimization Phase 2 (Spring AOT + AppCDS/Leyden AOT-cache). This runs on the JVM
-# (java -jar) — NO GraalVM native image. Two levers:
-#   1. Spring AOT — build-time bean-definition generation. `:api:bootJar` now packages the
-#      AOT-generated code automatically (the `org.springframework.boot.aot` plugin wires the `aot`
-#      source set into bootJar); it is *activated* at runtime with `-Dspring.aot.enabled=true`.
-#   2. JDK 25 AOT cache (JEP 483 class loading+linking, JEP 514 single-command training) — baked
-#      from a Spring "training run" and loaded at runtime via `-XX:AOTCache=app.aot`.
-#
-# This composes with Phase 1's 1-vCPU JVM flags (-XX:+UseSerialGC, -XX:TieredStopAtLevel=1): the
-# runtime ENTRYPOINT carries both sets, and the bake-stage training run uses the same GC flag so the
-# AOT cache is validated (not rejected) at runtime.
-
-# ---- build stage -------------------------------------------------------------
-# The fat jar is built outside Docker (`make api-jar`, i.e. `./gradlew :api:bootJar`), where Gradle's
-# build cache and Testcontainers (for jOOQ codegen) are available. This stage only extracts it.
-# bootJar runs processAot (under the prod profile, see api/build.gradle.kts), so the jar carries the
-# AOT bean definitions. .dockerignore lets only the boot jar (not the -plain jar) into the context.
-# The extracted layout is platform-independent, so this stage runs on the builder's arch.
+# Build the jar first: make api-jar && docker build -f api/Dockerfile [--target stg|demo] .
+# The jar is built outside Docker, where Gradle's build cache and Testcontainers (jOOQ codegen) are available;
+# this stage only extracts it. .dockerignore lets only the boot jar into the context.
+# Build on the native builder arch (the bootJar is platform-independent JVM bytecode),
+# so a cross-arch build (e.g. --platform=linux/amd64 on an arm host) stays fast.
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk@sha256:e787e08ef76f4c16866108cd7f9fcd96a68eef3ac6cc76866897d4d02d5a2262 AS build
 WORKDIR /workspace
 COPY api/build/libs/*-SNAPSHOT.jar /workspace/app.jar
@@ -35,7 +14,6 @@ RUN java -Djarmode=tools -jar /workspace/app.jar extract --destination /workspac
 # CI exports with SOURCE_DATE_EPOCH=318211200 and rewrite-timestamp, which clamps every newer
 # timestamp to that date. The AOT cache checks jar mtimes, so no jar may be newer than it.
 
-# ---- bake stage: JDK 25 AOT cache --------------------------------------------
 # IMPORTANT: no `--platform=$BUILDPLATFORM` here. The AOT cache is architecture- and JVM-specific,
 # so it MUST be produced on the *target* platform (this stage runs as $TARGETPLATFORM, under
 # emulation on a cross-arch build). A mismatched cache is rejected at runtime and the app simply
@@ -44,9 +22,7 @@ RUN java -Djarmode=tools -jar /workspace/app.jar extract --destination /workspac
 # The training run drives a full Spring context refresh (`-Dspring.context.exit=onRefresh` exits the
 # JVM cleanly the moment refresh completes). Refresh touches the DB (Flyway migrate + Hikari), so we
 # spin a throwaway Postgres inside this stage — this yields a cache that also covers jOOQ, Flyway
-# and connection-pool init, not just the pre-DB classload gap. Secrets are build-time
-# dummies: AOT-processed prod boot instantiates ScalewayTemEmailSender (builds a RestClient) but
-# never sends mail, and the token salt is only read when a login is served.
+# and connection-pool init, not just the pre-DB classload gap.
 #
 # BASE MUST MATCH THE RUNTIME STAGE (eclipse-temurin:25-jre). The AOT cache records the exact JVM
 # image it was built against; the runtime rejects a cache whose `lib/modules` differs. The JDK and
@@ -100,11 +76,9 @@ RUN set -x; \
     ) || echo "WARN: AOT-cache bake failed; runtime will boot without the cache (fail-safe)"; \
     touch /app/app.aot
 
-# ---- runtime stage -----------------------------------------------------------
 FROM eclipse-temurin:25-jre@sha256:f9e65324a37f28209ce7dd0e5149a7aa954520ed936fb87813cf6ded2400a112 AS runtime
 WORKDIR /app
 
-# Run as an unprivileged user.
 RUN useradd --system --uid 1001 --home-dir /app --shell /usr/sbin/nologin app
 USER app
 
@@ -116,7 +90,6 @@ COPY --from=bake  --chown=app:app /app/app.aot app.aot
 
 EXPOSE 8080
 
-# ---- stg stage ---------------------------------------------------------------
 # The prod jar and AOT cache plus a Postgres cluster in /app/pgdata, initialised here and owned by the
 # app user, so a cold start only has to start it (api/stg-entrypoint.sh). Its data lives on the
 # container's temporary disk: every cold start begins empty, Flyway builds the schema from V001 and
@@ -152,7 +125,6 @@ ARG GIT_SHA=unknown
 ENV TEAMBALANCE_BUILD_SHA=$GIT_SHA
 ENTRYPOINT ["/app/stg-entrypoint.sh"]
 
-# ---- demo stage: stg + the SPA, served from the same host (ADR-0043) ---------
 # Guest login (/demo) on, Setpoint VT seed off, SPA files served by the app (`make demo-image` builds
 # app/dist-demo first). The app refuses to start unless email.send=false, bunq.environment=fake and the
 # datasource is loopback (DemoGuard); stg sets the first and the last, this stage sets the Bunq environment. Build: docker build -f api/Dockerfile --target demo .

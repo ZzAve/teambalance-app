@@ -5,7 +5,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * Pure validation for the one guarded value class of the #207 rollout. The type IS the guard, so
+ * The type IS the guard, so
  * holding a [HexColor] anywhere in the domain is proof the value is a renderable CSS colour.
  *
  * The values below are the ones that actually exist: `#249E6C` is seeded by

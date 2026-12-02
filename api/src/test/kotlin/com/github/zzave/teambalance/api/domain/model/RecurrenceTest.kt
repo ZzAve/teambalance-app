@@ -7,16 +7,11 @@ import io.kotest.core.spec.style.FunSpec
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-/**
- * Pure generation logic for a recurring series (ADR-0014). No Spring, no DB, no clock — the lowest
- * layer that proves weekly/bi-weekly parity, weekday selection, and range boundaries.
- */
 class RecurrenceTest : FunSpec({
 
     fun date(iso: String) = LocalDate.parse(iso)
 
     test("weekly generates every in-range date matching a single selected weekday") {
-        // Tuesdays in September 2026: 1, 8, 15, 22, 29.
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(DayOfWeek.TUESDAY),
@@ -30,7 +25,6 @@ class RecurrenceTest : FunSpec({
     }
 
     test("weekly interleaves multiple weekdays in chronological order") {
-        // Tue + Thu across two weeks starting Mon 2026-09-07.
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY),
@@ -38,8 +32,8 @@ class RecurrenceTest : FunSpec({
             endDate = date("2026-09-20"),
         )
         recurrence.occurrences() shouldContainExactly listOf(
-            date("2026-09-08"), date("2026-09-10"), // week 1: Tue, Thu
-            date("2026-09-15"), date("2026-09-17"), // week 2: Tue, Thu
+            date("2026-09-08"), date("2026-09-10"),
+            date("2026-09-15"), date("2026-09-17"),
         )
     }
 
@@ -54,8 +48,8 @@ class RecurrenceTest : FunSpec({
             endDate = date("2026-10-04"),
         )
         recurrence.occurrences() shouldContainExactly listOf(
-            date("2026-09-08"), date("2026-09-10"), // week 1 kept
-            date("2026-09-22"), date("2026-09-24"), // week 3 kept
+            date("2026-09-08"), date("2026-09-10"),
+            date("2026-09-22"), date("2026-09-24"),
         )
     }
 
@@ -76,8 +70,8 @@ class RecurrenceTest : FunSpec({
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(DayOfWeek.TUESDAY),
-            startDate = date("2026-09-01"), // a Tuesday
-            endDate = date("2026-09-08"), // a Tuesday
+            startDate = date("2026-09-01"),
+            endDate = date("2026-09-08"),
         )
         recurrence.occurrences() shouldContainExactly listOf(date("2026-09-01"), date("2026-09-08"))
     }
@@ -86,8 +80,8 @@ class RecurrenceTest : FunSpec({
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(DayOfWeek.SUNDAY),
-            startDate = date("2026-09-07"), // Mon
-            endDate = date("2026-09-11"), // Fri — no Sunday in range
+            startDate = date("2026-09-07"),
+            endDate = date("2026-09-11"),
         )
         recurrence.occurrences() shouldBe emptyList()
     }
@@ -103,7 +97,6 @@ class RecurrenceTest : FunSpec({
     }
 
     test("a full-season Tue+Thu weekly series stays under the 200 cap") {
-        // Sep 2026 → May 2027 is the canonical volleyball season.
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY),
@@ -114,7 +107,6 @@ class RecurrenceTest : FunSpec({
     }
 
     test("a wide daily-ish range can exceed the 200 cap (caller must reject)") {
-        // Every weekday for two years easily blows past 200 — the rule itself doesn't truncate.
         val recurrence = Recurrence(
             frequency = RecurrenceFrequency.WEEKLY,
             weekdays = setOf(

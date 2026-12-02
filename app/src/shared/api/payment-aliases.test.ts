@@ -15,8 +15,6 @@ describe('failure (claiming a payment)', () => {
 })
 
 describe('claimBody', () => {
-  // The server requires an explicitly requested name (400 for a blank one) but falls back to the IBAN
-  // alone on its defaults, so "on" is sent as absent.
   it.each([
     [true, true, { userId: 'u' }],
     [true, false, { userId: 'u', useIban: false }],

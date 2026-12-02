@@ -7,9 +7,7 @@ import { emptyEventsMessage } from '@features/filter-event-types/model/empty-mes
 import { eligibleEvents } from '@features/bulk-attend/lib/eligible-event-ids'
 
 export interface EventsPageInput {
-  /** The loaded events, in whatever order the API sent them. */
   events: Event[] | undefined
-  /** Every event type that exists; undefined until they load, which withholds filtering. */
   allTypeIds: string[] | undefined
   activeTypeIds: Set<string>
   activeStates: Set<AttendanceState>
@@ -21,14 +19,10 @@ export interface EventsPageInput {
 }
 
 export interface EventsPageContent {
-  /** The Next Up hero's event, when one is due. */
   heroEvent: Event | null
-  /** The filtered events in chronological order, without the hero's event. */
   listEvents: Event[]
-  /** What the Bulk Attend buttons cover: the list's unanswered, future events. */
   bulkAttendEvents: Event[]
   showTurnout: boolean
-  /** The events that passed the filter, the hero's included. */
   resultCount: number
   emptyMessage: string
   isLoading: boolean
@@ -36,10 +30,9 @@ export interface EventsPageContent {
 }
 
 /**
- * What the events page shows. Everything on the page follows the filter — hero, list and Bulk Attend
- * alike (ADR-0029 §6) — so they are all derived here from the one filtered list, in the order that
- * makes that true: filter, sort, pick the hero, drop it from the list, then read Bulk Attend off the
- * list that remains (#386).
+ * Everything on the page follows the filter — hero, list and Bulk Attend alike (ADR-0029 §6) — so they
+ * are all derived here from the one filtered list, in the order that makes that true: filter, sort,
+ * pick the hero, drop it from the list, then read Bulk Attend off the list that remains (#386).
  */
 export function eventsPageContent({
   events,

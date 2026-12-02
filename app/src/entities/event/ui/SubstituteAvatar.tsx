@@ -1,7 +1,6 @@
 import { avatarInitials } from '@shared/lib/avatar'
 import { cn } from '@shared/lib/utils'
 
-/** A Substitute's avatar (ADR-0033): dashed purple initials, so they read apart from Members. */
 export function SubstituteAvatar({ name, className }: { name: string; className?: string }) {
   return (
     <span

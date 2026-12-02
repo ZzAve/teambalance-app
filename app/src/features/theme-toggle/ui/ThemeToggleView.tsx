@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
 
 interface ThemeToggleViewProps {
-  /** The stored preference — `system` when the user has never chosen, which is the default. */
   value: ThemePreference
   onChange: (preference: ThemePreference) => void
 }
@@ -17,8 +16,6 @@ const OPTIONS: { value: ThemePreference; label: string; Icon: typeof Monitor }[]
 ]
 
 /**
- * The appearance control (F11, #159): System / Light / Dark, prop-only.
- *
  * Native radios in a labelled radiogroup rather than buttons with `aria-pressed`, so the group gets
  * arrow-key navigation, the "one of three" relationship and the checked state from the platform
  * instead of a hand-rolled approximation. The inputs are `sr-only`; the visible chip is their

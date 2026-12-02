@@ -9,11 +9,6 @@ private val NOW: Instant = Instant.parse("2026-10-01T12:00:00Z")
 
 private fun cadenceWithEventIn(away: Duration) = RefreshCadence.before(NOW.plus(away), NOW)
 
-/**
- * How often a subscribed calendar is told to come back (ADR-0039). Pure banding, so it is pinned
- * here rather than through the feed: the only thing that can be wrong is which side of a boundary a
- * given distance falls on, and that is exactly what a table of cases says out loud.
- */
 class RefreshCadenceTest : FunSpec({
 
     context("a quiet calendar asks for the relaxed cadence") {
@@ -25,7 +20,6 @@ class RefreshCadenceTest : FunSpec({
         }
     }
 
-    // The four reference points the bands are specified by.
     context("the bands tighten as an event approaches") {
         test("three days out: twelve hours") {
             cadenceWithEventIn(Duration.ofDays(3)) shouldBe RefreshCadence.RELAXED
@@ -45,8 +39,6 @@ class RefreshCadenceTest : FunSpec({
         }
     }
 
-    // Boundaries are inclusive from below: a band starts *at* its threshold, so "three days away"
-    // is relaxed and a minute inside three days is not.
     context("each boundary belongs to the calmer band") {
         test("a minute short of three days has already tightened") {
             cadenceWithEventIn(Duration.ofDays(3).minusMinutes(1)) shouldBe RefreshCadence.CLOSING

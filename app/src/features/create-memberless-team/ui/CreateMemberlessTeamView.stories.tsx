@@ -4,15 +4,6 @@ import { CreateTeamError } from '@shared/api/teams'
 import { Stack } from '@shared/testing/stack'
 import { CreateMemberlessTeamView } from './CreateMemberlessTeamView'
 
-// The console's memberless-create form (ADR-0024 §5). Prop-only, so loading / error / success / the
-// submit contract all render from props with no network — the mutation lives in the container.
-//
-// Three stories (ADR-0032 §1):
-//   1. Data — the pristine form, and the picture of this View.
-//   2. Shells — every non-data state (pending / slug taken / generic error / created) stacked in one
-//      frame, one picture, each state's assertions scoped to its labelled region.
-//   3. Interactions — no picture; one play walks the submit contract (valid input, and a bad slug
-//      that blocks it) and keeps every prop-contract spy assertion.
 const meta = {
   title: 'features/create-memberless-team/CreateMemberlessTeamView',
   component: CreateMemberlessTeamView,
@@ -29,7 +20,6 @@ export const Data: Story = {
     await expect(canvas.getByLabelText('Team address')).toBeInTheDocument()
     // No creation code — the /admin allowlist is the gate.
     await expect(canvas.queryByLabelText('Creation code')).not.toBeInTheDocument()
-    // Submit is disabled until name + a valid slug are present.
     await expect(canvas.getByRole('button', { name: 'Create team' })).toBeDisabled()
   },
 }
@@ -76,10 +66,6 @@ export const Shells: Story = {
 // (ml-team-name/ml-team-slug), and two mounted instances would collide on them and break
 // getByLabelText. The malformed-address step runs first so the "never called" assertion happens
 // before any step that could call the spy.
-//
-// Prop-contract: a malformed address is caught client-side before submit and blocks it; a valid
-// name + address then enables submit and fires onSubmit with the typed values — proving the create
-// wiring survives a dependency bump.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, userEvent, args }) => {

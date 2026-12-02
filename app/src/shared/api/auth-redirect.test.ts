@@ -25,8 +25,6 @@ describe('shouldRedirectToLogin', () => {
     ).toBe(false)
   })
 
-  // This 403 no longer means "teamless" alone — a Member of several Teams gets it before one is
-  // Active — so picking a Team must not log you out on the way to picking it.
   it.each(['/select-team', '/select-team/', '/onboarding', '/create-team', '/account', '/account/', '/account/sign-in'])(
     'does NOT redirect from %s, which owns the no-Active-Team question itself',
     (currentPath) => {
@@ -46,7 +44,6 @@ describe('shouldRedirectToLogin', () => {
 })
 
 describe('loginPathFor', () => {
-  // The demo build has no magic-link screen worth landing on: a lapsed session goes back to the persona picker.
   it('sends the demo build to /demo and every other build to /login', () => {
     expect(loginPathFor(true)).toBe('/demo')
     expect(loginPathFor(false)).toBe('/login')

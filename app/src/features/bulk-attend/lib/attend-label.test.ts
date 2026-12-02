@@ -8,7 +8,6 @@ describe('attendLabel', () => {
   })
 
   it('pluralizes an -ch ending correctly', () => {
-    // The reason a naive `+ "s"` is not good enough: "Attend 3 matchs" would ship.
     expect(attendLabel(3, 'Match')).toBe('Attend 3 matches')
   })
 
@@ -21,7 +20,6 @@ describe('attendLabel', () => {
   })
 })
 
-// The type name is the team's own text, so Dutch does not try to pluralize it (ADR-0043 §7).
 describe('attendLabel in Dutch', () => {
   afterEach(() => i18n.changeLanguage('en'))
 

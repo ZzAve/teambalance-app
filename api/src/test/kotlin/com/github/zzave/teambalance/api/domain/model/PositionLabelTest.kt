@@ -5,10 +5,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 /**
- * The 50-character cap used to live in `PositionService.validLabel`, so it only applied to labels
- * arriving through create/rename. Moving it onto the type makes it hold for every label in
- * existence — including one built by the JPA mapper or a fixture — which is what these tests pin.
- *
  * The blank cases are the deliberate *non*-guard: a blank label is rejected by the service (the
  * write path), not by the type, because V003 backfilled labels from the merely-NOT-NULL `team_role`
  * column and a type-level guard would turn reading such a row into a 500 rather than a 400.

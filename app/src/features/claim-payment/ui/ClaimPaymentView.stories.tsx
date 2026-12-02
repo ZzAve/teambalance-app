@@ -3,13 +3,6 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { ClaimPaymentView } from './ClaimPaymentView'
 
-// "That's mine" / "Assign to…" on one payment row, prop-only (ADR-0017): the container passes the
-// claim call and the error. The IBAN never reaches the client, so the sheet only shows a switch for it.
-//
-// Three-story shape (ADR-0032 §1):
-//   1. Data — the member variant's sheet, both switches on.
-//   2. Shells — the Admin variant with its picker, while saving, and with each error.
-//   3. Interactions — member: switch the IBAN off, confirm; Admin: pick a member, confirm.
 const MEMBERS = [
   { userId: 'u-lisa', displayName: 'Lisa de Vries' },
   { userId: 'u-tom', displayName: 'Tom Bakker' },
@@ -78,7 +71,6 @@ export const Shells: Story = {
     await expect(admin.getByText('Assign this payment')).toBeInTheDocument()
     await expect(admin.getByRole('combobox', { name: 'Member' })).toHaveValue('')
     await expect(admin.getByRole('option', { name: 'Tom Bakker' })).toBeInTheDocument()
-    // Nobody picked yet: nothing to confirm.
     await expect(admin.getByRole('button', { name: 'Link payment' })).toBeDisabled()
     await expect(admin.getByRole('button', { name: 'Link payment' })).toHaveAccessibleDescription('Choose a member first.')
     await close()
@@ -106,7 +98,6 @@ export const Interactions: Story = {
   render: (args) => (
     <Stack
       items={{
-        // The row stays after a claim, as in the pool list; focus goes back to it.
         Member: (
           <ul>
             <li tabIndex={-1} data-testid="row">
@@ -122,7 +113,6 @@ export const Interactions: Story = {
   play: async ({ canvasElement, args }) => {
     const region = (name: string) => within(within(canvasElement).getByRole('region', { name }))
 
-    // Cancel clears a shown error, and a reopened sheet starts with both switches on again.
     const stale = await open(region('Shown error'), MINE)
     await expect(stale.getByRole('alert')).toBeInTheDocument()
     await userEvent.click(stale.getByRole('button', { name: 'Cancel' }))
@@ -141,7 +131,6 @@ export const Interactions: Story = {
     await userEvent.click(member.getByRole('button', { name: 'Link payment' }))
     await expect(args.onClaim).toHaveBeenLastCalledWith({ userId: 'u-me', useName: true, useIban: false })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    // After a claim focus lands on the row, not on the page.
     await waitFor(() => expect(within(canvasElement).getByTestId('row')).toHaveFocus())
 
     const admin = await open(region('Admin'), ASSIGN)

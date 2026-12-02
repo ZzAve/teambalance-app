@@ -9,7 +9,6 @@ interface MatchMismatchNoticeViewProps {
   onApply: () => void
 }
 
-/** Tells an admin, on the event page, where this event differs from its match in the Nevobo feed. */
 export function MatchMismatchNoticeView({ mismatch, teamName, onApply }: MatchMismatchNoticeViewProps) {
   const { t } = useTranslation()
   return (

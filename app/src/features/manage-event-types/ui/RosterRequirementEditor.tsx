@@ -15,8 +15,6 @@ interface RosterRequirementEditorProps {
 }
 
 /**
- * Edits one roster requirement: the tracking switch, the total headcount, and a count per position.
- *
  * Shared by the event-type default and the per-event override, because they are the same value and
  * must be authored the same way — two editors would be two chances to disagree about what a blank
  * field means.

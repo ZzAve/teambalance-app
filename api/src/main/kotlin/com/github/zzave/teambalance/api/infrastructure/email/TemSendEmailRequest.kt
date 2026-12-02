@@ -20,7 +20,6 @@ data class TemAddress(
     val name: String? = null,
 )
 
-/** Maps the rendered email onto the external TEM payload (outbound: internal -> external DTO). */
 fun RenderedEmail.externalize(from: TemAddress, to: TemAddress, projectId: String): TemSendEmailRequest =
     TemSendEmailRequest(
         from = from,

@@ -2,15 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DARK_COLOR_SCHEME_QUERY, THEME_STORAGE_KEY } from './theme'
 import { useThemeStore } from './theme-store'
 
-// The store's job is small but load-bearing: hold the preference, persist it, and keep `resolved`
-// in step with the OS while the preference is `system`. jsdom implements no matchMedia at all, so
-// the OS bit is stubbed here — which also lets the "OS flipped while the app is open" case be
-// driven deterministically.
-
 let prefersDark = false
 const listeners = new Set<() => void>()
 
-/** Flip the stubbed OS preference and fire the `change` listeners the store subscribed with. */
 function setOsPrefersDark(next: boolean) {
   prefersDark = next
   listeners.forEach((listener) => listener())

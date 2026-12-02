@@ -14,11 +14,6 @@ import java.time.Clock
 import java.time.Duration
 import java.util.UUID
 
-/**
- * Resolves the session's user into [UserContext] (what the application reads) and into Spring Security's
- * [SecurityContextHolder] (what the chain's authorization check reads). Runs inside the
- * SecurityFilterChain, before its anonymous-authentication step (see `SecurityConfig`).
- */
 @Component
 class SessionUserContextFilter(
     private val clock: Clock,
@@ -37,8 +32,6 @@ class SessionUserContextFilter(
         val sessionUserId = session?.getAttribute(SessionKeys.USER_ID) as? String
         if (session != null && sessionUserId != null) {
             if (exceedsAbsoluteLifetime(session)) {
-                // Hard cap reached — drop the session so the request is unauthenticated and the
-                // user must request a fresh magic link.
                 session.invalidate()
             } else {
                 try {

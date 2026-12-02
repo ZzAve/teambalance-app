@@ -6,29 +6,9 @@ import { Stack } from '@shared/testing/stack'
 import { darkMode } from '../../../../.storybook/modes'
 import { EventCard } from './EventCard'
 
-// EventCard renders a TanStack Router <Link to="/events/$eventId">, which needs a router in context.
-// The shared withRouter decorator supplies a minimal in-memory router so the link target resolves.
-//
-// Prop-only (ADR-0017): the answer + the mutation are the events route's job; here `myState` and
-// `onRespond` are plain props. `now` is a prop too, so every relative-label state is a fixed render
-// rather than a function of when the story runs — which also keeps the Chromatic snapshots stable.
-//
-// Two stories (ADR-0032 §2): `Gallery` stacks every visually distinct card — populated, answered,
-// the three relative-label bands, a social (headcount fallback), the roster verdict open onto its
-// pips (via `defaultRosterOpen`, no click needed for a static picture), staff attending, description
-// and location — one snapshot, no clicks (a click's end state would become *that* frame's baseline).
-// `Interactions` is `disableSnapshot` and walks every click this file used to spend a whole story on:
-// opening a disclosure, the hit-area geometry (#324), and the thumb-size floor, plus the `onRespond`
-// prop-contract check.
 const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
 const on = (day: number, hour = 20, minute = 0) => new Date(2026, 7, day, hour, minute).toISOString()
 
-// Token-sensitive component (ADR-0035 §3): the event-type colour chits on the card surface, so
-// modes at the meta level give every state a light *and* a dark baseline.
-// The roster panel is injected by the events route (the real one is `EventLineupPanel`, a widget
-// this entity may not import). A stand-in is the honest fixture here: what the card owns is the
-// disclosure and the verdict badge beside it, never the panel's contents — those are covered where
-// they live, in EventLineupPanel.stories.
 const PANEL = <p>Setter · Sanne, Sofia</p>
 const PANEL_TEXT = 'Setter · Sanne, Sofia'
 
@@ -45,8 +25,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Gallery: Story = {
-  // Unused by render below — every Stack item supplies its own `event` — but required to satisfy
-  // the story's prop contract (`event` is required on EventCard).
   args: { event: makeEvent() },
   render: (args) => (
     <Stack
@@ -54,17 +32,12 @@ export const Gallery: Story = {
         Populated: (
           <EventCard {...args} event={makeEvent({ startTime: on(13, 14, 30), location: 'Sportcentrum Noord' })} />
         ),
-        // The viewer's own answer, shown in words on the left.
         Answered: <EventCard {...args} event={makeEvent({ startTime: on(13) })} myState="ATTENDING" />,
-        // Three days out: inside the window, past the imminent band — a quiet grey label, no pill.
         'Quiet relative label': <EventCard {...args} event={makeEvent({ startTime: on(13) })} />,
-        // Tomorrow: the imminent band, so the label is the solid ink pill.
         'Solid relative label': <EventCard {...args} event={makeEvent({ startTime: on(11) })} />,
-        // Beyond RELATIVE_WINDOW_DAYS the chit's date says it better than "in 21 days" would.
         'No relative label': <EventCard {...args} event={makeEvent({ startTime: on(31) })} />,
-        // A social event: tracking is off, so the right slot falls back to a headcount (⑥). Labelled
-        // "Social event" rather than "Social" — the card's own type badge reads "Social" too, and the
-        // two would collide on the same text query within this region.
+        // Labelled "Social event" rather than "Social" — the card's own type badge reads "Social" too,
+        // and the two would collide on the same text query within this region.
         'Social event': (
           <EventCard
             {...args}
@@ -88,9 +61,6 @@ export const Gallery: Story = {
             })}
           />
         ),
-        // The roster verdict in place on a real card (#219): the badge sits at the end of the answer
-        // row, collapsed by default, with the panel beneath it — opened here via `defaultRosterOpen`
-        // rather than a click, so the composed picture (badge + pips) is a single static frame.
         'Roster verdict': (
           <EventCard
             {...args}
@@ -111,10 +81,6 @@ export const Gallery: Story = {
             })}
           />
         ),
-        // The reported surface (#281). A training wanting 12, attended by 11 players and a coach:
-        // the card used to carry a green "Full" here, because the coach filled the twelfth slot. It
-        // now reads "1 more needed · 11/12", and the opened lineup's split line shows where the
-        // twelfth person went ("11 players · 1 Coach").
         'Staff attending': (
           <EventCard
             {...args}
@@ -135,8 +101,6 @@ export const Gallery: Story = {
             })}
           />
         ),
-        // The description is on the card; the references are not — a link is a destination competing
-        // with the card's own, like the location's maps link. Both live on the detail page.
         'With description': (
           <EventCard
             {...args}
@@ -147,8 +111,6 @@ export const Gallery: Story = {
             })}
           />
         ),
-        // The location is plain text on the card (ADR-0030 §9): a maps link is a destination
-        // competing with the card's own, right beside the disclosures. It lives on the detail page.
         'With location': (
           <EventCard {...args} event={makeEvent({ startTime: on(13), location: 'Sporthal De Boog' })} />
         ),
@@ -158,14 +120,10 @@ export const Gallery: Story = {
   play: async ({ canvas }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    // The date chit leads with weekday / day number / month, so the meta line needs no date.
     await expect(region('Populated').getByText('13')).toBeInTheDocument()
     await expect(region('Populated').getByText('14:30')).toBeInTheDocument()
-    // The type text label stays alongside the chit's colour.
     await expect(region('Populated').getByText('Match')).toBeInTheDocument()
-    // The bottom row answers "what did I say?" — unanswered here, so it asks.
     await expect(region('Populated').getByText('Respond')).toBeInTheDocument()
-    // The old "✓ 5 going · of 8 · 3 pending" counts are gone from the card.
     await expect(region('Populated').queryByText(/of 8/)).not.toBeInTheDocument()
     await expect(region('Populated').queryByText(/pending/)).not.toBeInTheDocument()
 
@@ -183,17 +141,12 @@ export const Gallery: Story = {
 
     await expect(region('Social event').getByText('Social')).toBeInTheDocument()
     await expect(region('Social event').getByText('Season kick-off drinks')).toBeInTheDocument()
-    // No roster verdict, so the headcount fallback carries the team information.
     await expect(region('Social event').getByText('11 going')).toBeInTheDocument()
-    // The 15th is the Saturday of the current week.
     await expect(region('Social event').getByText('This weekend')).toBeInTheDocument()
 
     await expect(region('Roster verdict').getByText('Missing a position')).toBeInTheDocument()
-    // Pips content moved out; the injected panel is a stand-in (ADR-0032 §1, see top-of-file note).
     await expect(region('Roster verdict').getByText(PANEL_TEXT)).toBeInTheDocument()
 
-    // Not "Full" — the coach no longer fills a player's slot. That is the card's half of #281; the
-    // panel's half (the split line naming the staff) is in EventLineupPanel.stories.
     await expect(region('Staff attending').getByText('1 more needed · 11/12')).toBeInTheDocument()
     await expect(region('Staff attending').getByText(PANEL_TEXT)).toBeInTheDocument()
 
@@ -208,21 +161,13 @@ export const Gallery: Story = {
   },
 }
 
-// ── Hit areas (#324) ─────────────────────────────────────────────────────────────────────────────
-
 // A 44px target can lay out a hair under 44 (43.99994 was measured).
 const MIN_TARGET_HEIGHT = 44 - 0.01
 
-/** What a tap at a viewport point actually lands on — the honest hit-area question. */
 const hitAt = (el: HTMLElement, x: number, y: number) => el.ownerDocument.elementFromPoint(x, y)
 
-// Picture owned by Gallery — behavioural only (ADR-0032 §1). Separate instances because some steps
-// need a state Gallery's static picture is never in (a disclosure closed and then opened by a real
-// click, not `defaultRosterOpen`) or a fixture built only for a geometry check.
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
-  // Unused by render below — every Stack item supplies its own `event` — but required to satisfy
-  // the story's prop contract (`event` is required on EventCard).
   args: { event: makeEvent() },
   render: (args) => (
     <Stack
@@ -288,13 +233,9 @@ export const Interactions: Story = {
             })}
           />
         ),
-        // Cause 1: the spacing band between the card's rule and the answer pill fell through to the
-        // card's stretched-link overlay, so a thumb aiming slightly high navigated instead of opening
-        // the answer control. That band is the trigger's own padding now.
         'Answer trigger band': (
           <EventCard {...args} event={makeEvent({ startTime: on(13), location: 'Sportcentrum Noord' })} />
         ),
-        // Same band on the right-hand verdict trigger.
         'Roster trigger band': (
           <EventCard
             {...args}
@@ -309,11 +250,7 @@ export const Interactions: Story = {
             })}
           />
         ),
-        // Cause 2: both triggers are a real thumb target (≥44 CSS px). The height sits on the button
-        // (`min-h-11`), so the pills inside keep the size they had.
         'Thumb sized': <EventCard {...args} event={makeEvent({ startTime: on(13), roster: makeRoster() })} />,
-        // The stretched link is still the point of the card: everything outside the answer strip
-        // navigates.
         'Card body still navigates': (
           <EventCard
             {...args}
@@ -326,16 +263,11 @@ export const Interactions: Story = {
   play: async ({ canvas, canvasElement, userEvent, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    // Tapping the row opens the answer control even for a social.
     await userEvent.click(region('Social event').getByRole('button', { name: /Change your answer/ }))
     await expect(region('Social event').getByRole('button', { name: 'Going' })).toBeInTheDocument()
 
-    // The verdict is its own disclosure — collapsed until asked, opening it reveals the lineup, not
-    // the answer control.
     await expect(region('Roster verdict').queryByText(PANEL_TEXT)).not.toBeInTheDocument()
     await userEvent.click(region('Roster verdict').getByRole('button', { name: /Show lineup/ }))
-    // Full panel detail is Gallery's assertion (rendered via `defaultRosterOpen`); this click only
-    // needs to prove the affordance itself opens it.
     await expect(region('Roster verdict').getByText(PANEL_TEXT)).toBeInTheDocument()
 
     await userEvent.click(region('Staff attending').getByRole('button', { name: /Show lineup/ }))
@@ -350,10 +282,8 @@ export const Interactions: Story = {
     // 6px above the pill: inside the strip's top spacing, where a high thumb lands.
     const answerHit = hitAt(canvasElement, pill.left + pill.width / 2, pill.top - 6)
     await expect(answerTrigger.contains(answerHit)).toBe(true)
-    // …and it is not the card's stretched link.
     await expect(answerHit?.closest('a')).toBeNull()
     await userEvent.click(answerHit as HTMLElement)
-    // The disclosure fired: the three-way answer control is open, and nothing was answered for us.
     await expect(region('Answer trigger band').getByRole('button', { name: /^Going$/ })).toBeInTheDocument()
     await expect(args.onRespond).not.toHaveBeenCalled()
 
@@ -375,7 +305,6 @@ export const Interactions: Story = {
     const link = region('Card body still navigates').getByRole('link', { name: 'Match vs Nova' })
     link.scrollIntoView({ block: 'center' })
     const title = link.getBoundingClientRect()
-    // Blank card surface to the right of the title — covered by the link's stretched overlay.
     const bodyHit = hitAt(canvasElement, canvasElement.getBoundingClientRect().right - 6, title.top + title.height / 2)
     await expect(bodyHit).toBe(link)
   },

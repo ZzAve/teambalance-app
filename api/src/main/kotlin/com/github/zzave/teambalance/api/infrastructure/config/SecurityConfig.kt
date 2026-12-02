@@ -53,13 +53,10 @@ class SecurityConfig(
     // `.teambalance.nl` in prod, so the SPA on app.teambalance.nl can read a cookie set by
     // api.teambalance.nl. Empty (host-only) everywhere else.
     @param:Value("\${teambalance.csrf.cookie-domain:}") private val csrfCookieDomain: String,
-    // The CSRF cookie takes the session cookie's flags: HTTPS-only and SameSite=Lax in prod.
     @param:Value("\${server.servlet.session.cookie.secure:false}") private val secureCookie: Boolean,
     // Renamed in the demo container, where SPA and API share a host (ADR-0043). The header name stays X-XSRF-TOKEN.
     @param:Value("\${teambalance.csrf.cookie-name:XSRF-TOKEN}") private val csrfCookieName: String,
-    // Non-blank only in the demo container: the SPA's files are served from this same app.
     @param:Value("\${teambalance.spa.static-location:}") private val spaStaticLocation: String,
-    // Passkeys are bound to the SPA's host (the relying party id) and origin (ADR-0045).
     @param:Value("\${teambalance.frontend-base-url}") frontendBaseUrl: String,
     // Off in the demo container, whose guests share one persona: a passkey there would be everyone's (ADR-0045).
     @param:Value("\${teambalance.passkeys.enabled:true}") private val passkeysEnabled: Boolean,
@@ -133,7 +130,6 @@ class SecurityConfig(
         .build()
         .also { chain -> passkeySignIn(chain, passkeySignInSuccessHandler) }
 
-    /** The demo container serves the SPA: its files answer GET without a session; the API and /internal keep their rules. */
     private fun permitSpaFiles(
         registry: AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry,
     ) {
@@ -204,7 +200,6 @@ class SecurityConfig(
         }
     }
 
-    /** With passkeys switched off nobody may register one: 404, as if the feature did not exist. */
     private class PasskeyRegistrationRefusalFilter(private val enabled: Boolean) : OncePerRequestFilter() {
         override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
             if (!enabled && request.requestURI.startsWith("/webauthn/register")) {

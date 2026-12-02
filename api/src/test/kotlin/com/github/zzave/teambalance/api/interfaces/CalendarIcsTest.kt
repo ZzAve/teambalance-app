@@ -104,14 +104,10 @@ class CalendarIcsTest : FunSpec({
         render() shouldContain "X-WR-CALNAME:Tovo Dames 5\r\n"
     }
 
-    // A partner subscribing to "when is she at volleyball" needs to tell that calendar apart from
-    // the member's own in the same sidebar (ADR-0040).
     test("a link with a calendar-name suffix appends it to the team name") {
         render(calendarNameSuffix = "Partner") shouldContain "X-WR-CALNAME:Tovo Dames 5 · Partner\r\n"
     }
 
-    // Which band applies is RefreshCadenceTest's business; what matters here is that whichever one
-    // the feed carries is written out, in both spellings, as a well-formed DURATION.
     context("the calendar advertises how often to come back") {
         listOf(
             RefreshCadence.RELAXED to "PT12H",
@@ -172,7 +168,6 @@ class CalendarIcsTest : FunSpec({
             ics shouldNotContain "20260901T090000Z"
         }
 
-        // Which is also what keeps the ETag honest: it moves when the event does, and only then.
         test("an edit changes the rendered calendar, an unrelated render does not") {
             render(event = event(updatedAt = REVISED)) shouldNotBe render(event = event(updatedAt = CREATED))
         }

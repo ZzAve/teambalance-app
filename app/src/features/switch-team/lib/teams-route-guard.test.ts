@@ -13,8 +13,6 @@ describe('teamsRouteRedirect', () => {
     expect(teamsRouteRedirect({ teams: [] })).toBe('/onboarding')
   })
 
-  // The Slice 2 relaxation: a member reaches the Teams view instead of bouncing to `/`, whether or
-  // not one of their teams is already active.
   it('a member with one team stays (no redirect)', () => {
     expect(teamsRouteRedirect({ teams: [TEAM] })).toBeNull()
   })

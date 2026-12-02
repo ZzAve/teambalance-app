@@ -45,10 +45,6 @@ export function Stack({ items, columns }: StackProps) {
   )
 }
 
-// Gallery labels are the record's keys, written as camelCase identifiers (they also back
-// `data-testid` lookups in `play`) — split them into words so a long one
-// (`hostFallbackWhenTitleBlank`) wraps and reads as a caption instead of running on as one word.
-// Casing doesn't matter: the caption is rendered `uppercase`.
 function toCaption(label: string): string {
   return label.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 }

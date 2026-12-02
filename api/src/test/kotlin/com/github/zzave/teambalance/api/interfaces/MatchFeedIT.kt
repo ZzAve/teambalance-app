@@ -196,7 +196,6 @@ class MatchFeedIT : TeamBalanceIT() {
         venue = MatchVenue("De Hal"),
     )
 
-    /** A fresh team with an admin and a plain member, both returned as user ids. */
     private fun team(): Pair<String, String> {
         tenantSchemaAdapter.provisionPlatformSchema()
         tenantSchemaAdapter.provisionTenantSchema("public")

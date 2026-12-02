@@ -6,12 +6,6 @@ import { Stack } from '@shared/testing/stack'
 import { Button } from '@shared/ui/button'
 import { QueryErrorState } from './QueryErrorState'
 
-// QueryErrorState is the reusable "we couldn't load this" shell: a heading, an optional line of
-// context, a Retry button that re-runs the failed query, and an optional actions slot (e.g. a Back
-// link). It is distinct from an empty state — a failure is never rendered as "nothing here".
-//
-// One gallery story (ADR-0032 §2) stacks both variants; the Retry click-through is behavioural only
-// and lives in Interactions.
 const meta = {
   title: 'shared/ui/QueryErrorState',
   component: QueryErrorState,
@@ -58,7 +52,6 @@ export const Gallery: Story = {
   },
 }
 
-// Picture owned by Gallery — behavioural only (ADR-0032 §1).
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   args: {

@@ -15,7 +15,6 @@ describe('batchToastMessage', () => {
   })
 
   it('names the shortfall when the server created fewer than requested', () => {
-    // The whole point: asking for 6 and getting 4 must not look like asking for 4.
     expect(batchToastMessage(4, 6, 'Training')).toBe('4 of 6 trainings set to Attending — 2 already changed')
   })
 

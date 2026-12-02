@@ -6,11 +6,6 @@ import java.util.UUID
 data class Invitation(
     val id: UUID,
     val teamId: TeamId,
-    /**
-     * The permission role this link grants on acceptance (ADR-0024 §5). [Role.USER] is the ordinary
-     * shareable link ("one link, many joiners", ADR-0025); [Role.ADMIN] is the single-use handover
-     * link that gives a memberless team its first Admin.
-     */
     val role: Role,
     /**
      * When this link was spent, or null while unspent. Only ever set for an [Role.ADMIN] link, which is

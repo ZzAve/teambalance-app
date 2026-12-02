@@ -46,7 +46,6 @@ describe('optionsSummary', () => {
     ).toBe('Training, Beach (archived) · Going only · no ✓/✗ marks · calendar: Setpoint VT · Partner')
   })
 
-  // Types still loading, or the request failed: a limited link must not read as unrestricted.
   it('counts the types whose names are not known', () => {
     expect(optionsSummary({ ...PRESET_OPTIONS.me, eventTypeIds: ['x'] }, 'Setpoint VT', [])).toBe('1 event type')
     expect(optionsSummary({ ...PRESET_OPTIONS.me, eventTypeIds: ['x', 'y', 'z'] }, 'Setpoint VT', [])).toBe(

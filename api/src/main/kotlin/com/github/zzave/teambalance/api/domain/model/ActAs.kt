@@ -4,10 +4,6 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/**
- * The identity of an [ActAs] episode. Same shape and the same edges-only conversion as [EventId],
- * which documents the pattern.
- */
 @JvmInline
 value class ActAsId(val value: UUID) {
     override fun toString(): String = value.toString()
@@ -23,14 +19,6 @@ enum class ActorKind {
     PLATFORM_ADMIN,
 }
 
-/**
- * **Act-as** (ADR-0024): the explicitly entered, time-boxed state in which a **Platform Admin**
- * operates inside one Team as if they were an Admin of it. It is a mode you enter, never a property
- * you carry — [ACT_AS_TTL] is what keeps that true, and it is re-checked on every request.
- *
- * The same value is the grant and the **Act-as Record**: [exitedAt] distinguishes an episode that was
- * ended deliberately from one that simply ran out.
- */
 data class ActAs(
     val id: ActAsId,
     val teamId: TeamId,
@@ -42,14 +30,8 @@ data class ActAs(
     val expiresAt: Instant,
     val exitedAt: Instant?,
 ) {
-    /**
-     * Whether this grant still authorizes anything at [now]. An exited grant is done; an open one is
-     * done the moment [expiresAt] passes. Fail-safe either way: a Platform Admin is structurally
-     * teamless (ADR-0024 §3), so there is no membership to silently fall back to.
-     */
     fun isActiveAt(now: Instant): Boolean = exitedAt == null && expiresAt.isAfter(now)
 
-    /** Slides the box forward from [now] — the grant renews on activity, not on the wall clock. */
     fun slidTo(now: Instant): ActAs = copy(lastActiveAt = now, expiresAt = now.plus(ACT_AS_TTL))
 
     companion object {
@@ -60,7 +42,6 @@ data class ActAs(
          */
         val ACT_AS_TTL: Duration = Duration.ofMinutes(60)
 
-        /** Opens a grant for [userId] on [teamId] at [now]. The only way an [ActAs] comes into being. */
         fun enter(userId: UserId, teamId: TeamId, now: Instant) = ActAs(
             id = ActAsId.random(),
             teamId = teamId,

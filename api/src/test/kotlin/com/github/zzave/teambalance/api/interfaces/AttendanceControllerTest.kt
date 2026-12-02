@@ -83,8 +83,6 @@ class AttendanceControllerTest : TeamBalanceIT() {
             tenantSchemaAdapter.provisionPlatformSchema()
             tenantSchemaAdapter.provisionTenantSchema("public")
 
-            // A member deliberately given NO position (null label) — the response falls back to the
-            // Unassigned bucket, the same one the event payloads use.
             val noPositionUserId = "b0000000-0000-0000-0000-0000000000b3"
             jdbcTemplate.execute("""
                 INSERT INTO public.teams (id, name, slug, schema_name)
@@ -277,9 +275,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
                     '$editorId'::uuid, now(), now())
             """)
 
-            // The editor sets the owner's attendance (acting user differs from target)…
             putAttendanceAs(eventId, ownerId, editorId, "ATTENDING")
-            // …and the self member sets their own (acting user equals target).
             putAttendanceAs(eventId, selfId, selfId, "MAYBE")
 
             val getResult = mockMvc.perform(
@@ -291,12 +287,9 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(getResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // Cross-edit: attribution is the editor, so the client can render "set by Editor".
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$ownerId')].changedBy").value(editorId))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$ownerId')].updatedAt").isNotEmpty)
-                // Self-set: changedBy equals the target, so the client's "only attribute when they differ" rule holds.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$selfId')].changedBy").value(selfId))
-                // A member with no response row carries no attribution (null, not the acting viewer).
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$editorId')].changedBy").value(contains(nullValue())))
         }
     }

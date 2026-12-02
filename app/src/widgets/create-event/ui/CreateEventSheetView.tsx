@@ -10,24 +10,17 @@ import { CreateEventForm } from '@features/create-event/ui/CreateEventForm'
 import { RecurringEventsWizard } from '@features/create-recurring-events/ui/RecurringEventsWizard'
 import { CreateEntryChooser } from './CreateEntryChooser'
 
-// The sheet is only mounted while open, so its body is always in one of these three modes.
 export type CreateEventMode = 'chooser' | 'single' | 'recurring'
-
-// Title and description per mode: `createEntry.title.<mode>` / `createEntry.description.<mode>`.
 
 interface CreateEventSheetViewProps {
   mode: CreateEventMode
-  /** Event types for the pickers; defaults to an empty list while the container's query is in flight. */
   eventTypes?: EventTypeItem[]
-  /** The team's position vocabulary, for authoring a per-event roster override. */
   positions?: Position[]
   season?: Season
   today: string
   isCreatingSingle?: boolean
   isCreatingRecurring?: boolean
-  /** Message when the last single-create attempt failed; null hides the alert. */
   singleError?: string | null
-  /** Message when the last recurring-create attempt failed; undefined hides the alert. */
   recurringError?: string
   onBack: () => void
   onChooseSingle: () => void
@@ -36,14 +29,6 @@ interface CreateEventSheetViewProps {
   onSubmitRecurring: (body: CreateRecurringEventsRequest) => void
 }
 
-/**
- * Presentational body of the create-event sheet: the mode-dependent header (back step + title +
- * description) and the chooser / single-form / recurring-wizard switch. The mode navigation state,
- * the data queries, and both mutations live in the CreateEventSheet widget — so each mode renders
- * purely from props as a story, with no network. Composes already-presentational child features
- * (CreateEntryChooser, CreateEventForm, RecurringEventsWizard), each of which owns its own states;
- * this View covers only the sheet's own navigation + wiring seam. See ADR-0017.
- */
 export function CreateEventSheetView({
   mode,
   eventTypes = [],

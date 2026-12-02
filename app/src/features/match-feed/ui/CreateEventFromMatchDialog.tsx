@@ -8,12 +8,10 @@ import { CreateEventForm } from '@features/create-event/ui/CreateEventForm'
 import { eventValuesFor, matchEventTypeId } from '../lib/match-feed'
 
 interface CreateEventFromMatchDialogProps {
-  /** The missing match to create an event for; null keeps the dialog closed. */
   match: FeedMatch | null
   onClose: () => void
 }
 
-/** Container: the normal create-event form, started from a match in the team's Nevobo feed. */
 export function CreateEventFromMatchDialog({ match, onClose }: CreateEventFromMatchDialogProps) {
   const { t } = useTranslation()
   const { data: eventTypes = [] } = useEventTypes()

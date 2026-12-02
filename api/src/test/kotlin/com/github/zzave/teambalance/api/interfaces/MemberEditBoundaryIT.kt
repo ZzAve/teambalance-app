@@ -25,15 +25,8 @@ private const val TEAM_SCHEMA = "member_boundary_it"
 private const val ORIGINAL_FAULT_NAME = "Original Fault"
 
 /**
- * A member edit writes across two aggregates: the display name lands on `users`, while role and
- * position land on `team_members`. `MemberService` checks every guard before any write and names no
- * transaction, so the all-or-nothing guarantee rests on `TeamMemberRepository.applyMemberEdit` being
- * a single, `@Transactional` adapter call.
- *
- * The team-member half is made to fail; the display name (written first) must be unchanged
- * afterwards, and onboarding must not be marked. Verified to be load-bearing by deleting
- * `@Transactional` from the adapter method, which leaves the name changed while the role/position
- * write is lost — exactly the partial edit the guarantee forbids.
+ * `MemberService` checks every guard before any write and names no transaction, so the all-or-nothing
+ * guarantee rests on `TeamMemberRepository.applyMemberEdit` being a single, `@Transactional` adapter call.
  */
 @AutoConfigureMockMvc
 class MemberEditBoundaryIT : TeamBalanceIT() {
@@ -90,8 +83,6 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
     private val profileWriteFailure = SqlFault.onInsertInto(MEMBER_PROFILES) {
         IllegalArgumentException("injected persistence failure writing the member profile")
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun editMemberAs(callerId: String, targetUserId: String, newName: String, role: String = "USER"): ResultActions =
         mockMvc.perform(

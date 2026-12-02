@@ -1,4 +1,3 @@
-// How many attending people an event needs at one position. Declared here (event types own the team-wide defaults) but shared with events.ws, which reuses it for a single event's override.
 type PositionTarget {
     positionId: String,
     count: Integer

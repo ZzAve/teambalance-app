@@ -13,14 +13,6 @@ import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.UrlPathHelper
 
 /**
- * Binds the tenant schema, and the team it belongs to, for the one endpoint that has no session to resolve it from: the
- * calendar-link feed, `GET /api/calendar/{teamSlug}/{token}.ics` (ADR-0039).
- *
- * [SessionTenantContextFilter] resolves the tenant from the authenticated user's Active Team, so for a
- * cookie-less request it resolves nothing at all — and `TenantContext` then routes tenant tables to a
- * schema that intentionally does not exist. The feed addresses its team by **slug** instead, which is
- * a different question and gets its own, deliberately tiny answer here.
- *
  * SECURITY: binding a schema from a caller-supplied slug grants nothing on its own. The slug is public
  * (it is in every team-scoped URL the SPA uses), and every row the feed goes on to serve is still
  * gated on a token that must hash to a link *in this schema*, on that link being live, and on its
@@ -59,8 +51,7 @@ class CalendarFeedTenantFilter(
 
     /**
      * Routing for the team at [slug], with **no membership check** — there is no authenticated user on
-     * this request to check one against. That is [TeamRepository.findTenantRoutingUnchecked]'s second
-     * and only other sanctioned caller; see its documentation for why that is safe here.
+     * this request to check one against.
      */
     private fun bind(slug: Slug): Boolean =
         teamRepository.findBySlug(slug)

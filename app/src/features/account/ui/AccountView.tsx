@@ -24,10 +24,6 @@ interface AccountViewProps {
 }
 
 /**
- * The Account tab's root (ADR-0027 §2): a card that says who is signed in and which team is
- * active, then one short row per scope. Each row opens the screen that holds that scope's settings,
- * so the list stays one screen high as features are added. Prop-only and presentational.
- *
  * It reads no member data. **Log out is rendered unconditionally**, in its own trailing card, so
  * nothing that loads or fails can hide it. That invariant is the whole point of the ADR, and every
  * story asserts it.
@@ -80,7 +76,6 @@ export function AccountView({
             hint={t('account.teamProfileHint')}
           />
         )}
-        {/* Opens the Teams "main view" at /select-team — switch · join · create (ADR-0027 §4). */}
         {has('teams') && (
           <NavRow
             to="/select-team"

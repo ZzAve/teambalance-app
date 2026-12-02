@@ -1,6 +1,5 @@
 package com.github.zzave.teambalance.api.domain.model
 
-/** The display label of a [Position] ("Setter", "Libero"). */
 @JvmInline
 value class PositionLabel(val value: String) {
     init {

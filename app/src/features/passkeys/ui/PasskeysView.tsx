@@ -7,23 +7,18 @@ import { SectionLabel } from '@shared/ui/SectionLabel'
 
 interface PasskeysViewProps {
   passkeys: Passkey[]
-  /** Whether this browser can create passkeys; when not, only a note is shown. */
   supported: boolean
   isLoading?: boolean
   isError?: boolean
-  /** A registration is waiting on the device or the server. */
   isAdding?: boolean
-  /** A removal is waiting on the server. */
   isRemoving?: boolean
   errorMessage?: string
   onAdd: () => void
   onDelete: (id: string) => void
 }
 
-// Same card look as the other Account sections.
 const CARD = 'overflow-hidden rounded-md border border-border bg-card shadow-[var(--shadow-card)]'
 
-/** The Account tab's passkeys section (ADR-0045): list, add, and remove behind a confirmation. */
 export function PasskeysView({
   passkeys,
   supported,

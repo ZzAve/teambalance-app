@@ -1,6 +1,5 @@
 package com.github.zzave.teambalance.api.domain.model
 
-/** An [EventType]'s accent colour, as a `#rrggbb` hex triplet. */
 @JvmInline
 value class HexColor(val value: String) {
     init {

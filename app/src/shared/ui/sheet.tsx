@@ -5,9 +5,6 @@ import { X } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { useTranslation } from 'react-i18next'
 
-// A bottom sheet built on the Radix Dialog primitives (prototype A): it slides up from the bottom
-// edge, spans the width (capped + centred on wider screens), and rounds its top corners. Same a11y
-// as the dialog (focus trap, escape, labelled title) — only the anchoring/animation differ.
 const Sheet = DialogPrimitive.Root
 const SheetTrigger = DialogPrimitive.Trigger
 const SheetClose = DialogPrimitive.Close
@@ -33,7 +30,6 @@ function CloseLabel() {
   return <span className="sr-only">{t('shell.close')}</span>
 }
 
-// How far the grab strip must be dragged down before letting go closes the sheet.
 const DISMISS_DRAG_PX = 80
 
 const SheetContent = React.forwardRef<
@@ -62,7 +58,6 @@ const SheetContent = React.forwardRef<
         style={{
           ...style,
           transform: dragY ? `translateY(${dragY}px)` : undefined,
-          // Follow the pointer 1:1 while dragging; spring back when released.
           transition: dragStartY === null ? 'transform 200ms ease-out' : 'none',
         }}
         {...props}

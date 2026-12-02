@@ -21,15 +21,6 @@ import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { eventsPageContent } from '../lib/events-page-content'
 import { EventsPageView } from './EventsPageView'
 
-// The events page as a phone shows it (ADR-0032 §3): header, filter trigger, the Next Up hero, the
-// bulk-attend bar and the card list, inside the real app shell. This composite owns the pixels for
-// every piece it shows — EventFiltersView, NextEventHeroView, BulkAttendBarView, EventListView,
-// EventCard and the roster panel keep their own snapshots only for states this frame cannot show
-// (the filters open, a shell).
-//
-// The Data and Interactions stories render through a small state harness (§6) so a person can
-// actually use the page in Storybook — filters narrow the list, the hero re-picks itself, an RSVP
-// flips the card — while the `play` still proves the callbacks fired.
 const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
 const at = (day: number, month = 7, hour = 20) => new Date(2026, month, day, hour, 0).toISOString()
 
@@ -49,7 +40,6 @@ const TEAM = [
   makeAttendee('u-6', 'Noor', 'Unassigned', { state: 'NOT_RESPONDED' }),
 ]
 
-// Within the hero window, unanswered → the Next Up hero, and one of the two trainings to bulk-attend.
 const HERO_EVENT = makeEvent({
   id: 'evt-hero',
   eventType: summary(TRAINING),
@@ -133,20 +123,16 @@ interface HarnessArgs {
   onToggleShowPast: (showPast: boolean) => void
   onHeroRespond: (state: AttendanceState) => void
   onRespond: (eventId: string, state: AttendanceState) => void
-  /** An answer set from a card's lineup panel — for anyone on the event, the viewer included. */
   onRespondFor: (eventId: string, userId: string, state: AttendanceState) => void
   onAttend: (typeId: string) => void
 }
 
-/** The route in miniature: the filter state and a local RSVP, around the same `eventsPageContent` the route calls. */
 function EventsPageHarness(args: HarnessArgs) {
   const [activeTypeIds, setActiveTypeIds] = useState(new Set(ALL_TYPE_IDS))
   const [activeStates, setActiveStates] = useState(new Set(ALL_ATTENDANCE_STATES))
   const [activeTurnouts, setActiveTurnouts] = useState(new Set<TurnoutBucket>(ALL_TURNOUT_BUCKETS))
   const [showPast, setShowPast] = useState(false)
   const [defaultExpanded, setDefaultExpanded] = useState(false)
-  // eventId → userId → the answer picked in this session, applied to the member's row and, for the
-  // viewer, to the card's own pill, standing in for the cache patch the route's write makes.
   const [answers, setAnswers] = useState<Record<string, Record<string, AttendanceState>>>({})
   const answer = (eventId: string, userId: string, state: AttendanceState) =>
     setAnswers((a) => ({ ...a, [eventId]: { ...a[eventId], [userId]: state } }))
@@ -303,17 +289,13 @@ const hero = (canvas: ReturnType<typeof within>) => within(canvas.getByRole('reg
 
 export const Data: Story = {
   decorators: shell.decorators,
-  // The page's picture, in dark and once at desktop width too (ADR-0032 §4-§5).
-  // Plus the Dutch picture (ADR-0043 §8): Dutch words run longer, and this is where they would overflow.
   parameters: { chromatic: { modes: { ...pageModes, ...dutchMode } } },
   play: async ({ canvas, globals }) => {
-    // Chromatic runs this play in every mode. In the Dutch one it proves the translated screen (#464).
     if (globals.locale === 'nl') {
       await expect(canvas.getByRole('heading', { name: 'Events' })).toBeInTheDocument()
       const dutchHero = within(canvas.getByRole('region', { name: 'Volgende' }))
       await expect(dutchHero.getByRole('button', { name: 'Aanwezig' })).toHaveAttribute('aria-pressed', 'false')
       await expect(dutchHero.getByRole('button', { name: /Toon opstelling/ })).toBeInTheDocument()
-      // The cards' disclosures too, the whole label in Dutch.
       await expect(canvas.getAllByRole('button', { name: /Toon opstelling/ })).toHaveLength(4)
       await expect(canvas.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false')
       await expect(canvas.getByRole('link', { name: 'Agendalinks' })).toBeInTheDocument()
@@ -322,22 +304,15 @@ export const Data: Story = {
       return
     }
     await expect(canvas.getByRole('heading', { name: 'Events' })).toBeInTheDocument()
-    // The list's heading names what it holds, with the page's actions on its line.
     const listLine = within(canvas.getByRole('heading', { level: 2, name: 'Upcoming' }).parentElement!)
     await expect(listLine.getByRole('button', { name: 'New Event' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false')
-    // Every member, not just admins, reaches their calendar links from here.
     await expect(canvas.getByRole('link', { name: 'Calendar links' })).toHaveAttribute('href', '/t/setpoint-vt/calendar')
-    // The hero holds the one event within the window, and the list does not repeat it.
     await expect(canvas.getByText('Next up')).toBeInTheDocument()
     await expect(canvas.getAllByText('Training — Court 2')).toHaveLength(1)
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'false')
-    // The hero's lineup is behind the same disclosure as the cards', closed by default (#386), so
-    // the hero leaves room on a phone for the bar and the next card.
     await expect(canvas.getAllByRole('button', { name: /Show lineup/ })).toHaveLength(4)
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
-    // Bulk Attend reads the list below the hero (#386): the hero's own training has its answer
-    // buttons right there, so the bar counts only the other unanswered training and the social.
     await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Attend 2 trainings' })).not.toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Attend 1 social' })).toBeInTheDocument()
@@ -349,7 +324,6 @@ export const Data: Story = {
     ]) {
       await expect(canvas.getByText(title)).toBeInTheDocument()
     }
-    // The shell around it: the team is named up top and the Events tab is the current one.
     // The sidebar repeats the team chip from `lg`; at this width only the header's is visible.
     await expect(canvas.getAllByText('Setpoint VT').filter((el) => el.checkVisibility())).toHaveLength(1)
     await expect(canvas.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
@@ -375,8 +349,6 @@ const STATIC = {
   panelMenu: { defaultExpanded: false, onDefaultExpandedChange: noop },
 }
 
-// The page's non-data frames, stacked: no hero in any of them, so the list carries the page.
-//
 // Hosted in the app column rather than the real shell (unlike Data/Interactions): one header and
 // one tab bar around a Stack of four pages would frame them as a single page. Data already proves
 // the real shell renders this View correctly; this story's job is the four prop shapes, not the
@@ -412,7 +384,6 @@ export const Shells: Story = {
     await expect(region('Error').getByText(/couldn't load events/i)).toBeInTheDocument()
     await expect(region('Empty').getByText('No upcoming events.')).toBeInTheDocument()
     await expect(region('Filtered to nothing').getByText('No events for this type.')).toBeInTheDocument()
-    // A filter in effect is never invisible (ADR-0030 §2): the undo sits beside the trigger.
     await expect(
       region('Filtered to nothing').getByRole('button', { name: 'Clear filters' }),
     ).toBeInTheDocument()
@@ -422,17 +393,12 @@ export const Shells: Story = {
   },
 }
 
-// Picture owned by Data — behavioural only (ADR-0032 §1). Every slot's wiring, in one walk.
-//
 // The cards and the hero change inside a view transition (useViewTransitionValue), so what a filter
-// leaves on the page shows after a frame or two: those assertions wait. The play counts the page's
-// transitions to prove one runs when the set of events changes, none when only an answer does, and
-// none under reduced motion.
+// leaves on the page shows after a frame or two: those assertions wait.
 const countViewTransitions = () => {
   const started = fn()
   const original = document.startViewTransition.bind(document)
   document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
-    // The page as it stands when the browser takes the old snapshot.
     started(document.body.innerText)
     return original(update)
   }) as typeof document.startViewTransition
@@ -471,34 +437,25 @@ async function interactions(
   { canvas, userEvent, args }: Pick<Parameters<NonNullable<Story['play']>>[0], 'canvas' | 'userEvent' | 'args'>,
   transitions: ReturnType<typeof fn>,
 ) {
-    // RSVP from the hero: the callback fires and the harness flips the hero's own state. Bulk
-    // Attend never counted the hero's training (#386), so the bar reads the same before and after.
     await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
     await userEvent.click(hero(canvas).getByRole('button', { name: 'Going' }))
     await expect(args.onHeroRespond).toHaveBeenCalledWith('ATTENDING')
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true')
     await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
-    // An answer changes no card's place, so it commits at once, with no transition.
     await expect(transitions).not.toHaveBeenCalled()
 
-    // Isolate matches (the first tap from all-on isolates, ADR-0029 §3): the callback fires, the
-    // trainings leave the page and the hero re-picks the next event in the window.
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Match' }))
     await expect(args.onToggleType).toHaveBeenCalledWith(MATCH.id)
     await userEvent.keyboard('{Escape}')
-    // The set of events changed: the page commits it inside one view transition.
     await waitFor(() => expect(canvas.queryByText('Training — Court 1')).not.toBeInTheDocument())
     await expect(transitions).toHaveBeenCalledTimes(1)
     await expect(canvas.getAllByText('League Match vs Smash United')).toHaveLength(1)
     await expect(hero(canvas).getByRole('button', { name: "Can't" })).toBeInTheDocument()
-    // Undo it so the list below is whole again.
     await userEvent.click(canvas.getByRole('button', { name: 'Clear filters' }))
     await expect(await canvas.findByText('Training — Court 1')).toBeInTheDocument()
     await expect(transitions).toHaveBeenCalledTimes(2)
 
-    // Filters hold the one view preference as their last row: every panel starts open — the hero's
-    // included (#386), which is why nothing below needs a tap to reach a chip.
     await expect(canvas.queryByRole('button', { name: /Sofia — Maybe/ })).not.toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await userEvent.click(within(canvas.getByRole('region', { name: 'Filters' })).getByRole('switch', { name: 'Keep panels open' }))
@@ -506,18 +463,13 @@ async function interactions(
     await expect(canvas.getAllByRole('button', { name: /Hide lineup/ })).toHaveLength(4)
     await expect(within(canvas.getByRole('region', { name: 'Next up' })).getByText('Lineup')).toBeInTheDocument()
 
-    // Answering for a teammate from a card's lineup: the chip opens the answer sheet, which names
-    // them, and the pick reports the event, the member and the state through the panel slot. The
-    // hero's lineup comes first in the DOM, so the match card's chip is the second.
+    // The hero's lineup comes first in the DOM, so the match card's chip is the second.
     await userEvent.click(canvas.getAllByRole('button', { name: /Sofia — Maybe/ })[1])
     const sheet = within(await within(document.body).findByRole('dialog'))
     await expect(sheet.getByText(/you are answering for them/)).toBeInTheDocument()
     await userEvent.click(sheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespondFor).toHaveBeenCalledWith('evt-match', 'u-4', 'ABSENT')
 
-    // Answering from a card: the match and the tournament are already answered, so their rows read
-    // "Change your answer"; the list is chronological, so the first is the match. Picking Maybe
-    // reports the event and the state.
     const change = canvas.getAllByRole('button', { name: /Change your answer/ })[0]
     await userEvent.click(change)
     // The hero offers Maybe too, so the pick is scoped to the panel this trigger controls.
@@ -525,12 +477,9 @@ async function interactions(
     await userEvent.click(options.getByRole('button', { name: 'Maybe' }))
     await expect(args.onRespond).toHaveBeenCalledWith('evt-match', 'MAYBE')
 
-    // Bulk Attend reports the type it stands for.
     await userEvent.click(canvas.getByRole('button', { name: 'Attend 1 social' }))
     await expect(args.onAttend).toHaveBeenCalledWith(SOCIAL.id)
 
-    // Showing past events adds them to the same list, so its heading stops saying "Upcoming", and
-    // the hero goes: the first event of a list with history in it is not the next one.
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await userEvent.click(within(canvas.getByRole('region', { name: 'Filters' })).getByRole('switch', { name: 'Show past events' }))
     await expect(args.onToggleShowPast).toHaveBeenCalledWith(true)
@@ -539,7 +488,6 @@ async function interactions(
     await waitFor(() => expect(canvas.queryByRole('region', { name: 'Next up' })).not.toBeInTheDocument())
     await expect(transitions).toHaveBeenCalledTimes(3)
 
-    // Under reduced motion no transition starts: the change is instant.
     const restoreMotion = forceReducedMotion()
     try {
       await userEvent.click(within(canvas.getByRole('region', { name: 'Filters' })).getByRole('switch', { name: 'Show past events' }))
@@ -549,8 +497,6 @@ async function interactions(
       restoreMotion()
     }
 
-    // The product case: with the "Not responded" filter on, answering a list card takes it off the
-    // page, inside one transition. (The filter panel is still open from the steps above.)
     const card = (title: string) => within(canvas.getByText(title).closest<HTMLElement>('[data-event-card]')!)
     const answerGoing = async (title: string) => {
       await userEvent.click(card(title).getByRole('button', { name: /Change your answer/ }))
@@ -569,8 +515,6 @@ async function interactions(
     await userEvent.click(canvas.getByRole('button', { name: 'Clear filters' }))
     await expect(await canvas.findByText('Beach tournament Scheveningen')).toBeInTheDocument()
 
-    // An answer on a card that stays is not held back by a transition that starts right after it:
-    // the old snapshot is taken with the card reading Going, and it still does once the transition is over.
     await answerGoing('Season kick-off drinks')
     await expect(card('Season kick-off drinks').getByText("You're in")).toBeInTheDocument()
     const beforeToggle = transitions.mock.calls.length

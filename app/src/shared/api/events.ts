@@ -3,7 +3,6 @@ import { api } from './wirespec-client'
 import type { CreateEventRequest } from './generated/model/CreateEventRequest'
 import type { UpdateEventRequest } from './generated/model/UpdateEventRequest'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { Event } from './generated/model/Event'
 export type { EventDetail } from './generated/model/EventDetail'
 export type { AttendanceEntry } from './generated/model/AttendanceEntry'
@@ -77,8 +76,6 @@ export function useCreateEvent() {
   })
 }
 
-// A scoped edit touches many rows (ADR-0014 Phase 3), so the response is an EventList of the
-// affected occurrences. `scope` defaults to THIS — a standalone event or a single-occurrence edit.
 export function useUpdateEvent() {
   const queryClient = useQueryClient()
   return useMutation({

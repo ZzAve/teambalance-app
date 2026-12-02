@@ -7,10 +7,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 /**
- * Pure, framework-free copy for the team-request mails (ADR-0047): the Platform Admin "new request" mail
- * (Dutch only, like [TeamNotificationEmails.creationCodeConsumed]) and the three requester mails
- * (received, approved, rejected) in the requester's language. Team name, purpose and reason are user
- * input, so they are HTML-escaped in the HTML part.
+ * Team name, purpose and reason are user input, so they are HTML-escaped in the HTML part.
  */
 object TeamRequestEmails {
 
@@ -123,7 +120,6 @@ object TeamRequestEmails {
         )
     }
 
-    // User text may hold line breaks (a multi-line purpose); keep them in the HTML part.
     private fun paragraph(line: String) = "<p>${HtmlUtils.htmlEscape(line).replace("\n", "<br>")}</p>"
 
     private fun encode(value: String) = URLEncoder.encode(value, StandardCharsets.UTF_8)

@@ -6,12 +6,6 @@ import {
   type PreferenceStorage,
 } from './preferences'
 
-// The shared local-preferences mechanism (ADR-0030 §4). Pure read/write over a {getItem,setItem}
-// pair, so the whole round trip — including the private-mode paths a browser will not reproduce on
-// demand — is a plain unit. The filter-specific shape on top of it is covered next door in
-// features/filter-event-types/model/filter-preferences.test.ts.
-
-/** Minimal in-memory Storage stand-in, so read/write assertions never depend on test ordering. */
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
   return {
@@ -21,7 +15,6 @@ function fakeStorage(initial: Record<string, string> = {}) {
   }
 }
 
-/** Storage that throws on every access — Safari private mode, blocked cookies, quota. */
 const throwingStorage: PreferenceStorage = {
   getItem: () => {
     throw new Error('storage disabled')

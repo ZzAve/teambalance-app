@@ -79,13 +79,11 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Dames 5"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.slug").value("ml-dames-5"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.id").isNotEmpty)
-                // schema_name is never exposed.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.schema_name").doesNotExist())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.schemaName").doesNotExist())
 
             val schema = "team_ml_dames_5"
 
-            // Tenant schema provisioned and migrated to head — a real, usable team, just empty.
             appliedTenantMigrations(schema) shouldBe tenantMigrationsOnClasspath()
 
             val teamId = jdbcTemplate.queryForObject(
@@ -94,22 +92,18 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
                 schema,
             )
 
-            // The teamless invariant (ADR-0024 §3): not one team_members row exists for this team.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_members WHERE team_id = ?::uuid",
                 Long::class.java,
                 teamId,
             ) shouldBe 0L
 
-            // Provenance: the creating admin is recorded on the team row.
             jdbcTemplate.queryForObject(
                 "SELECT created_by::text FROM public.teams WHERE id = ?::uuid",
                 String::class.java,
                 teamId,
             ) shouldBe admin
 
-            // The admin holds no membership and the new team is NOT their Active Team — they enter via
-            // act-as, never as a member.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.team_members WHERE user_id = ?::uuid",
                 Long::class.java,
@@ -129,7 +123,6 @@ class CreateMemberlessTeamControllerIT : TeamBalanceIT() {
             createMemberless(notAdmin, "Nope", "ml-nope")
                 .andExpect(MockMvcResultMatchers.status().isForbidden)
 
-            // Nothing was created.
             jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.teams WHERE slug = ?",
                 Long::class.java,

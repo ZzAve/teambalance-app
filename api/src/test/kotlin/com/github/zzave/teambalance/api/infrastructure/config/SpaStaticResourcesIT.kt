@@ -15,7 +15,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.async
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import java.util.UUID
 
-/** With a SPA location set (the demo container), the app serves the SPA's files and nothing else changes. */
 @AutoConfigureMockMvc
 class SpaStaticResourcesIT : TeamBalanceIT() {
 

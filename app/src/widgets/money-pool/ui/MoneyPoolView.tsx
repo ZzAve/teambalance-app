@@ -9,40 +9,25 @@ import { MoneyPoolNotice } from './MoneyPoolNotice'
 import { NotConnectedMoneyPool } from './NotConnectedMoneyPool'
 
 interface MoneyPoolViewProps {
-  /** Undefined until the first response arrives. */
   state: MoneyPoolState | undefined
   isLoading: boolean
   isError: boolean
   isAdmin: boolean
-  /** Euro cents; set when `state` is Connected. */
   balance: number | undefined
   payments: Payment[] | undefined
-  /** Euro cents; with `beerCount`, set when `state` is Connected and the team configured a price. */
   beerPrice?: number
   beerCount?: number
-  /** The pool is Connected and a bunq.me link is set: a top-up goes to the connected account (ADR-0048). */
   canTopUp?: boolean
-  /** The top-up button, supplied by the MoneyPool container so this View stays prop-only. */
   topUp?: ReactNode
-  /** The button that records an out-of-pocket expense, supplied by the container for the same reason. Shown in every state but Off: it needs no Bunq. */
   recordExpense?: ReactNode
-  /** The control that changes or deletes an out-of-pocket expense, supplied by the container for the same reason. */
   editExpense?: (expense: Payment) => ReactNode
-  /** The receipt control on each expense, supplied by the container for the same reason. */
   receipt?: (expense: Payment) => ReactNode
-  /** The claim control on an incoming payment, supplied by the container for the same reason. */
   claim?: (payment: Payment) => ReactNode
-  /** Connecting Bunq is available here: an admin of a not-connected or rejected team is pointed to the Bunq settings. */
   connectAvailable?: boolean
-  /** Bunq is connected but no account is picked: an admin is pointed to the team settings to pick one. */
   accountPending?: boolean
-  /** The payments run from the season start (true) or the last 90 days (false); undefined until the season is known. */
   seasonSet?: boolean
-  /** ISO calendar date of today. */
   today: string
-  /** The team roster, supplied by the container, to name the Toppers. */
   members: Member[] | undefined
-  /** The viewer's member id, for the "You" mark in the Toppers; absent under act-as. */
   youId?: string
 }
 
@@ -55,10 +40,6 @@ function LoadError() {
   )
 }
 
-/**
- * The money pool for the current team, one picture per state (ADR-0042). Prop-only (ADR-0017): the
- * loading and error shells render from props so they can be shown without a network.
- */
 export function MoneyPoolView({
   state,
   isLoading,

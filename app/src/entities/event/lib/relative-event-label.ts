@@ -23,13 +23,11 @@ const SUNDAY = 0
 
 const toDate = (value: string | Date) => (value instanceof Date ? value : new Date(value))
 
-/** Local midnight of the day `value` falls on. */
 const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate())
 
 /**
  * Calendar days from `now` to `startTime`, counted in the viewer's local zone: how many midnights
- * sit between them, not how many 24-hour blocks. An event 45 minutes away is "1" when those 45
- * minutes cross midnight, which is what "Tomorrow" means to the person reading the card.
+ * sit between them, not how many 24-hour blocks.
  *
  * Rounding absorbs the 23- and 25-hour days a DST transition produces.
  */
@@ -64,9 +62,6 @@ function daysToComingWeekend(now: Date): number[] {
  * | Beyond the window (or in the past)                    | —               | —                |
  *
  * The text is in the current language (ADR-0043).
- *
- * Pure: `now` is a parameter, never `Date.now()`, so the label is a function of its inputs and
- * every branch above is unit-testable.
  */
 export function relativeEventLabel(startTime: string | Date, now: Date): RelativeLabel | null {
   const days = calendarDaysUntil(startTime, now)

@@ -11,10 +11,9 @@ export interface Topper {
   rank: number
 }
 
-/** Ranks member totals: total descending, then display name; ties share a rank. Every id in `memberIds` is ranked, at zero if it has no total. */
 export function rankTotals(totals: Map<string, number>, nameOf: (memberId: string) => string, memberIds: readonly string[] = []): Topper[] {
   const all = new Map(totals)
-  for (const id of memberIds) if (!all.has(id)) all.set(id, 0) // roster members without a top-up rank at zero
+  for (const id of memberIds) if (!all.has(id)) all.set(id, 0)
   const sorted = [...all].sort(([ia, ta], [ib, tb]) => tb - ta || nameOf(ia).localeCompare(nameOf(ib)))
   const ranked: Topper[] = []
   sorted.forEach(([memberId, total], i) => {
@@ -36,12 +35,10 @@ export function periodPayments(payments: Payment[], period: TopperPeriod, today:
   return payments.filter((p) => p.date >= from)
 }
 
-/** Everything attributed to a member that came in, in euro cents. */
 export function toppedUpTotal(payments: Payment[]): number {
   return payments.reduce((sum, p) => (isAttributedTopUp(p) ? sum + p.amount : sum), 0)
 }
 
-/** Who topped up most in the period, the attributed total, and the incoming money without a member. */
 export function toppers(payments: Payment[], period: TopperPeriod, today: string, nameOf: (memberId: string) => string, memberIds: readonly string[] = []) {
   const totals = new Map<string, number>()
   let incoming = 0

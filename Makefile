@@ -6,14 +6,6 @@ build: ## Build everything (autoformat)
 	./gradlew build -x test
 	cd app && npm i && npm run lint -- --fix && npm run build
 
-#	 This outputs any command in the Makefile. With a short description taken from a ## prefixed command after the command (preferred) or the line above
-#	 ## build the project
-#	 build:
-#    	<build command>
-#
-#    yolo: ## quick build of the project - with as little validation as possible
-#    	<yolo command>
-#
 help: ## Show this help
 
 	@echo "Usage: make <command>"; \
@@ -32,8 +24,6 @@ ci:  ## Run a build in CI
 	./gradlew build -x test
 	cd app && npm ci && npm run build
 
-# --- Infrastructure ---
-
 db: ## Start PostgreSQL only
 	docker compose up -d postgres
 
@@ -42,8 +32,6 @@ infra: ## Start all local infrastructure (PostgreSQL)
 
 infra-down: ## Stop local infrastructure
 	docker compose down -v
-
-# --- Run ---
 
 api: ## Run the backend API
 	./gradlew :api:bootRun --args='--spring.profiles.active=dev'
@@ -56,8 +44,6 @@ run-local: infra ## Start infra + backend + frontend (backend in background)
 	$(MAKE) api & \
 	$(MAKE) app & \
 	wait
-
-# --- Test & Lint ---
 
 test: test-api test-app test-www ## Run all tests
 
@@ -85,8 +71,6 @@ format: ## Auto-format code
 hooks: ## Install git hooks (pre-commit: lint, pre-push: test)
 	git config core.hooksPath .githooks
 
-# --- Code generation ---
-
 www: ## Build the landing page (Dutch at /, English at /en/) into www/dist
 	node www/build.mjs
 
@@ -96,8 +80,6 @@ www-serve: www ## Build the landing page and serve www/dist on http://localhost:
 wirespec: ## Generate code from Wirespec definitions
 	./gradlew :api:wirespec-kotlin
 	./gradlew :api:wirespec-typescript
-
-# --- Demo image (ADR-0043) ---
 
 demo-spa: ## Build the SPA in demo mode into app/dist-demo (same host as the API, VITE_DEMO on)
 	./gradlew :api:wirespec-typescript
@@ -120,7 +102,6 @@ demo-run: ## Run the demo image on http://localhost:8080/demo (plain http, so th
 		-e TEAMBALANCE_BUNQ_TOKEN_ENCRYPTION_KEY=YnVpbGQtdGltZS1kdW1teS1rZXktMzItYnl0ZXMhISE= \
 		teambalance-demo
 
-# --- Shortcuts ---
 yolo: ## Fast build, skip tests and linting
 	./gradlew build -x test -x detekt
 	cd app && npm i && npm run yolo

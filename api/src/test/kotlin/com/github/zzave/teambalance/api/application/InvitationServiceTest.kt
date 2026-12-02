@@ -42,28 +42,21 @@ private class FakeInvitationRepo(private var live: Invitation?) : InvitationRepo
     var activeAdmin: Invitation? = null
     private val consumed = mutableSetOf<UUID>()
 
-    /** The way a rotate or a lapsed TTL does: every later lookup misses. */
     fun expire() { live = null; active = null }
 
-    /** Make [invitation] the one the accept path resolves — a specific ADMIN link, say. */
     fun present(invitation: Invitation) { live = invitation }
 
-    /** True once [consume] has stamped this id — the single-use assertion. */
     fun isConsumed(id: UUID): Boolean = id in consumed
 
     fun consumedCount(): Int = consumed.size
 
     override fun save(invitation: Invitation): Invitation {
         saved += invitation
-        // A save routes to the role-scoped "active" slot the matching lookup reads, so the idempotent
-        // mint sees its own link back — the USER shareable one and the ADMIN handover one are separate.
         if (invitation.role == Role.ADMIN) activeAdmin = invitation else active = invitation
         return invitation
     }
     override fun findByTokenHash(tokenHash: TokenHash): Invitation? = live?.asStored()
 
-    // The id-shaped read a sign-in requested from an Invite Link accepts through (#342). Scoped to
-    // `live` like the hash read, so expiring the fake closes both doors at once.
     override fun findById(invitationId: UUID): Invitation? = live?.takeIf { it.id == invitationId }?.asStored()
 
     /**
@@ -84,7 +77,6 @@ private class FakeInvitationRepo(private var live: Invitation?) : InvitationRepo
     override fun consume(invitationId: UUID, now: Instant): Boolean = consumed.add(invitationId)
     override fun expireActive(teamId: TeamId, role: Role, now: Instant) {
         expiredTeam = teamId
-        // Role-scoped, like the real query: revoking USER never clears the ADMIN slot, and vice-versa.
         if (role == Role.ADMIN) activeAdmin = null else active = null
     }
     override fun rotate(teamId: TeamId, replacement: Invitation, now: Instant): Invitation {
@@ -113,7 +105,6 @@ class InvitationServiceTest : FunSpec() {
                     role = Role.USER,
                     consumedAt = null,
                     tokenHash = TokenHash("hash"),
-                    // Hash-only, like every invitation minted before ADR-0025.
                     encryptedToken = null,
                     createdBy = adminId,
                     expiresAt = Instant.EPOCH.plus(Duration.ofDays(1)),
@@ -388,8 +379,6 @@ class InvitationServiceTest : FunSpec() {
             f.routingGateway.pins shouldBe emptyList()
         }
 
-        // ----- Role-granting Admin handover link (ADR-0024 §5, #240) -----
-
         val recipient = UserId.random()
 
         fun adminLink(id: UUID = UUID.randomUUID(), teamId: TeamId) = Invitation(
@@ -420,7 +409,6 @@ class InvitationServiceTest : FunSpec() {
             f.invitations.saved.single().createdBy shouldBe adminId
         }
 
-        // At most one live ADMIN credential per team, mirroring the USER link's anti-accumulation rule.
         test("generateAdminInviteLink returns the existing unspent admin link instead of minting a second") {
             val f = newFixture()
             val first = f.service.generateAdminInviteLink(callerId = adminId, teamId = f.teamId)
@@ -430,8 +418,6 @@ class InvitationServiceTest : FunSpec() {
             f.invitations.saved.size shouldBe 1
         }
 
-        // The ADMIN link does not masquerade as the shareable USER link: the "current link" read and the
-        // USER idempotent mint must never surface it.
         test("an admin handover link is not returned as the team's shareable USER link") {
             val f = newFixture()
             f.service.generateAdminInviteLink(callerId = adminId, teamId = f.teamId)
@@ -439,15 +425,12 @@ class InvitationServiceTest : FunSpec() {
             f.service.activeInviteLink(callerId = adminId, teamId = f.teamId) shouldBe null
         }
 
-        // The two links are independent: rotating the shareable USER link must not disturb a live,
-        // unspent ADMIN handover link (the port scopes expire to USER — regression for the code review).
         test("rotating the shareable link leaves the admin handover link mintable and unchanged") {
             val f = newFixture()
             val admin = f.service.generateAdminInviteLink(callerId = adminId, teamId = f.teamId)
             f.service.generateInviteLink(callerId = adminId, teamId = f.teamId)
             f.service.rotateInviteLink(callerId = adminId, teamId = f.teamId)
 
-            // Still the same unspent admin link — not collaterally expired by the USER-link rotate.
             f.service.generateAdminInviteLink(callerId = adminId, teamId = f.teamId).token.value shouldBe
                 admin.token.value
         }
@@ -467,7 +450,6 @@ class InvitationServiceTest : FunSpec() {
             f.service.findPendingInvitation(admin.token.value) shouldBe null
         }
 
-        // The shareable USER link is reusable by design, so nothing about it is ever spent.
         test("findPendingInvitation keeps resolving the shareable link after someone joins with it") {
             val f = newFixture()
             val shareable = f.service.generateInviteLink(callerId = adminId, teamId = f.teamId)
@@ -477,8 +459,6 @@ class InvitationServiceTest : FunSpec() {
 
             f.service.findPendingInvitation(shareable.token.value) shouldNotBe null
         }
-
-        // ----- Admin handover link: survive refresh + rotate + revoke (parity with the USER link) -----
 
         test("activeAdminInviteLink hands back the very admin link that was minted (survives a refresh)") {
             val f = newFixture()
@@ -520,7 +500,6 @@ class InvitationServiceTest : FunSpec() {
             f.service.activeAdminInviteLink(callerId = adminId, teamId = f.teamId) shouldBe null
         }
 
-        // The converse of the earlier independence test: acting on the ADMIN link leaves the USER link.
         test("rotating/revoking the admin link leaves the shareable USER link untouched") {
             val f = newFixture()
             val user = f.service.generateInviteLink(callerId = adminId, teamId = f.teamId)
@@ -544,8 +523,6 @@ class InvitationServiceTest : FunSpec() {
             f.routingGateway.lastPinned?.schemaName shouldBe f.directory.schemaOf(f.teamId)
         }
 
-        // Single-use: the link is spent on the first accept, and forwarding it to a second person grants
-        // them nothing (ADR-0024 §5 — the decision made in #240).
         test("an ADMIN link is single-use: a second accept joins nobody and switches nothing") {
             val f = newFixture()
             val id = UUID.randomUUID()
@@ -561,7 +538,6 @@ class InvitationServiceTest : FunSpec() {
             f.routingGateway.pins shouldBe emptyList()
         }
 
-        // A USER link is never consumed — the shareable "many joiners" model is unchanged (ADR-0025).
         test("a USER link is reusable: two different people can both accept it") {
             val f = newFixture()
             val second = UserId.random()

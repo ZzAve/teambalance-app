@@ -28,7 +28,6 @@ VALUES (
 )
 ON CONFLICT (id) DO UPDATE SET onboarded_at = EXCLUDED.onboarded_at;
 
--- Ten more players (fictional names). Together with Sanne and Kees the roster is 12.
 INSERT INTO public.users (id, email, display_name)
 VALUES ('d0000000-0000-0000-0001-000000000001', 'lotte@demo.teambalance.nl', 'Lotte Hendriks'),
        ('d0000000-0000-0000-0001-000000000002', 'daan@demo.teambalance.nl', 'Daan Bosman'),
@@ -128,7 +127,6 @@ CROSS JOIN (VALUES
 WHERE e.uuid = 'd0000000-0000-0000-0000-000000000031'
 ON CONFLICT (event_id, user_id) DO NOTHING;
 
--- The substitute is called in for the home match.
 INSERT INTO team_de_smashers.substitute_attendances (event_id, substitute_id, state, changed_by)
 SELECT e.id, 'd0000000-0000-0000-0003-000000000001', 'ATTENDING', 'd0000000-0000-0000-0000-000000000012'
 FROM team_de_smashers.events e

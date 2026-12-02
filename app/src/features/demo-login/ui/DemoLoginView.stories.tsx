@@ -3,8 +3,6 @@ import { expect, fn, userEvent } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
 import { DemoLoginView } from './DemoLoginView'
 
-// The demo entry page (ADR-0043): two persona buttons. Two stories under the ADR-0032 cap: Interactions proves the
-// click reaches onPlay with the persona the server expects; Shells stacks the pending and error states.
 const meta = {
   title: 'features/demo-login/DemoLoginView',
   component: DemoLoginView,

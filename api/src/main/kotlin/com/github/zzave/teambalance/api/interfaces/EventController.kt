@@ -93,8 +93,6 @@ class EventController(
         )
     }
 
-    // Scoped edit (ADR-0014, Phase 3): a bulk scope touches many rows, so the success type is an
-    // EventList of the affected occurrences. The scope query param defaults to THIS when absent.
     override suspend fun updateEvent(request: UpdateEvent.Request): UpdateEvent.Response<*> {
         val teamId = currentTeamGateway.requireCurrentTeamId()
         val userId = currentUserGateway.requireCurrentUserId()
@@ -132,17 +130,10 @@ class EventController(
     }
 }
 
-// The Wirespec edge for an event's identity. The contract carries an opaque UUID string and is
-// unchanged by EventId (ADR-0018) — these two functions are the only place in the inbound adapter
-// that wraps or unwraps it, so nothing between here and the persistence edge handles a bare UUID.
-// internal so AttendanceController and RecurringEventController convert the same way.
 internal fun String.consumeEventId(): EventId = EventId(UUID.fromString(this))
 
 internal fun EventId.produce(): String = value.toString()
 
-// The Wirespec edge for an event's title. The contract carries a plain string and is unchanged by
-// EventTitle — these two functions are the only place in the inbound adapter that wraps or unwraps
-// it. internal so RecurringEventController converts the same way.
 internal fun String.consumeEventTitle(): EventTitle = EventTitle(this)
 
 internal fun EventTitle.produce(): String = value
@@ -153,7 +144,6 @@ internal fun EventTitle.produce(): String = value
 // detekt's stock TooManyFunctions ceiling of 11, so one symmetric pair would push it to 12 (and the
 // two pairs both optional free-text fields would want, to 14) for a suppression they do not earn.
 
-// A missing scope query param defaults to THIS (ADR-0014); otherwise it maps 1:1 to the domain enum.
 private fun GeneratedEventSeriesScope?.consume(): DomainEventSeriesScope = when (this) {
     null, GeneratedEventSeriesScope.THIS -> DomainEventSeriesScope.THIS
     GeneratedEventSeriesScope.THIS_AND_FOLLOWING -> DomainEventSeriesScope.THIS_AND_FOLLOWING
@@ -175,14 +165,12 @@ private fun com.github.zzave.teambalance.api.interfaces.generated.model.CreateEv
 // The wire type carries an optional reference list; a null list is simply "no references". Each is
 // funnelled through EventReference.of so the http/https-only guard and length caps apply on the way
 // in (ADR-0016) — an invalid URL throws IllegalArgumentException, which the handler maps to 400.
-// internal (not private) so RecurringEventController can fan the same links out to every occurrence.
 internal fun List<EventReference>?.internalize(): List<DomainEventReference> =
     orEmpty().map { DomainEventReference.of(title = it.title, url = it.url) }
 
 private fun List<DomainEventReference>.externalize(): List<EventReference> =
     map { EventReference(title = it.title?.value, url = it.url.value) }
 
-// internal (not private) so RecurringEventController can reuse it for the batch-create response.
 // Takes the already-resolved Event so mapping stays free of data access (no per-event N+1).
 internal fun ResolvedEvent.produce(viewerId: UserId): Event =
     Event(

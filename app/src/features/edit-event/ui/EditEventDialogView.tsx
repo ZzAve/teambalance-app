@@ -39,25 +39,10 @@ function toLocalInput(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-// Swap the time-of-day into a 'YYYY-MM-DDTHH:mm' local string, keeping its date.
 function withTime(local: string, time: string): string {
   return `${local.slice(0, 10)}T${time}`
 }
 
-/**
- * Presentational edit-event form. Owns all local form state (scope, type, title, times, links) and
- * hands a fully-assembled update request up via onSubmit; the query, the mutation, and the dialog
- * open/close state live in the EditEventDialog container.
- *
- * The pending/error shells are props-driven (isPending / isError) rather than lived in the container,
- * so every state — standalone / series / saving / error — renders purely from props as a story, with
- * no network. See ADR-0017.
- *
- * Edit one occurrence of a series with a scope (ADR-0014, Phase 3). A standalone event (no siblings)
- * edits itself with the default THIS scope and no prompt. For a series, the SeriesScopeField drives
- * the scope; bulk scopes lock the per-occurrence date (only the time-of-day propagates), so the date
- * input is swapped for a time-only input.
- */
 export function EditEventDialogView({
   event,
   siblings = [],

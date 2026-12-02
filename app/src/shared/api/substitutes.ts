@@ -9,7 +9,6 @@ import { applyOptimisticSubstitute, removeOptimisticSubstitute } from './substit
 import { patchCachedEvents, rollBack } from './event-cache'
 import { i18n } from '@shared/i18n/i18n'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { Substitute } from './generated/model/Substitute'
 
 /** A refusal a Substitute write reports to the person who made it, with a message to show. */
@@ -22,7 +21,6 @@ export class SubstituteError extends ApiError {
 
 const nameTaken = (name: string) => new SubstituteError(i18n.t('errors.substitute.nameTaken', { name }), 409)
 
-/** The Team's list of Substitutes, for the picker. Keyed ['substitutes'] so a create refreshes it. */
 export function useSubstitutes(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['substitutes'],

@@ -1,16 +1,10 @@
 import type { AuthenticatedUser } from '@shared/api/auth'
 
-/**
- * The rows of the Account tab's root list. Each row opens one scope: the account itself, the
- * viewer's profile in the Active Team, their teams, the app preferences, the platform tools. What
- * renders is a pure function of the authenticated user (ADR-0027 §2), never of the URL.
- */
+/** What renders is a pure function of the authenticated user (ADR-0027 §2), never of the URL. */
 export type AccountSection = 'signIn' | 'teamProfile' | 'teams' | 'preferences' | 'platformAdmin' | 'logout'
 
-// Canonical display order; the selector returns the present sections in this order.
 const ORDER: AccountSection[] = ['signIn', 'teamProfile', 'teams', 'preferences', 'platformAdmin', 'logout']
 
-/** The fields of the session this selector reads — a narrow view of {@link AuthenticatedUser}. */
 type AccountUser = Pick<AuthenticatedUser, 'activeTeam' | 'isPlatformAdmin' | 'actAs'>
 
 /**

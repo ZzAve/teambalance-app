@@ -43,7 +43,6 @@ internal class TeamDirectory {
 
     private val teams = mutableMapOf<TeamId, TeamRow>()
 
-    /** (userId, teamId) -> role, present only while the membership is active. */
     private val memberships = mutableMapOf<Pair<UserId, TeamId>, Role>()
     private val remembered = mutableMapOf<UserId, TeamId>()
     private val languages = mutableMapOf<UserId, Language>()
@@ -61,14 +60,12 @@ internal class TeamDirectory {
         memberships[userId to teamId] = role
     }
 
-    /** Ends the membership the way `active = false` does: gone for every read. */
     fun leave(userId: UserId, teamId: TeamId) {
         memberships.remove(userId to teamId)
     }
 
     fun rememberedTeamOf(userId: UserId): TeamId? = remembered[userId]
 
-    /** The `team_members` rows, as the security invariant reads them: act-as must never add one. */
     fun membershipsOf(userId: UserId): Set<TeamId> = memberships.keys.filter { it.first == userId }.map { it.second }.toSet()
 
     fun schemaOf(teamId: TeamId): SchemaName = teams.getValue(teamId).schemaName
@@ -169,11 +166,9 @@ internal class InMemoryActAsRepository : ActAsRepository {
     override fun findForTeam(teamId: TeamId): List<ActAs> =
         episodes.values.filter { it.teamId == teamId }.sortedByDescending { it.enteredAt }
 
-    /** Every episode ever opened, including closed ones — the Act-as Record's raw material. */
     fun all(): List<ActAs> = episodes.values.toList()
 }
 
-/** The allowlist, reduced to its one decision. Fail-closed: nobody is on it unless named. */
 internal class AllowlistedPlatformAdmins(private val admins: Set<UserId>) : PlatformAdminGateway {
     override fun isPlatformAdmin(userId: UUID): Boolean = admins.any { it.value == userId }
     override fun requirePlatformAdmin(userId: UUID) {
@@ -181,7 +176,6 @@ internal class AllowlistedPlatformAdmins(private val admins: Set<UserId>) : Plat
     }
 }
 
-/** Stands in for what the request filter resolved — the only source of a Virtual Member. */
 internal class FakeActAsGateway(
     private val grant: ActAs? = null,
     private val lapsed: ActAs? = null,
@@ -198,7 +192,6 @@ internal class RecordingTenantRoutingGateway : TenantRoutingGateway {
     val pins: List<TenantRouting> get() = writes.filterNotNull()
     val lastPinned: TenantRouting? get() = pins.lastOrNull()
 
-    /** What the session would be carrying now. */
     val pinned: TenantRouting? get() = writes.lastOrNull()
 
     override fun pinRouting(routing: TenantRouting) {
@@ -247,7 +240,6 @@ internal fun TeamDirectory.activeTeamService(
 internal class InMemoryInvitationRepository(private var invitation: Invitation? = null) : InvitationRepository {
     private val consumed = mutableSetOf<UUID>()
 
-    /** Swap the loaded link — how a test expires or rotates one between request and click. */
     fun put(value: Invitation?) {
         invitation = value
     }

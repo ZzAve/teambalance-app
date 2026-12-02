@@ -4,13 +4,9 @@ import { ApiError } from './api-error'
 import type { Role } from './generated/model/Role'
 import { i18n } from '@shared/i18n/i18n'
 
-// Re-export the generated contract type so the app has a single source of truth.
 export type { Member } from './generated/model/Member'
 export type { Role } from './generated/model/Role'
 
-// A member update can fail in ways the form needs to distinguish (a taken name is recoverable and
-// shown inline; a 403/404 is not). Carry the backend's discriminator code so the UI can branch.
-// LAST_ADMIN is a 409 too — refusing a demote/remove that would leave the team without an admin.
 export class MemberUpdateError extends ApiError {
   declare readonly code: 'NAME_TAKEN' | 'NUMBER_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND' | 'LAST_ADMIN'
   constructor(code: MemberUpdateError['code'], message: string, status: number) {
@@ -19,9 +15,6 @@ export class MemberUpdateError extends ApiError {
   }
 }
 
-// Shared so the router guards (root onboarding gate, /get-started) can prime this exact query
-// (ensureQueryData) and useCurrentMember reads it back from cache — no duplicate fetch, no drifting
-// key. Same pattern as authMeQueryOptions.
 export const currentMemberQueryOptions = queryOptions({
   queryKey: ['members', 'me'],
   queryFn: async () => {
@@ -37,8 +30,6 @@ export function useCurrentMember(options?: { enabled?: boolean }) {
   return useQuery({ ...currentMemberQueryOptions, enabled: options?.enabled })
 }
 
-// The admin roster. Keyed ['members'] so a member mutation invalidating that prefix refreshes both
-// the list and ['members', 'me'].
 export function useMembers(enabled = true) {
   return useQuery({
     queryKey: ['members'],
@@ -87,11 +78,8 @@ export function useUpdateMember() {
   })
 }
 
-// Applies the member's own name, position and Shirt Number and stamps them onboarded
-// (PUT /members/me/onboarding). A null number keeps the current one. The request carries a role, but
-// the backend ignores it (onboarding never changes role); we send the member's current role to
-// satisfy the contract. A 409 is a name or number collision, mapped like useUpdateMember so the
-// /get-started form can surface it inline.
+// The request carries a role, but the backend ignores it (onboarding never changes role); we send the
+// member's current role to satisfy the contract.
 export function useCompleteOnboarding() {
   const queryClient = useQueryClient()
   return useMutation({

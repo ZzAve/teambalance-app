@@ -18,11 +18,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 import com.github.zzave.teambalance.api.interfaces.generated.model.CalendarLink as CalendarLinkDto
 
-/**
- * The member-facing management of **Calendar links** (ADR-0039) — create, list, edit, delete your own
- * subscription URLs for your Active Team. The feed those URLs address is [CalendarFeedController]'s,
- * and is the one endpoint in the pair that is not authenticated.
- */
 @RestController
 class CalendarLinkController(
     private val calendarLinkService: CalendarLinkService,

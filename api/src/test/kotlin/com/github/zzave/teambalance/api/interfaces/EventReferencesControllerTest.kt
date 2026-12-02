@@ -16,11 +16,6 @@ import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 private const val JAN_USER_ID = "b0000000-0000-0000-0000-000000000001"
 private const val TEAM_ID = "a0000000-0000-0000-0000-000000000001"
 
-/**
- * References (ADR-0016) end-to-end through the event write path: persistence + ordering, the
- * http/https-only guard surfacing as a 400 (fail-closed, nothing created), and PUT replace-semantics.
- * Kept separate from EventControllerTest so neither class trips detekt's LargeClass rule.
- */
 @AutoConfigureMockMvc
 class EventReferencesControllerTest : TeamBalanceIT() {
 
@@ -90,12 +85,9 @@ class EventReferencesControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.references.length()").value(2))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.references[0].title").value("Nevobo"))
-                // A blank/absent title is stored as null and serialised as absent, not "".
                 .andExpect(MockMvcResultMatchers.jsonPath("$.references[1].title").doesNotExist())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.references[1].url").value("https://dwf.volleybal.nl/match/42"))
 
-            // Proof of persistence + ordering in the child table — scoped to this test's event so the
-            // shared 'public' schema's other events don't pollute the assertion.
             val rows = jdbcTemplate.queryForList(
                 """
                 SELECT r.title, r.url, r.position
@@ -141,8 +133,6 @@ class EventReferencesControllerTest : TeamBalanceIT() {
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
 
-            // Fail-closed: the invalid URL is rejected while assembling the request, before the event
-            // is ever created — no partial event, no orphaned references.
             val count = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.events WHERE title = 'Should not persist refs'",
                 Long::class.java,
@@ -201,11 +191,9 @@ class EventReferencesControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // UpdateEvent now returns an EventList of affected occurrences (ADR-0014 Phase 3).
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].references.length()").value(1))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].references[0].title").value("New Only"))
 
-            // The two old references are gone; only the new set remains (replace-semantics).
             val rows = jdbcTemplate.queryForList(
                 "SELECT title, url FROM public.event_references WHERE event_id = $techId ORDER BY position"
             )

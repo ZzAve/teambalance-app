@@ -98,9 +98,6 @@ private fun EventType.produce() = EventTypeItem(
     rosterDefault = rosterDefault.produce(),
 )
 
-// The Wirespec edge for an event type's identity — the contract still carries a bare UUID
-// string, unchanged by EventTypeId (ADR-0018). internal so EventController and
-// RecurringEventController, which read an event type off a request, convert the same way.
 internal fun String.consumeEventTypeId(): EventTypeId = EventTypeId(UUID.fromString(this))
 
 internal fun EventTypeId.produce(): String = value.toString()

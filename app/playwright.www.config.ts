@@ -1,6 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Smoke test for the static landing page in www/ (built by www/build.mjs, served as plain files).
 const PORT = 4173
 
 export default defineConfig({

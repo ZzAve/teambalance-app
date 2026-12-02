@@ -7,12 +7,6 @@ interface UpdateToastProps {
   onReload: () => void
 }
 
-/**
- * The update-available prompt (caching plan Phase 3), shown only in the one case SwUpdateManager
- * won't auto-apply: a new version landed while the user is mid-session with unsaved / in-flight
- * state. Presentational — hidden vs shown and the reload callback come in as props, so it stories
- * with no service worker. Sits above the bottom nav, clear of the home-indicator inset.
- */
 export function UpdateToast({ show, onReload }: UpdateToastProps) {
   const { t } = useTranslation()
   if (!show) return null

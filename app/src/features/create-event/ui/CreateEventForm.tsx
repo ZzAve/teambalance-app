@@ -41,12 +41,6 @@ const DURATION_OPTIONS = [60, 90, 120, 180] as const
 
 const DEFAULT_DURATION_MINUTES = '120'
 
-/**
- * Presentational create-event form. Owns local form state (type selection + title auto-suggest)
- * and hands a fully-assembled EventInput up via onSubmit. Data fetching, the mutation, and the
- * sheet open/close state live in the CreateEventSheet widget — so every form state (idle,
- * type-selected, submitting, no-types) is renderable in isolation (see CreateEventForm.stories.tsx).
- */
 export function CreateEventForm({
   eventTypes,
   positions = [],
@@ -71,7 +65,6 @@ export function CreateEventForm({
     // A customised roster was seeded from the OLD type's default and is meaningless against the new
     // one, so changing type drops back to inheriting rather than submitting the wrong shape.
     setRosterOverride(undefined)
-    // Auto-suggest title based on type name — only if user hasn't typed their own title
     if (!titleTouched) {
       const type = eventTypes.find((t) => t.id === typeId)
       if (type) {
@@ -99,11 +92,9 @@ export function CreateEventForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      {/* Event type selector with color preview swatch */}
       <div>
         <Label htmlFor="eventTypeId">{t('eventForm.type')}</Label>
         <div className="flex items-center gap-2">
-          {/* Color preview dot */}
           <div
             className="h-6 w-6 shrink-0 rounded-full border border-border transition-colors"
             style={{ backgroundColor: selectedType?.color ?? 'transparent' }}
@@ -121,7 +112,6 @@ export function CreateEventForm({
         </div>
       </div>
 
-      {/* Title with auto-suggest */}
       <div>
         <Label htmlFor="title">{t('eventForm.title')}</Label>
         <Input
@@ -171,7 +161,6 @@ export function CreateEventForm({
         <Input id="description" name="description" />
       </div>
 
-      {/* Links (References) — repeatable label + url rows. Label optional; blank rows are dropped. */}
       <ReferenceRowsEditor rows={references} onChange={setReferences} />
 
       <RosterOverrideField

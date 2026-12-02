@@ -102,7 +102,6 @@ class InvitationController(
         )
     }
 
-    /** Revoke-and-reissue the ADMIN handover link (the shareable USER link is untouched). */
     override suspend fun rotateAdminInvitation(
         request: RotateAdminInvitation.Request,
     ): RotateAdminInvitation.Response<*> {
@@ -115,7 +114,6 @@ class InvitationController(
         )
     }
 
-    /** Revoke the ADMIN handover link without a replacement (the shareable USER link keeps working). */
     override suspend fun expireAdminInvitations(
         request: ExpireAdminInvitations.Request,
     ): ExpireAdminInvitations.Response<*> {

@@ -68,7 +68,6 @@ private class RecordingRegistrar(
         return directory.addTeam(name.value, slug.value).also { directory.join(founder, it, Role.ADMIN) }
     }
 
-    // Memberless: the team is created but — the point of the path — no membership is written.
     override fun registerMemberless(
         createdBy: UUID,
         name: TeamName,
@@ -148,7 +147,6 @@ class TeamServiceTest : FunSpec() {
             directory.summaryOf(created.id).slug shouldBe Slug("setpoint-vt")
             created.name shouldBe TeamName("Setpoint VT")
             created.slug shouldBe Slug("setpoint-vt")
-            // Provision-first: the schema is created before the atomic register commits.
             calls shouldContainExactly listOf("provision:team_setpoint_vt", "register:setpoint-vt")
         }
 
@@ -209,7 +207,7 @@ class TeamServiceTest : FunSpec() {
             shouldThrow<RuntimeException> {
                 service(calls, provisionFails = true).createTeam(founder, "Setpoint VT", "setpoint-vt", CreationCode("GOODCODE"))
             }
-            calls shouldBe emptyList() // provisioner threw before recording; register never reached
+            calls shouldBe emptyList()
         }
 
         test("notifies the founder and audits the platform admins on success") {
@@ -244,8 +242,6 @@ class TeamServiceTest : FunSpec() {
             directory.summaryOf(created.id).name shouldBe TeamName("Setpoint VT")
         }
 
-        // ----- Memberless creation by a Platform Admin (ADR-0024 §5, #240) -----
-
         val admin = UserId.random()
 
         test("createMemberlessTeam provisions and registers with no member, and returns id/name/slug") {
@@ -257,7 +253,6 @@ class TeamServiceTest : FunSpec() {
             created.name shouldBe TeamName("Dames 5")
             created.slug shouldBe Slug("dames-5")
             directory.summaryOf(created.id).slug shouldBe Slug("dames-5")
-            // Provision-first, then the memberless register — the register variant that writes no member.
             calls shouldContainExactly listOf("provision:team_dames_5", "registerMemberless:dames-5")
         }
 

@@ -16,16 +16,6 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
 
-/**
- * Composition root for the **calendar-link** area (ADR-0018): the member-facing management surface and
- * the session-less feed it addresses. Its own root rather than part of the event area because a
- * calendar link is a credential — it carries a salted token hash and its own encryption key, which the
- * event services know nothing about.
- *
- * Reading those secrets from configuration is this root's job, exactly as [InvitationCompositionRoot]
- * does for the invite link: [CalendarLinkTokens] arrives already salted and already keyed, and the
- * services never learn where either came from.
- */
 @Configuration
 class CalendarLinkCompositionRoot {
 

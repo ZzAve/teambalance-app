@@ -54,7 +54,6 @@ class MovableClock : Clock() {
     override fun instant(): Instant = Instant.now().plus(offset)
 }
 
-/** Counts the resets that reach the real adapter. */
 class CountingResetGateway(private val real: DemoResetAdapter) : DemoResetGateway {
     val resets = AtomicInteger()
 

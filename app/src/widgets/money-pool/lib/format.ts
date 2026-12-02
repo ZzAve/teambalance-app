@@ -20,12 +20,10 @@ export function formatBeers(beers: number): string {
   return i18n.t('money.beers', { count: beers, formatted: formattersFor(formatLocale()).count.format(beers) })
 }
 
-/** `date` is an ISO calendar date such as "2026-10-06". */
 export function formatPaymentDate(date: string): string {
   return formattersFor(formatLocale()).day.format(new Date(`${date}T00:00:00`))
 }
 
-/** Weekday, day and short month, such as "Sat 7 Nov". */
 export function formatPaymentWeekday(date: string): string {
   return formattersFor(formatLocale()).weekday.format(new Date(`${date}T00:00:00`))
 }

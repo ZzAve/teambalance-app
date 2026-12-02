@@ -11,12 +11,6 @@ import {
   writeThemePreference,
 } from './theme'
 
-// Pure theme logic: preference persistence + the preference × OS-preference → resolved-theme table,
-// plus applyTheme, which is a DOM write (root class + meta tag) with no rendering. This is the
-// "pure non-rendering logic" case the strategy assigns to Vitest; the toggle UI is covered by its
-// story, and the store's system-follow wiring by theme-store.test.ts.
-
-/** Minimal in-memory Storage stand-in, so read/write assertions never depend on test ordering. */
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
   return {

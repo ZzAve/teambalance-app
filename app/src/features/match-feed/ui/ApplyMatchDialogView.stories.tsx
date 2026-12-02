@@ -4,10 +4,6 @@ import type { MatchMismatch } from '@shared/api/match-feed'
 import { Stack } from '@shared/testing/stack'
 import { ApplyMatchDialogView } from './ApplyMatchDialogView'
 
-// Body of the "Apply Nevobo values" dialog (ADR-0047). Two stories (ADR-0032 §1):
-//   1. Data — a match that moved to another day (the reset switch shows), a match that only changed hall
-//      (no switch), saving and a failed apply, stacked.
-//   2. Interactions — no picture; the reset choice reaches onConfirm, and Cancel calls onCancel.
 const MOVED: MatchMismatch = {
   eventId: 'evt-1',
   eventTitle: 'Servylo HS 1 - Tovo HS 4',

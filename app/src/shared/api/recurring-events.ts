@@ -3,15 +3,12 @@ import { ApiError } from './api-error'
 import { api } from './wirespec-client'
 import type { CreateRecurringEventsRequest } from './generated/model/CreateRecurringEventsRequest'
 
-// Re-export the generated contract types so the app has a single source of truth.
 export type { CreateRecurringEventsRequest } from './generated/model/CreateRecurringEventsRequest'
 export type { RecurrenceRule } from './generated/model/RecurrenceRule'
 export type { RecurrenceFrequency } from './generated/model/RecurrenceFrequency'
 export type { Weekday } from './generated/model/Weekday'
 export type { RecurringEventSeries } from './generated/model/RecurringEventSeries'
 
-// The distinct business-rule rejections the backend returns as 422, discriminated by the response
-// body's `code` so the wizard can show the right reason instead of a generic failure.
 type RecurringCreateReason = 'outside-season' | 'over-cap' | 'empty' | 'unknown'
 
 export class RecurringCreateError extends ApiError {
@@ -45,7 +42,6 @@ export function useCreateRecurringEvents() {
       }
       throw new RecurringCreateError('unknown', res.status)
     },
-    // A batch creates many events across upcoming + past buckets — refresh every events reader.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['events'] }),
   })
 }

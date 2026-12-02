@@ -10,7 +10,6 @@ import com.github.zzave.teambalance.api.domain.port.PositionRepository
 import com.github.zzave.teambalance.api.domain.port.SubstituteRepository
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 
-/** An Event with its **Event Attendance** and its **Event Roster**, resolved from the same reads. */
 data class ResolvedEvent(
     val event: Event,
     val attendance: EventAttendance,
@@ -18,10 +17,6 @@ data class ResolvedEvent(
 )
 
 /**
- * Resolves Events into [ResolvedEvent]s: joins the team's current members, the Events' response rows,
- * their Substitutes and the team's positions, and hands them to [EventAttendance] and [RosterFill],
- * which own the rules.
- *
  * The members and the positions are fetched once per call, and the response rows and Substitutes of
  * a list of Events are fetched in one query each, so a list of Events is resolved in a fixed number of
  * queries, however long it is.

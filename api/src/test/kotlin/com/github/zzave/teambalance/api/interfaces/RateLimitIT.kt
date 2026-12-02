@@ -59,7 +59,6 @@ class RateLimitIT : TeamBalanceIT() {
             mockMvc.perform(requestBuilder(busyIp))
                 .andExpect(MockMvcResultMatchers.status().isTooManyRequests)
 
-            // Fresh IP, fresh allowance.
             accepted("198.51.100.21")
         }
     }

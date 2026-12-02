@@ -17,10 +17,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 private val KEES = DemoPersona.ADMIN.userId.value.toString()
 private const val DEMO_LINK = "https://bunq.me/demo"
 
-/**
- * The demo team's money pool (ADR-0043): the seeded connection opens under the grant cipher's team binding and reads the
- * fake Bunq, and an Admin can change the pool's settings except the top-up link.
- */
 @AutoConfigureMockMvc
 @DemoSwitchedOn
 class DemoMoneyPoolIT : TeamBalanceIT() {

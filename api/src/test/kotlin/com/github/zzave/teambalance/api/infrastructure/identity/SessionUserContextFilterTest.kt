@@ -26,7 +26,6 @@ class SessionUserContextFilterTest : FunSpec({
         setAttribute(SessionKeys.USER_ID, userId.toString())
     }
 
-    // Runs the filter and returns (user visible to downstream handlers, whether the session was invalidated).
     fun run(clock: Clock, session: MockHttpSession): Pair<UUID?, Boolean> {
         val request = MockHttpServletRequest().apply { setSession(session) }
         var downstreamUser: UUID? = null

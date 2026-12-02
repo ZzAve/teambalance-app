@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { avatarColor, avatarInitials } from './avatar'
 
-// Pure, non-rendering logic: a UUID-keyed avatar colour and initials. The colour must be stable
-// per person across every listing and survive display-name changes, so it hashes the UUID — not
-// the name — into a fixed 6-entry palette of CSS-var tokens.
 const PALETTE = [
   'var(--color-blue)',
   'var(--color-green)',

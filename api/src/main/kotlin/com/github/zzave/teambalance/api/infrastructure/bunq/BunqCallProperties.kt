@@ -3,7 +3,6 @@ package com.github.zzave.teambalance.api.infrastructure.bunq
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
 
-/** How the real adapter bounds its calls to Bunq, bound from `teambalance.bunq.*`. */
 @ConfigurationProperties(prefix = "teambalance.bunq")
 class BunqCallProperties(
     /** One call to Bunq, as far as the SDK is concerned. The SDK sets no timeout of its own. */

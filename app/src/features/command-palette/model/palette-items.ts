@@ -109,7 +109,6 @@ export function buildPaletteItems(input: PaletteInput): PaletteItem[] {
   ]
 }
 
-/** Lower case, accents stripped, so "lísa" finds "Lisa". */
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 /** 0 label prefix, 1 word prefix in the label, 2 anywhere; null when a query word is missing. */

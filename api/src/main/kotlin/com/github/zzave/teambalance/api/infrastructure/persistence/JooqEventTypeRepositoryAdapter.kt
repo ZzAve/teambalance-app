@@ -139,7 +139,6 @@ private fun EventTypesRecord.toDomain(positionTargets: List<PositionTarget>) = E
     ),
 )
 
-/** The domain types for [this] rows, with their position targets read in one grouped query. */
 internal fun List<EventTypesRecord>.withTargets(dsl: DSLContext): List<EventType> {
     if (isEmpty()) return emptyList()
     val targetsByType = dsl.select(

@@ -1,13 +1,10 @@
 import type { Preview } from '@storybook/react-vite'
-// Global styles (Tailwind + design tokens) so components render with real styling,
-// both in the Storybook UI and under the Vitest browser runner.
 import '../src/app/styles/global.css'
 import { i18n } from '../src/shared/i18n/i18n'
 import { allModes, VIEWPORTS } from './modes'
 import { routerLoader } from '../src/shared/testing/router-decorator'
 
 const preview: Preview = {
-  // The router `withRouter` renders, built and loaded before the story renders (see routerLoader).
   loaders: [routerLoader],
 
   parameters: {
@@ -18,7 +15,6 @@ const preview: Preview = {
       },
     },
 
-    // ── Viewport switcher (ADR-0032 §4) ─────────────────────────────────────────────────────────
     // One entry per breakpoint, so any story can be inspected at every width from the toolbar. The
     // widths are the same constants the Chromatic modes use, so what a human sees at "xl" is what
     // Chromatic captures for the `xl` mode.
@@ -36,7 +32,6 @@ const preview: Preview = {
     chromatic: { modes: { xs: allModes.xs } },
   },
 
-  // ── Theme switcher (F11, #159) ──────────────────────────────────────────────────────────────
   // A toolbar control that flips the whole preview between the light and dark token layers, so any
   // component can be inspected in either theme without a story per theme. It drives the *same*
   // mechanism the app does — the `.dark` class on the preview document's root element — rather than
@@ -55,7 +50,6 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
-    // ── Language switcher (ADR-0043) ─────────────────────────────────────────────────────────────
     // English by default, so every story's text queries stay valid; the Dutch picture is opted into
     // per story through the `xsNl` mode, and the toolbar flips any story live.
     locale: {

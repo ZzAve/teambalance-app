@@ -16,10 +16,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.async
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import java.time.Duration
 
-/**
- * Fail-closed (ADR-0043): with the demo switch off, no path drops anything. The session endpoint answers 404 before
- * the reset service is asked, and the adapter itself refuses when called directly.
- */
 @AutoConfigureMockMvc
 @Import(DemoResetTestBeans::class)
 @ContextConfiguration(initializers = [OwnPostgresInitializer::class], inheritInitializers = false)

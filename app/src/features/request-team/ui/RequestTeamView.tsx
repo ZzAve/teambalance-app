@@ -13,24 +13,17 @@ export const TEAM_NAME_MAX = 100
 export const PURPOSE_MAX = 1000
 
 interface RequestTeamViewProps {
-  /** The caller's latest request; null/undefined when they never made one. */
   request?: TeamRequest | null
   isLoading?: boolean
   /** The latest-request query failed: shows a retry instead of the form, which could hide an approved code. */
   isError?: boolean
   onRetry: () => void
   isSubmitting?: boolean
-  /** The failure from the last submit, shown inline. */
   errorCode?: TeamRequestErrorCode | null
   onSubmit: (values: { teamName: string; purpose: string }) => void
-  /** Opens /create-team, with the approved code and name prefilled when given. */
   onOpenCreateTeam: (prefill?: { code: string; name: string }) => void
 }
 
-/**
- * The "get a team" card shown on the onboarding hub and the Teams view (ADR-0047). Prop-only; the
- * query and mutation live in the container. Which state shows is decided by deriveRequestTeamState.
- */
 export function RequestTeamView({
   request,
   isLoading,

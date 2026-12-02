@@ -1,10 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { SubstituteAvatar } from './SubstituteAvatar'
 
-/**
- * A Substitute's face for the Team roster and their page: the dashed ring of SubstituteAvatar at a
- * Member face's size, with the Shirt Number badge in the same place as on MemberFace (ADR-0038).
- */
 export function SubstituteFace({ name, shirtNumber, size }: { name: string; shirtNumber?: number | null; size: 'md' | 'lg' }) {
   const { t } = useTranslation()
   return (

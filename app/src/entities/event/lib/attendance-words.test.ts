@@ -2,9 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { i18n } from '@shared/i18n/i18n'
 import { ATTENDANCE_WORDS, LOWER_WORD } from './attendance-words'
 
-// The expected tables are CONTEXT.md's "Attendance State" entry and its "UI words per language"
-// table, verbatim: controls, filters, rows and chips say the `word`; the card's answer pill says the
-// `pill`; the hero's status line says the `status` clause mid-sentence.
 describe('ATTENDANCE_WORDS', () => {
   afterEach(() => i18n.changeLanguage('en'))
 

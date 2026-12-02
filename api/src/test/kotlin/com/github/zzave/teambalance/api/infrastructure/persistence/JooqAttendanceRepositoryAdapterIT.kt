@@ -34,7 +34,6 @@ private val TRAINING = EventId(UUID.fromString(CalendarLinkFixture.TRAINING_ID))
 private val MEMBER = UserId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER))
 private val OTHER_MEMBER = UserId(UUID.fromString(CalendarLinkFixture.LEAVER))
 
-/** Event references are resolved to `events.id` inside the SQL; these specs cover what the controller ITs do not reach. */
 class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
 
     @Autowired

@@ -15,10 +15,6 @@ import org.springframework.stereotype.Component
 import java.util.UUID
 
 /**
- * Re-encrypts the stored invite and calendar links that were made without AAD, so they are bound to their team
- * (and a calendar link to its own id) like every link made since (issue #465). Runs at startup after every tenant
- * schema is at head, before the app serves requests.
- *
  * Running it again changes nothing: a row that already opens with its AAD is skipped. Each write only replaces the
  * value it read, so a link rotated in the meantime is not overwritten. A row that opens neither way is logged and left
  * as it is: its hash still accepts the link, and an Admin can rotate it. A tenant whose table cannot be read is logged

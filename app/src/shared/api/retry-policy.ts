@@ -23,11 +23,6 @@ function httpStatusOf(error: unknown): number | undefined {
   return undefined
 }
 
-/**
- * Is this the kind of failure a still-waking backend produces? A missing status means the fetch
- * rejected at the network layer (connection refused / reset while the container spins up) — retry.
- * A carried status retries only for gateway errors; a 4xx is a real client error and fails fast.
- */
 function isTransientWakeError(error: unknown): boolean {
   const status = httpStatusOf(error)
   if (status === undefined) return true

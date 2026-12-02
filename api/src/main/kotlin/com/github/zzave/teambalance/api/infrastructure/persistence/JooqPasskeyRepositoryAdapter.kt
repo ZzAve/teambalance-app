@@ -20,10 +20,6 @@ import java.nio.ByteBuffer
 import java.time.ZoneOffset
 import java.util.UUID
 
-/**
- * Passkeys in `public.passkeys` (ADR-0045). Is Spring Security's store for the ceremony and the
- * domain's read side for the Account tab.
- */
 @Repository
 class JooqPasskeyRepositoryAdapter(
     private val dsl: DSLContext,

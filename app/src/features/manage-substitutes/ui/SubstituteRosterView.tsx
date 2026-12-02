@@ -6,17 +6,10 @@ import { useTeamRoutes } from '@shared/lib/team-routes'
 
 interface SubstituteRosterViewProps {
   substitutes?: Substitute[]
-  /** The substitutes query is in flight — render the loading shell instead of the faces. */
   isLoading?: boolean
-  /** The substitutes query failed — render the error shell instead of the faces. */
   isError?: boolean
 }
 
-/**
- * The Team's Substitutes (ADR-0033) under the Roster, in the Roster's design: a face grid, each face
- * opening that Substitute's page. The dashed ring and the "Substitute" line keep them apart from
- * Members. Prop-only: every state renders from props as a story (ADR-0017).
- */
 export function SubstituteRosterView({ substitutes = [], isLoading, isError }: SubstituteRosterViewProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()

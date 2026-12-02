@@ -4,10 +4,6 @@ import com.github.zzave.teambalance.api.domain.model.ActAs
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
 
-/**
- * Durable storage for [ActAs] episodes (ADR-0024). One store for the grant and the **Act-as Record**,
- * because they are the same episode read at two different times.
- */
 interface ActAsRepository {
     /**
      * The caller's open episode, **expired or not**. An open row whose box has passed is precisely

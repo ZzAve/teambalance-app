@@ -44,14 +44,8 @@ interface SubstitutePickerViewProps {
 }
 
 /**
- * Calling Substitutes in for one event (ADR-0033). Lists the Team's Substitutes, each with inline
- * Going / Maybe / Can't, so several can be called in, and a "no" recorded, before Done. Can't keeps
- * the person on the event as declined; taking them off the event is not offered here, only in their
- * Substitute sheet, so recording a "no" can never delete that they were asked.
- *
- * Any Member may also add someone who is not on the list yet: a name and an optional Position, added
- * as Maybe, since the person has been asked and not yet answered. Prop-only; the writes live
- * in [SubstitutePicker].
+ * Can't keeps the person on the event as declined; taking them off the event is not offered here,
+ * only in their Substitute sheet, so recording a "no" can never delete that they were asked.
  */
 export function SubstitutePickerView({
   open,
@@ -128,7 +122,6 @@ export function SubstitutePickerView({
     setCreating(false)
   }
 
-  // Closing drops a half-typed name, so the next open starts fresh.
   const close = () => {
     resetForm()
     onClose()

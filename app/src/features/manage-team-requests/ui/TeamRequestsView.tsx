@@ -13,10 +13,8 @@ interface TeamRequestsViewProps {
   isLoading?: boolean
   isError?: boolean
   isSaving?: boolean
-  /** Failure of the last approve/reject, shown inline. */
   errorCode?: TeamRequestErrorCode | null
   onApprove: (request: TeamRequest) => void
-  /** `reason` is undefined when the admin left it blank. */
   onReject: (request: TeamRequest, reason: string | undefined) => void
 }
 
@@ -28,11 +26,6 @@ const STATUS_STYLES = {
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(i18n.language)
 
-/**
- * Platform-admin list of team requests (ADR-0047): the pending ones with Approve / Reject (optional
- * reason), then the recently decided ones. Local state is only which row's approve confirm or reject form is open.
- * A 403 renders nothing here: the creation-codes view below already shows the no-access shell.
- */
 export function TeamRequestsView({
   requests = [],
   isLoading,

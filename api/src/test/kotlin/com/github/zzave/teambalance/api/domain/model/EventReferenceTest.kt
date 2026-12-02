@@ -66,8 +66,6 @@ class EventReferenceTest : FunSpec({
         shouldThrow<IllegalArgumentException> { EventReference.of(longTitle, "https://example.com/x") }
     }
 
-    // Same argument as Url below: the cap lives on the type, so it holds for a title built directly
-    // in the JPA mapper or a test fixture, not only for one that came through of().
     test("EventReferenceText itself rejects an over-length title and accepts one at the cap") {
         shouldThrow<IllegalArgumentException> {
             EventReferenceText("t".repeat(EventReferenceText.MAX_LENGTH + 1))
@@ -80,8 +78,6 @@ class EventReferenceTest : FunSpec({
         EventReference.of(null, "HTTPS://Example.com/X").url.value shouldBe "HTTPS://Example.com/X"
     }
 
-    // The type owns the guard: constructing a Url directly (bypassing of()) must reject the same
-    // dangerous values, so no layer can smuggle an unsafe href in by building the value another way.
     test("Url itself rejects a non-http scheme, a missing host, a blank value, and over-length") {
         shouldThrow<IllegalArgumentException> { EventReference.Url("javascript:alert(1)") }
         shouldThrow<IllegalArgumentException> { EventReference.Url("https://") }

@@ -17,11 +17,6 @@ interface GetStartedViewProps {
   onSubmit: (name: string, positionId: string | null, shirtNumber: number | null, usePersonalPhoto: boolean) => void
 }
 
-/**
- * The one-time onboarding screen: name, position and Shirt Number, plus — when the member already
- * has a Personal Photo — a pre-ticked offer to use it in this Team, the moment that copy most often
- * happens (ADR-0038). Prop-only; the route container owns the queries and the mutations.
- */
 export function GetStartedView({
   member,
   positions,

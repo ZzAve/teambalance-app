@@ -26,7 +26,6 @@ export const Route = createFileRoute('/t/$slug/team/settings/')({
   component: TeamSettingsHubPage,
 })
 
-/** Container for the hub: reads each row's query for its value line. Pure wiring (ADR-0017). */
 function TeamSettingsHubPage() {
   const { data: positions } = usePositions()
   const { data: eventTypes } = useEventTypes()

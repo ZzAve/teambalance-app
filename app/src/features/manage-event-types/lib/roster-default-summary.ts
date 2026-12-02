@@ -3,9 +3,6 @@ import type { RosterRequirement } from '@shared/api/event-types'
 import type { Position } from '@shared/api/positions'
 
 /**
- * A one-line description of a roster requirement, for the admin list row — so an admin can read what
- * each type needs without opening its editor.
- *
  * Deliberately not the card's status: that is what the *event* currently looks like, this is what the
  * *type* asks for. Nothing is computed against attendance here.
  */
@@ -25,7 +22,5 @@ export function rosterDefaultSummary(requirement: RosterRequirement, positions: 
   const total = requirement.totalTarget != null ? i18n.t('eventTypes.summary.total', { count: requirement.totalTarget }) : null
   const parts = [...perPosition, total].filter((s): s is string => s !== null)
 
-  // Tracking on with nothing required is a real state, and the one most easily mistaken for a bug —
-  // so it says what it is rather than rendering an empty string.
   return parts.length === 0 ? i18n.t('eventTypes.summary.nothingRequired') : parts.join(' · ')
 }

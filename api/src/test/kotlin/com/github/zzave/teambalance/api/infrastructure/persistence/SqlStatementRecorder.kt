@@ -8,7 +8,6 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** A statement jOOQ ran and how many rows it fetched (0 for statements that fetch nothing). */
 class RecordedStatement(val sql: String, var rowsFetched: Int = 0)
 
 /**

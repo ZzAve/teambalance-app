@@ -9,12 +9,6 @@ import { ALL_ATTENDANCE_STATES } from '@entities/event/lib/attendance-states'
 import { ALL_TURNOUT_BUCKETS, type TurnoutBucket } from './turnout'
 
 /**
- * What the events list remembers between visits (ADR-0030 §1, reversing ADR-0029 §8).
- *
- * The reversal is about mis-taps: reaching for a card's disclosure and landing on the event is a hit
- * -area defect, and losing your filter as the penalty for it is worse than the misreporting the
- * original decision guarded against.
- *
  * ## Why the *hidden* types are stored, not the active ones
  *
  * Event types are the one filter dimension whose universe changes under us — a type can be added,

@@ -30,15 +30,6 @@ interface EventListViewProps {
   rosterPanel?: (event: Event) => ReactNode | null
 }
 
-/**
- * Presentational list region of the events page. Renders one of four states from props the
- * container (the route) hands down — loading / error / empty / data — so each state is testable in
- * isolation (see EventListView.stories.tsx).
- *
- * The list is flat and chronological: the date chit on each card carries the date, so the old
- * This Week / Later grouping headings are gone. Sorting, filtering and hero extraction stay in the
- * container; this component renders exactly the events it is given, in the order it is given them.
- */
 export function EventListView({
   events,
   isLoading = false,
@@ -57,17 +48,12 @@ export function EventListView({
   if (events.length === 0) {
     if (isLoading) return <EventListSkeleton />
     if (error) return <p className="mt-4 text-small text-red-ink">{t('events.loadFailed')}</p>
-    // No way out of a filtered-to-empty list here any more: `Clear filters` moved up beside the
-    // filter trigger, where it is visible whenever a filter is active rather than only once one has
-    // already emptied the list (ADR-0030 §2).
     return <p className="mt-4 text-muted-foreground">{emptyMessage ?? t('events.empty.noneUpcoming')}</p>
   }
 
   return (
     <div className="mt-4 flex flex-col gap-3">
       {events.map((event, idx) => {
-        // Resolved from the event's own rows, exactly as the detail page does (⑪) — the list payload
-        // carries every member since ADR-0030 §8.
         const mine = currentUserId ? event.attendances.find((a) => a.userId === currentUserId) : undefined
         const setBy = mine ? attributionName(mine, event.attendances) : null
         return (
@@ -89,7 +75,6 @@ export function EventListView({
   )
 }
 
-/** A few skeleton cards mirroring EventCard's date-block layout, shown while the first load runs. */
 function EventListSkeleton() {
   const { t } = useTranslation()
   return (

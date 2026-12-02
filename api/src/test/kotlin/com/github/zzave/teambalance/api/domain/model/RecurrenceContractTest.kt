@@ -48,14 +48,11 @@ class RecurrenceContractTest : FunSpec({
         fixture["splits"].forEach { case ->
             val name = case["name"].asText()
             val scope = EventSeriesScope.valueOf(case["scope"].asText())
-            // The fixture keys occurrences by stable string ids; map them to UUIDs deterministically
-            // so the backend Event model can carry them, then translate results back for comparison.
             val idByUuid = case["series"].associate { eventIdOf(it["id"].asText()) to it["id"].asText() }
             val series = case["series"].map { event(it["id"].asText(), Instant.parse(it["startTime"].asText())) }
             val currentId = eventIdOf(case["currentId"].asText())
             val expected = case["affectedIds"].map { it.asText() }
 
-            // A scoped DELETE's affected set is exactly the ids it removes.
             test("$name - planDelete") {
                 SeriesModification.planDelete(series, currentId, scope)
                     .map { idByUuid.getValue(it) } shouldBe expected
@@ -104,10 +101,6 @@ private fun event(id: String, startTime: Instant): Event = Event(
     createdAt = Instant.parse("2026-01-01T00:00:00Z"),
 )
 
-/**
- * Load the shared cross-language fixture by walking up from the test's working directory to the repo
- * root — so the exact same file backs both `make test-api` and `make test-app`, cwd-independently.
- */
 private fun loadGoldenFixture(): JsonNode {
     val relative = "contracts/recurrence-rules.golden.json"
     val file = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }

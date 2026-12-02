@@ -9,16 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MatchFeedFindings } from './MatchFeedFindings'
 
 interface MatchFeedViewProps {
-  /** The team's feed; null when it has none. */
   status?: MatchFeedStatus | null
   isLoading?: boolean
   isError?: boolean
-  /** The team names of the feed the admin entered, once looked up. */
   teams?: string[]
   isFindingTeams?: boolean
   isSaving?: boolean
   isRemoving?: boolean
-  /** What went wrong with the last lookup or save. */
   error?: MatchFeedErrorCode | null
   onFindTeams: (feedUrl: string) => void
   onSave: (feedUrl: string, teamName: string) => void
@@ -27,11 +24,6 @@ interface MatchFeedViewProps {
   onCreate: (match: FeedMatch) => void
 }
 
-/**
- * Presentational match feed settings (ADR-0047): the admin enters a Nevobo poule programme feed, picks the
- * team's name from the names in it, and then sees where the team's events differ from the feed. The queries
- * and mutations live in the MatchFeed container; every state renders from props (ADR-0017).
- */
 export function MatchFeedView({
   status,
   isLoading,

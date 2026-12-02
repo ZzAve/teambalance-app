@@ -42,12 +42,6 @@ data class EventReference(
     }
 
     companion object {
-        /**
-         * Normalizing factory: trims both fields and treats a blank title as absent (the UI derives
-         * a host label when the title is null — that is a render concern, not stored state). Throws
-         * [IllegalArgumentException] (→ 400) on an invalid URL via the [Url] guard or on an
-         * over-length title via [EventReferenceText].
-         */
         fun of(title: String?, url: String): EventReference =
             EventReference(
                 title = title?.trim()?.takeIf { it.isNotEmpty() }?.let(::EventReferenceText),

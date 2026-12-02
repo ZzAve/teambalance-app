@@ -17,20 +17,6 @@ interface DeleteEventDialogViewProps {
   onCancel: () => void
 }
 
-/**
- * Presentational body of the delete-event dialog. Owns the local scope state and hands the chosen
- * scope up via onDelete; the mutation, the post-delete navigation, and the dialog open/close state
- * live in the DeleteEventDialog container.
- *
- * The pending/error shells are props-driven (isPending / isError) rather than lived in the container,
- * so every state — standalone / series / deleting / error — renders purely from props as a story,
- * with no network. See ADR-0017.
- *
- * Delete one occurrence of a series with a scope (ADR-0014, Phase 3). A standalone event (no
- * siblings) deletes itself with the default THIS scope and no prompt. For a series, the
- * SeriesScopeField drives which occurrences go — and a delete never splits (survivors keep their
- * group). The dialog chrome (title + description) stays in the container, so this stays Radix-free.
- */
 export function DeleteEventDialogView({
   eventId,
   siblings = [],

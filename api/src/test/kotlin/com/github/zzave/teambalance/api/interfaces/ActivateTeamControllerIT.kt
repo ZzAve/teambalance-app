@@ -83,7 +83,6 @@ class ActivateTeamControllerIT : TeamBalanceIT() {
             notMine shouldBe notThere
             notMine.contains("code") shouldBe false
 
-            // And a refused switch leaves the caller where they were, on the session and on the user.
             activeTeamOnMe(session) shouldBe mySlug
             lastActiveTeamOf(session.userId) shouldBe mine
         }
@@ -97,8 +96,6 @@ class ActivateTeamControllerIT : TeamBalanceIT() {
             seedMembership(first.userId, bravo)
             activate(bravoSlug, first).andExpect(MockMvcResultMatchers.status().isOk)
 
-            // A new session, a new device: with two Teams open, the remembered one is what makes
-            // the landing deterministic rather than a choice (ADR-0023 §3).
             val fresh = signIn(email)
 
             activeTeamOnMe(fresh) shouldBe bravoSlug
@@ -106,9 +103,6 @@ class ActivateTeamControllerIT : TeamBalanceIT() {
         }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
-    /** The user the magic link resolved to, plus the session cookie to carry. */
     private data class SignedIn(val userId: UUID, val cookies: List<Cookie>)
 
     private fun signIn(email: String = "switcher-${UUID.randomUUID()}@test.com"): SignedIn {
@@ -157,7 +151,6 @@ class ActivateTeamControllerIT : TeamBalanceIT() {
             .andExpect(MockMvcResultMatchers.status().isOk)
             .andReturn().response.contentAsString
 
-    /** The Active Team as `/auth/me` reports it — what the next request resolves. */
     private fun activeTeamOnMe(session: SignedIn): String? =
         Regex("\"activeTeam\":\\{[^}]*\"slug\":\"([^\"]+)\"").find(me(session))?.groupValues?.get(1)
 

@@ -18,9 +18,7 @@ import com.github.zzave.teambalance.api.infrastructure.identity.loginAs
 
 // Spec-dedicated, and it has to stay that way: this user must belong to exactly ONE Team. Tenant
 // routing resolves a sole membership and answers nothing for a user in two Teams (ADR-0023 §1), so
-// sharing this id with another spec's Team leaves every request here with no tenant. It used to
-// "work" by picking a Team in UUID order — which is the misrouting #143 fixes. (Was b…f1, shared
-// with ConcurrentSessionTenantIT.)
+// sharing this id with another spec's Team leaves every request here with no tenant.
 private const val ADMIN_USER_ID = "b0000000-0000-0000-0000-0000000000e1"
 
 // teams.schema_name is UNIQUE, so every IT that routes to the `public` tenant shares this one team.
@@ -34,10 +32,6 @@ private const val FAIL_ON_INSERT = 3
  * The transactional boundary around a multi-step Event write, proven through the REST boundary.
  *
  * `createRecurringEvents` materializes N occurrences and hands them to the repository as one batch.
- * If no transaction spans that batch, Spring Data's own per-call transaction commits each row
- * individually and a mid-batch failure leaves a half-written series behind — verified by deleting
- * `@Transactional` from `JooqEventRepositoryAdapter.saveAll`, which makes the first case below find
- * 2 of 4 rows instead of none.
  *
  * Safety net for #20 (framework-free EventService): it must hold identically whether the boundary
  * comes from `@Transactional` on the service or from the adapter that owns the batch.
@@ -86,8 +80,6 @@ class EventTransactionBoundaryIT : TeamBalanceIT() {
             countOfEvents(HEALTHY_TITLE) shouldBe 4
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun postRecurringSeries(title: String) =
         mockMvc.perform(

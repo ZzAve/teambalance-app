@@ -85,7 +85,6 @@ private class InMemoryOAuthStates : BunqOAuthStateRepository {
     }
 }
 
-/** One connection slot per tenant schema, selected by the scope the service is working in. */
 private class TenantScopedConnections : TenantScopeGateway, BunqConnectionRepository {
     private val perSchema = mutableMapOf<SchemaName, BunqConnection>()
     private var scope: SchemaName? = null
@@ -136,7 +135,6 @@ private class TenantScopedConnections : TenantScopeGateway, BunqConnectionReposi
     }
 }
 
-/** Notes which teams were evicted, and runs [onEvict] at that moment. */
 private class RecordingMoneyPoolCache : MoneyPoolCacheGateway {
     val evicted = mutableListOf<TeamId>()
     var onEvict: () -> Unit = {}
@@ -160,7 +158,6 @@ private class ScriptedBunq : BunqGateway {
     var listedWith: BunqGrant? = null
     var listFailure: Exception? = null
 
-    /** Runs while a listing is in flight, to let something else happen to the team during the Bunq call. */
     var whileListing: () -> Unit = {}
 
     override fun authorizationUrl(state: String, redirectUri: String): String {
@@ -223,16 +220,13 @@ class BunqConnectionServiceTest : FunSpec() {
                 episodes = InMemoryActAsRepository().also { repo -> actAsGrant?.let(repo::save) }
                 actAsGateway = FakeActAsGateway(actAsGrant)
                 service = buildService(connectEnabled)
-                // The request that carries the callback is routed to some other team's schema.
                 tenants.requestSchema(directory.schemaOf(otherTeam))
             }
 
-            /** The same service over the same stores, with connecting switched on or off. */
             fun switchConnecting(enabled: Boolean) {
                 service = buildService(enabled)
             }
 
-            /** The same service with [demoTeam] as the demo team. */
             fun switchDemoTeam(demoTeam: TeamId) {
                 service = buildService(true, demoTeam)
             }
@@ -255,14 +249,12 @@ class BunqConnectionServiceTest : FunSpec() {
                     demoTeam = demoTeam,
                 )
 
-            /** The callback as the browser delivers it: by default with the starting Admin's session. */
             fun complete(state: String?, code: String?, error: String?, sessionUser: UserId? = admin) =
                 service.complete(state, code, error, sessionUser)
 
             val teamSchema get() = directory.schemaOf(team)
             val teamSlug = Slug("setpoint-vt")
 
-            /** Starts as [asAdmin] and returns the plaintext state Bunq would hand back. */
             fun startFlow(asAdmin: UserId = admin): String {
                 service.start(asAdmin, team)
                 return bunq.lastState!!
@@ -271,13 +263,11 @@ class BunqConnectionServiceTest : FunSpec() {
             fun grantIn(schema: SchemaName, forTeam: TeamId = team) =
                 tenants.connectionIn(schema)?.grant?.let { cipher.decrypt(it, TokenCipher.aadOf(forTeam, Purpose.BUNQ_GRANT)) }
 
-            /** A connected team, as the Admin's own requests see it. */
             fun connected(code: String = "abc") {
                 complete(startFlow(), code, null).result shouldBe BunqConnectResult.CONNECTED
                 tenants.requestSchema(teamSchema)
             }
 
-            /** The stored grant stops decrypting, as after the encryption key was replaced. */
             fun rotateKey() {
                 val newKey = TokenCipher.fromBase64Key(Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() }), "other-key")
                 val stored = tenants.connectionIn(teamSchema)!!

@@ -1,5 +1,3 @@
-# Keep the build context lean — the API image only needs the boot jar (built by `make api-jar`),
-# api/stg-entrypoint.sh and, for the demo target, app/dist-demo.
 .git
 .github
 .claude

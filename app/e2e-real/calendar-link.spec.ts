@@ -17,7 +17,6 @@ test('calendar link: generate one, the feed serves it without a session, delete 
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 
-  // 1. Events overview → the calendar-links button.
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Events' })).toBeVisible()
   await page.getByRole('link', { name: 'Calendar links' }).click()
@@ -32,24 +31,20 @@ test('calendar link: generate one, the feed serves it without a session, delete 
     await page.getByRole('button', { name: 'Delete link' }).click()
   }
 
-  // 2. Clear leftovers from earlier runs.
   for (let leftover = await ourLinks.count(); leftover > 0; leftover--) {
     await deleteLink()
     await expect(ourLinks).toHaveCount(leftover - 1)
   }
 
-  // 3. Generate a labelled link.
   await page.getByLabel('Label (optional)').fill(LABEL)
   await generate.click()
   await expect(ourLinks).toHaveCount(1)
 
-  // 4. The copy action puts the https feed URL on the clipboard.
   await ourLinks.getByRole('button', { name: 'Copy link' }).click()
   await expect(ourLinks.getByRole('button', { name: 'Copied!' })).toBeVisible()
   const feedUrl = await page.evaluate(() => navigator.clipboard.readText())
   expect(feedUrl).toMatch(/^https?:\/\/.+\/api\/calendar\/.+\.ics$/)
 
-  // 5. A calendar client has no session: fetch from a context that never logged in.
   const anonymous = await playwright.request.newContext()
   try {
     const feed = await anonymous.get(feedUrl)
@@ -60,7 +55,6 @@ test('calendar link: generate one, the feed serves it without a session, delete 
     // The summary carries the member's own answer as a prefix, which attendance.spec.ts flips.
     expect(body).toMatch(/^SUMMARY:.*E2E Training/m)
 
-    // 6. Delete it, and the same URL stops serving.
     await deleteLink()
     await expect(ourLinks).toHaveCount(0)
     expect((await anonymous.get(feedUrl)).status()).toBe(404)

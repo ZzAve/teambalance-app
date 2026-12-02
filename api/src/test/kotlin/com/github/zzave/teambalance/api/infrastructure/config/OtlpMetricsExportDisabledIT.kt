@@ -8,11 +8,6 @@ import io.sentry.IScopes
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationContext
 
-/**
- * Without the opt-in, the app makes no OTLP registry and no span exporter: a local run or a container
- * without Cockpit configured does not try to push metrics or traces to the default localhost:4318. Nor
- * does it set up the Sentry SDK, which the prod profile alone configures (see application-prod.yml).
- */
 class OtlpMetricsExportDisabledIT : TeamBalanceIT() {
 
     @Autowired

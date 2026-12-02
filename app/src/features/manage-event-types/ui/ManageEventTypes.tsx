@@ -10,11 +10,6 @@ import { usePositions } from '@shared/api/positions'
 import { ManageEventTypesView } from './ManageEventTypesView'
 
 /**
- * Container for event-type management: wires the event-type and position queries and the
- * create/update/archive/unarchive mutations to the presentational view. Pure wiring — the
- * load/error shells live in the View (props-driven), so this seam is covered by e2e, not a story.
- * See ADR-0017.
- *
  * It asks for archived types too: this is the one screen that shows them, and the only place they
  * can be restored from.
  */

@@ -13,14 +13,11 @@ interface TopUpSheetViewProps {
   onOpenChange: (open: boolean) => void
   /** Whole euros, 1 to 500. */
   onPick: (euros: number) => void
-  /** The link is being fetched; the amounts are inert until it answers. */
   isPending?: boolean
   error?: string | null
-  /** The element that opens the sheet; the sheet hands focus back to it on close. */
   trigger?: ReactNode
 }
 
-/** The amounts a member can top up the pool with: three presets and a custom whole-euro field. */
 export function TopUpSheetView({ open, onOpenChange, onPick, isPending, error, trigger }: TopUpSheetViewProps) {
   const { t } = useTranslation()
   const customErrorId = useId()

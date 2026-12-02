@@ -70,7 +70,6 @@ private class FakeBulletinPostRepository : BulletinPostRepository {
     }
 }
 
-// A clock the test moves forward, to cross the 14-day line.
 private class BulletinTestClock(var now: Instant) : Clock() {
     override fun getZone(): ZoneOffset = ZoneOffset.UTC
     override fun withZone(zone: java.time.ZoneId?): Clock = this

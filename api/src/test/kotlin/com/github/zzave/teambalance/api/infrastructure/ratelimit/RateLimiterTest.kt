@@ -8,7 +8,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** A hand-cranked clock so refill behaviour is asserted without sleeping. */
 private class MutableClock(var now: Instant = Instant.EPOCH) : Clock() {
     override fun getZone(): ZoneId = ZoneOffset.UTC
     override fun withZone(zone: ZoneId?): Clock = this
@@ -29,7 +28,6 @@ class RateLimiterTest : FunSpec({
         limiter.tryConsume("p", policy, "ip:1.1.1.1").allowed shouldBe true
         limiter.tryConsume("p", policy, "ip:1.1.1.1").allowed shouldBe false
 
-        // A different caller still has a full allowance.
         limiter.tryConsume("p", policy, "ip:2.2.2.2").allowed shouldBe true
     }
 
@@ -40,7 +38,6 @@ class RateLimiterTest : FunSpec({
         limiter.tryConsume("request", policy, "ip:1.1.1.1").allowed shouldBe true
         limiter.tryConsume("request", policy, "ip:1.1.1.1").allowed shouldBe false
 
-        // Exhausting "request" must not spill into "verify" for the same IP.
         limiter.tryConsume("verify", policy, "ip:1.1.1.1").allowed shouldBe true
     }
 

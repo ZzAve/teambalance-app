@@ -33,7 +33,6 @@ import java.util.concurrent.TimeUnit
 @RestController
 class CalendarFeedController(
     private val calendarFeedService: CalendarFeedService,
-    // The SPA origin, so a calendar entry can link back to the event page it came from.
     @param:Value("\${teambalance.frontend-base-url}") private val frontendBaseUrl: String,
 ) {
     /**
@@ -52,8 +51,6 @@ class CalendarFeedController(
         val body = CalendarIcs.render(feed, frontendBaseUrl.trimEnd('/'))
         val eTag = "\"${sha256Hex(body)}\""
 
-        // A calendar client refetches hourly whether or not anything changed, so the 304 is the point:
-        // an unchanged schedule costs the client nothing but a round trip.
         val unchanged = ifNoneMatch?.split(',')?.any { it.trim() == eTag } == true
         return if (unchanged) notModified(eTag) else calendar(eTag, body)
     }

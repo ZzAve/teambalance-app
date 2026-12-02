@@ -14,7 +14,6 @@ describe('crossMemberToast', () => {
   })
 
   it('withholds Undo when the prior answer was Not responded — there is no row to restore', () => {
-    // Reverting to NOT_RESPONDED means deleting the row, which the write API can't express.
     expect(crossMemberToast('Sanne', 'ATTENDING', 'NOT_RESPONDED').undoState).toBeNull()
   })
 })

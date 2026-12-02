@@ -18,8 +18,8 @@ interface CommandPaletteViewProps {
 }
 
 /**
- * The sidebar search field and the palette it opens. A combobox: focus stays in the input and
- * aria-activedescendant points at the active option, so a screen reader announces it on each arrow key.
+ * A combobox: focus stays in the input and aria-activedescendant points at the active option, so a
+ * screen reader announces it on each arrow key.
  */
 export function CommandPaletteView({ shortcut, open, onOpenChange, ...body }: CommandPaletteViewProps) {
   const { t } = useTranslation()

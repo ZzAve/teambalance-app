@@ -20,9 +20,6 @@ import java.time.Instant
 data class CalendarFeedEntry(val event: Event, val state: AttendanceState)
 
 /**
- * Everything the subscribed calendar is told: whose team this is, what is on, how soon to ask again,
- * and how the link asked for it to be shown (ADR-0040).
- *
  * [refresh] is carried rather than derived here because it depends on *now*, which a description of
  * what is being served has no business holding.
  */
@@ -34,9 +31,6 @@ data class CalendarFeed(
 )
 
 /**
- * The session-less half of **Calendar links** (ADR-0039): resolve a webcal URL to one member's view of
- * one team's schedule, from the token alone.
- *
  * Nothing here trusts the caller beyond the token. Team, link, liveness and *current* membership are
  * each re-established per request, and every failure among them returns the same `null` — which the
  * controller turns into the same 404 — so the feed cannot be used to learn whether a team, a slug or a
@@ -91,7 +85,6 @@ class CalendarFeedService(
             ?.takeIf { it.isLiveAt(now) }
             ?.takeIf { teamMemberRepository.findRole(team.id, it.userId) != null }
 
-    /** Every event in the window with the subscriber's own answer, unanswered counting as NOT_RESPONDED. */
     private fun entriesFor(link: CalendarLink, now: Instant): List<CalendarFeedEntry> {
         val events = eventRepository.findUpcoming(now.minus(HISTORY_WINDOW))
         val states = attendanceRepository.findByUserIdAndEventIds(link.userId, events.map { it.id })
@@ -108,11 +101,6 @@ class CalendarFeedService(
         entries.map { it.event.startTime }.filter { it.isAfter(now) }.minOrNull()
 
     private companion object {
-        /**
-         * How far back the feed reaches. A subscribed calendar is a record as well as a plan — "was I
-         * at that training?" is a real question a month later — and a window keeps a feed that is
-         * fetched hourly from growing with every season the team plays.
-         */
         val HISTORY_WINDOW: Duration = Duration.ofDays(30)
     }
 }

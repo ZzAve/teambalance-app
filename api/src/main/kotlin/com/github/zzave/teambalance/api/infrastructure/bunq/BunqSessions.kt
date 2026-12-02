@@ -59,10 +59,10 @@ internal class BunqSessions(
     private val currentTeam: CurrentTeamGateway,
     private val calls: BunqCalls,
 ) {
-    // A holder per access token that sets the session up on first use, so that a slow setup holds up only the readers of that
-    // token and not the map.
     private val grantSeal = BunqGrantSeal(cipher)
 
+    // A holder per access token that sets the session up on first use, so that a slow setup holds up only the readers of that
+    // token and not the map.
     private val sessions = ConcurrentHashMap<String, Lazy<BunqSession>>()
 
     fun sessionFor(grant: BunqGrant): BunqSession =
@@ -98,7 +98,6 @@ internal class BunqSessions(
         }
     }
 
-    /** Asks Bunq for a new session on the same installation and device. */
     fun refresh(session: BunqSession) {
         session.adopt(calls.run { session.context.refreshSession() })
     }

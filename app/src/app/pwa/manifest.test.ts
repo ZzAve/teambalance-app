@@ -3,10 +3,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pwaManifest, pwaWorkbox } from './manifest'
 
-// The service worker and web manifest are build-time artefacts with no runtime seam to story
-// or e2e, so the config object is the lowest layer that proves them. `scripts/verify-pwa-build.mjs`
-// (chained onto `npm run build`) proves the build actually emits what this config describes.
-
 const appRoot = resolve(__dirname, '../../..')
 
 const matchesApi = (url: string) => {
@@ -27,7 +23,6 @@ describe('pwaManifest', () => {
     })
   })
 
-  // One Dutch manifest (#464): the install dialog is read once, before any user language is known.
   it('speaks Dutch, description and screenshot labels included', () => {
     expect(pwaManifest.lang).toBe('nl')
     expect(pwaManifest.description).toBe('Aanwezigheid bij events en een gedeelde teampot voor sportteams.')
@@ -43,7 +38,6 @@ describe('pwaManifest', () => {
 
     expect(background).toBeDefined()
     expect(pwaManifest.background_color).toBe(background)
-    // Static light value until F11 makes theme-color theme-aware.
     expect(pwaManifest.theme_color).toBe(background)
   })
 
@@ -122,9 +116,6 @@ describe('pwaWorkbox', () => {
     expect(denylist.some((pattern) => pattern.test('/events'))).toBe(false)
   })
 
-  // Sessions are cookie-authenticated and the backend is multi-tenant: a cached API response
-  // could outlive the session or surface another tenant's data. Nothing under /api is cached,
-  // on either the same-origin dev proxy or the split-origin production API.
   it('keeps every /api request on the network, same-origin and cross-origin alike', () => {
     expect(matchesApi('http://localhost:5173/api/events')).toBe(true)
     expect(matchesApi('https://api.teambalance.nl/api/attendances')).toBe(true)

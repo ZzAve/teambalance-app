@@ -134,14 +134,12 @@ private class RecordingBunqGateway(
     }
 }
 
-/** A cache that gets its answers from [load], which is the [MoneyPoolReader] of the service under test. */
 private abstract class LoadingCache : MoneyPoolCacheGateway {
     lateinit var load: (TeamId, BunqAccountId) -> MoneyPool
 
     override fun evict(teamId: TeamId) = error("not used")
 }
 
-/** Asks the loader every time, and notes what it answered and for whom. */
 private class PassThroughCache : LoadingCache() {
     val readFor = mutableListOf<Pair<TeamId, BunqAccountId>>()
     val loaded = mutableListOf<MoneyPool>()
@@ -152,7 +150,6 @@ private class PassThroughCache : LoadingCache() {
     }
 }
 
-/** Remembers the first answer per key for good. */
 private class RememberingCache : LoadingCache() {
     private val remembered = mutableMapOf<Pair<TeamId, BunqAccountId>, MoneyPool>()
 
@@ -160,14 +157,12 @@ private class RememberingCache : LoadingCache() {
         CachedMoneyPool(remembered.getOrPut(teamId to account) { load(teamId, account) }, refreshing = false)
 }
 
-/** Holds a value from an earlier read: the loader is never asked. */
 private class HoldingCache(private val held: MoneyPool, private val refreshing: Boolean = false) : MoneyPoolCacheGateway {
     override fun read(teamId: TeamId, account: BunqAccountId) = CachedMoneyPool(held, refreshing)
 
     override fun evict(teamId: TeamId) = error("not used")
 }
 
-/** Runs the block and notes for which tenant. */
 private class RecordingTenantScope : TenantScopeGateway {
     val entered = mutableListOf<TenantRouting>()
 
@@ -179,7 +174,6 @@ private class RecordingTenantScope : TenantScopeGateway {
     override fun current() = error("not used")
 }
 
-/** Answers [first] to the first read and [later] to every read after it, as a connect or disconnect in between would. */
 private class ChangingConnections(private val first: BunqConnection?, private val later: BunqConnection?) : BunqConnectionRepository {
     private var finds = 0
 
@@ -590,7 +584,6 @@ class MoneyPoolServiceTest : FunSpec({
             PAYMENT,
         )
         overview.historyStart shouldBe HISTORY_START
-        // The pool itself is what Bunq answered: its balance and payments do not know the expense.
         overview.pool shouldBe MoneyPool.Connected(Money(18_750), listOf(EXPENSE, PAYMENT), HISTORY_START)
     }
 

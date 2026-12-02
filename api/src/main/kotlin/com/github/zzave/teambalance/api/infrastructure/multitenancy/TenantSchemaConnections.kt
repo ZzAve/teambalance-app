@@ -8,7 +8,6 @@ import javax.sql.DataSource
 
 private val log = LoggerFactory.getLogger("app.teambalance.TenantSchemaConnections")
 
-/** Switches a freshly obtained connection to [schema]; if that fails it is closed, not leaked from the pool. */
 internal fun Connection.routeTo(schema: String): Connection {
     try {
         this.schema = schema
@@ -36,7 +35,6 @@ internal fun Connection.resetAndClose(evict: (Connection) -> Unit) {
     }
 }
 
-/** Removes [connection] from the pool when the pool is Hikari; the connection is closed afterwards by its owner. */
 internal fun DataSource.evictFromPool(connection: Connection) {
     if (isWrapperFor(HikariDataSource::class.java)) unwrap(HikariDataSource::class.java).evictConnection(connection)
 }

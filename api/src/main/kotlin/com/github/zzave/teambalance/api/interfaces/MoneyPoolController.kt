@@ -43,7 +43,6 @@ class MoneyPoolController(
     UpdateOutOfPocketExpense.Handler,
     DeleteOutOfPocketExpense.Handler {
 
-    // Readable by any member of the current team; the tenant is resolved from the request context.
     override suspend fun getMoneyPool(request: GetMoneyPool.Request): GetMoneyPool.Response<*> =
         GetMoneyPool.Response200(
             moneyPoolService.getMoneyPool(currentTeamGateway.requireCurrentTeamId(), currentUserGateway.requireCurrentUserId()).produce(),

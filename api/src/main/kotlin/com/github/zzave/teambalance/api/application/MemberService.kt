@@ -78,7 +78,6 @@ class MemberService(
         return getMember(teamId, targetUserId)
     }
 
-    // A role change may neither elevate the caller's own role nor remove the team's last admin.
     private fun guardRoleChange(
         callerId: UserId,
         targetUserId: UserId,
@@ -128,7 +127,6 @@ class MemberService(
         return getMember(teamId, userId)
     }
 
-    /** Soft-removes a member. Admin-only, and refuses to remove the team's last remaining admin. */
     fun removeMember(callerId: UserId, teamId: TeamId, targetUserId: UserId) {
         authorizationService.requireAdmin(callerId, teamId)
         demoProtection?.requireNotProtected(teamId, targetUserId)
@@ -140,8 +138,6 @@ class MemberService(
         teamMemberRepository.deactivate(teamId, targetUserId)
     }
 
-    // Validates and normalizes a display name without writing: trims, checks length, and enforces
-    // per-team case-insensitive uniqueness (excluding the target so a no-op rename is allowed).
     private fun normalizeAndValidateName(teamId: TeamId, targetUserId: UserId, rawName: String): DisplayName {
         val name = rawName.trim()
         require(name.isNotBlank() && name.length <= MAX_DISPLAY_NAME_LENGTH) {
@@ -162,8 +158,6 @@ class MemberService(
         return number
     }
 
-    // A single-aggregate write (users only), so it needs no cross-aggregate boundary — used by the
-    // self-rename path where role and position are untouched.
     private fun applyDisplayName(teamId: TeamId, targetUserId: UserId, rawName: String) {
         val name = normalizeAndValidateName(teamId, targetUserId, rawName)
         val user = userRepository.findById(targetUserId) ?: throw MemberNotFoundException(targetUserId)

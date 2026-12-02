@@ -9,21 +9,15 @@ const Markdown = lazy(() => import('@shared/ui/Markdown').then((module) => ({ de
 
 export interface StripPost {
   id: string
-  /** The Post's first line, shown while the strip is closed. */
   title: string
   markdown: string
 }
 
 interface PinnedPostsStripViewProps {
-  /** Newest first; the strip renders nothing without any. */
   posts: StripPost[]
   onClose: () => void
 }
 
-/**
- * The pinned Bulletin Board Posts under the header on every team page (ADR-0050): one line with the
- * newest pin's title, opening to all of them. Prop-only; the container decides when it shows.
- */
 export function PinnedPostsStripView({ posts, onClose }: PinnedPostsStripViewProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)

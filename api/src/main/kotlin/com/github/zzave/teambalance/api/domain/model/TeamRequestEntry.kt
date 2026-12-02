@@ -6,11 +6,6 @@ import java.util.UUID
 
 enum class TeamRequestStatus { PENDING, APPROVED, REJECTED }
 
-/**
- * A signed-in user's request for a team (ADR-0047), read together with the requester's email and, once
- * approved, the creation code minted for it. [creationCode] is the code row as it is now, so a usable
- * code can be told from a consumed or expired one.
- */
 data class TeamRequestEntry(
     val id: UUID,
     val requesterId: UserId,
@@ -23,7 +18,6 @@ data class TeamRequestEntry(
     val decidedAt: Instant?,
     val creationCode: TeamCreationCode?,
 ) {
-    /** The minted code while it can still be redeemed at [now]; null for any other state. */
     fun usableCode(now: Instant): CreationCode? =
         creationCode?.takeIf { it.consumedAt == null && (it.expiresAt == null || it.expiresAt > now) }?.code
 
@@ -32,7 +26,6 @@ data class TeamRequestEntry(
     }
 }
 
-/** What the requester would use TeamBalance for: trimmed, 1 to 1000 characters. */
 @JvmInline
 value class TeamRequestPurpose private constructor(val value: String) {
     override fun toString(): String = value
@@ -50,7 +43,6 @@ value class TeamRequestPurpose private constructor(val value: String) {
     }
 }
 
-/** Why an admin rejected a request: trimmed, at most 500 characters. A blank reason is no reason. */
 @JvmInline
 value class TeamRequestReason private constructor(val value: String) {
     override fun toString(): String = value

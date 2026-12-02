@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useNavTabs } from './BottomNav'
 
-/** The primary tabs as a vertical list, for the sidebar AppShellFrame shows from `lg` instead of BottomNav. Profile sits at the bottom. */
 export function SideNav() {
   const { pathname, tabs } = useNavTabs()
 

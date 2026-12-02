@@ -47,7 +47,6 @@ class ReceiptServiceTest : FunSpec({
     directory.join(member, team)
     val authorization = AuthorizationService(directory.teamMemberRepository(), FakeActAsGateway())
 
-    // The pool as the cache holds it: no Bunq call is made.
     fun service(
         pool: MoneyPool = MoneyPool.Connected(Money(18_750), listOf(INCOME, EXPENSE), LocalDate.of(2026, 9, 1)),
         receipts: InMemoryReceiptRepository = InMemoryReceiptRepository(),

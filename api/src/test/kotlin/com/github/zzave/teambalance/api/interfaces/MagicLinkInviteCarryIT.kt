@@ -71,10 +71,8 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
 
             requestMagicLink(email, inviteToken).andExpect(MockMvcResultMatchers.status().isAccepted)
 
-            // The record remembers the invitation; the emailed URL carries only the login token.
             pendingInvitationOf(email) shouldBe invitationId
 
-            // A different browser: nothing but the token crosses over.
             val magicLinkToken = lastEmailedToken(email)
             verify(magicLinkToken)
                 .andExpect(MockMvcResultMatchers.status().isOk)
@@ -84,8 +82,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
             isMemberOfTeam(email) shouldBe true
         }
 
-        // Refusing at request time is what lets the invite page say so while the joiner is still
-        // looking at it, rather than after an email round trip that ends on a teamless hub.
         test("a magic link requested with an expired invite is refused, and no email is sent") {
             seedTeam()
             val inviteToken = "expired-${UUID.randomUUID()}"
@@ -110,7 +106,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
             requestMagicLink(email, inviteToken).andExpect(MockMvcResultMatchers.status().isAccepted)
             val magicLinkToken = lastEmailedToken(email)
 
-            // The admin rotates the link in the minutes before the joiner opens their mail.
             expireAllInvitations()
 
             verify(magicLinkToken)
@@ -155,8 +150,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.inviteOutcome").doesNotExist())
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun requestMagicLink(email: String, inviteToken: String?): ResultActions {
         val body = if (inviteToken == null) {
@@ -204,7 +197,6 @@ class MagicLinkInviteCarryIT : TeamBalanceIT() {
         )
     }
 
-    /** Inserted directly rather than minted, so the test controls the expiry. Returns its id. */
     private fun seedInvitation(plaintextToken: String, expiresAt: String = "2099-01-01T00:00:00Z"): UUID {
         expireAllInvitations()
         return jdbcTemplate.queryForObject(

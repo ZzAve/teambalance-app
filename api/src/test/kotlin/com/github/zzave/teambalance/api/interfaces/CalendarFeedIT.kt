@@ -88,7 +88,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             response.contentAsString shouldContain "UID:${CalendarLinkFixture.TRAINING_ID}"
         }
 
-        // The prefix is the whole reason the feed is per-member rather than one calendar per team.
         test("the subscriber's own answer rides on the event title") {
             CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
             val token = liveLink()
@@ -121,8 +120,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             }
         }
 
-        // The banding itself is RefreshCadenceTest's; what this proves is that the *right* event picks
-        // the band — against real rows, where the feed also carries a month of history.
         context("the refresh cadence follows the next event") {
             test("a team with nothing soon is told to come back in twelve hours") {
                 body(fetch(ALPHA_SLUG, liveLink())) shouldContain "REFRESH-INTERVAL;VALUE=DURATION:PT12H"
@@ -218,17 +215,11 @@ class CalendarFeedIT : TeamBalanceIT() {
             }
         }
 
-        // The whole chain in one go: EventService stamps a revision, the mapper writes and reads it,
-        // CalendarIcs renders it as DTSTAMP/LAST-MODIFIED, and the ETag therefore moves. Before this,
-        // DTSTAMP carried created_at, so a rescheduled training reached a subscriber's calendar
-        // claiming to be the version it already had — and `updated_at` was written as created_at on
-        // every save, so there was no revision time to use.
         context("a rescheduled event reaches the subscriber as a new revision") {
             test("the edit moves DTSTART, DTSTAMP and the ETag together") {
                 val token = liveLink()
                 val before = fetch(ALPHA_SLUG, token).andExpect(status().isOk).andReturn().response
                 before.contentAsString shouldContain "DTSTART:20990106T183000Z"
-                // An untouched event reports when it was written, not when it was fetched.
                 before.contentAsString shouldContain "DTSTAMP:20260102T090000Z"
 
                 reschedule(to = "2099-01-07T18:30:00Z", end = "2099-01-07T20:00:00Z")
@@ -419,8 +410,6 @@ class CalendarFeedIT : TeamBalanceIT() {
                 ics shouldNotContain TRAINING
             }
 
-            // The point of editing rather than re-creating (ADR-0040): the calendar already subscribed
-            // to this URL picks the new selection up on its next refresh.
             test("after an edit the same URL serves the new selection, under a new ETag") {
                 withAMatch()
                 val created = dispatch(
@@ -477,8 +466,6 @@ class CalendarFeedIT : TeamBalanceIT() {
         }
     }
 
-    // --- helpers ---------------------------------------------------------------------------------
-
     /** Deliberately naked: no session cookie and no CSRF token. The token in the path is the credential. */
     private fun fetch(slug: String, token: CalendarToken, ifNoneMatch: String? = null) =
         mockMvc.perform(
@@ -493,7 +480,6 @@ class CalendarFeedIT : TeamBalanceIT() {
             .andReturn()
             .let { mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(it)) }
 
-    /** Moves the seeded training through the real admin edit path, scope THIS. */
     private fun reschedule(to: String, end: String) {
         val body = """
             {"eventTypeId":"${CalendarLinkFixture.TRAINING_TYPE}","title":"$TRAINING",
@@ -535,10 +521,6 @@ class CalendarFeedIT : TeamBalanceIT() {
         eventTypeIds = eventTypeIds,
     )
 
-    /**
-     * A team whose schema is migrated to V015, given a link and two events (one answered MAYBE) the
-     * way the pre-options code would have stored them, then migrated to the latest version.
-     */
     private fun linkMigratedFromV015(): CalendarToken {
         jdbcTemplate.execute("DROP SCHEMA IF EXISTS $MIGRATED_SCHEMA CASCADE")
         jdbcTemplate.execute("CREATE SCHEMA $MIGRATED_SCHEMA")

@@ -6,7 +6,6 @@ style:
   MaxLineLength:
     maxLineLength: 140
 
-# ─── Hexagonal rulesets (flock-detekt) — see ADR-0018 ────────────────────────
 # Every rule is inactive until switched on here, so the `active: true` lines are
 # activation, not configuration. Rule PROPERTIES are deliberately left out: flock's
 # defaults already describe this codebase (port packages, port suffixes, adapter
@@ -34,16 +33,11 @@ hexagonal-domain:
     # invariant to state: `TeamMember.onboarded` is the whole vocabulary, and an
     # `Onboarded(value: Boolean)` wrapper would add a level of unwrapping at every edge
     # while forbidding nothing. Excluded at rule level rather than wrapped or baselined
-    # (see #207 out-of-scope). This is the ONE primitive type retired here; String/Int/Long
-    # and the rest stay enforced across domain + application, and the 12 value classes this
-    # epic added are the proof that the rule is doing real work (see ADR-0018).
+    # (see #207 out-of-scope).
     allowedPrimitives: ['Boolean']
   DomainNoFrameworkImports:
     active: true
     domainPackages: ['domain', 'application']
-    # The e2e magic-link recorder is test scaffolding that has to be a Spring bean: the database only
-    # stores the token hash, so `@Profile("e2e")` is what keeps this in-memory plaintext store out of
-    # every other context — dropping the annotations to satisfy the rule would remove that guarantee.
     # It sits in `application` because both an infrastructure adapter (RecordingEmailAdapter) and an
     # inbound controller (E2eSupportController) hold it; moving it under `infrastructure/e2e` next to
     # E2eEnvironmentInitializer only trades these two findings for two others, since the controller
@@ -108,8 +102,7 @@ hexagonal-dependency:
     # The two identity gateways answer "who is calling, and for which team" — request context the
     # inbound adapter owns, not data the application reaches out for. Controllers read them and pass
     # the ids in as explicit arguments, which is what keeps the services pure functions of their
-    # parameters (see #19 / ADR-0018). Exempted by exact type name, so no other port slips through;
-    # AuthController's TeamMemberRepository dependency is a real breach and stays baselined.
+    # parameters (see #19 / ADR-0018). Exempted by exact type name, so no other port slips through.
     allowedPortTypes: ['CurrentUserGateway', 'CurrentTeamGateway']
 
 hexagonal-layering:

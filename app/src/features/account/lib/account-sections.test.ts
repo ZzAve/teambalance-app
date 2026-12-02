@@ -58,8 +58,6 @@ describe('accountSections', () => {
     expect(accountSections(user({ isPlatformAdmin: true }))).toEqual(['signIn', 'teams', 'preferences', 'platformAdmin', 'logout'])
   })
 
-  // Act-as: an Active Team through a Virtual Member, never a written one (ADR-0024 §2), so there is
-  // no own member page to link to.
   it('act-as: platform admin, but no team profile', () => {
     const sections = accountSections(
       user({ isPlatformAdmin: true, activeTeam: TEAM, role: 'ADMIN', actAs: { team: TEAM, expiresAt: 'x' } }),

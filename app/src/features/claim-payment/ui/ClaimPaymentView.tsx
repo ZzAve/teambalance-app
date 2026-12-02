@@ -33,9 +33,7 @@ const SELECT =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-small focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50'
 
 /**
- * "That's mine" (member) and "Assign to…" (Admin) on an unattributed incoming payment (ADR-0046): an
- * icon button that opens a sheet with the two things to remember, the name and the IBAN of the
- * payment. The IBAN never reaches the client, so it is only a switch.
+ * The IBAN never reaches the client, so it is only a switch.
  *
  * The row loses this control once the claim is stored, so after a success focus goes to the row, not to
  * the button that is about to disappear.

@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
 import { MatchMismatchNoticeView } from './MatchMismatchNoticeView'
 
-// The notice an admin sees on the event page when the event differs from its Nevobo match (ADR-0047).
-// One story: every difference at once.
 const meta = {
   title: 'features/match-feed/MatchMismatchNoticeView',
   component: MatchMismatchNoticeView,

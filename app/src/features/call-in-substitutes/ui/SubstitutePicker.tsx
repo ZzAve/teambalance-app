@@ -15,11 +15,7 @@ interface PickerEvent {
   substitutes: SubstituteEntry[]
 }
 
-/**
- * The Substitute picker's container (ADR-0017): the Team's list, the Positions and the two writes,
- * around the prop-only [SubstitutePickerView]. The event page and the list page's lineup panel both
- * render this one. The caller keeps `event` and `position` while closing, so the sheet can animate out.
- */
+/** The caller keeps `event` and `position` while closing, so the sheet can animate out. */
 export function SubstitutePicker({
   open,
   event,

@@ -10,8 +10,6 @@ interface ActAsRecordsViewProps {
 }
 
 /**
- * The Admin-visible **Act-as Record** (ADR-0024 §4): what platform access this Team has had.
- *
  * Scoped to the act-as session rather than to individual rows — most tenant tables carry no
  * authorship column, so per-row attribution structurally cannot cover Season configuration or
  * Position curation, which is most of what setup is. That is also why nothing here claims a

@@ -1,14 +1,5 @@
 import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa'
 
-/**
- * PWA app-shell configuration (F2, #159) — consumed by `vite.config.ts`.
- *
- * It lives in `src/app/` (the layer that owns app-wide providers, routing and global styles)
- * rather than inline in `vite.config.ts` so the shape can be asserted by a plain Vitest unit:
- * the service worker and manifest are build-time artefacts with no runtime seam to story or
- * e2e, so the config object is the lowest layer that proves them.
- */
-
 /** `--color-background` from design-tokens/tokens.css. Icon files carry the same literal. */
 const BACKGROUND = '#F8F6F0'
 
@@ -22,8 +13,6 @@ export const pwaManifest: Partial<ManifestOptions> = {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  // The app is phone-first but usable on desktop and tablet, so no lock: `any` states the intent
-  // (rotate freely) without changing behaviour.
   orientation: 'any',
   background_color: BACKGROUND,
   // Deliberately still the light value after F11 (dark mode), and not an oversight: the manifest is
@@ -65,7 +54,7 @@ export const pwaManifest: Partial<ManifestOptions> = {
   ],
   // Long-press / right-click quick actions on the installed icon. Every team screen lives under
   // /t/:slug, which a static shortcut cannot know, so /events is a slug-less entry point that lands
-  // on the Active Team's events (src/routes/events.tsx). Money is the next candidate once it ships.
+  // on the Active Team's events (src/routes/events.tsx).
   shortcuts: [
     {
       name: 'Events',
@@ -76,11 +65,6 @@ export const pwaManifest: Partial<ManifestOptions> = {
 }
 
 /**
- * Workbox (`generateSW`) options.
- *
- * The service worker precaches the built shell **only** — hashed JS/CSS, index.html, the
- * self-hosted woff2 files and the icon set — and serves it for offline navigations.
- *
  * Nothing under `/api` is ever cached: sessions are cookie-authenticated and the backend is
  * multi-tenant, so a cached response could be served to the wrong tenant or long after the
  * session ended. The predicate matches on pathname, which covers both the same-origin dev/preview
@@ -103,9 +87,5 @@ export const pwaWorkbox: VitePWAOptions['workbox'] = {
       handler: 'NetworkOnly',
     },
   ],
-  // Evict the precache of superseded builds once the new worker activates — keep it on.
   cleanupOutdatedCaches: true,
-  // `clientsClaim` deliberately omitted (caching plan Phase 3): control transfers on our own
-  // controlled reload (SwUpdateManager → updateServiceWorker → SKIP_WAITING → controllerchange →
-  // reload), so the worker never needs to seize already-open clients the moment it activates.
 }

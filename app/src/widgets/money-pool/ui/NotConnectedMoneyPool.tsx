@@ -19,10 +19,6 @@ interface NotConnectedMoneyPoolProps {
   accountPending?: boolean
 }
 
-/**
- * The admin's card on a pool without Bunq: what connecting adds (the balance and top-ups) and where to do it
- * (ADR-0042). Members do not see it: for them a pool without Bunq is the out-of-pocket expenses (ADR-0048).
- */
 export function NotConnectedMoneyPool({ connectAvailable, accountPending }: NotConnectedMoneyPoolProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()

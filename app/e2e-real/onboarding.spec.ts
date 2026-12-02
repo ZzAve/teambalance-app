@@ -18,7 +18,6 @@ const RUN_ID = Date.now()
 const NEWBIE_EMAIL = `newbie-${RUN_ID}@example.com`
 const NEWBIE_NAME = `Newbie ${RUN_ID}`
 
-// The newbie browser starts with no session — this spec IS the join+onboard flow.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('an invited user is routed through /get-started and lands on events once onboarded', async ({ page }) => {
@@ -33,13 +32,11 @@ test('an invited user is routed through /get-started and lands on events once on
   const { token: inviteToken } = await inviteRes.json()
   await admin.dispose()
 
-  // 2. The newbie opens the invite link and requests a magic link with a fresh email.
   await page.goto(`/invite/${inviteToken}`)
   await page.getByLabel('Email').fill(NEWBIE_EMAIL)
   await page.getByRole('button', { name: 'Send magic link' }).click()
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
 
-  // 3. Fetch the plaintext token the backend just generated for the newbie.
   const tokenResponse = await page.request.get(`${BACKEND_URL}/internal/e2e/magic-link-token`, {
     params: { email: NEWBIE_EMAIL },
   })
@@ -51,16 +48,13 @@ test('an invited user is routed through /get-started and lands on events once on
   await page.goto(`/auth/verify?token=${token}`)
   await expect(page.getByRole('heading', { name: 'Welcome to TeamBalance' })).toBeVisible({ timeout: 10_000 })
 
-  // 5. Complete onboarding: set a display name and pick a position (required-when-available).
   await page.getByLabel('Display name').fill(NEWBIE_NAME)
   await page.getByRole('combobox', { name: 'Position' }).click()
   await page.getByRole('option', { name: 'Setter' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
 
-  // 6. Onboarded members land on the events home — the gate no longer bounces them.
   await expect(page.getByRole('heading', { name: 'Events' })).toBeVisible({ timeout: 10_000 })
 
-  // 7. And the persisted state agrees: /members/me now reports onboarded.
   const me = await page.request.get('/api/members/me')
   expect(me.ok()).toBeTruthy()
   const member = await me.json()

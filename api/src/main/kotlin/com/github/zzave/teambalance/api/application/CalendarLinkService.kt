@@ -41,9 +41,6 @@ data class IssuedCalendarLink(
 )
 
 /**
- * The member-facing half of **Calendar links** (ADR-0039): create, list, edit and delete your own
- * subscription URLs for your Active Team. The feed those URLs address is [CalendarFeedService]'s.
- *
  * Every operation is scoped to the *caller's own* links. There is no admin view and no admin control:
  * a calendar link is a personal credential, and an admin who could list or revoke one would be reading
  * (or breaking) a teammate's private subscription for no stated purpose.

@@ -24,9 +24,6 @@ private const val JDBC_PASSWORD_ENV = "JOOQ_CODEGEN_JDBC_PASSWORD"
  * qualifier so the connection's current schema (set per tenant) decides where they resolve; `public`
  * tables keep their `public.` qualifier.
  *
- * The Postgres comes from `JOOQ_CODEGEN_JDBC_URL` (+ `_USER`, `_PASSWORD`) when set, otherwise from a
- * throwaway Testcontainers container.
- *
  * Arguments: `<migrationsRoot> <outputDirectory>`, where migrationsRoot holds `migration` and
  * `tenant-migration`.
  */

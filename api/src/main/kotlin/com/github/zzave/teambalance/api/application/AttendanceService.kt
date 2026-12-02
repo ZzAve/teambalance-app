@@ -24,8 +24,7 @@ class AttendanceService(
      * Records [userId]'s attendance for [eventId], attributed to [changedBy] (the authenticated
      * caller). Editing is trust-based within a team (ADR-0003), so the gate is membership, not
      * admin: the target [userId] must be an active member of [teamId] — the caller's server-resolved
-     * tenant. This closes the write path that previously trusted only schema routing and never
-     * checked the path [userId] against the caller's team. Returns null when the event is unknown.
+     * tenant. Returns null when the event is unknown.
      */
     fun setAttendance(
         teamId: TeamId,

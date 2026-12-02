@@ -4,8 +4,6 @@ import { moneyPoolQueryOptions } from './money-pool'
 import { uploadReceipt } from './receipts'
 import { api } from './wirespec-client'
 
-// An expense a member paid with their own money (ADR-0048). The pool lists it among the payments.
-
 export interface NewExpense {
   /** The member who paid. */
   userId: string

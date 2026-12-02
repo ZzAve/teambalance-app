@@ -1,7 +1,5 @@
 name: Storybook
 
-# Deploys main's component catalog to the gh-pages root -> https://storybook.teambalance.nl
-#
 # PRs get no build here: Chromatic (chromatic.yml) publishes each PR's Storybook and
 # links it from the "Storybook Publish" commit status.
 #
@@ -17,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # push the built Storybook to the gh-pages branch
+  contents: write
 
 jobs:
   deploy-main:

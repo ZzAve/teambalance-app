@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pencil } from 'lucide-react'
+import { Trans } from 'react-i18next'
 import { expect, fn, within } from 'storybook/test'
 import { ReceiptButtonView } from '@features/attach-receipt/ui/ReceiptButtonView'
 import { RECEIPT_IMAGE } from '@features/attach-receipt/ui/receipt-image.fixture'
@@ -10,12 +11,8 @@ import { appShell } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { MoneyPageView } from './MoneyPageView'
 
-// The money page as a phone shows it (ADR-0032 §3): the title over the connected pool with its Top up button, inside the
-// real app shell. This composite owns the pixels for the connected MoneyPoolView; the other pool
-// states are pictured by MoneyPoolView's own Shells story.
 const shell = appShell('money')
 
-// The roster the Toppers name; two top-ups show a podium with two places.
 const member = (userId: string, displayName: string): Member => ({ userId, displayName, role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined })
 const MEMBERS = [member('u-lisa', 'Lisa'), member('u-tom', 'Tom'), member('u-mia', 'Mia')]
 
@@ -38,10 +35,11 @@ const meta = {
         today="2026-10-07"
         members={MEMBERS}
         youId="u-mia"
-        topUp={<Button size="lg">Top up</Button>}
+        // Trans, not a literal: the stand-ins carry the real controls' keys, so the Dutch snapshot is Dutch too.
+        topUp={<Button size="lg"><Trans i18nKey="topUp.button" /></Button>}
         recordExpense={
           <Button size="lg" variant="outline">
-            Add an expense you paid
+            <Trans i18nKey="expense.button" />
           </Button>
         }
         editExpense={(expense) => (
@@ -86,6 +84,8 @@ export const Data: Story = {
       await expect(within(canvas.getByRole('region', { name: 'Saldo' })).getByText(/187,50/)).toBeInTheDocument()
       await expect(within(canvas.getByRole('group', { name: 'Biermeter' })).getByText(/koop je 69 biertjes/)).toBeInTheDocument()
       await expect(canvas.getByRole('button', { name: 'Bonnetje voor Sporthal De Kuil' })).toBeInTheDocument()
+      await expect(canvas.getByRole('button', { name: 'Inleggen' })).toBeInTheDocument()
+      await expect(canvas.getByRole('button', { name: 'Voorgeschoten uitgave toevoegen' })).toBeInTheDocument()
       await expect(canvas.getByRole('link', { name: 'Teampot' })).toHaveAttribute('aria-current', 'page')
       return
     }
@@ -94,8 +94,8 @@ export const Data: Story = {
     await expect(within(canvas.getByRole('region', { name: 'Toppers' })).getByText('Number 1: Lisa, €20.00')).toBeInTheDocument()
     await expect(canvas.getByText(/covers 69 beers/)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Top up' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Add an expense you paid' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Receipt for Sporthal De Kuil' })).toBeInTheDocument()
-    // The viewer's own out-of-pocket expense: named as theirs, with the control that changes it.
     await expect(canvas.getByText(/^Paid by Mia \(you\) · /)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Change expense Match balls' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page')

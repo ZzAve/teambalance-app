@@ -20,12 +20,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import java.util.UUID
 
-/**
- * The SecurityFilterChain's three promises (ADR-0012), proven through the same requests the SPA makes:
- * a sign-in never keeps the session ID it arrived with, a mutating request needs the CSRF token the SPA
- * echoes from the `XSRF-TOKEN` cookie, and anything outside the public list is refused before a
- * controller runs.
- */
 @AutoConfigureMockMvc
 class SecurityChainIT : TeamBalanceIT() {
 

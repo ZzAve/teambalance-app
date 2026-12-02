@@ -30,17 +30,10 @@ data class EventEdit(
     val rosterOverride: RosterRequirement? = null,
 )
 
-/**
- * The result of planning a scoped edit: [edited] are the occurrences the edit's fields were applied
- * to (the "affected N" the UI previews); [regrouped] are occurrences only moved to a new group with
- * their fields intact (the detached tail of a [EventSeriesScope.THIS] edit). Their union is the full
- * set of rows to persist.
- */
 data class SeriesEditPlan(
     val edited: List<Event>,
     val regrouped: List<Event>,
 ) {
-    /** Every row the plan touches — the validation view (see `SeasonPolicy.requireEditable`). */
     val toPersist: List<Event> get() = edited + regrouped
 
     /**
@@ -54,12 +47,6 @@ data class SeriesEditPlan(
     fun revisedAt(now: Instant): List<Event> = edited.map { it.copy(updatedAt = now) } + regrouped
 }
 
-/**
- * Pure row-reassignment + field-update logic for the Level-3 edit/delete scopes (ADR-0014,
- * Decision 4). No Spring, no DB, no clock — mints nothing itself (the caller supplies a fresh tail
- * group) so the split matrix is exhaustively unit-testable. The transactional apply (load the group,
- * validate the season, save/delete the rows) is the service's job.
- */
 object SeriesModification {
 
     /**
@@ -96,7 +83,6 @@ object SeriesModification {
         return plan(ordered, idx, target, scope, edit, newTailGroup, zone)
     }
 
-    // The scope matrix itself: each apply* function is "one occurrence, all the edited fields".
     @Suppress("LongParameterList")
     private fun plan(
         ordered: List<Event>,

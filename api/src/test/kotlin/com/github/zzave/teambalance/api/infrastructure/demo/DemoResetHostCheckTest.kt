@@ -4,7 +4,6 @@ import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 
-/** The reset re-checks, on the connection it is about to drop with, that the database is local (same rule as DemoGuard). */
 class DemoResetHostCheckTest : FunSpec({
 
     test("a loopback connection passes") {

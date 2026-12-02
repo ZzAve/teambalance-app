@@ -40,8 +40,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
 
     init {
-        // ── EDIT ─────────────────────────────────────────────────────────────
-
         test("PUT scope=THIS on a middle occurrence detaches it, regroups the tail, keeps the head") {
             seedTeamAndAdmin()
             resetSeason()
@@ -60,22 +58,20 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 ADMIN_USER_ID,
             )
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                // Only the target is "affected" — the tail is merely regrouped, not edited.
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events.length()").value(1))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].id").value(e2.toString()))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events[0].title").value("Detached"))
 
-            groupOf(e2) shouldBe null // detached
+            groupOf(e2) shouldBe null
             titleOf(e2) shouldBe "Detached"
-            groupOf(e1) shouldBe group // head kept
+            groupOf(e1) shouldBe group
             titleOf(e1) shouldBe "THIS-mid"
 
-            // The tail (e3, e4) shares one fresh group, distinct from the original and non-null.
             val tail = groupOf(e3)
             tail.shouldNotBeNull()
             tail shouldBe groupOf(e4)
             (tail == group) shouldBe false
-            titleOf(e3) shouldBe "THIS-mid" // tail is regrouped, not re-titled
+            titleOf(e3) shouldBe "THIS-mid"
         }
 
         test("PUT scope=THIS on the first occurrence regroups the whole tail, and on the last leaves no tail") {
@@ -111,7 +107,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 ADMIN_USER_ID,
             ).andExpect(MockMvcResultMatchers.status().isOk)
             groupOf(l4) shouldBe null
-            groupOf(l1) shouldBe gLast // head untouched, no tail to regroup
+            groupOf(l1) shouldBe gLast
         }
 
         test("PUT scope=THIS_AND_FOLLOWING moves target+following to a new group, propagates time but not date") {
@@ -134,12 +130,10 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events.length()").value(3))
 
-            // Head kept as-is.
             groupOf(e1) shouldBe group
             titleOf(e1) shouldBe "FOLLOWING"
             startAt(e1) shouldBe "2026-09-01 18:30:00+00" // 20:30 local, unmoved
 
-            // Target + following: one fresh group, edited, time-of-day propagated…
             val newGroup = groupOf(e2)
             newGroup.shouldNotBeNull()
             (newGroup == group) shouldBe false
@@ -147,7 +141,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 groupOf(it) shouldBe newGroup
                 titleOf(it) shouldBe "Tail edited"
             }
-            // …but each keeps its OWN calendar date — only the time-of-day (→17:00Z) changed.
             startAt(e2) shouldBe "2026-09-08 17:00:00+00"
             startAt(e3) shouldBe "2026-09-15 17:00:00+00"
             startAt(e4) shouldBe "2026-09-22 17:00:00+00"
@@ -163,7 +156,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val e3 = ev[2]
             val e4 = ev[3]
 
-            // Drive the edit from a middle occurrence to prove ALL reaches the whole group either way.
             perform(
                 MockMvcRequestBuilders.put("/api/events/$e3?scope=ALL")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -174,15 +166,13 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.events.length()").value(4))
 
             listOf(e1, e2, e3, e4).forEach {
-                groupOf(it) shouldBe group // no split
+                groupOf(it) shouldBe group
                 titleOf(it) shouldBe "Whole series"
             }
             startAt(e1) shouldBe "2026-09-01 17:00:00+00"
             startAt(e2) shouldBe "2026-09-08 17:00:00+00"
             startAt(e4) shouldBe "2026-09-22 17:00:00+00"
         }
-
-        // ── DELETE (never splits) ─────────────────────────────────────────────
 
         test("DELETE scope=THIS removes only the target; survivors keep their group (no split)") {
             seedTeamAndAdmin()
@@ -199,7 +189,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             exists(e2) shouldBe false
             listOf(e1, e3, e4).forEach {
                 exists(it) shouldBe true
-                groupOf(it) shouldBe group // untouched — a delete never regroups survivors
+                groupOf(it) shouldBe group
             }
         }
 
@@ -234,8 +224,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             listOf(e1, e2, e3, e4).forEach { exists(it) shouldBe false }
         }
 
-        // ── Season grandfathering across a bulk scope ─────────────────────────
-
         test("PUT scope=ALL changing only the title grandfathers a whole series that sits outside a shrunk season") {
             seedTeamAndAdmin()
             val group = UUID.randomUUID()
@@ -244,7 +232,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val e2 = ev[1]
             val e3 = ev[2]
             val e4 = ev[3]
-            // Window set AFTER creation, excluding every occurrence.
             setSeason("2027-01-01", "2027-04-30")
             try {
                 // Same start as stored (20:30 local = 18:30Z) ⇒ no start moves ⇒ grandfathered.
@@ -258,7 +245,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                     .andExpect(MockMvcResultMatchers.jsonPath("$.events.length()").value(4))
 
                 listOf(e1, e2, e3, e4).forEach { titleOf(it) shouldBe "Renamed in place" }
-                startAt(e2) shouldBe "2026-09-08 18:30:00+00" // unchanged
+                startAt(e2) shouldBe "2026-09-08 18:30:00+00"
             } finally {
                 resetSeason()
             }
@@ -281,18 +268,11 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                     .andExpect(MockMvcResultMatchers.status().isUnprocessableContent)
                     .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("EVENT_OUTSIDE_SEASON"))
 
-                // All-or-nothing: the rejected transaction left the series untouched.
                 titleOf(e1) shouldBe "GRANDFATHER-move"
             } finally {
                 resetSeason()
             }
         }
-
-        // ── Auth + missing target ─────────────────────────────────────────────
-
-        // ── EDIT / ROSTER REQUIREMENT ────────────────────────────────────────
-        // The planner rules live in SeriesModificationTest; these prove the scope really reaches the
-        // other rows in the database, and that "inherit" is stored as null rather than as a copy.
 
         test("PUT scope=THIS_AND_FOLLOWING applies the roster requirement to the target and every later row") {
             seedTeamAndAdmin()
@@ -314,7 +294,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 ADMIN_USER_ID,
             ).andExpect(MockMvcResultMatchers.status().isOk)
 
-            // The head keeps inheriting; the target and its tail each carry the requirement.
             trackRosterOf(ev[0]) shouldBe null
             listOf(ev[1], ev[2], ev[3]).forEach {
                 trackRosterOf(it) shouldBe true
@@ -373,7 +352,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 MEMBER_USER_ID,
             ).andExpect(MockMvcResultMatchers.status().isForbidden)
 
-            titleOf(e2) shouldBe "AUTH" // unchanged
+            titleOf(e2) shouldBe "AUTH"
         }
 
         test("DELETE scope=ALL on an unknown id is a 404") {
@@ -382,8 +361,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
         }
     }
-
-    // --- helpers ---------------------------------------------------------------------------------
 
     private fun perform(builder: MockHttpServletRequestBuilder, userId: String) =
         mockMvc.perform(builder.with(loginAs(userId, tenant = "public")))
@@ -439,7 +416,6 @@ class EventSeriesControllerIT : TeamBalanceIT() {
     private fun titleOf(id: UUID): String =
         jdbcTemplate.queryForObject("SELECT title FROM public.events WHERE uuid = ?", String::class.java, id)!!
 
-    // start_time rendered as a UTC wall-clock string, so date-preservation vs time-propagation is exact.
     private fun startAt(id: UUID): String =
         jdbcTemplate.queryForObject(
             "SELECT to_char(start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') || '+00' FROM public.events WHERE uuid = ?",

@@ -37,7 +37,6 @@ interface ManageEventTypesViewProps {
   isLoading?: boolean
   isError?: boolean
   isSaving?: boolean
-  /** Backend error discriminator from the container (e.g. EVENT_TYPE_NAME_TAKEN), shown inline. */
   errorCode?: string | null
   onCreate: (draft: EventTypeDraft) => void
   onUpdate: (id: string, draft: EventTypeDraft) => void
@@ -61,19 +60,6 @@ const ERROR_MESSAGES = {
 
 const errorKey = (code: string) => ERROR_MESSAGES[code as keyof typeof ERROR_MESSAGES] ?? FALLBACK_ERROR
 
-/**
- * Presentational event-type management — the whole section, heading and all.
- *
- * Same quiet-row shape as the member roster and positions list (issue #341, variant B): colour dot +
- * name + roster summary as text, and a single overflow (⋯) menu carrying "Edit" (opens the editor
- * below) and "Archive…" — deliberately not the red destructive treatment, since archiving only ever
- * hides a type (it can be restored from the Archived section) and never deletes anything.
- *
- * Owns only local view state (which type is being edited, the draft in the form, the archive
- * dialog's target and migration choice); the queries and mutations live in the ManageEventTypes
- * container. The load/error shells are props-driven so every state is a story with no network
- * (ADR-0017).
- */
 export function ManageEventTypesView({
   eventTypes = [],
   positions = [],
@@ -291,9 +277,6 @@ interface ArchiveDialogProps {
  * The archive confirmation. It leads with the migration offer rather than burying it, because
  * moving the events somewhere still visible is almost always what an admin wants — keeping them on
  * a type that no longer appears in any picker is the fallback, not the default.
- *
- * Not styled as destructive: an event's type is non-null, so archiving only ever hides the type — it
- * cannot delete anything, and can be undone from the Archived section below.
  */
 function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: ArchiveDialogProps) {
   const { t } = useTranslation()

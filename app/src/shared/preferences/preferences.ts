@@ -1,10 +1,4 @@
 /**
- * Local preferences (ADR-0030 §4) — the pure half of "remember how I left this".
- *
- * Nothing here reads a global: storage is an argument, so a whole preference round trip is a plain
- * unit under test. Modelled on `shared/theme` deliberately, and for the same reasons: a preference
- * is never worth breaking the app over, so every path swallows and falls back rather than throwing.
- *
  * The consumer supplies its own `parse`, because a preference read back off disk is untrusted input:
  * it may have been written by an older build, a newer one, or a member poking at devtools.
  *
@@ -12,7 +6,6 @@
  * (no `persist` middleware — see `shared/theme/theme-store.ts` for the precedent).
  */
 
-/** The slice of `Storage` this module needs — so a test can hand it a Map and nothing else. */
 export interface PreferenceStorage {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
@@ -23,9 +16,6 @@ const PREFIX = 'tb.pref'
 /**
  * A per-team key. Preferences are per team, not per member-across-teams: someone who plays in two
  * teams must not carry one team's event-type filter into the other (ADR-0030 §4).
- *
- * The `tb` prefix is the same convention as the existing client-side keys (`tb-theme`); the `pref`
- * segment keeps this namespace apart from them.
  */
 export function teamPreferenceKey(teamSlug: string, name: string): string {
   return `${PREFIX}.${teamSlug}.${name}`

@@ -14,7 +14,6 @@ import { MatchFeedView } from './MatchFeedView'
 
 const codeOf = (error: Error | null) => (error ? (error instanceof MatchFeedError ? error.code : 'GENERIC') : null)
 
-/** Container for the match feed settings: wires the feed query and its mutations to MatchFeedView. */
 export function MatchFeed() {
   const { data: status, isLoading, error } = useMatchFeed()
   const findTeams = useMatchFeedTeams()

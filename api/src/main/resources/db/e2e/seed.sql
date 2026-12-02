@@ -1,6 +1,5 @@
 -- E2e seed fixture — applied only under the `e2e` Spring profile by E2eEnvironmentInitializer,
 -- AFTER Flyway (platform) and provisionTenantSchema('team_test') have run.
--- Pure INSERTs only (no DDL); idempotent so repeated backend starts against the same DB are safe.
 
 INSERT INTO public.teams (id, name, slug, schema_name)
 VALUES ('e2e00000-0000-0000-0000-000000000001', 'E2E Test Team', 'e2e-test-team', 'team_test')
@@ -77,7 +76,6 @@ ON CONFLICT (id) DO UPDATE SET onboarded_at = EXCLUDED.onboarded_at;
 -- the event with no row at all, which is what a real not-responded member looks like.
 DELETE FROM team_test.attendances WHERE uuid = 'e2e00000-0000-0000-0000-000000000005';
 
--- --- Second Team, for the team-switching flow (ADR-0023) -------------------------------------
 -- Its own schema and its own event, so "the data followed the switch" is observable. Its admin is a
 -- SEPARATE user: the shared e2e user must stay in exactly one Team, or every other spec's landing
 -- would (correctly) become a choice.
@@ -114,7 +112,6 @@ FROM team_test_two.event_types et
 WHERE et.name = 'Match'
 ON CONFLICT DO NOTHING;
 
--- --- The Platform Admin, for the act-as flow (ADR-0024) -------------------------------------
 -- Deliberately teamless: NO team_members row, now or ever. A Platform Admin is never a Member, and
 -- the act-as e2e asserts exactly that after it has written inside a team it does not belong to.
 -- Held by the allowlist in application-e2e.yml.

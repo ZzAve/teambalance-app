@@ -14,11 +14,6 @@ import com.github.zzave.teambalance.api.domain.port.ReceiptRepository
 import java.time.Clock
 import java.time.LocalDate
 
-/**
- * Out-of-pocket expenses (ADR-0048). A member records, changes and deletes their own; an Admin does so for
- * any member. [MoneyPoolService.getMoneyPool] lists them among the payments. They need no Bunq Connection:
- * only a pool that is switched off refuses them.
- */
 class OutOfPocketExpenseService(
     private val expenseRepository: OutOfPocketExpenseRepository,
     private val receiptRepository: ReceiptRepository,
@@ -26,7 +21,6 @@ class OutOfPocketExpenseService(
     private val authorizationService: AuthorizationService,
     private val clock: Clock,
 ) {
-    /** What a member enters about an expense. [date] must be inside the history the pool shows, so the expense is visible afterwards. */
     data class Details(val paidBy: UserId, val amount: Money, val date: LocalDate, val description: ExpenseDescription)
 
     fun record(callerId: UserId, teamId: TeamId, details: Details): OutOfPocketExpense {
@@ -49,14 +43,12 @@ class OutOfPocketExpenseService(
         return expenseOf(stored.id, callerId, teamId, details).also(expenseRepository::update)
     }
 
-    /** Removes the receipt with it. */
     fun delete(callerId: UserId, teamId: TeamId, paymentId: PaymentId) {
         val expense = manageable(callerId, teamId, paymentId)
         expenseRepository.delete(expense.id)
         receiptRepository.delete(paymentId)
     }
 
-    /** The stored expense [paymentId], which the caller may change. An id that is a Bunq payment's is not found. */
     private fun manageable(callerId: UserId, teamId: TeamId, paymentId: PaymentId): OutOfPocketExpense {
         authorizationService.requireMember(callerId, teamId)
         val expense = OutOfPocketExpenseId.of(paymentId)?.let(expenseRepository::find) ?: throw ExpenseNotFoundException(paymentId)
@@ -66,7 +58,6 @@ class OutOfPocketExpenseService(
 
     private fun expenseOf(id: OutOfPocketExpenseId, callerId: UserId, teamId: TeamId, details: Details): OutOfPocketExpense {
         val historyStart = moneyPoolService.getMoneyPool(teamId, callerId).historyStart ?: throw MoneyPoolNotReadableException()
-        // IllegalArgumentException is a 400 at the edge.
         require(!details.date.isAfter(LocalDate.now(clock))) { "The date cannot be in the future" }
         require(!details.date.isBefore(historyStart)) { "The date cannot be before $historyStart" }
         return OutOfPocketExpense(id, details.paidBy, details.amount, details.date, details.description)

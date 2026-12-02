@@ -9,7 +9,6 @@ const at = (y: number, m: number, d: number, h = 12, min = 0) =>
 const event = (id: string, start: Date): Event =>
   makeEvent({ id, startTime: start.toISOString() })
 
-// 2026-08-10, a Monday, is "now" throughout.
 const NOW = at(2026, 8, 10, 9, 0)
 
 describe('selectHeroEvent', () => {
@@ -28,7 +27,6 @@ describe('selectHeroEvent', () => {
   })
 
   it('takes an event on the far edge of the window', () => {
-    // 7 calendar days out — the last day RELATIVE_WINDOW_DAYS admits.
     expect(selectHeroEvent([event('edge', at(2026, 8, 17))], NOW)?.id).toBe('edge')
   })
 

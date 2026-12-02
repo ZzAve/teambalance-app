@@ -7,7 +7,6 @@ import { STORAGE_STATE_LOGOUT } from './helpers'
 // protected routes stay unreachable. The backend's real 401-on-/me drives the guard; no mock.
 
 test.describe('cold unauthenticated visit', () => {
-  // Start with no session, overriding the project-wide storageState.
   test.use({ storageState: { cookies: [], origins: [] } })
 
   test('is redirected to login before events render', async ({ page }) => {
@@ -15,7 +14,6 @@ test.describe('cold unauthenticated visit', () => {
 
     await expect(page).toHaveURL('/login')
     await expect(page.getByRole('heading', { name: 'TeamBalance' })).toBeVisible()
-    // Gated: the protected events screen never rendered.
     await expect(page.getByRole('heading', { name: 'Events' })).toHaveCount(0)
   })
 })
@@ -29,9 +27,6 @@ test.describe('logout', () => {
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Events' })).toBeVisible()
 
-    // Log out lives on the team-independent Account tab now (ADR-0027 §1): the BottomNav Profile
-    // tab points at the constant /account regardless of team slug, so logout is reachable from
-    // every signed-in state — not only a fully-onboarded /t/:slug screen.
     await page.getByRole('link', { name: 'Profile' }).click()
     await expect(page).toHaveURL('/account')
     await page.getByRole('button', { name: 'Log out' }).click()

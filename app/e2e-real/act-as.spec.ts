@@ -23,7 +23,6 @@ const POSITION = `Platform Curated ${RUN}`
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-/** Signs an email in through the real magic-link flow, leaving the session on `page`. */
 async function signIn(page: Page, email: string) {
   // The add-a-passkey prompt (ADR-0045) floats over the bottom of the page and blocks clicks on the settings
   // page's lower rows; this spec is not about passkeys, so this device has already said "not now".
@@ -37,13 +36,10 @@ async function signIn(page: Page, email: string) {
 }
 
 test('a Platform Admin enters a team, writes in it, and leaves without ever joining it', async ({ page }) => {
-  // 1. Signing in teamless lands on the console, not on onboarding — the route gate's third branch.
-  //    A Platform Admin has nothing to onboard into: they are staff, not a player (ADR-0024 §3).
   await signIn(page, PLATFORM_EMAIL)
   await expect(page).toHaveURL(/\/admin\/teams/, { timeout: 15_000 })
   await expect(page.getByRole('heading', { name: 'Teams' })).toBeVisible()
 
-  // 2. The console lists every team, including ones nobody on the platform staff belongs to.
   const teamRow = page.getByRole('listitem').filter({ hasText: TEAM.name })
   await expect(teamRow).toBeVisible()
   await teamRow.getByRole('button', { name: 'Enter' }).click()
@@ -53,22 +49,15 @@ test('a Platform Admin enters a team, writes in it, and leaves without ever join
   await expect(page).toHaveURL(new RegExp(`/t/${TEAM.slug}`), { timeout: 15_000 })
   await expect(page.getByRole('status', { name: 'Acting as the platform' })).toContainText(TEAM.name)
 
-  // 4. Write, as an Admin of a team we are not in: curating Positions is admin-only, so this is the
-  //    Virtual Member doing real work (ADR-0024 §1).
   await page.goto(`/t/${TEAM.slug}/team/settings/positions`)
   await page.getByLabel('New position label').fill(POSITION)
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  // The curated list renders each label as text on its row (#341); Rename lives in the row's menu.
   await expect(page.getByText(POSITION, { exact: true })).toBeVisible({ timeout: 15_000 })
 
-  // 5. No membership was created on the way in: the roster does not list the operator — so neither
-  //    does the attendance denominator, the Position breakdown, or the Hall of Shame (ADR-0024 §2).
   await page.goto(`/t/${TEAM.slug}/team`)
   await expect(page.getByRole('link', { name: 'E2E Tester' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('link', { name: OPERATOR_NAME })).toHaveCount(0)
 
-  // 6. ...and the team's Admins can see the platform was here, attributed generically (ADR-0024 §4).
-  //    The record lives on its Admin-only settings page, collapsed until asked for.
   await page.goto(`/t/${TEAM.slug}/team/settings/access`)
   await expect(page.getByRole('heading', { name: 'Platform access' })).toBeVisible({ timeout: 15_000 })
   const platformAccess = page.locator('section').filter({ hasText: 'When the people who run TeamBalance worked' })
@@ -82,13 +71,10 @@ test('a Platform Admin enters a team, writes in it, and leaves without ever join
   await expect(platformAccess.getByText('The TeamBalance owner worked in your team').first()).toBeVisible()
   await expect(platformAccess.getByText(OPERATOR_NAME)).toHaveCount(0)
 
-  // 7. Exit: one click, and the banner is gone.
   await page.getByRole('button', { name: 'Exit' }).click()
   await expect(page).toHaveURL(/\/admin\/teams/, { timeout: 15_000 })
   await expect(page.getByRole('status', { name: 'Acting as the platform' })).toHaveCount(0)
 
-  // 8. The write landed in THAT tenant, and is the team's now: its own admin sees the Position, and
-  //    still does not see the operator on the roster.
   const teamAdmin = await playwrightRequest.newContext({ baseURL: 'http://localhost:5173', storageState: STORAGE_STATE })
   const positions = await teamAdmin.get('/api/positions')
   expect(positions.ok()).toBeTruthy()

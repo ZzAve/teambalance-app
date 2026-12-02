@@ -42,7 +42,6 @@ export function bunqAuthorizeUrlOf(response: { status: number; body?: unknown })
   return url
 }
 
-// Asks the server for the Bunq page where the Admin approves access.
 export async function startBunqConnection(): Promise<string> {
   return bunqAuthorizeUrlOf(await api.startBunqConnection())
 }
@@ -61,7 +60,6 @@ export function isBunqGrantRejected(error: unknown): boolean {
 
 type AccountsResponse = Awaited<ReturnType<typeof api.getBunqAccounts>>
 
-/** The accounts of a 200; any other declared status is a refusal. */
 function bunqAccountsOf(response: AccountsResponse) {
   if (response.status !== 200) throw new BunqConnectionError(response.status)
   return nullsToUndefined(response.body)

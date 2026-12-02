@@ -13,12 +13,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
 
-/**
- * Pure split/reassignment matrix for the Level-3 edit/delete scopes (ADR-0014, Decision 4). No
- * Spring, no DB, no clock — the lowest layer that proves the group reassignments, the "affected"
- * set, that a bulk scope keeps each occurrence's own date while propagating the time-of-day, and
- * that a delete never splits. First / middle / last occurrences are all covered.
- */
 class SeriesModificationTest : FunSpec({
 
     val zone = ZoneId.of("Europe/Amsterdam")
@@ -27,7 +21,6 @@ class SeriesModificationTest : FunSpec({
     val originalGroup = UUID.randomUUID()
     val tailGroup = UUID.fromString("00000000-0000-0000-0000-0000000000aa")
 
-    // A four-occurrence weekly series: Tuesdays 20:30 local, 90 minutes, sharing one group.
     fun occurrence(date: String, group: UUID? = originalGroup): Event {
         val start = LocalDate.parse(date).atTime(LocalTime.of(20, 30)).atZone(zone).toInstant()
         return Event(
@@ -79,28 +72,22 @@ class SeriesModificationTest : FunSpec({
     fun timeOfDay(instant: Instant): LocalTime = instant.atZone(zone).toLocalTime()
     fun localDate(instant: Instant): LocalDate = instant.atZone(zone).toLocalDate()
 
-    // ── EDIT / THIS ─────────────────────────────────────────────────────────
-
     test("edit THIS on a middle occurrence detaches it, regroups the tail, leaves the head untouched") {
         val plan = SeriesModification.planEdit(series, d2.id, EventSeriesScope.THIS, editOn(), tailGroup, zone)
 
-        // Only d2 is edited; it detaches from any group.
         plan.edited.map { it.id } shouldContainExactly listOf(d2.id)
         val editedD2 = plan.edited.single()
         editedD2.recurringGroup shouldBe null
         editedD2.title shouldBe EventTitle("Friendly Match")
         editedD2.eventType shouldBe match
-        // THIS may move the date/time verbatim — 2026-09-08 19:00.
         localDate(editedD2.startTime) shouldBe LocalDate.parse("2026-09-08")
         timeOfDay(editedD2.startTime) shouldBe LocalTime.of(19, 0)
 
-        // Everything after d2 (d3, d4) moves to the fresh tail group, fields intact.
         plan.regrouped.map { it.id } shouldContainExactly listOf(d3.id, d4.id)
         plan.regrouped.forEach {
             it.recurringGroup shouldBe tailGroup
             it.title shouldBe EventTitle("Weekly Training")
         }
-        // d1 (before) is untouched — absent from the plan entirely.
         plan.toPersist.map { it.id } shouldContainExactly listOf(d2.id, d3.id, d4.id)
 
         // The write path stamps a revision time on what it edited, and leaves the detached tail alone:
@@ -131,31 +118,22 @@ class SeriesModificationTest : FunSpec({
         plan.regrouped.shouldBeEmpty()
     }
 
-    // ── EDIT / THIS_AND_FOLLOWING ───────────────────────────────────────────
-
     test("edit THIS_AND_FOLLOWING moves target+following to a new group, keeps the head, propagates time not date") {
         val plan = SeriesModification.planEdit(series, d2.id, EventSeriesScope.THIS_AND_FOLLOWING, editOn(), tailGroup, zone)
 
-        // d2, d3, d4 are all edited and land in the new tail group.
         plan.edited.map { it.id } shouldContainExactly listOf(d2.id, d3.id, d4.id)
         plan.regrouped.shouldBeEmpty()
         plan.edited.forEach {
             it.recurringGroup shouldBe tailGroup
             it.title shouldBe EventTitle("Friendly Match")
-            // Time-of-day propagates to every affected occurrence…
             timeOfDay(it.startTime) shouldBe LocalTime.of(19, 0)
         }
-        // …but each keeps its OWN calendar date — the date does not propagate.
         localDate(plan.edited[0].startTime) shouldBe LocalDate.parse("2026-09-08")
         localDate(plan.edited[1].startTime) shouldBe LocalDate.parse("2026-09-15")
         localDate(plan.edited[2].startTime) shouldBe LocalDate.parse("2026-09-22")
-        // Duration is preserved (19:00 + 90m = 20:30).
         plan.edited.forEach { Duration.between(it.startTime, it.endTime) shouldBe Duration.ofMinutes(90) }
-        // d1 (before the target) is left untouched.
         plan.toPersist.map { it.id } shouldNotContain d1.id
     }
-
-    // ── EDIT / ALL ──────────────────────────────────────────────────────────
 
     test("edit ALL applies to every occurrence, keeps the original group, keeps each own date") {
         val plan = SeriesModification.planEdit(series, d2.id, EventSeriesScope.ALL, editOn(), tailGroup, zone)
@@ -163,7 +141,6 @@ class SeriesModificationTest : FunSpec({
         plan.edited.map { it.id } shouldContainExactly listOf(d1.id, d2.id, d3.id, d4.id)
         plan.regrouped.shouldBeEmpty()
         plan.edited.forEach {
-            // The group is unchanged — no split.
             it.recurringGroup shouldBe originalGroup
             it.title shouldBe EventTitle("Friendly Match")
             timeOfDay(it.startTime) shouldBe LocalTime.of(19, 0)
@@ -183,8 +160,6 @@ class SeriesModificationTest : FunSpec({
         }
     }
 
-    // ── DELETE (never splits) ───────────────────────────────────────────────
-
     test("delete THIS removes only the target and never touches the survivors' group") {
         SeriesModification.planDelete(series, d2.id, EventSeriesScope.THIS) shouldContainExactly listOf(d2.id)
     }
@@ -199,8 +174,6 @@ class SeriesModificationTest : FunSpec({
             listOf(d1.id, d2.id, d3.id, d4.id)
     }
 
-    // ── Standalone (group-less) event behaves as a one-occurrence series ─────
-
     test("a standalone event edits only itself regardless of scope, staying group-less") {
         val standalone = occurrence("2026-12-01", group = null)
         val edit = editOn(date = "2026-12-01")
@@ -212,16 +185,13 @@ class SeriesModificationTest : FunSpec({
         }
     }
 
-    // ── EDIT / ROSTER REQUIREMENT ───────────────────────────────────────────
     // The roster requirement propagates exactly like every other edited field: a scoped edit means
     // "these occurrences now need this lineup". Setting it on one Tuesday and not the rest would be
     // an edit that silently did less than the scope it was given.
-
     test("edit THIS applies the roster requirement to the target alone") {
         val plan = SeriesModification.planEdit(series, d2.id, EventSeriesScope.THIS, editOn().withRoster(twoSetters), tailGroup, zone)
 
         plan.edited.single().rosterOverride shouldBe twoSetters
-        // The regrouped tail is moved, not edited — its requirement is untouched either way.
         plan.regrouped.forEach { it.rosterOverride shouldBe null }
     }
 

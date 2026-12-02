@@ -4,16 +4,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
 
 /**
- * Rate-limit configuration, bound from `teambalance.rate-limit.*`. One [Policy] per throttled
- * endpoint group so limits are tuned independently and read straight out of `application.yml`.
- *
- * Defaults are conservative for the pre-auth surface (a human clicking "email me a link" rarely
- * needs more than a handful of tries a minute) and looser for the authenticated `accept` path.
  * See ADR-0037 for why this is an in-memory, per-instance limiter rather than a Redis-backed one.
  */
 @ConfigurationProperties(prefix = "teambalance.rate-limit")
 data class RateLimitProperties(
-    /** Master switch. When false the filter is a straight pass-through (no bucket lookups). */
     val enabled: Boolean = true,
     /**
      * Trust the left-most `X-Forwarded-For` entry as the client IP. True in prod, where the API sits

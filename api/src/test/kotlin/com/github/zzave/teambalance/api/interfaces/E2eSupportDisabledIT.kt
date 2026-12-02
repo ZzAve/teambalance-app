@@ -7,7 +7,6 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 
-/** Guards that the dev/e2e-only support endpoint is absent under the test profile (wiring per profile: E2eSupportProfileTest). */
 @AutoConfigureMockMvc
 class E2eSupportDisabledIT : TeamBalanceIT() {
 

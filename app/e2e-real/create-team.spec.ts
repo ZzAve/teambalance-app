@@ -20,7 +20,6 @@ const EXPECTED_SLUG = `e2e-founders-${RUN}`
 const CREATION_CODE = 'E2E-CREATE-TEAM'
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 
-// Start unauthenticated — a brand-new, teamless founder — overriding the project-wide storageState.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('create-team: a teamless founder enters code + name + slug and lands in the new team', async ({
@@ -31,7 +30,6 @@ test('create-team: a teamless founder enters code + name + slug and lands in the
   // "I already have a code" link; this spec is not about passkeys, so this device has already said "not now".
   await page.addInitScript(() => localStorage.setItem('tb.pref.passkey-prompt-dismissed', 'true'))
 
-  // 1. Request a magic link for a brand-new email — verify will create the user teamless.
   await page.goto('/login')
   await page.getByLabel('Email').fill(FOUNDER_EMAIL)
   await page.getByRole('button', { name: 'Send magic link' }).click()
@@ -51,7 +49,6 @@ test('create-team: a teamless founder enters code + name + slug and lands in the
   await page.getByRole('link', { name: 'I already have a code' }).click()
   await expect(page.getByRole('heading', { name: 'Create your team' })).toBeVisible()
 
-  // 3. Fill the form — the slug auto-suggests from the name; the code is the seeded creation code.
   await page.getByLabel('Team name').fill(TEAM_NAME)
   await expect(page.getByLabel('Team address')).toHaveValue(EXPECTED_SLUG)
   await page.getByLabel('Creation code').fill(CREATION_CODE)

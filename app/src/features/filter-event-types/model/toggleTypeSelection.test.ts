@@ -37,8 +37,6 @@ describe('toggleTypeSelection', () => {
     })
 })
 
-// The same toggler drives the Attendance State chips (ADR-0029 §3) — one implementation, so
-// "show me only what needs my answer" is the same single tap as isolating an event type.
 describe('toggleTypeSelection over attendance states', () => {
     const STATES: AttendanceState[] = ['ATTENDING', 'MAYBE', 'ABSENT', 'NOT_RESPONDED']
 

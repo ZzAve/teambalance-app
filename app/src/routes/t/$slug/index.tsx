@@ -27,15 +27,6 @@ export const Route = createFileRoute('/t/$slug/')({
     component: EventListPage,
 })
 
-/**
- * The events page. Composition, in order: a compact header with the filter trigger, the Next Up
- * hero when (and only when) one is due and past events are not shown, then one flat chronological
- * list.
- *
- * `eventsPageContent` decides what the page shows (which events survive the filters, the hero, the
- * list without it, Bulk Attend) so the views below stay prop-only. This route wires it to the
- * stores, queries and mutations.
- */
 function EventListPage() {
     const {slug} = Route.useParams()
     // All four filter dimensions live in the store, restored from this team's local preferences
@@ -66,17 +57,10 @@ function EventListPage() {
     // and so a screen left open overnight stops claiming "Tomorrow" about today.
     const now = useNow()
 
-    // Attendance from the card (#273), for anyone — the lineup panel makes a teammate's answer
-    // editable from the list, which ADR-0003 allows and this page never needed before. `myState` and
-    // `attendances` are both on the list payload, so no detail read is involved. The write patches
-    // every cached events read, this list included, so the card shows the answer at once; its
-    // readiness badge stays pending (⑤) while the write is in flight.
     const currentUserId = useCurrentUser()?.id ?? null
     const {mutate: setAttendance} = useSetAttendance()
     const pendingAttendanceEvents = usePendingAttendanceEvents()
 
-    // One path for every answer on this page, the viewer's own included: the panel's chips and the
-    // card's own pill are the same write aimed at a different member.
     const respondFor = (eventId: string, userId: string, state: Event['myState']) =>
         setAttendance({eventId, userId, state})
     // One Substitute picker for the whole page (#359), aimed at one card's event and, from an open
@@ -150,8 +134,6 @@ function EventListPage() {
                 showPast,
                 resultCount,
                 onToggleType: (typeId) => toggleType(typeId, allTypeIds),
-                // Every group runs through the same isolate-first toggler in the store
-                // (ADR-0029 §3): one tap from the all-on default isolates the chip.
                 onToggleState: toggleState,
                 onToggleTurnout: toggleTurnout,
                 onToggleShowPast: setShowPast,
@@ -171,8 +153,6 @@ function EventListPage() {
                     key={heroEvent.id}
                     event={heroEvent}
                     now={now}
-                    // The hero's lineup sits behind the cards' disclosure and follows the same
-                    // preference (#386).
                     defaultRosterOpen={defaultExpanded}
                     lineup={(event) => lineupPanel(event, {summary: false})}
                 />

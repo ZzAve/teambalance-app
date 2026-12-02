@@ -18,10 +18,7 @@ export function attributionName(attendance: AttendanceEntry, all: AttendanceEntr
   return setByName(changedBy, all)
 }
 
-/**
- * The name of the Member behind [changedBy], resolved from the event's attendance list. A Substitute
- * never sets their own state (ADR-0033), so their rows always name someone.
- */
+/** The name of the Member behind [changedBy], resolved from the event's attendance list. */
 export function setByName(changedBy: string, all: AttendanceEntry[]): string {
   return all.find((a) => a.userId === changedBy)?.displayName ?? i18n.t('attribution.teammate')
 }

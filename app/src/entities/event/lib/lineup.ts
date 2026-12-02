@@ -89,7 +89,6 @@ export function lineupRows(
   for (const { role } of people) {
     if (role && role !== UNASSIGNED && !labels.includes(role)) labels.push(role)
   }
-  // A label the team no longer has sorts after the known ones; `sort` is stable, so they keep their order.
   const rank = (label: string) => (positionOrder.includes(label) ? positionOrder.indexOf(label) : positionOrder.length)
   labels.sort((a, b) => rank(a) - rank(b))
 
@@ -123,12 +122,6 @@ export function lineupRows(
 /**
  * Give every member a chip name that actually names them: the first name where that is unambiguous,
  * the whole name where it is not.
- *
- * A first name is the right default — it is what a teammate is called, and it is short enough for
- * chips to overlap without ever clipping. But it is only an identifier while it is unique, and a
- * roster with two Jans (or, in the seeded test team, an "E2E Tester" beside an "E2E Teammate")
- * renders two identical chips for two different people. That was the named risk when this design was
- * validated, and the first real squad it met hit it.
  *
  * Uniqueness is judged across the **whole panel**, not per row: a reader compares names down the
  * panel, and a member must not change how they are written by moving position. Falling all the way
@@ -200,10 +193,7 @@ function sortMembers(members: LineupMember[]): LineupMember[] {
   )
 }
 
-/**
- * The row's news in words — "nobody yet" lands before "0/1" does, which is the whole reason the
- * fraction is demoted to the edge. Null for an untargeted row, which has nothing to fall short of.
- */
+/** The row's news in words. Null for an untargeted row. */
 export function verdictWord(row: LineupRow): string | null {
   if (row.required == null) return null
   if (row.attending === 0) return i18n.t('lineup.verdict.nobodyYet')
@@ -214,8 +204,7 @@ export function verdictWord(row: LineupRow): string | null {
 
 /**
  * "Still open: Libero, Middle" for the panel header: which targeted positions are short, or null when
- * none is (or none is targeted) — the card's badge already says "Lineup set". Past two names it
- * gives the count, so the header stays one line.
+ * none is (or none is targeted). Past two names it gives the count.
  */
 export function openLine(rows: LineupRow[]): string | null {
   const open = rows.filter((r) => r.required != null && r.openSlots > 0).map((r) => r.label)
@@ -246,10 +235,7 @@ export interface PositionRef {
   label: string
 }
 
-/**
- * "Find a Libero": the words on every way into the picker for one Position. The label is the team's
- * own, so it keeps its casing; only the article follows it.
- */
+/** "Find a Libero": the words on every way into the picker for one Position. */
 export function findSomeone(positionLabel: string): string {
   return i18n.t(/^[aeiou]/i.test(positionLabel) ? 'lineup.findAn' : 'lineup.findA', { position: positionLabel })
 }

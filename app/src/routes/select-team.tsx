@@ -7,12 +7,6 @@ import { teamsRouteRedirect } from '@features/switch-team/lib/teams-route-guard'
 import { RequestTeam } from '@features/request-team/ui/RequestTeam'
 import { TeamsView } from '@features/switch-team/ui/TeamsView'
 
-/**
- * The Teams "main view" (ADR-0027 §4) — the fuller entry point the Account tab's Teams row opens:
- * switch between your teams, or join / create another. Reachable *with* an Active Team set; only a
- * truly teamless caller is sent on to the unchanged `/onboarding` (see {@link teamsRouteRedirect}).
- * Picking a team is an ordinary navigation to `/t/:slug`, whose gate performs the switch.
- */
 export const Route = createFileRoute('/select-team')({
   beforeLoad: async () => {
     const user = await queryClient.ensureQueryData(authMeQueryOptions).catch(() => null)

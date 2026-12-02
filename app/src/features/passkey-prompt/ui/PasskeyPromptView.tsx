@@ -8,7 +8,6 @@ interface PasskeyPromptViewProps {
   errorMessage?: string
 }
 
-/** The one-line "Add a passkey?" offer after a magic-link sign-in (ADR-0045). Same placement as UpdateToast. */
 export function PasskeyPromptView({ onAdd, onDismiss, isPending = false, errorMessage }: PasskeyPromptViewProps) {
   const { t } = useTranslation()
   return (

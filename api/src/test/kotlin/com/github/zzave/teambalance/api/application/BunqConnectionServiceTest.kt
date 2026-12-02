@@ -127,15 +127,12 @@ private class TenantScopedConnections : TenantScopeGateway, BunqConnectionReposi
         return found
     }
 
-    override fun save(connection: BunqConnection) {
-        check(!failSaves) { "database down" }
-        perSchema[scope ?: error("no tenant in scope")] = connection
-    }
-
     override fun replace(expected: BunqConnection?, connection: BunqConnection): Boolean {
         check(!failSaves) { "database down" }
         val schema = scope ?: error("no tenant in scope")
-        if (perSchema[schema] != expected) return false
+        // Like the SQL: grant and account identify the row that was read; the other columns are not compared.
+        val stored = perSchema[schema]
+        if (stored?.grant != expected?.grant || stored?.accountId != expected?.accountId) return false
         perSchema[schema] = connection
         return true
     }

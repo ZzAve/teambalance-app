@@ -244,7 +244,7 @@ class ExpenseNotFoundException(paymentId: PaymentId) : NotFoundException("No exp
 class ReceiptNotFoundException(paymentId: PaymentId) : NotFoundException("No receipt for payment $paymentId")
 
 class BunqConnectionChangedException :
-    NotFoundException("The connection changed while you were picking; reload and try again.")
+    NotFoundException("The Bunq connection changed in the meantime; reload and try again.")
 
 class UnknownBunqAccountException(id: BunqAccountId) :
     BadRequestException("Bunq account not in the grant: $id", "UNKNOWN_BUNQ_ACCOUNT")

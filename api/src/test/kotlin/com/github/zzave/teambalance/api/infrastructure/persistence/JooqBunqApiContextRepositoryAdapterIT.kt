@@ -30,6 +30,7 @@ private val BETA_ROUTING = TenantRouting(
 )
 private val SESSION = EncryptedToken("sealed-session")
 private val GRANT = EncryptedToken("sealed-grant")
+private val NEW_GRANT = EncryptedToken("sealed-new-grant")
 
 class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
 
@@ -57,13 +58,13 @@ class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
         }
 
         test("a new connection is found with its grant and no session") {
-            tenants.within(ROUTING) { connections.save(connection()) }
+            tenants.within(ROUTING) { connections.replace(null, connection()) }
 
             tenants.within(ROUTING) { contexts.find() } shouldBe StoredBunqApiContext(GRANT, null)
         }
 
         test("a session saved for the grant the row holds is read back as it was stored") {
-            tenants.within(ROUTING) { connections.save(connection()) }
+            tenants.within(ROUTING) { connections.replace(null, connection()) }
 
             val saved = tenants.within(ROUTING) { contexts.save(SESSION, ifGrant = GRANT) }
 
@@ -72,7 +73,7 @@ class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
         }
 
         test("a session made for another grant than the row holds is not written") {
-            tenants.within(ROUTING) { connections.save(connection()) }
+            tenants.within(ROUTING) { connections.replace(null, connection()) }
 
             val saved = tenants.within(ROUTING) { contexts.save(SESSION, ifGrant = EncryptedToken("sealed-other-grant")) }
 
@@ -90,14 +91,14 @@ class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
         }
 
         test("every write in one tenant leaves another tenant's connection row as it was, even with the same grant in both") {
-            tenants.within(BETA_ROUTING) { connections.save(connection()) }
+            tenants.within(BETA_ROUTING) { connections.replace(null, connection()) }
             tenants.within(BETA_ROUTING) { contexts.save(SESSION, ifGrant = GRANT) }
             val betaBefore = tenants.within(BETA_ROUTING) { contexts.find() }
-            tenants.within(ROUTING) { connections.save(connection()) }
+            tenants.within(ROUTING) { connections.replace(null, connection()) }
 
             tenants.within(ROUTING) { contexts.save(EncryptedToken("sealed-session-of-alpha"), ifGrant = GRANT) } shouldBe true
             tenants.within(ROUTING) { connections.pickAccount(BunqAccountId("acc-1"), GRANT) } shouldBe true
-            tenants.within(ROUTING) { connections.save(connection(grant = EncryptedToken("sealed-new-grant"))) }
+            tenants.within(ROUTING) { connections.replace(connections.find(), connection(grant = NEW_GRANT)) shouldBe true }
             tenants.within(ROUTING) { connections.delete() }
 
             tenants.within(BETA_ROUTING) { contexts.find() } shouldBe betaBefore
@@ -110,18 +111,18 @@ class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
         }
 
         test("connecting again drops the session, and a session made for the replaced grant can no longer be stored") {
-            tenants.within(ROUTING) { connections.save(connection()) }
+            tenants.within(ROUTING) { connections.replace(null, connection()) }
             tenants.within(ROUTING) { contexts.save(SESSION, ifGrant = GRANT) }
 
-            tenants.within(ROUTING) { connections.save(connection(grant = EncryptedToken("sealed-new-grant"))) }
+            tenants.within(ROUTING) { connections.replace(connections.find(), connection(grant = NEW_GRANT)) shouldBe true }
 
-            tenants.within(ROUTING) { contexts.find() } shouldBe StoredBunqApiContext(EncryptedToken("sealed-new-grant"), null)
+            tenants.within(ROUTING) { contexts.find() } shouldBe StoredBunqApiContext(NEW_GRANT, null)
             tenants.within(ROUTING) { contexts.save(SESSION, ifGrant = GRANT) } shouldBe false
             tenants.within(ROUTING) { contexts.find()!!.context } shouldBe null
         }
 
         test("picking an account leaves the session alone, and saving the session leaves the connection alone") {
-            tenants.within(ROUTING) { connections.save(connection()) }
+            tenants.within(ROUTING) { connections.replace(null, connection()) }
             tenants.within(ROUTING) { contexts.save(SESSION, ifGrant = GRANT) }
 
             tenants.within(ROUTING) { connections.pickAccount(BunqAccountId("acc-1"), GRANT) } shouldBe true

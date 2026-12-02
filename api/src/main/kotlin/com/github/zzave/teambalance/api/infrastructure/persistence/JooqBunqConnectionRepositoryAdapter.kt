@@ -30,25 +30,6 @@ class JooqBunqConnectionRepositoryAdapter(
                 )
             }
 
-    override fun save(connection: BunqConnection) {
-        val connectedAt = connection.connectedAt.atOffset(ZoneOffset.UTC)
-        dsl.insertInto(BUNQ_CONNECTION)
-            .set(BUNQ_CONNECTION.ID, SINGLETON_ID)
-            .set(BUNQ_CONNECTION.BUNQ_ACCOUNT_ID, connection.accountId?.value)
-            .set(BUNQ_CONNECTION.ACCESS_TOKEN_ENCRYPTED, connection.grant.value)
-            .set(BUNQ_CONNECTION.CONNECTED_BY, connection.connectedBy.value)
-            .set(BUNQ_CONNECTION.CONNECTED_AT, connectedAt)
-            .onConflict(BUNQ_CONNECTION.ID)
-            .doUpdate()
-            .set(BUNQ_CONNECTION.BUNQ_ACCOUNT_ID, connection.accountId?.value)
-            .set(BUNQ_CONNECTION.ACCESS_TOKEN_ENCRYPTED, connection.grant.value)
-            .set(BUNQ_CONNECTION.CONNECTED_BY, connection.connectedBy.value)
-            .set(BUNQ_CONNECTION.CONNECTED_AT, connectedAt)
-            // The Bunq API session belongs to the grant it was made for, which this write replaces.
-            .setNull(BUNQ_CONNECTION.API_CONTEXT_ENCRYPTED)
-            .execute()
-    }
-
     override fun replace(expected: BunqConnection?, connection: BunqConnection): Boolean {
         val connectedAt = connection.connectedAt.atOffset(ZoneOffset.UTC)
         if (expected == null) {

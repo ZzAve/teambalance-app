@@ -45,7 +45,7 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
         teamId: TeamId,
         userId: UserId,
         displayName: DisplayName,
-        role: Role,
+        role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: java.time.Instant?,

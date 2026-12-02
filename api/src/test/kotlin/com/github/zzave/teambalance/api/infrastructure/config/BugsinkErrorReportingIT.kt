@@ -22,9 +22,6 @@ import org.springframework.context.ApplicationContextInitializer
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import tools.jackson.databind.JsonNode
@@ -42,22 +39,8 @@ import kotlin.time.Duration.Companion.seconds
  * release and the OTel trace ID of the request, without user data or request secrets, and that a
  * domain exception mapped to a 4xx does not.
  */
-@ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
-@ContextConfiguration(initializers = [BugsinkErrorReportingIT.ReceiverDsn::class])
-@TestPropertySource(
-    properties = [
-        "SENTRY_ENVIRONMENT=prod",
-        "TEAMBALANCE_BUILD_SHA=0123abc",
-        "teambalance.invitation.token-salt=prod-smoke-salt",
-        "teambalance.invitation.token-encryption-key=dGVhbWJhbGFuY2UtcHJvZC1zbW9rZS1rZXktMzJieXQ=",
-        "teambalance.calendar-link.token-salt=prod-smoke-calendar-salt",
-        "teambalance.calendar-link.token-encryption-key=cHJvZC1zbW9rZS1jYWxlbmRhci1rZXktMzJieXRlcyE=",
-        "teambalance.bunq.token-encryption-key=dGVhbWJhbGFuY2UtcHJvZC1idW5xLXNtb2tlLWtleTE=",
-        "teambalance.email.api-key=prod-smoke-key",
-        "teambalance.email.project-id=prod-smoke-project",
-    ],
-)
+@ProdWithTelemetryReceivers
 class BugsinkErrorReportingIT : TeamBalanceIT() {
 
     @Autowired
@@ -156,7 +139,7 @@ class BugsinkErrorReportingIT : TeamBalanceIT() {
         if (started.request.isAsyncStarted) mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(started))
     }
 
-    @TestConfiguration
+    /** Imported by [ProdWithTelemetryReceivers]; not a nested @TestConfiguration, which would give this class a context of its own. */
     class FailingRoutes {
         @Bean
         fun failingController() = FailingController()

@@ -20,7 +20,7 @@ import java.util.UUID
  * refuse to start; a context that fails to start cannot be asserted from a [TeamBalanceIT], so that refusal is proven
  * in [BunqConnectConfigTest].
  */
-@ProdWithEverySwitchOn
+@ProdAsDeployed
 class ProdProfileBunqConnectEnabledIT : TeamBalanceIT() {
 
     @Autowired

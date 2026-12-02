@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers
  * returns the timing tree.
  */
 @AutoConfigureMockMvc
-@ProdWithEverySwitchOn
+@ProdWithoutBunq
 class StartupActuatorEnabledIT : TeamBalanceIT() {
 
     @Autowired

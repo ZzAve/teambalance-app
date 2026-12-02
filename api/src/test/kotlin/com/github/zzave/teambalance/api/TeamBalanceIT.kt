@@ -96,6 +96,10 @@ abstract class TeamBalanceIT : FunSpec() {
                         st.execute("CREATE DATABASE \"$db\" TEMPLATE \"$template\"")
                     }
                 }
+                // Again after the copy: a background task (a prod-profile scheduler) can take a connection after the
+                // first eviction, which the drop then closes. Hikari skips its validity check on a connection used
+                // in the last 500 ms, so it would hand that closed one to the spec.
+                pool.hikariPoolMXBean.softEvictConnections()
             }
             val runners = measureTime {
                 ctx.getBeansOfType(ApplicationRunner::class.java).values

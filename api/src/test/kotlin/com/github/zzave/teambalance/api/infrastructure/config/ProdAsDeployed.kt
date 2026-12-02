@@ -4,9 +4,9 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.TestPropertySource
 
 /**
- * The pure `prod` profile with every optional switch on: Bunq connecting (on the production Bunq environment, the
- * only one prod accepts it with) and the startup actuator. ProdProfileSmokeIT is the same profile with every switch
- * off. One shared Spring context for the ITs that assert a switch's "on" side. Test values only.
+ * The pure `prod` profile as prod runs it: the production Bunq environment with connecting on. Every other optional
+ * switch is at its default (the startup actuator off). ProdProfileRealBunqIT covers the rollout step before
+ * connecting is switched on, ProdProfileWithoutBunqIT the rollback with no Bunq environment. Test values only.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
@@ -22,11 +22,10 @@ import org.springframework.test.context.TestPropertySource
         "teambalance.bunq.client-id=prod-smoke-client-id",
         "teambalance.bunq.client-secret=prod-smoke-client-secret",
         "teambalance.bunq.connect-enabled=true",
-        "teambalance.startup.actuator.enabled=true",
         "teambalance.email.api-key=prod-smoke-key",
         "teambalance.email.project-id=prod-smoke-project",
         "teambalance.internal.api-key=prod-smoke-internal-key",
         "info.build.sha=smoke-sha",
     ],
 )
-annotation class ProdWithEverySwitchOn
+annotation class ProdAsDeployed

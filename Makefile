@@ -86,7 +86,10 @@ demo-spa: ## Build the SPA in demo mode into app/dist-demo (same host as the API
 	cd app && npx @tanstack/router-cli generate && npx tsc -b \
 		&& VITE_API_URL= VITE_XSRF_COOKIE=DEMO-XSRF-TOKEN VITE_DEMO=true VITE_NO_PASSKEYS=true npx vite build --outDir dist-demo
 
-demo-image: demo-spa ## Build the demo image: the SPA in demo mode, then the `demo` Docker target
+api-jar: ## Build the API fat jar that api/Dockerfile copies (api/build/libs)
+	./gradlew :api:bootJar
+
+demo-image: demo-spa api-jar ## Build the demo image: the SPA in demo mode and the jar, then the `demo` Docker target
 	docker build -f api/Dockerfile --target demo -t teambalance-demo .
 
 demo-run: ## Run the demo image on http://localhost:8080/demo (plain http, so the session cookie is not Secure)

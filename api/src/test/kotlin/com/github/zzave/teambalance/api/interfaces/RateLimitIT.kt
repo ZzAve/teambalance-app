@@ -6,7 +6,6 @@ import io.kotest.matchers.string.shouldContain
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
@@ -15,16 +14,11 @@ import java.util.UUID
 /**
  * Proves the throttle is actually on the servlet chain and short-circuits a real endpoint before the
  * controller — the wiring seam the pure [com.github.zzave.teambalance.api.infrastructure.ratelimit]
- * unit tests can't reach. Runs in its own context (the property override forks the cache key) with a
- * tiny limit and a unique client IP, so it neither pollutes nor is polluted by the shared-context suite.
+ * unit tests can't reach. Runs with tiny limits ([LowRateLimits], a context apart from the shared suite's)
+ * and its own client IPs, so it neither pollutes nor is polluted by the other ITs in that context.
  */
 @AutoConfigureMockMvc
-@TestPropertySource(
-    properties = [
-        "teambalance.rate-limit.magic-link-request.capacity=3",
-        "teambalance.rate-limit.passkey-login.capacity=2",
-    ],
-)
+@LowRateLimits
 class RateLimitIT : TeamBalanceIT() {
 
     @Autowired

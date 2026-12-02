@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
@@ -30,13 +29,7 @@ private const val OTHER_SCHEMA = "team_demo_guard_other"
  * that deletes a team, so there is no block to prove for that.
  */
 @AutoConfigureMockMvc
-@TestPropertySource(
-    properties = [
-        "teambalance.demo.enabled=true",
-        "teambalance.email.send=false",
-        "teambalance.bunq.environment=fake",
-    ],
-)
+@DemoSwitchedOn
 class DemoGuardRailsIT : TeamBalanceIT() {
 
     @Autowired lateinit var mockMvc: MockMvc

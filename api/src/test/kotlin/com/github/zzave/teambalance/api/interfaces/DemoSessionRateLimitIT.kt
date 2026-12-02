@@ -5,7 +5,6 @@ import io.kotest.matchers.string.shouldContain
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
@@ -15,17 +14,10 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 /**
  * The guest login is unauthenticated and starts a session, so it is throttled per client IP like the magic-link
- * pair. Own context with the production capacity (the shared test profile raises it) and a unique client IP.
+ * pair. Runs with the production capacity ([DemoSwitchedOn]; the shared test profile raises it) and its own client IPs.
  */
 @AutoConfigureMockMvc
-@TestPropertySource(
-    properties = [
-        "teambalance.demo.enabled=true",
-        "teambalance.email.send=false",
-        "teambalance.bunq.environment=fake",
-        "teambalance.rate-limit.demo-session.capacity=10",
-    ],
-)
+@DemoSwitchedOn
 class DemoSessionRateLimitIT : TeamBalanceIT() {
 
     @Autowired

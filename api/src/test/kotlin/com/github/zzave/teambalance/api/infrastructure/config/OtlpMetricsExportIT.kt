@@ -17,9 +17,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.ApplicationContextInitializer
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import java.net.InetSocketAddress
@@ -31,23 +28,8 @@ import kotlin.time.Duration.Companion.seconds
  * Two routes, because they are mapped in two ways: the calendar feed by a hand-written
  * `@GetMapping`, the calendar-link delete by the Wirespec-generated controller interface.
  */
-@ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
-@ContextConfiguration(initializers = [OtlpMetricsExportIT.ReceiverUrl::class])
-@TestPropertySource(
-    properties = [
-        "management.otlp.metrics.export.enabled=true",
-        "management.otlp.metrics.export.step=1s",
-        "SCALEWAY_COCKPIT_METRICS_TOKEN=test-push-token",
-        "teambalance.invitation.token-salt=prod-smoke-salt",
-        "teambalance.invitation.token-encryption-key=dGVhbWJhbGFuY2UtcHJvZC1zbW9rZS1rZXktMzJieXQ=",
-        "teambalance.calendar-link.token-salt=prod-smoke-calendar-salt",
-        "teambalance.calendar-link.token-encryption-key=cHJvZC1zbW9rZS1jYWxlbmRhci1rZXktMzJieXRlcyE=",
-        "teambalance.bunq.token-encryption-key=dGVhbWJhbGFuY2UtcHJvZC1idW5xLXNtb2tlLWtleTE=",
-        "teambalance.email.api-key=prod-smoke-key",
-        "teambalance.email.project-id=prod-smoke-project",
-    ],
-)
+@ProdWithTelemetryReceivers
 class OtlpMetricsExportIT : TeamBalanceIT() {
 
     @Autowired

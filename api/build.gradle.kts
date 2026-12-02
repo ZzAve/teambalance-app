@@ -115,6 +115,10 @@ kotlin {
 tasks.withType<Test> {
     useJUnitPlatform()
     maxHeapSize = "1g"
+    // Each fork starts its own Testcontainers Postgres (TeamBalanceIT's companion object) and its own
+    // Spring context cache, so forks share no state. Half the cores: the forks' JVMs and their Postgres
+    // containers share them, and on a 4-vCPU CI runner 2 forks measured faster than 3 or 4.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 }
 
 // Spring AOT bean-definition generation must see the SAME bean set that prod runs with, because
@@ -131,6 +135,10 @@ tasks.withType<Test> {
 tasks.named<ProcessAot>("processAot") {
     systemProperty("spring.profiles.active", "prod")
 }
+
+// The ITs run without spring.aot.enabled, so the AOT code the plugin generates for every test context
+// would only be compiled and never used. Generating it boots each test context once more (~45 s in CI).
+tasks.named("processTestAot") { enabled = false }
 
 // Applying the AOT plugin puts the `aot` source-set output on the main runtime classpath, which
 // drags `processAot` (a prod-profile run) into `bootRun`'s task graph — so every local `make api`

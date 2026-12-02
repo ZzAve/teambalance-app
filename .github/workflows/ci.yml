@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same PR cancels the older run. Pushes to main/deploy* get a group of their own
+# (the run id): a run there can wait hours at the production approval, and a shared group would hold
+# back, or cancel, the runs of later pushes.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 # Deploy-only config (the `build` job ignores it). See docs/ops/deploy.md. The container's
 # cpu/memory/sandbox are managed manually in the Scaleway console, not here.
 env:
@@ -41,9 +48,22 @@ jobs:
       - run: ./gradlew build -x test
       - run: make test-api
 
+      - name: Upload backend test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-test-results
+          path: api/build/test-results/test/
+          retention-days: 7
+
+  # Vitest runs in two shards. Lint, build and the landing-page checks run once, on shard 1.
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,11 +72,14 @@ jobs:
           playwright: true
 
       - run: npm run lint
+        if: ${{ matrix.shard == 1 }}
         working-directory: app
       - run: npm run build
+        if: ${{ matrix.shard == 1 }}
         working-directory: app
 
       - run: make test-www
+        if: ${{ matrix.shard == 1 }}
 
       # Vitest's browser-mode project intermittently fails to tear down its headless
       # Chromium after an otherwise-passing run: every test reports ✓, but the browser
@@ -67,12 +90,12 @@ jobs:
       # Bound each attempt with a wall-clock timeout so a wedged run is killed in minutes
       # instead of hours, and retry once so the intermittent teardown flake self-heals.
       # A genuine test failure exits non-zero fast and fails both attempts, so this masks
-      # only the browser-close hang, not real breakage. A healthy run is ~2 min.
+      # only the browser-close hang, not real breakage. A healthy shard is about 1 min.
       - name: Frontend tests (Vitest)
         working-directory: app
         run: |
           for attempt in 1 2; do
-            if timeout --kill-after=30s --signal=TERM 10m npm test; then
+            if timeout --kill-after=30s --signal=TERM 10m npm test -- --shard=${{ matrix.shard }}/2; then
               exit 0
             fi
             echo "::warning::vitest did not exit cleanly (attempt ${attempt}/2) — likely the headless-browser teardown hang; retrying"
@@ -81,11 +104,12 @@ jobs:
           exit 1
 
       - name: Landing page smoke test
+        if: ${{ matrix.shard == 1 }}
         run: npm run e2e:www
         working-directory: app
 
       - name: Upload landing page Playwright report
-        if: ${{ failure() }}
+        if: ${{ failure() && matrix.shard == 1 }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: www-playwright-report
@@ -199,6 +223,10 @@ jobs:
           wirespec: false
 
       - run: make demo-spa
+
+      # api/Dockerfile copies this jar instead of running Gradle inside the image build, so the build
+      # gets Gradle's build cache, and jOOQ codegen gets Testcontainers.
+      - run: make api-jar
 
       # On a PR, GITHUB_SHA is the temporary merge commit. The stg image also gets a `head-<sha>` tag
       # for the branch head, which is what deploy-stg.yml looks it up by.

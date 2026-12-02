@@ -35,32 +35,42 @@ runs:
       shell: bash
       run: ./gradlew :api:wirespec-typescript
 
-    - name: Install dependencies
+    # node_modules itself, keyed on the lockfile and Node version: a hit skips `npm ci` (about a
+    # minute). The package has no install scripts that write outside node_modules.
+    - name: Cache node_modules
       if: ${{ inputs.npm-ci == 'true' }}
+      id: node-modules-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: app/node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'app/package-lock.json') }}
+
+    - name: Install dependencies
+      if: ${{ inputs.npm-ci == 'true' && steps.node-modules-cache.outputs.cache-hit != 'true' }}
       shell: bash
       run: npm ci
       working-directory: app
 
     # The Chromium binary only changes when Playwright's version does, so cache
-    # ~/.cache/ms-playwright keyed on the lockfile. On a hit we skip the (slow)
-    # browser download and only re-run install-deps, which installs the apt
-    # system libraries that live outside the cached directory.
+    # ~/.cache/ms-playwright keyed on that version (not the whole lockfile, which every
+    # dependency bump changes). On a hit there is no install at all: the GitHub runner image already
+    # carries the system libraries Chromium needs, so `install-deps` only spent ~35 s in apt.
+    - name: Read Playwright version
+      if: ${{ inputs.playwright == 'true' }}
+      id: playwright-version
+      shell: bash
+      run: echo "version=$(jq -r '.packages["node_modules/playwright-core"].version' app/package-lock.json)" >> "$GITHUB_OUTPUT"
+
     - name: Cache Playwright browsers
       if: ${{ inputs.playwright == 'true' }}
       id: playwright-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+        key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
     - name: Install Playwright browser (+ system deps)
       if: ${{ inputs.playwright == 'true' && steps.playwright-cache.outputs.cache-hit != 'true' }}
       shell: bash
       run: npx playwright install --with-deps chromium
-      working-directory: app
-
-    - name: Install Playwright system deps (cached browser)
-      if: ${{ inputs.playwright == 'true' && steps.playwright-cache.outputs.cache-hit == 'true' }}
-      shell: bash
-      run: npx playwright install-deps chromium
       working-directory: app

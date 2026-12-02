@@ -12,19 +12,18 @@ import io.kotest.matchers.string.shouldContain
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
 
-private const val CAPACITY = 30
+private const val CAPACITY = CALENDAR_FEED_CAPACITY
 
 // The per-IP backstop, set just above the per-token one so this spec can exercise both without
 // hundreds of requests. In application.yml it is 600 — twenty times looser, because honest traffic
 // from a NAT'd club sits an order of magnitude under even that.
-private const val CLIENT_CAPACITY = 35
+private const val CLIENT_CAPACITY = CALENDAR_FEED_CLIENT_CAPACITY
 
 /**
  * The feed is throttled per **token**, 30 an hour (ADR-0039) — the number `application.yml` ships and
@@ -36,12 +35,7 @@ private const val CLIENT_CAPACITY = 35
  * exhaust a shared bucket and knock each other's calendars offline.
  */
 @AutoConfigureMockMvc
-@TestPropertySource(
-    properties = [
-        "teambalance.rate-limit.calendar-feed.capacity=$CAPACITY",
-        "teambalance.rate-limit.calendar-feed-per-client.capacity=$CLIENT_CAPACITY",
-    ],
-)
+@LowRateLimits
 class CalendarFeedRateLimitIT : TeamBalanceIT() {
 
     @Autowired

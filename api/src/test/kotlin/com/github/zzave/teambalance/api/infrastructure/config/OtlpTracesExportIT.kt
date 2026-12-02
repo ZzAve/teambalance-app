@@ -22,9 +22,6 @@ import org.springframework.context.ApplicationContextInitializer
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import java.net.InetSocketAddress
@@ -33,22 +30,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
-@ActiveProfiles("prod", inheritProfiles = false)
 @AutoConfigureMockMvc
-@ContextConfiguration(initializers = [OtlpTracesExportIT.ReceiverUrl::class])
-@TestPropertySource(
-    properties = [
-        "management.opentelemetry.tracing.export.schedule-delay=100ms",
-        "SCALEWAY_COCKPIT_TRACES_TOKEN=test-push-token",
-        "teambalance.invitation.token-salt=prod-smoke-salt",
-        "teambalance.invitation.token-encryption-key=dGVhbWJhbGFuY2UtcHJvZC1zbW9rZS1rZXktMzJieXQ=",
-        "teambalance.calendar-link.token-salt=prod-smoke-calendar-salt",
-        "teambalance.calendar-link.token-encryption-key=cHJvZC1zbW9rZS1jYWxlbmRhci1rZXktMzJieXRlcyE=",
-        "teambalance.bunq.token-encryption-key=dGVhbWJhbGFuY2UtcHJvZC1idW5xLXNtb2tlLWtleTE=",
-        "teambalance.email.api-key=prod-smoke-key",
-        "teambalance.email.project-id=prod-smoke-project",
-    ],
-)
+@ProdWithTelemetryReceivers
 class OtlpTracesExportIT : TeamBalanceIT() {
 
     @Autowired
@@ -64,10 +47,16 @@ class OtlpTracesExportIT : TeamBalanceIT() {
         beforeSpec { CalendarLinkFixture.seed(jdbcTemplate, tenantSchemaAdapter) }
 
         test("every request is pushed as a server span with its route template and status") {
-            mockMvc.perform(MockMvcRequestBuilders.get("/api/calendar/no-such-team/no-such-token.ics"))
+            // Picked out by its trace ID: the other ITs sharing this context call the same route.
+            val traceId = "0af7651916cd43dd8448eb211c80319c"
+            mockMvc.perform(
+                MockMvcRequestBuilders.get("/api/calendar/no-such-team/no-such-token.ics")
+                    .header("traceparent", "00-$traceId-b7ad6b7169203331-01"),
+            )
 
             eventually(15.seconds) {
-                val span = receiver.serverSpans().single { it.attribute("uri") == "/api/calendar/{teamSlug}/{token}.ics" }
+                val span = receiver.serverSpans().filter { it.traceIdHex() == traceId }
+                    .single { it.attribute("uri") == "/api/calendar/{teamSlug}/{token}.ics" }
 
                 span.attribute("method") shouldBe "GET"
                 span.attribute("status") shouldBe "404"
@@ -157,7 +146,7 @@ class OtlpTracesExportIT : TeamBalanceIT() {
         }
     }
 
-    @TestConfiguration
+    /** Imported by [ProdWithTelemetryReceivers]; not a nested @TestConfiguration, which would give this class a context of its own. */
     class SuspendLoggingRoute {
         @Bean
         fun suspendLoggingController() = SuspendLoggingController()

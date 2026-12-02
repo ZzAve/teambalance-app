@@ -22,6 +22,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -195,13 +196,17 @@ class BunqConnectionControllerIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.code").value("BUNQ_REJECTED"))
         }
 
-        test("listing and picking are 503 while Bunq does not answer, and the pick is left as it was") {
+        test("listing and picking are 503 while Bunq does not answer, without Bunq's own text, and the pick is left as it was") {
             connect(newLogin())
             api(pick(TEAMKAS), ALPHA_MEMBER).andExpect(status().isNoContent)
             bunqGateway.listingUnavailable = true
 
-            api(get(ACCOUNT), ALPHA_MEMBER).andExpect(status().isServiceUnavailable)
-            api(pick(PRIVE), ALPHA_MEMBER).andExpect(status().isServiceUnavailable)
+            listOf(get(ACCOUNT), pick(PRIVE)).forEach { request ->
+                api(request, ALPHA_MEMBER)
+                    .andExpect(status().isServiceUnavailable)
+                    .andExpect(jsonPath("$.error").value("Bunq is unavailable"))
+                    .andExpect(content().string(not(containsString("upstream detail"))))
+            }
 
             pickedAccount(ALPHA_SCHEMA) shouldBe TEAMKAS
         }

@@ -40,7 +40,7 @@ class SwitchableBunqGateway(private val delegate: BunqGateway) : BunqGateway {
         delegate.exchangeCode(code, redirectUri)
 
     override fun listAccounts(grant: BunqGrant): List<BunqAccount> =
-        if (listingUnavailable) throw BunqUnavailableException("injected Bunq outage") else delegate.listAccounts(grant)
+        if (listingUnavailable) throw BunqUnavailableException(RAW_UPSTREAM_TEXT) else delegate.listAccounts(grant)
 
     override fun fetchBalance(grant: BunqGrant, account: BunqAccountId): Money {
         balanceCalls.incrementAndGet()
@@ -64,3 +64,6 @@ class SwitchableBunqGatewayConfig {
     @Primary
     fun switchableBunqGateway(fake: FakeBunqGatewayAdapter) = SwitchableBunqGateway(fake)
 }
+
+/** What the real adapter can put in the exception message: a slice of Bunq's raw response body. */
+const val RAW_UPSTREAM_TEXT = "Bunq answered 500: {\"Error\":[{\"error_description\":\"upstream detail acc-42\"}]}"

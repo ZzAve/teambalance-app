@@ -47,9 +47,16 @@ class GlobalExceptionHandler {
         ResponseEntity.status(HttpStatus.CONFLICT)
             .body(mapOf("error" to (ex.message ?: "Conflict"), "code" to ex.code))
 
-    @ExceptionHandler(MoneyPoolUnavailableException::class, MatchFeedUnavailableException::class, BunqUnavailableException::class)
+    @ExceptionHandler(MoneyPoolUnavailableException::class, MatchFeedUnavailableException::class)
     fun handleUnavailable(ex: TeambalanceException): ResponseEntity<Map<String, String>> =
         ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(mapOf("error" to (ex.message ?: "Unavailable")))
+
+    // The message can hold a slice of Bunq's raw response body or an account id: logged here, never sent.
+    @ExceptionHandler(BunqUnavailableException::class)
+    fun handleBunqUnavailable(ex: BunqUnavailableException): ResponseEntity<Map<String, String>> {
+        log.warn("Bunq unavailable: {}: {}", ex.javaClass.simpleName, ex.message)
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(mapOf("error" to "Bunq is unavailable"))
+    }
 
     @ExceptionHandler(UnprocessableEntityException::class)
     fun handleUnprocessableEntity(ex: UnprocessableEntityException): ResponseEntity<Map<String, String>> =

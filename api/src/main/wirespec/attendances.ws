@@ -13,12 +13,14 @@ type Attendance {
     updatedAt: DateTimestampWithTimezone
 }
 
+// NOT_RESPONDED is refused with 400: it is the absence of a row, never a stored answer.
 endpoint SetAttendance PUT SetAttendanceRequest /api/events/{eventId: String}/attendances/{userId: String} -> {
     200 -> Attendance
+    400 -> Unit
     404 -> Unit
 }
 
-// Bulk Attend (ADR-0020): a top-level batch resource - the operation spans events, so none can host it. The client names the exact ids; the server creates a row iff the member has none and the event has not started.
+// Bulk Attend (ADR-0020): a top-level batch resource - the operation spans events, so none can host it. The client names the exact ids; the server creates a row iff the member has none and the event has not started. NOT_RESPONDED is refused with 400, as on SetAttendance.
 type BulkAttendanceRequest {
     userId: String,
     eventIds: String[],
@@ -38,6 +40,7 @@ type BulkAttendanceResult {
 
 endpoint BulkAttend POST BulkAttendanceRequest /api/attendances/batch -> {
     200 -> BulkAttendanceResult
+    400 -> Unit
 }
 
 endpoint BulkUndoAttend DELETE BulkAttendanceUndoRequest /api/attendances/batch -> {

@@ -56,6 +56,8 @@ export function HandoverAdminView({
 }: HandoverAdminViewProps) {
   const { t } = useTranslation()
   const [confirmRevokeOpen, setConfirmRevokeOpen] = useState(false)
+  // One action at a time: rotate and revoke racing would leave the screen disagreeing with the server.
+  const busy = isCreating || isRotating || isRevoking
   const heading = (
     <div>
       <p className="mt-1 text-small text-muted-foreground">
@@ -76,7 +78,7 @@ export function HandoverAdminView({
           <p className="text-small text-muted-foreground">
             {t('handover.revoked')}
           </p>
-          <Button type="button" onClick={onCreate} disabled={isCreating} className="self-start">
+          <Button type="button" onClick={onCreate} disabled={busy} className="self-start">
             {isCreating ? t('handover.creating') : t('handover.createNew')}
           </Button>
           {actionError && <p className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>}
@@ -85,7 +87,7 @@ export function HandoverAdminView({
 
       {!isLoading && !isError && !justRevoked && !link && (
         <div className="flex flex-col gap-2">
-          <Button type="button" onClick={onCreate} disabled={isCreating} className="self-start">
+          <Button type="button" onClick={onCreate} disabled={busy} className="self-start">
             {isCreating ? t('handover.creating') : t('handover.create')}
           </Button>
           {actionError && <p className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>}
@@ -104,14 +106,14 @@ export function HandoverAdminView({
           </div>
           {copyFailed && <FormError>{t('generateInvite.copyFailed')}</FormError>}
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onRotate} disabled={isRotating}>
+            <Button type="button" variant="outline" onClick={onRotate} disabled={busy}>
               {isRotating ? t('handover.rotating') : t('generateInvite.rotate')}
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => setConfirmRevokeOpen(true)}
-              disabled={isRevoking}
+              disabled={busy}
             >
               {isRevoking ? t('handover.revoking') : t('generateInvite.revoke')}
             </Button>

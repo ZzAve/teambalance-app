@@ -1,9 +1,39 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, within } from 'storybook/test'
+import type { ComponentProps } from 'react'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import { Stack } from '@shared/testing/stack'
+import { useHandoverActions } from '../lib/handover-action-state'
 import { HandoverAdminView } from './HandoverAdminView'
 
 const LINK = 'https://app.teambalance.nl/invite/handover-token-abc'
+
+// Stand-in server for the Lifecycle region: holds the pending mutation's callbacks until the play
+// settles them, so the play can look at the screen while an action is in flight.
+const server: { settle: ((ok: boolean) => void) | null } = { settle: null }
+
+// The container's action state (the real useHandoverActions) wired onto the View, with the server
+// replaced by `server`.
+function Lifecycle(props: ComponentProps<typeof HandoverAdminView>) {
+  const { state, run } = useHandoverActions()
+  const pending = (spy: () => void) => (options: { onSuccess: () => void; onError: () => void }) => {
+    spy()
+    server.settle = (ok) => (ok ? options.onSuccess() : options.onError())
+  }
+  return (
+    <HandoverAdminView
+      {...props}
+      link={state.justRevoked ? null : LINK}
+      justRevoked={state.justRevoked}
+      isCreating={state.pending.kind === 'creating'}
+      isRotating={state.pending.kind === 'rotating'}
+      isRevoking={state.pending.kind === 'revoking'}
+      actionError={state.error}
+      onCreate={() => run('creating', pending(props.onCreate))}
+      onRotate={() => run('rotating', pending(props.onRotate))}
+      onRevoke={() => run('revoking', pending(props.onRevoke))}
+    />
+  )
+}
 
 const meta = {
   title: 'features/handover-admin/HandoverAdminView',
@@ -50,6 +80,8 @@ export const Shells: Story = {
         'Load error': <HandoverAdminView {...args} isError />,
         'No link yet': <HandoverAdminView {...args} />,
         Creating: <HandoverAdminView {...args} isCreating />,
+        // Any pending action disables every action button, so two can't race (rotate vs revoke).
+        Rotating: <HandoverAdminView {...args} link={LINK} isRotating />,
         'Share available': <HandoverAdminView {...args} link={LINK} canShare />,
         Copied: <HandoverAdminView {...args} link={LINK} copied />,
         'Copy refused': <HandoverAdminView {...args} link={LINK} copyFailed />,
@@ -76,6 +108,8 @@ export const Shells: Story = {
     await expect(region('No link yet').getByText(/single-use link/)).toBeInTheDocument()
 
     await expect(region('Creating').getByRole('button', { name: 'Creating…' })).toBeDisabled()
+    await expect(region('Rotating').getByRole('button', { name: 'Rotating…' })).toBeDisabled()
+    await expect(region('Rotating').getByRole('button', { name: 'Revoke link' })).toBeDisabled()
 
     await expect(region('Share available').getByRole('button', { name: 'Share' })).toBeInTheDocument()
     await expect(region('Copied').getByRole('button', { name: 'Copied!' })).toBeInTheDocument()
@@ -117,6 +151,7 @@ export const Interactions: Story = {
         'No link': <HandoverAdminView {...args} />,
         'Active link': <HandoverAdminView {...args} link={LINK} />,
         'Share available': <HandoverAdminView {...args} link={LINK} canShare />,
+        Lifecycle: <Lifecycle {...args} />,
       }}
     />
   ),
@@ -148,5 +183,37 @@ export const Interactions: Story = {
     await userEvent.click(region('Active link').getByRole('button', { name: 'Revoke link' }))
     await userEvent.click(await dialog.findByRole('button', { name: 'Revoke link' }))
     await expect(args.onRevoke).toHaveBeenCalled()
+
+    // Lifecycle: one action at a time, and a failure is cleared by the next action.
+    const lifecycle = region('Lifecycle')
+    const settle = (ok: boolean) => {
+      server.settle?.(ok)
+      server.settle = null
+    }
+    args.onRotate.mockClear()
+    args.onRevoke.mockClear()
+
+    await userEvent.click(lifecycle.getByRole('button', { name: 'Rotate link' }))
+    await expect(args.onRotate).toHaveBeenCalledTimes(1)
+    // While the rotate is pending, revoke can't start a second request.
+    await expect(lifecycle.getByRole('button', { name: 'Rotating…' })).toBeDisabled()
+    await expect(lifecycle.getByRole('button', { name: 'Revoke link' })).toBeDisabled()
+
+    settle(false)
+    await waitFor(() =>
+      expect(lifecycle.getByText('Something went wrong. Please try again.')).toBeInTheDocument(),
+    )
+
+    await userEvent.click(lifecycle.getByRole('button', { name: 'Revoke link' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Revoke link' }))
+    await expect(args.onRevoke).toHaveBeenCalledTimes(1)
+    // Starting the revoke clears the rotate's error, and rotate is locked while it runs.
+    await expect(lifecycle.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument()
+    await expect(lifecycle.getByRole('button', { name: 'Rotate link' })).toBeDisabled()
+
+    settle(true)
+    await waitFor(() => expect(lifecycle.getByText(/The link has been revoked/)).toBeInTheDocument())
+    await expect(lifecycle.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument()
+    await expect(args.onRotate).toHaveBeenCalledTimes(1)
   },
 }

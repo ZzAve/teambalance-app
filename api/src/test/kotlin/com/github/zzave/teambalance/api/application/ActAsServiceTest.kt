@@ -6,6 +6,7 @@ import com.github.zzave.teambalance.api.domain.exception.TeamNotFoundException
 import com.github.zzave.teambalance.api.domain.model.ActAs
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.port.ActAsRepository
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -242,6 +243,27 @@ class ActAsServiceTest : FunSpec() {
                 f.service.exit(operator)
 
                 f.episodes.all().single().exitedAt shouldBe lastActive
+            }
+
+            // A request that read the open row before the exit committed must not slide it back open.
+            test("a request in flight across an exit resolves Exited and leaves the episode closed") {
+                val f = fixture()
+                val dames5 = f.directory.addTeam("Dames 5", "dames-5")
+                f.service.enter(operator, dames5)
+                val staleRead = f.episodes.findOpenFor(operator)!!
+                f.clock.advance(Duration.ofMinutes(10))
+                f.service.exit(operator)
+                val exitedAt = f.clock.now
+                val inFlight = object : ActAsRepository by f.episodes {
+                    override fun findOpenFor(userId: UserId): ActAs? = staleRead
+                }
+                val racing = f.directory.actAsService(f.routing, inFlight, f.clock, setOf(operator))
+                f.clock.advance(Duration.ofSeconds(1))
+
+                racing.resolve(operator) shouldBe ActAsResolution.Exited
+
+                f.episodes.findOpenFor(operator).shouldBeNull()
+                f.episodes.all().single().exitedAt shouldBe exitedAt
             }
 
             test("exiting without having entered is a no-op, not an error") {

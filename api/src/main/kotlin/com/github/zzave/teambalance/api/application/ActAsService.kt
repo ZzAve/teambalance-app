@@ -59,7 +59,7 @@ class ActAsService(
         val now = clock.instant()
         close(userId, now)
         val grant = ActAs.enter(userId = userId, teamId = teamId, now = now)
-        actAsRepository.save(grant)
+        actAsRepository.enter(grant)
         // Clear before pin, for the same reason sign-in does: pinning must not inherit a previous tenant.
         tenantRoutingGateway.clearRouting()
         tenantRoutingGateway.pinRouting(routing)
@@ -110,11 +110,17 @@ class ActAsService(
      * Slides an unexpired grant forward and says where its work lands. Null for a grant that is done
      * — and for one whose Team has since been deleted, which leaves nothing to route to and is
      * treated as the box closing rather than as a fallback to any other tenant.
+     *
+     * [ActAsResolution.Exited] when the slide changes no row: the grant was exited after [resolve] read
+     * it, and that exit stands.
      */
-    private fun carry(grant: ActAs, now: Instant): ActAsResolution.Active? =
+    private fun carry(grant: ActAs, now: Instant): ActAsResolution? =
         grant.takeIf { it.isActiveAt(now) }
             ?.let { teamRepository.findTenantRoutingUnchecked(it.teamId) }
-            ?.let { ActAsResolution.Active(grant.slidTo(now).also(actAsRepository::save), it) }
+            ?.let { routing ->
+                val slid = grant.slidTo(now)
+                if (actAsRepository.slide(slid)) ActAsResolution.Active(slid, routing) else ActAsResolution.Exited
+            }
 
     /** The team-visible **Act-as Record** for [teamId], newest first. Authorization is the caller's. */
     fun recordsFor(teamId: TeamId): List<ActAs> = actAsRepository.findForTeam(teamId)
@@ -126,7 +132,7 @@ class ActAsService(
      */
     private fun close(userId: UserId, now: Instant) {
         actAsRepository.findOpenFor(userId)?.let {
-            actAsRepository.save(it.copy(exitedAt = if (it.isActiveAt(now)) now else it.lastActiveAt))
+            actAsRepository.exit(it.id, if (it.isActiveAt(now)) now else it.lastActiveAt)
         }
     }
 }
@@ -139,6 +145,12 @@ sealed interface ActAsResolution {
 
     /** Entered, then ran out. Resolves to no tenant, and reports `ACT_AS_EXPIRED`. */
     data class Lapsed(val actAs: ActAs) : ActAsResolution
+
+    /**
+     * Exited by a concurrent request after this one read the grant. Resolves to no tenant like
+     * [Lapsed], but reports nothing: the operator left on purpose.
+     */
+    data object Exited : ActAsResolution
 
     data object None : ActAsResolution
 }

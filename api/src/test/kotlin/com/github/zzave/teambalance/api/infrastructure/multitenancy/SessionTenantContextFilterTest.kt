@@ -3,9 +3,15 @@ package com.github.zzave.teambalance.api.infrastructure.multitenancy
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.application.ActAsService
 import com.github.zzave.teambalance.api.application.ActiveTeamService
+import com.github.zzave.teambalance.api.domain.model.ActAs
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.port.ActAsGateway
+import com.github.zzave.teambalance.api.domain.port.ActAsRepository
 import com.github.zzave.teambalance.api.domain.port.CurrentUserGateway
+import com.github.zzave.teambalance.api.domain.port.PlatformAdminGateway
+import com.github.zzave.teambalance.api.domain.port.TeamRepository
+import com.github.zzave.teambalance.api.domain.port.TenantRoutingGateway
 import com.github.zzave.teambalance.api.infrastructure.identity.UserContext
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -16,6 +22,7 @@ import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
+import java.time.Clock
 import java.util.UUID
 
 private const val PLATFORM_ADMIN_EMAIL = "act-as-operator@test.com"
@@ -38,6 +45,24 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
 
     @Autowired
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
+
+    @Autowired
+    lateinit var actAsRepository: ActAsRepository
+
+    @Autowired
+    lateinit var actAsGateway: ActAsGateway
+
+    @Autowired
+    lateinit var platformAdminGateway: PlatformAdminGateway
+
+    @Autowired
+    lateinit var teamRepository: TeamRepository
+
+    @Autowired
+    lateinit var tenantRoutingGateway: TenantRoutingGateway
+
+    @Autowired
+    lateinit var clock: Clock
 
     init {
         afterTest {
@@ -223,6 +248,32 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             runFilter(session).teamId shouldBe null
         }
 
+        // A request that read the open grant before a concurrent exit committed finds its slide changes
+        // no row. Its session can still hold the memo `enter` pinned (the exit cleared its own session's
+        // copy, not this one), so falling back to the memo would route this and every later request on
+        // the session into the team the admin just left.
+        test("a request that loses its slide to an exit clears the memo, so the session leaves the team") {
+            tenantSchemaAdapter.provisionPlatformSchema()
+            val operator = seedPlatformAdmin()
+            val teamId = UUID.randomUUID()
+            seedTeam(teamId, schemaFor(teamId))
+            val session = MockHttpSession()
+            inBoundRequest(session) { actAsService.enter(UserId(operator), TeamId(teamId)) }
+            val staleRead = actAsRepository.findOpenFor(UserId(operator))!!
+
+            inBoundRequest(MockHttpSession()) { actAsService.exit(UserId(operator)) }
+
+            val inFlight = object : ActAsRepository by actAsRepository {
+                override fun findOpenFor(userId: UserId): ActAs? = staleRead
+            }
+            UserContext.set(operator)
+            runFilter(session, actAsServiceOver(inFlight)).teamId shouldBe null
+
+            UserContext.set(operator)
+            runFilter(session).teamId shouldBe null
+            TenantRoutingSession.read(session) shouldBe null
+        }
+
         test("session user with no team_members row falls through with no silent fallback") {
             tenantSchemaAdapter.provisionPlatformSchema()
             val userId = UUID.randomUUID()
@@ -322,10 +373,14 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
         }
     }
 
+    private fun actAsServiceOver(repository: ActAsRepository) = ActAsService(
+        platformAdminGateway, repository, actAsGateway, teamRepository, tenantRoutingGateway, clock,
+    )
+
     private data class Resolved(val schema: String?, val teamId: UUID?, val wasSet: Boolean)
 
-    private fun runFilter(session: MockHttpSession? = null): Resolved {
-        val filter = SessionTenantContextFilter(activeTeamService, actAsService, currentUserGateway)
+    private fun runFilter(session: MockHttpSession? = null, actAs: ActAsService = actAsService): Resolved {
+        val filter = SessionTenantContextFilter(activeTeamService, actAs, currentUserGateway)
         val request = MockHttpServletRequest().apply { session?.let { setSession(it) } }
         var resolved = Resolved(null, null, false)
         filter.doFilter(request, MockHttpServletResponse()) { _, _ ->

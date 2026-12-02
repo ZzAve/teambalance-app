@@ -62,6 +62,11 @@ class SessionTenantContextFilter(
                 TenantRoutingSession.clear(session)
                 null
             }
+            // The exit cleared its own session's memo, not this one, which can still name the team.
+            ActAsResolution.Exited -> {
+                TenantRoutingSession.clear(session)
+                null
+            }
             ActAsResolution.None -> memoized(session, userId)
         }
     }
@@ -71,7 +76,7 @@ class SessionTenantContextFilter(
      * request, so one that resolved before a concurrent switch committed after it and put the previous
      * Team back (#469). Only sign-in and a switch pin it; a session without one follows
      * `last_active_team` on every request. (The one thing this filter does write is clearing the memo
-     * when an act-as grant has lapsed.)
+     * when an act-as grant has lapsed or was exited mid-request.)
      */
     private fun memoized(session: HttpSession?, userId: UserId): TenantRouting? =
         TenantRoutingSession.read(session) ?: activeTeamService.resolveLanding(userId)

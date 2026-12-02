@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
 import java.sql.Timestamp
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -40,18 +41,12 @@ class JdbcActAsRepositoryAdapter(
             teamId.value,
         )
 
-    // Upsert on the id: entering inserts, sliding and exiting update. entered_by/actor_kind/team_id
-    // are immutable for the life of an episode, so the DO UPDATE touches only the three that move.
-    override fun save(actAs: ActAs) {
+    override fun enter(actAs: ActAs) {
         jdbcTemplate.update(
             """
             INSERT INTO public.act_as_sessions
                 (id, team_id, created_by, actor_kind, entered_at, last_active_at, expires_at, exited_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (id) DO UPDATE
-                SET last_active_at = EXCLUDED.last_active_at,
-                    expires_at     = EXCLUDED.expires_at,
-                    exited_at      = EXCLUDED.exited_at
             """.trimIndent(),
             actAs.id.value,
             actAs.teamId.value,
@@ -63,6 +58,23 @@ class JdbcActAsRepositoryAdapter(
             actAs.exitedAt?.let { Timestamp.from(it) },
         )
     }
+
+    // Both transitions are conditional on the row still being open, so a request that read the grant
+    // before an exit committed cannot write it back open (or collide with the next episode's open row).
+    override fun slide(actAs: ActAs): Boolean =
+        jdbcTemplate.update(
+            "UPDATE public.act_as_sessions SET last_active_at = ?, expires_at = ? WHERE id = ? AND exited_at IS NULL",
+            Timestamp.from(actAs.lastActiveAt),
+            Timestamp.from(actAs.expiresAt),
+            actAs.id.value,
+        ) == 1
+
+    override fun exit(id: ActAsId, exitedAt: Instant): Boolean =
+        jdbcTemplate.update(
+            "UPDATE public.act_as_sessions SET exited_at = ? WHERE id = ? AND exited_at IS NULL",
+            Timestamp.from(exitedAt),
+            id.value,
+        ) == 1
 
     private val actAsRow = RowMapper { rs, _ ->
         ActAs(

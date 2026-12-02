@@ -2,6 +2,7 @@ package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.NotPlatformAdminException
 import com.github.zzave.teambalance.api.domain.model.ActAs
+import com.github.zzave.teambalance.api.domain.model.ActAsId
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.Email
 import com.github.zzave.teambalance.api.domain.model.Language
@@ -159,9 +160,17 @@ internal class InMemoryActAsRepository : ActAsRepository {
     override fun findOpenFor(userId: UserId): ActAs? =
         episodes.values.lastOrNull { it.userId == userId && it.exitedAt == null }
 
-    override fun save(actAs: ActAs) {
+    override fun enter(actAs: ActAs) {
         episodes[actAs.id.value] = actAs
     }
+
+    // Conditional on the episode still being open, like the table's UPDATE ... WHERE exited_at IS NULL.
+    override fun slide(actAs: ActAs): Boolean = transition(actAs.id) { actAs }
+
+    override fun exit(id: ActAsId, exitedAt: Instant): Boolean = transition(id) { it.copy(exitedAt = exitedAt) }
+
+    private fun transition(id: ActAsId, change: (ActAs) -> ActAs): Boolean =
+        episodes[id.value]?.takeIf { it.exitedAt == null }?.let { episodes[id.value] = change(it) } != null
 
     override fun findForTeam(teamId: TeamId): List<ActAs> =
         episodes.values.filter { it.teamId == teamId }.sortedByDescending { it.enteredAt }

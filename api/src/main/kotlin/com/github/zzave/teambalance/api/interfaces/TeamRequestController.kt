@@ -2,7 +2,7 @@ package com.github.zzave.teambalance.api.interfaces
 
 import com.github.zzave.teambalance.api.application.TeamRequestService
 import com.github.zzave.teambalance.api.domain.model.TeamRequestEntry
-import com.github.zzave.teambalance.api.domain.model.TeamRequestStatus as DomainStatus
+import com.github.zzave.teambalance.api.domain.model.TeamRequestState
 import com.github.zzave.teambalance.api.domain.port.CurrentUserGateway
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.ApproveTeamRequest
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetMyTeamRequest
@@ -67,15 +67,19 @@ class TeamRequestController(
         id = id.toString(),
         teamName = teamName.value,
         purpose = purpose.value,
-        status = when (status) {
-            DomainStatus.PENDING -> TeamRequestStatus.PENDING
-            DomainStatus.APPROVED -> TeamRequestStatus.APPROVED
-            DomainStatus.REJECTED -> TeamRequestStatus.REJECTED
+        status = when (state) {
+            TeamRequestState.Pending -> TeamRequestStatus.PENDING
+            is TeamRequestState.Approved -> TeamRequestStatus.APPROVED
+            is TeamRequestState.Rejected -> TeamRequestStatus.REJECTED
         },
         requesterEmail = requesterEmail.value,
         requestedAt = requestedAt.toString(),
-        decidedAt = decidedAt?.toString(),
-        rejectReason = rejectReason?.value,
-        creationCode = usableCode(clock.instant())?.value,
+        decidedAt = when (state) {
+            TeamRequestState.Pending -> null
+            is TeamRequestState.Approved -> state.decidedAt.toString()
+            is TeamRequestState.Rejected -> state.decidedAt.toString()
+        },
+        rejectReason = (state as? TeamRequestState.Rejected)?.reason?.value,
+        creationCode = state.usableCode(clock.instant())?.value,
     )
 }

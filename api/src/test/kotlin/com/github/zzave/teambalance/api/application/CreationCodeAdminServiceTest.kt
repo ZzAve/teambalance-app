@@ -4,7 +4,9 @@ import com.github.zzave.teambalance.api.domain.exception.CreationCodeConsumedExc
 import com.github.zzave.teambalance.api.domain.exception.CreationCodeNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.NotPlatformAdminException
 import com.github.zzave.teambalance.api.domain.model.CreationCode
+import com.github.zzave.teambalance.api.domain.model.Email
 import com.github.zzave.teambalance.api.domain.model.TeamCreationCode
+import com.github.zzave.teambalance.api.domain.model.TeamName
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.PlatformAdminGateway
 import com.github.zzave.teambalance.api.domain.port.TeamCreationCodeRepository
@@ -36,6 +38,9 @@ private class FakeCodes(seed: List<TeamCreationCode> = emptyList()) : TeamCreati
         TeamCreationCode(code, createdAt, expiresAt, null, null, null).also { store[code] = it }
     override fun delete(code: CreationCode) {
         store.remove(code)
+    }
+    override fun expire(code: CreationCode, at: Instant) {
+        store.computeIfPresent(code) { _, c -> c.copy(expiresAt = at) }
     }
 }
 
@@ -107,6 +112,24 @@ class CreationCodeAdminServiceTest : FunSpec() {
 
             shouldThrow<CreationCodeConsumedException> { service(codes).revoke(admin, CreationCode("USED")) }
             codes.findByCode(CreationCode("USED")).shouldNotBeNull()
+        }
+
+        test("revoking a code minted by approving a team request expires it now and keeps the row") {
+            val later = now.plusSeconds(86_400)
+            val minted = TeamCreationCode(CreationCode("REQ"), now, later, null, null, null, TeamName("Spikers"), Email("a@b.nl"))
+            val codes = FakeCodes(listOf(minted))
+
+            service(codes).revoke(admin, CreationCode("REQ"))
+
+            codes.findByCode(CreationCode("REQ")).shouldNotBeNull().expiresAt shouldBe now
+        }
+
+        test("revoking a consumed code minted for a team request throws conflict and keeps it") {
+            val usedMinted = TeamCreationCode(CreationCode("REQ"), now, null, now, UserId.random(), null, TeamName("S"), Email("a@b.nl"))
+            val codes = FakeCodes(listOf(usedMinted))
+
+            shouldThrow<CreationCodeConsumedException> { service(codes).revoke(admin, CreationCode("REQ")) }
+            codes.findByCode(CreationCode("REQ")) shouldBe usedMinted
         }
 
         test("every operation is forbidden for a non-admin") {

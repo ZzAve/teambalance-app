@@ -39,6 +39,7 @@ private class FakeCodeRepo(private val redeemable: Boolean) : TeamCreationCodeRe
     override fun insert(code: CreationCode, createdAt: Instant, expiresAt: Instant?): TeamCreationCode =
         TeamCreationCode(code, createdAt, expiresAt, null, null, null)
     override fun delete(code: CreationCode) = Unit
+    override fun expire(code: CreationCode, at: Instant) = Unit
 }
 
 // Both the provisioner and the registrar append to one shared log so tests can assert ordering

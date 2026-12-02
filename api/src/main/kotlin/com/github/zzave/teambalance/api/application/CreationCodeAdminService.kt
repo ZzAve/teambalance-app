@@ -35,14 +35,19 @@ class CreationCodeAdminService(
     }
 
     /**
-     * Revokes an unconsumed code by deleting it. A missing code is a 404; a consumed one is a 409 —
-     * consuming is irreversible, so it can't be "revoked". Only unconsumed codes actually leave.
+     * Revokes an unconsumed code. A missing code is a 404; a consumed one is a 409 — consuming is
+     * irreversible, so it can't be "revoked". A hand-made code is deleted. A code minted for a team request
+     * is expired now instead: the row stays (the FK refuses its delete), so the request keeps its code.
      */
     fun revoke(callerId: UserId, code: CreationCode) {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
         val existing = creationCodeRepository.findByCode(code) ?: throw CreationCodeNotFoundException(code.value)
         if (existing.consumedAt != null) throw CreationCodeConsumedException(code.value)
-        creationCodeRepository.delete(code)
+        if (existing.requestedTeamName != null) {
+            creationCodeRepository.expire(code, clock.instant())
+        } else {
+            creationCodeRepository.delete(code)
+        }
     }
 
     companion object {

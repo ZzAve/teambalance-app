@@ -1,10 +1,9 @@
 package com.github.zzave.teambalance.api.domain.port
 
-import com.github.zzave.teambalance.api.domain.model.CreationCode
 import com.github.zzave.teambalance.api.domain.model.TeamName
 import com.github.zzave.teambalance.api.domain.model.TeamRequestEntry
 import com.github.zzave.teambalance.api.domain.model.TeamRequestPurpose
-import com.github.zzave.teambalance.api.domain.model.TeamRequestReason
+import com.github.zzave.teambalance.api.domain.model.TeamRequestState
 import com.github.zzave.teambalance.api.domain.model.UserId
 import java.time.Instant
 import java.util.UUID
@@ -23,11 +22,13 @@ interface TeamRequestRepository {
     fun findForAdmin(decidedLimit: Int): List<TeamRequestEntry>
 
     /**
-     * Inserts [code] (expiring at [codeExpiresAt]) and, in the same transaction, marks the request
-     * APPROVED and links the code. Throws `TeamRequestNotPendingException` if it is not pending.
+     * Stores [state] (from [TeamRequestEntry.approve]): inserts its code and, in the same transaction, marks the
+     * request APPROVED and links the code. Throws `TeamRequestNotPendingException` if it is not pending.
      */
-    fun approve(id: UUID, decidedBy: UserId, code: CreationCode, now: Instant, codeExpiresAt: Instant): TeamRequestEntry
+    fun approve(id: UUID, decidedBy: UserId, state: TeamRequestState.Approved): TeamRequestEntry
 
-    /** Marks the request REJECTED. Throws `TeamRequestNotPendingException` if it is not pending. */
-    fun reject(id: UUID, decidedBy: UserId, reason: TeamRequestReason?, now: Instant): TeamRequestEntry
+    /**
+     * Stores [state] (from [TeamRequestEntry.reject]). Throws `TeamRequestNotPendingException` if it is not pending.
+     */
+    fun reject(id: UUID, decidedBy: UserId, state: TeamRequestState.Rejected): TeamRequestEntry
 }

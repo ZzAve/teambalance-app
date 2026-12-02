@@ -111,7 +111,7 @@ class ActAsService(
      * — and for one whose Team has since been deleted, which leaves nothing to route to and is
      * treated as the box closing rather than as a fallback to any other tenant.
      *
-     * [ActAsResolution.None] when the slide changes no row: the grant was exited after [resolve] read
+     * [ActAsResolution.Exited] when the slide changes no row: the grant was exited after [resolve] read
      * it, and that exit stands.
      */
     private fun carry(grant: ActAs, now: Instant): ActAsResolution? =
@@ -119,7 +119,7 @@ class ActAsService(
             ?.let { teamRepository.findTenantRoutingUnchecked(it.teamId) }
             ?.let { routing ->
                 val slid = grant.slidTo(now)
-                if (actAsRepository.slide(slid)) ActAsResolution.Active(slid, routing) else ActAsResolution.None
+                if (actAsRepository.slide(slid)) ActAsResolution.Active(slid, routing) else ActAsResolution.Exited
             }
 
     /** The team-visible **Act-as Record** for [teamId], newest first. Authorization is the caller's. */
@@ -145,6 +145,12 @@ sealed interface ActAsResolution {
 
     /** Entered, then ran out. Resolves to no tenant, and reports `ACT_AS_EXPIRED`. */
     data class Lapsed(val actAs: ActAs) : ActAsResolution
+
+    /**
+     * Exited by a concurrent request after this one read the grant. Resolves to no tenant like
+     * [Lapsed], but reports nothing: the operator left on purpose.
+     */
+    data object Exited : ActAsResolution
 
     data object None : ActAsResolution
 }

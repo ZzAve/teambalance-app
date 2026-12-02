@@ -246,7 +246,7 @@ class ActAsServiceTest : FunSpec() {
             }
 
             // A request that read the open row before the exit committed must not slide it back open.
-            test("a request in flight across an exit resolves None and leaves the episode closed") {
+            test("a request in flight across an exit resolves Exited and leaves the episode closed") {
                 val f = fixture()
                 val dames5 = f.directory.addTeam("Dames 5", "dames-5")
                 f.service.enter(operator, dames5)
@@ -260,7 +260,7 @@ class ActAsServiceTest : FunSpec() {
                 val racing = f.directory.actAsService(f.routing, inFlight, f.clock, setOf(operator))
                 f.clock.advance(Duration.ofSeconds(1))
 
-                racing.resolve(operator) shouldBe ActAsResolution.None
+                racing.resolve(operator) shouldBe ActAsResolution.Exited
 
                 f.episodes.findOpenFor(operator).shouldBeNull()
                 f.episodes.all().single().exitedAt shouldBe exitedAt

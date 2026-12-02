@@ -35,9 +35,9 @@ import java.util.UUID
 /**
  * Transactionality belongs to the adapter: one call to a port method is one transaction. Where a use
  * case must write several rows as a unit it makes ONE call carrying all of them
- * ([EventRepository.saveAll], [EventRepository.deleteAllById]) — the batch is the unit of atomicity,
- * and every multi-row write here touches a single port, so nothing needs a transaction spanning
- * several calls.
+ * ([EventRepository.saveAll], [EventRepository.updateAll], [EventRepository.deleteAllById]) — the
+ * batch is the unit of atomicity, and every multi-row write here touches a single port, so nothing
+ * needs a transaction spanning several calls.
  */
 class EventService(
     private val eventRepository: EventRepository,
@@ -183,7 +183,8 @@ class EventService(
      * actually moves are checked, so an occurrence already outside a shrunk window stays editable
      * (e.g. an ALL edit that changes only the title touches no start and is never rejected).
      *
-     * The whole reassignment is persisted in one `saveAll`, so it commits or nothing does.
+     * The whole reassignment is persisted in one `updateAll`, so it commits or nothing does; when an
+     * occurrence was deleted meanwhile it throws `EventNotFoundException` and writes nothing.
      */
     fun updateEvent(
         callerId: UserId,
@@ -229,7 +230,7 @@ class EventService(
         val originalStarts = series.associate { it.id to it.startTime }
         seasonPolicy().requireEditable(plan, originalStarts)
 
-        eventRepository.saveAll(plan.revisedAt(clock.instant()))
+        eventRepository.updateAll(plan.revisedAt(clock.instant()))
         return plan.edited.sortedBy { it.startTime }
     }
 

@@ -74,7 +74,9 @@ private class FakeInvitationRepo(private var live: Invitation?) : InvitationRepo
             it.role == Role.ADMIN && it.consumedAt == null && it.id !in consumed &&
                 it.teamId == teamId && it.expiresAt.isAfter(now)
         }
-    override fun consume(invitationId: UUID, now: Instant): Boolean = consumed.add(invitationId)
+    // Like the real conditional UPDATE: a link whose expires_at is not after [now] is not consumed.
+    override fun consume(invitationId: UUID, now: Instant): Boolean =
+        live?.takeIf { it.id == invitationId }?.expiresAt?.isAfter(now) != false && consumed.add(invitationId)
     override fun expireActive(teamId: TeamId, role: Role, now: Instant) {
         expiredTeam = teamId
         if (role == Role.ADMIN) activeAdmin = null else active = null
@@ -536,6 +538,33 @@ class InvitationServiceTest : FunSpec() {
             f.service.acceptInvitation(token = "handover", userId = second) shouldBe null
             f.members.findRole(f.teamId, second) shouldBe null
             f.routingGateway.pins shouldBe emptyList()
+        }
+
+        // A revoke sets expires_at to the revoke time, which falls after the accept first read the clock.
+        // The consume must compare against a time read after that, or the revoked link is still spent.
+        test("an ADMIN link revoked between the accept's read and its consume joins nobody") {
+            val f = newFixture()
+            val id = UUID.randomUUID()
+            f.invitations.present(adminLink(id = id, teamId = f.teamId).copy(expiresAt = Instant.EPOCH.plusSeconds(60)))
+            val times = ArrayDeque(listOf(Instant.EPOCH, Instant.EPOCH.plusSeconds(120)))
+            val ticking = object : Clock() {
+                override fun instant(): Instant = times.removeFirstOrNull() ?: Instant.EPOCH.plusSeconds(120)
+                override fun getZone() = ZoneOffset.UTC
+                override fun withZone(zone: java.time.ZoneId) = this
+            }
+            val service = InvitationService(
+                invitationRepository = f.invitations,
+                teamMemberRepository = f.members,
+                authorizationService = AuthorizationService(f.members, FakeActAsGateway()),
+                activeTeamService = f.directory.activeTeamService(f.routingGateway, joiner),
+                clock = ticking,
+                tokenSalt = "salt",
+                tokenCipher = testCipher,
+            )
+
+            service.acceptInvitation(token = "handover", userId = recipient) shouldBe null
+            f.invitations.isConsumed(id) shouldBe false
+            f.members.findRole(f.teamId, recipient) shouldBe null
         }
 
         test("a USER link is reusable: two different people can both accept it") {

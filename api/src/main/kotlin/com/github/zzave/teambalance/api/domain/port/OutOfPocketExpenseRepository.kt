@@ -11,7 +11,7 @@ interface OutOfPocketExpenseRepository {
     fun find(id: OutOfPocketExpenseId): OutOfPocketExpense?
     fun insert(expense: OutOfPocketExpense)
 
-    /** Replaces everything but the id of the stored expense with the same id. */
-    fun update(expense: OutOfPocketExpense)
+    /** Replaces everything but the id of the stored expense with the same id; false when there is no such expense. */
+    fun update(expense: OutOfPocketExpense): Boolean
     fun delete(id: OutOfPocketExpenseId)
 }

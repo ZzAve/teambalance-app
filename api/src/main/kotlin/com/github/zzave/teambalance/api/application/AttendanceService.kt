@@ -34,6 +34,7 @@ class AttendanceService(
         changedBy: UserId,
     ): Attendance? {
         authorizationService.requireMember(userId, teamId)
+        requireAnswer(state)
         if (eventRepository.findById(eventId) == null) return null
 
         val existing = attendanceRepository.findByEventIdAndUserId(eventId, userId)
@@ -78,9 +79,8 @@ class AttendanceService(
         changedBy: UserId,
     ): List<EventId> {
         authorizationService.requireMember(userId, teamId)
-        // A NOT_RESPONDED row would contradict the rule that not-responded *is* the missing row, and
-        // would then block the very re-tap this feature exists for. There is no such thing to create.
-        if (eventIds.isEmpty() || state == AttendanceState.NOT_RESPONDED) return emptyList()
+        requireAnswer(state)
+        if (eventIds.isEmpty()) return emptyList()
 
         val now = clock.instant()
         val answered = attendanceRepository.findByUserIdAndEventIds(userId, eventIds).map { it.eventId }.toSet()
@@ -104,16 +104,16 @@ class AttendanceService(
     }
 
     /**
-     * Undo for [bulkAttend]: deletes [userId]'s rows for [eventIds], returning those actually deleted.
-     * It carries no non-destructive guard — that guard is what makes it necessary, since the rows Undo
-     * must reach are precisely the ones a second POST would now skip. The caller hands back only the
-     * ids [bulkAttend] reported creating, so a deliberate answer is never in range; repeating it finds
-     * nothing and is therefore idempotent.
+     * Undo for [bulkAttend]: deletes [userId]'s rows for [eventIds] that [changedBy] last wrote, returning
+     * those actually deleted. An answer someone else gave after the bulk attend is therefore kept.
+     * Its guard is authorship, not absence: the rows Undo must reach are precisely the ones a second POST
+     * would now skip. The caller hands back only the ids [bulkAttend] reported creating, so a deliberate
+     * answer is never in range; repeating it finds nothing and is therefore idempotent.
      */
-    fun bulkUndo(teamId: TeamId, userId: UserId, eventIds: List<EventId>): List<EventId> {
+    fun bulkUndo(teamId: TeamId, userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> {
         authorizationService.requireMember(userId, teamId)
         if (eventIds.isEmpty()) return emptyList()
-        return attendanceRepository.deleteByUserIdAndEventIds(userId, eventIds)
+        return attendanceRepository.deleteByUserIdAndEventIds(userId, eventIds, changedBy)
     }
 
     /**
@@ -127,6 +127,11 @@ class AttendanceService(
         attendanceRepository.deleteByEventId(eventId)
         return true
     }
+
+    // A NOT_RESPONDED row would contradict the rule that not-responded *is* the missing row, and would make
+    // Bulk Attend skip the event. IllegalArgumentException is a 400 at the edge.
+    private fun requireAnswer(state: AttendanceState) =
+        require(state != AttendanceState.NOT_RESPONDED) { "Not responded is not an answer" }
 
     fun findMember(teamId: TeamId, userId: UserId): TeamMember? =
         teamMemberRepository.findMembersByUserIds(teamId, setOf(userId)).values.firstOrNull()

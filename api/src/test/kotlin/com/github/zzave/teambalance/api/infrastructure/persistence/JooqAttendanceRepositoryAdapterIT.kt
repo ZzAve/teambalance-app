@@ -111,7 +111,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             tenants.within(ROUTING) { attendances.save(attendance(TRAINING, AttendanceState.ATTENDING)) }
 
             val deleted = tenants.within(ROUTING) {
-                attendances.deleteByUserIdAndEventIds(MEMBER, listOf(TRAINING, otherEvent, EventId.random()))
+                attendances.deleteByUserIdAndEventIds(MEMBER, listOf(TRAINING, otherEvent, EventId.random()), MEMBER)
             }
 
             deleted shouldContainExactlyInAnyOrder listOf(TRAINING)
@@ -126,7 +126,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
                 events.forEach { attendances.save(attendance(it, AttendanceState.MAYBE, OTHER_MEMBER)) }
             }
 
-            val deleted = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events) }
+            val deleted = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events, MEMBER) }
 
             deleted shouldContainExactlyInAnyOrder events
             tenants.within(ROUTING) { attendances.findByUserIdAndEventIds(MEMBER, events) } shouldBe emptyList()
@@ -134,15 +134,31 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
                 .map { it.eventId } shouldContainExactlyInAnyOrder events
         }
 
+        test("bulk undo leaves an answer someone else gave after the bulk attend") {
+            val second = addEvent()
+            val events = listOf(TRAINING, second)
+            tenants.within(ROUTING) {
+                attendances.saveAll(events.map { attendance(it, AttendanceState.ATTENDING, changedBy = OTHER_MEMBER) })
+            }
+            val answeredLater = attendance(second, AttendanceState.ABSENT)
+            tenants.within(ROUTING) { attendances.save(answeredLater) }
+
+            val deleted = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events, OTHER_MEMBER) }
+
+            deleted shouldBe listOf(TRAINING)
+            tenants.within(ROUTING) { attendances.findByUserIdAndEventIds(MEMBER, events) }
+                .map { it.eventId to it.state } shouldBe listOf(second to AttendanceState.ABSENT)
+        }
+
         test("repeating a bulk undo for the same member returns nothing") {
             val second = addEvent()
             val events = listOf(TRAINING, second)
             tenants.within(ROUTING) {
                 events.forEach { attendances.save(attendance(it, AttendanceState.ATTENDING)) }
-                attendances.deleteByUserIdAndEventIds(MEMBER, events)
+                attendances.deleteByUserIdAndEventIds(MEMBER, events, MEMBER)
             }
 
-            val repeated = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events) }
+            val repeated = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events, MEMBER) }
 
             repeated shouldBe emptyList()
         }
@@ -156,12 +172,17 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
         return id
     }
 
-    private fun attendance(eventId: EventId, state: AttendanceState, userId: UserId = MEMBER) = Attendance(
+    private fun attendance(
+        eventId: EventId,
+        state: AttendanceState,
+        userId: UserId = MEMBER,
+        changedBy: UserId = userId,
+    ) = Attendance(
         id = AttendanceId.random(),
         eventId = eventId,
         userId = userId,
         state = state,
         updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS),
-        changedBy = userId,
+        changedBy = changedBy,
     )
 }

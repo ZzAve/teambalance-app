@@ -48,13 +48,14 @@ class JooqInvitationRepositoryAdapter(
             .fetchOne()
             ?.toInvitation()
 
-    // Conditional single-use consume: stamps consumed_at only while still unspent, so exactly one
-    // accept of an ADMIN handover link can win.
+    // Conditional single-use consume: stamps consumed_at only while still unspent and unexpired, so exactly
+    // one accept of an ADMIN handover link can win, and a revoke between read and consume wins over the accept.
     override fun consume(invitationId: UUID, now: Instant): Boolean =
         dsl.update(INVITATIONS)
             .set(INVITATIONS.CONSUMED_AT, now.atOffset(ZoneOffset.UTC))
             .where(INVITATIONS.ID.eq(invitationId))
             .and(INVITATIONS.CONSUMED_AT.isNull)
+            .and(INVITATIONS.EXPIRES_AT.gt(now.atOffset(ZoneOffset.UTC)))
             .execute() == 1
 
     override fun expireActive(teamId: TeamId, role: Role, now: Instant) {

@@ -39,6 +39,7 @@ export function useSetAttendance() {
     mutationFn: async ({ eventId, userId, state }: SetAttendanceVars) => {
       const res = await api.setAttendance({ eventId, userId, body: { state } })
       if (res.status === 404) throw apiErrorOf(res, 'Attendance not found')
+      if (res.status !== 200) throw apiErrorOf(res, `Couldn't set attendance (${res.status})`)
       return res.body
     },
     onMutate: ({ eventId, userId, state }) => {
@@ -76,6 +77,7 @@ export function useBulkAttend() {
   return useMutation({
     mutationFn: async ({ userId, eventIds }: BulkAttendVars) => {
       const res = await api.bulkAttend({ body: { userId, eventIds, state: 'ATTENDING' } })
+      if (res.status !== 200) throw apiErrorOf(res, `Couldn't bulk attend (${res.status})`)
       return res.body.eventIds
     },
     onMutate: hapticTap,

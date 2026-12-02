@@ -40,7 +40,10 @@ class OutOfPocketExpenseService(
             requireMayManage(callerId, teamId, details.paidBy)
             authorizationService.requireRealMember(details.paidBy, teamId)
         }
-        return expenseOf(stored.id, callerId, teamId, details).also(expenseRepository::update)
+        val expense = expenseOf(stored.id, callerId, teamId, details)
+        // A delete between the read above and this write leaves no row to change.
+        if (!expenseRepository.update(expense)) throw ExpenseNotFoundException(paymentId)
+        return expense
     }
 
     fun delete(callerId: UserId, teamId: TeamId, paymentId: PaymentId) {

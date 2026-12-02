@@ -38,10 +38,11 @@ interface InvitationRepository {
     fun findActiveAdminByTeam(teamId: TeamId, now: Instant): Invitation?
 
     /**
-     * Marks the invitation [invitationId] consumed as of [now], but only if it was still unspent —
-     * `UPDATE … SET consumed_at = :now WHERE id = :id AND consumed_at IS NULL`. Returns true iff one
-     * row changed, so a second accept of a single-use ADMIN link (or a lost race) gets false and joins
-     * nobody. Consume-first ordering makes the failure mode fail-safe: at most one caller ever passes.
+     * Marks the invitation [invitationId] consumed as of [now], but only if it was still unspent and unexpired —
+     * `UPDATE … SET consumed_at = :now WHERE id = :id AND consumed_at IS NULL AND expires_at > :now`. Returns
+     * true iff one row changed, so a second accept of a single-use ADMIN link (or a lost race) gets false and
+     * joins nobody, and a link revoked after it was read stays unusable. Consume-first ordering makes the
+     * failure mode fail-safe: at most one caller ever passes.
      */
     fun consume(invitationId: UUID, now: Instant): Boolean
 

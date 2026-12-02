@@ -162,7 +162,8 @@ class InvitationService(
         val claimed = invitation
             ?.takeIf { it.expiresAt.isAfter(now) && it.consumedAt == null }
             ?.takeIf { mayTake(it, userId, refuseProtected) }
-            ?.takeIf { claim(it, now) }
+            // A fresh clock read: a revoke that landed after `now` was taken must still stop the consume.
+            ?.takeIf { claim(it, Instant.now(clock)) }
             ?: return null
 
         teamMemberRepository.addMember(claimed.teamId, userId, claimed.role)

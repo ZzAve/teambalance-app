@@ -59,6 +59,7 @@ private class ExplodingEventRepo : EventRepository {
     override fun findByRecurringGroup(group: UUID): List<Event> = error("unused")
     override fun save(event: Event): Event = error("unused")
     override fun saveAll(events: List<Event>): List<Event> = error("unused")
+    override fun updateAll(events: List<Event>) = error("unused")
     override fun deleteById(id: EventId) = error("unused")
     override fun deleteAllById(ids: List<EventId>) = error("unused")
     override fun countTargetsForPosition(positionId: PositionId): Int = error("unused")
@@ -143,6 +144,9 @@ private class StoringEventRepo(private val existing: List<Event> = emptyList()) 
     override fun findByRecurringGroup(group: UUID): List<Event> = existing.filter { it.recurringGroup == group }
     override fun save(event: Event): Event = event.also { saved += it }
     override fun saveAll(events: List<Event>): List<Event> = events.also { saved += it }
+    override fun updateAll(events: List<Event>) {
+        saved += events
+    }
     override fun findByIds(ids: List<EventId>): List<Event> = error("unused")
     override fun findUpcoming(since: Instant): List<Event> = error("unused")
     override fun findMostRecent(limit: Int): List<Event> = error("unused")
@@ -176,6 +180,7 @@ private class RecordingEventRepo(private val available: Int) : EventRepository {
     override fun findByRecurringGroup(group: UUID): List<Event> = error("unused")
     override fun save(event: Event): Event = error("unused")
     override fun saveAll(events: List<Event>): List<Event> = error("unused")
+    override fun updateAll(events: List<Event>) = error("unused")
     override fun deleteById(id: EventId) = error("unused")
     override fun deleteAllById(ids: List<EventId>) = error("unused")
     override fun countTargetsForPosition(positionId: PositionId): Int = error("unused")

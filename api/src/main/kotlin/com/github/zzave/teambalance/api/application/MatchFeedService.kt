@@ -88,10 +88,10 @@ class MatchFeedService(
         if (!repository.claimCheck(now, dueBefore = now.minus(checkInterval))) return
         val settings = repository.find() ?: return
         try {
-            repository.recordSuccess(gateway.fetch(settings.url))
+            repository.recordSuccess(settings.url, gateway.fetch(settings.url))
         } catch (e: MatchFeedUnavailableException) {
             log.warn("Match feed check failed for {}: {}", settings.url.value, e.message)
-            repository.recordFailure()
+            repository.recordFailure(settings.url)
         }
     }
 

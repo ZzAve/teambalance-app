@@ -85,8 +85,10 @@ internal class InMemoryOutOfPocketExpenseRepository : OutOfPocketExpenseReposito
     override fun insert(expense: OutOfPocketExpense) {
         expenses += expense
     }
-    override fun update(expense: OutOfPocketExpense) {
+    override fun update(expense: OutOfPocketExpense): Boolean {
+        if (expenses.none { it.id == expense.id }) return false
         expenses.replaceAll { if (it.id == expense.id) expense else it }
+        return true
     }
     override fun delete(id: OutOfPocketExpenseId) {
         expenses.removeIf { it.id == id }

@@ -9,7 +9,7 @@ import java.util.UUID
 
 /**
  * A batch method exists wherever a use case must write several events as one unit ([saveAll],
- * [deleteAllById]). The batch is the unit of atomicity: one call to this port is one transaction,
+ * [updateAll], [deleteAllById]). The batch is the unit of atomicity: one call to this port is one transaction,
  * opened and committed by the adapter. That keeps the application layer free of any notion of a
  * transaction — it expresses "these rows go together" by handing them over in one call.
  */
@@ -31,7 +31,10 @@ interface EventRepository {
      */
     fun findMostRecent(limit: Int): List<Event>
     fun findByRecurringGroup(group: UUID): List<Event>
+    /** Inserts a new event; an existing one is edited with [updateAll]. */
     fun save(event: Event): Event
+
+    /** Inserts new events as one batch; existing ones are edited with [updateAll]. */
     fun saveAll(events: List<Event>): List<Event>
 
     /**

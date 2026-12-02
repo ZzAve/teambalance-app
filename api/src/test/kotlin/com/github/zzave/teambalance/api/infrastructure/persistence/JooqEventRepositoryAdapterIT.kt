@@ -59,5 +59,18 @@ class JooqEventRepositoryAdapterIT : TeamBalanceIT() {
 
             tenants.within(ROUTING) { events.findById(TRAINING) } shouldBe null
         }
+
+        // The existing event comes first, so its UPDATE has run when the missing one throws: only the
+        // adapter's transaction keeps that first write from landing.
+        test("a batch edit with one missing event writes none of the others") {
+            val read = tenants.within(ROUTING) { events.findById(TRAINING) }!!
+            val missing = read.copy(id = EventId(UUID.randomUUID()), title = EventTitle("Gone"))
+
+            shouldThrow<EventNotFoundException> {
+                tenants.within(ROUTING) { events.updateAll(listOf(read.copy(title = EventTitle("Renamed")), missing)) }
+            }
+
+            tenants.within(ROUTING) { events.findById(TRAINING) } shouldBe read
+        }
     }
 }

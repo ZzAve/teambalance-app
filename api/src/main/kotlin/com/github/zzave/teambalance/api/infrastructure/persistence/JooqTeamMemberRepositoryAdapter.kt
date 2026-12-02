@@ -242,6 +242,7 @@ class JooqTeamMemberRepositoryAdapter(
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
             .and(TEAM_MEMBERS.ROLE.eq(Role.ADMIN.toDbValue()))
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
+            .orderBy(TEAM_MEMBERS.USER_ID) // one lock order for every caller, so two checks cannot deadlock
             .forUpdate()
             .fetch(TEAM_MEMBERS.USER_ID)
         if (admins == listOf(userId.value)) throw LastAdminException(teamId)

@@ -107,7 +107,9 @@ class JooqEventTypeRepositoryAdapter(
     // Locks the active rows so concurrent archives run this check one after another; under READ
     // COMMITTED a waiting lock re-reads a row once its holder commits, so it sees the other's result.
     private fun requireAnotherActiveType(id: EventTypeId) {
-        val active = dsl.select(EVENT_TYPES.UUID).from(EVENT_TYPES).where(EVENT_TYPES.ARCHIVED.isFalse).forUpdate()
+        // Ordered so every caller takes the row locks in the same order and two checks cannot deadlock.
+        val active = dsl.select(EVENT_TYPES.UUID).from(EVENT_TYPES).where(EVENT_TYPES.ARCHIVED.isFalse)
+            .orderBy(EVENT_TYPES.ID).forUpdate()
             .fetch(EVENT_TYPES.UUID)
         if (active == listOf(id.value)) throw CannotArchiveLastEventTypeException()
     }

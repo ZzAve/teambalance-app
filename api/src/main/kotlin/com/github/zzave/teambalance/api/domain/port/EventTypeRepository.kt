@@ -21,7 +21,8 @@ interface EventTypeRepository {
      * Archives [id], first reassigning every event of that type to [migrateEventsTo] when given.
      *
      * ONE call, so the reassignment and the archive commit together — a partial failure must never
-     * leave events pointing at a type that is already hidden from every picker.
+     * leave events pointing at a type that is already hidden from every picker. Throws
+     * CannotArchiveLastEventTypeException, checked in the same transaction, when [id] is the last active type.
      */
     fun archive(id: EventTypeId, migrateEventsTo: EventTypeId?): EventType
 

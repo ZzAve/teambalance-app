@@ -117,13 +117,12 @@ class MemberService(
         positionId: PositionId?,
         shirtNumber: Int? = null,
     ): TeamMember {
-        val currentRole = teamMemberRepository.findRole(teamId, userId)
-            ?: throw MemberNotFoundException(userId)
+        teamMemberRepository.findRole(teamId, userId) ?: throw MemberNotFoundException(userId)
         requirePositionInThisTeam(positionId)
         val name = normalizeAndValidateName(teamId, userId, rawName)
         val number = validateShirtNumber(teamId, userId, shirtNumber) ?: getMember(teamId, userId).shirtNumber
 
-        teamMemberRepository.applyMemberEdit(teamId, userId, name, currentRole, positionId, number, Instant.now(clock))
+        teamMemberRepository.applyMemberEdit(teamId, userId, name, null, positionId, number, Instant.now(clock))
         return getMember(teamId, userId)
     }
 

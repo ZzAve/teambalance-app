@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.persistence
 
+import com.github.zzave.teambalance.api.domain.exception.CannotArchiveLastEventTypeException
 import com.github.zzave.teambalance.api.domain.exception.EventTypeNotFoundException
 import com.github.zzave.teambalance.api.domain.model.EventType
 import com.github.zzave.teambalance.api.domain.model.EventTypeId
@@ -84,6 +85,7 @@ class JooqEventTypeRepositoryAdapter(
     /** Reassign-then-archive in ONE transaction: events never point at a type that is already hidden. */
     @Transactional
     override fun archive(id: EventTypeId, migrateEventsTo: EventTypeId?): EventType {
+        requireAnotherActiveType(id)
         val technicalId = technicalIdOf(id) ?: throw EventTypeNotFoundException(id)
         migrateEventsTo?.let { target ->
             val targetTechnicalId = technicalIdOf(target) ?: throw EventTypeNotFoundException(target)
@@ -101,6 +103,16 @@ class JooqEventTypeRepositoryAdapter(
     @Transactional(readOnly = true)
     override fun countTargetsForPosition(positionId: PositionId): Int =
         dsl.fetchCount(EVENT_TYPE_POSITION_TARGETS, EVENT_TYPE_POSITION_TARGETS.POSITION_ID.eq(positionId.value))
+
+    // Locks the active rows so concurrent archives run this check one after another; under READ
+    // COMMITTED a waiting lock re-reads a row once its holder commits, so it sees the other's result.
+    private fun requireAnotherActiveType(id: EventTypeId) {
+        // Ordered so every caller takes the row locks in the same order and two checks cannot deadlock.
+        val active = dsl.select(EVENT_TYPES.UUID).from(EVENT_TYPES).where(EVENT_TYPES.ARCHIVED.isFalse)
+            .orderBy(EVENT_TYPES.ID).forUpdate()
+            .fetch(EVENT_TYPES.UUID)
+        if (active == listOf(id.value)) throw CannotArchiveLastEventTypeException()
+    }
 
     private fun technicalIdOf(id: EventTypeId): Long? =
         dsl.select(EVENT_TYPES.ID).from(EVENT_TYPES).where(EVENT_TYPES.UUID.eq(id.value)).fetchOne(EVENT_TYPES.ID)

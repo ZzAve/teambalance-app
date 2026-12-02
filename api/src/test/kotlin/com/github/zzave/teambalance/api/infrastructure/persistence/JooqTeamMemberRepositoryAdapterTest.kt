@@ -18,6 +18,7 @@ import org.jooq.ExecuteContext
 import org.jooq.impl.QOM
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.PlatformTransactionManager
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -32,6 +33,9 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
     @Autowired
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    lateinit var transactionManager: PlatformTransactionManager
 
     @Autowired
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
@@ -274,19 +278,19 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findRole(teamId, adminId) shouldBe Role.ADMIN
         }
 
-        // Two admins remove/demote each other at the same time: one must win and one must fail.
+        // Two admins remove/demote each other at the same time: the second waits for the first and then fails.
         test("two admins removing and demoting each other concurrently leave one admin") {
             val (teamId, adminA) = seedMember(role = "ADMIN", active = true)
             val adminB = seedMemberOnTeam(teamId, role = "ADMIN", active = true)
 
-            val failures = runConcurrently(
+            val failure = runSecondWhileFirstHoldsLocks(
+                transactionManager,
                 { teamMemberRepository.deactivate(teamId, adminA) },
                 { editRole(teamId, adminB, Role.USER) },
             )
 
+            failure.shouldBeInstanceOf<LastAdminException>()
             teamMemberRepository.countAdmins(teamId) shouldBe 1
-            failures.size shouldBe 1
-            failures.single().shouldBeInstanceOf<LastAdminException>()
         }
 
         // Onboarding passes no role, so a promotion committed meanwhile is not written back.

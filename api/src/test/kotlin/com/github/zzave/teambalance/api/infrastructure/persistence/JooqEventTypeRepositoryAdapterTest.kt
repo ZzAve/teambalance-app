@@ -11,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.PlatformTransactionManager
 import java.util.UUID
 
 class JooqEventTypeRepositoryAdapterTest : TeamBalanceIT() {
@@ -20,6 +21,9 @@ class JooqEventTypeRepositoryAdapterTest : TeamBalanceIT() {
 
     @Autowired
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    lateinit var transactionManager: PlatformTransactionManager
 
     @Autowired
     lateinit var tenantSchemaAdapter: TenantSchemaAdapter
@@ -35,18 +39,18 @@ class JooqEventTypeRepositoryAdapterTest : TeamBalanceIT() {
             activeTypeCount() shouldBe 1
         }
 
-        // Two admins archive the last two active types at the same time: one must win and one must fail.
+        // Two admins archive the last two active types at the same time: the second waits for the first and then fails.
         test("archiving the last two active types concurrently leaves one active") {
             val (training, match) = tenantWithTwoActiveTypes()
 
-            val failures = runConcurrently(
+            val failure = runSecondWhileFirstHoldsLocks(
+                transactionManager,
                 { eventTypeRepository.archive(training, migrateEventsTo = null) },
                 { eventTypeRepository.archive(match, migrateEventsTo = training) },
             )
 
+            failure.shouldBeInstanceOf<CannotArchiveLastEventTypeException>()
             activeTypeCount() shouldBe 1
-            failures.size shouldBe 1
-            failures.single().shouldBeInstanceOf<CannotArchiveLastEventTypeException>()
         }
     }
 

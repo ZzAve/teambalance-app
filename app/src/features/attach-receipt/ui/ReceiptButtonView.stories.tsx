@@ -14,6 +14,7 @@ const meta = {
     isSaving: false,
     onPicked: fn(),
     onRemove: fn(),
+    onDismissError: fn(),
   },
 } satisfies Meta<typeof ReceiptButtonView>
 
@@ -66,15 +67,17 @@ export const Shells: Story = {
     await expect(empty.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
     await close()
 
-    const saving = await dialogFor('Saving')
-    await expect(saving.getByRole('button', { name: 'Saving…' })).toBeDisabled()
-    await expect(saving.getByRole('button', { name: 'Remove' })).toBeDisabled()
-    await close()
-
     await expect((await dialogFor('Too large')).getByRole('alert')).toHaveTextContent(/too large/)
     await close()
     await expect((await dialogFor('Payment gone')).getByRole('alert')).toHaveTextContent(/no longer in the pool/)
     await close()
+
+    // Last, since it stays open: a dialog that is saving does not close.
+    const saving = await dialogFor('Saving')
+    await expect(saving.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    await expect(saving.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
+    await expect(screen.getByRole('dialog')).toBeInTheDocument()
   },
 }
 
@@ -114,8 +117,25 @@ export const Interactions: Story = {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     await userEvent.click(region('With receipt').getByRole('button', { name: 'Receipt for Sporthal De Kuil' }))
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }))
+    const withReceipt = within(await screen.findByRole('dialog'))
+    // Busy from the pick on: shrinking takes a moment, and Remove must not run alongside the upload.
+    await userEvent.upload(withReceipt.getByLabelText('Replace'), await cameraPicture())
+    await expect(withReceipt.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    await waitFor(() => expect(args.onPicked).toHaveBeenCalledTimes(2))
+    await expect(withReceipt.getByRole('button', { name: 'Remove' })).toBeEnabled()
+
+    await userEvent.click(withReceipt.getByRole('button', { name: 'Remove' }))
     await expect(args.onRemove).toHaveBeenCalledOnce()
-    await expect(args.onPicked).toHaveBeenCalledOnce()
+
+    // A picture that cannot be read shows a message, which goes with the dialog.
+    await userEvent.upload(withReceipt.getByLabelText('Replace'), new File(['not an image'], 'receipt.png', { type: 'image/png' }))
+    await expect(await withReceipt.findByRole('alert')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(args.onDismissError).toHaveBeenCalled()
+    await userEvent.click(region('With receipt').getByRole('button', { name: 'Receipt for Sporthal De Kuil' }))
+    await screen.findByRole('dialog')
+    await expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await expect(args.onPicked).toHaveBeenCalledTimes(2)
   },
 }

@@ -6,6 +6,8 @@ import { useEventTypes } from '@shared/api/event-types'
 import { usePositions } from '@shared/api/positions'
 import { useSeason } from '@shared/api/season'
 import { useCreateEvent, type EventInput } from '@shared/api/events'
+import { useOpenFormHold } from '@shared/lib/open-forms'
+import { holdOpenWhileBusy } from '@shared/lib/hold-open-while-busy'
 import {
   RecurringCreateError,
   useCreateRecurringEvents,
@@ -23,6 +25,7 @@ export function CreateEventSheet() {
   const { data: season } = useSeason()
   const createEvent = useCreateEvent()
   const createSeries = useCreateRecurringEvents()
+  useOpenFormHold(mode !== 'closed')
 
   const today = new Date().toLocaleDateString('en-CA') // 'YYYY-MM-DD' in the local zone
 
@@ -43,7 +46,12 @@ export function CreateEventSheet() {
       : t('createEntry.seriesError.unknown')
 
   return (
-    <Sheet open={mode !== 'closed'} onOpenChange={(open) => (open ? setMode('chooser') : close())}>
+    <Sheet
+      open={mode !== 'closed'}
+      onOpenChange={holdOpenWhileBusy(createEvent.isPending || createSeries.isPending, (open) =>
+        open ? setMode('chooser') : close(),
+      )}
+    >
       <SheetTrigger asChild>
         {/* Icon-only below sm so the Events heading line fits on a phone; the label stays for screen readers. */}
         <Button onClick={() => setMode('chooser')} className="max-sm:size-11 max-sm:px-0">

@@ -117,8 +117,30 @@ export const Interactions: Story = {
     await expect(body.getByText('Balls').tagName).toBe('STRONG')
 
     await userEvent.click(body.getByRole('switch', { name: 'Pin this post' }))
+    const onCreate = args.onCreate as ReturnType<typeof fn>
+    let finishSave = () => {}
+    onCreate.mockImplementationOnce(() => new Promise<void>((resolve) => (finishSave = resolve)))
     await userEvent.click(post)
     await expect(args.onCreate).toHaveBeenCalledWith({ markdown: '**Balls** go home with Tom', pinned: true, showUntil: null })
+    // The sheet stays open while it saves: closing it would let a second Post's sheet be closed by
+    // this one's success.
+    await userEvent.keyboard('{Escape}')
+    await expect(body.getByRole('button', { name: 'Post' })).toBeDisabled()
+    finishSave()
+    await waitFor(() => expect(body.queryByRole('button', { name: 'Post' })).not.toBeInTheDocument())
+
+    // A failure message goes with the sheet: reopening starts clean.
+    onCreate.mockRejectedValueOnce(new Error('offline'))
+    await userEvent.click(canvas.getByRole('button', { name: 'New post' }))
+    await userEvent.type(await body.findByLabelText('Post text (Markdown)'), 'Bring shoes')
+    await userEvent.click(body.getByRole('button', { name: 'Post' }))
+    await expect(await body.findByRole('alert')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('button', { name: 'Post' })).not.toBeInTheDocument())
+    await userEvent.click(canvas.getByRole('button', { name: 'New post' }))
+    await body.findByLabelText('Post text (Markdown)')
+    await expect(body.queryByRole('alert')).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(body.queryByRole('button', { name: 'Post' })).not.toBeInTheDocument())
 
     await userEvent.click(canvas.getAllByRole('button', { name: 'Post actions' })[0])

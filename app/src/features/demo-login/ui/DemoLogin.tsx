@@ -1,7 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import { authMeQueryOptions } from '@shared/api/auth'
 import { useCreateDemoSession } from '@shared/api/demo'
-import { queryClient } from '@shared/api/query-client'
+import { startSignedInSession } from '@shared/api/sign-in'
 import { DemoLoginView } from './DemoLoginView'
 
 export function DemoLogin() {
@@ -16,7 +15,7 @@ export function DemoLogin() {
         createDemoSession.mutate(persona, {
           onSuccess: () => {
             // The dispatcher route reads /me again and sends the guest to the demo team's events.
-            queryClient.removeQueries({ queryKey: authMeQueryOptions.queryKey })
+            void startSignedInSession()
             void navigate({ to: '/' })
           },
         })

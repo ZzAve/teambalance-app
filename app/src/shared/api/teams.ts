@@ -95,12 +95,18 @@ export function useCreateMemberlessTeam() {
 }
 
 /**
- * The authorized switch (ADR-0023 §2). Null for an unknown slug *and* for one that is not the
- * caller's — the backend answers both with the same bare 404, and this preserves that.
+ * The authorized switch (ADR-0023 §2). 'not-found' for an unknown slug *and* for one that is not the
+ * caller's — the backend answers both with the same bare 404, and this preserves that. Any answer
+ * other than 200, 401 or 404 throws, so a backend failure is never read as a refusal.
  */
-export async function activateTeam(slug: string): Promise<TeamRef | null> {
+export async function activateTeam(slug: string): Promise<TeamRef | 'not-found' | 'unauthenticated'> {
   const res = await api.activateTeam({ slug })
-  if (res.status !== 200) return null
-  await resetCacheForNewTenant()
-  return res.body
+  if (res.status === 200) {
+    await resetCacheForNewTenant()
+    return res.body
+  }
+  if (res.status === 404) return 'not-found'
+  if (res.status === 401) return 'unauthenticated'
+  // A status outside the contract (a 5xx from the gateway) still arrives as a response.
+  throw new Error(`Activating team ${slug} failed`)
 }

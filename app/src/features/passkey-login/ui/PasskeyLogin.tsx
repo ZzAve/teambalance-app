@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { authMeQueryOptions } from '@shared/api/auth'
 import {
   browserSessionStorage,
   readLastSignInMethod,
   shouldAutoStartPasskey,
   takeSkipPasskeyAutoStart,
-  writeLastSignInMethod,
 } from '@shared/api/last-sign-in-method'
 import { passkeyErrorKey, passkeysOffered, passkeysSupported, usePasskeyLogin } from '@shared/api/passkeys'
-import { queryClient } from '@shared/api/query-client'
+import { startSignedInSession } from '@shared/api/sign-in'
 import { browserPreferenceStorage } from '@shared/preferences/preferences'
 import { PasskeyLoginView } from './PasskeyLoginView'
 
@@ -18,8 +16,7 @@ export function PasskeyLogin() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const login = usePasskeyLogin(() => {
-    writeLastSignInMethod(browserPreferenceStorage(), 'passkey')
-    queryClient.removeQueries({ queryKey: authMeQueryOptions.queryKey })
+    void startSignedInSession('passkey')
     void navigate({ to: '/' })
   })
   const [lastMethod] = useState(() => readLastSignInMethod(browserPreferenceStorage()))

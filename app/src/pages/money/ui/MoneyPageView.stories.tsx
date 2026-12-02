@@ -62,6 +62,7 @@ const meta = {
             isSaving={false}
             onPicked={fn()}
             onRemove={fn()}
+            onDismissError={fn()}
           />
         )}
       />

@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register'
 import { decideUpdateAction } from '@shared/lib/update-decision'
+import { hasOpenForms } from '@shared/lib/open-forms'
 
 // The service-worker update lifecycle, owned at module level so it runs at bootstrap — before, and
 // independent of, any React render (see index.tsx, which calls registerAppServiceWorker outside the
@@ -40,8 +41,12 @@ export function setDirty(dirty: boolean): void {
   isDirty = dirty
 }
 
+// Unsaved work: a pending mutation (mirrored in by sw-update.tsx) or an open form.
+const hasUnsavedWork = () => isDirty || hasOpenForms()
+
+// With unsaved work the update stays deferred until a later seam finds none.
 export function applyDeferredUpdate(): void {
-  if (!deferred) return
+  if (!deferred || hasUnsavedWork()) return
   deferred = false
   void updateSW(true)
 }
@@ -71,7 +76,7 @@ export function registerAppServiceWorker(): void {
         hasController: Boolean(navigator.serviceWorker?.controller),
         hasInteracted,
         visibility: document.visibilityState,
-        isDirty,
+        isDirty: hasUnsavedWork(),
       })
       if (action === 'activate' || action === 'auto') {
         void updateSW(true)

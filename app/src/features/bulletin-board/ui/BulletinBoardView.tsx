@@ -9,6 +9,7 @@ import { Markdown } from '@shared/ui/Markdown'
 import { Switch } from '@shared/ui/switch'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@shared/ui/sheet'
 import { cn } from '@shared/lib/utils'
+import { useOpenFormHold } from '@shared/lib/open-forms'
 import { postTitle } from '@shared/lib/post-title'
 import { dateFromShowUntil, hasEnded, showUntilFromDate } from '@shared/lib/show-until'
 import type { PostContent } from '@shared/api/bulletin'
@@ -52,6 +53,7 @@ export function BulletinBoardView({
   const [compose, setCompose] = useState<Compose | null>(null)
   // Kept apart from `compose` so the sheet keeps its content while it animates out.
   const [open, setOpen] = useState(false)
+  useOpenFormHold(open)
   const start = (target: Compose) => {
     setCompose(target)
     setOpen(true)
@@ -208,7 +210,15 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        // Held open while saving, so this save's success can only close this sheet.
+        if (!next && saving) return
+        if (!next) setFailed(false)
+        onOpenChange(next)
+      }}
+    >
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{isEdit ? t('bulletin.editPost') : t('bulletin.newPost')}</SheetTitle>

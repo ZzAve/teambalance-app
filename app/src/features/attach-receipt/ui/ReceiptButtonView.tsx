@@ -19,24 +19,32 @@ interface ReceiptButtonViewProps {
   /** The picked image, shrunk to at most 1600 px and encoded, ready to upload. */
   onPicked: (receipt: Blob) => void
   onRemove: () => void
+  /** The dialog closed: drop the server error so a reopen starts clean. */
+  onDismissError: () => void
 }
 
 /** Shrinking happens here in the browser, so a phone camera photo fits the server's limit. */
-export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, onPicked, onRemove }: ReceiptButtonViewProps) {
+export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, onPicked, onRemove, onDismissError }: ReceiptButtonViewProps) {
   const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [readFailed, setReadFailed] = useState(false)
+  // Shrinking runs before the upload starts, so it counts as busy too: Remove must not run alongside.
+  const [shrinking, setShrinking] = useState(false)
+  const busy = isSaving || shrinking
   const hasReceipt = receiptUrl !== undefined
 
   const pick = async (file: File | undefined) => {
     if (input.current) input.current.value = ''
     if (!file) return
     setReadFailed(false)
+    setShrinking(true)
     try {
       onPicked(await shrinkImage(file))
     } catch {
       setReadFailed(true)
+    } finally {
+      setShrinking(false)
     }
   }
 
@@ -55,7 +63,16 @@ export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, o
         <Receipt size={18} aria-hidden="true" />
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next && busy) return
+          setOpen(next)
+          if (next) return
+          setReadFailed(false)
+          onDismissError()
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('receipt.title')}</DialogTitle>
@@ -81,12 +98,12 @@ export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, o
           />
           <DialogFooter>
             {hasReceipt && (
-              <Button type="button" variant="outline" disabled={isSaving} onClick={onRemove}>
+              <Button type="button" variant="outline" disabled={busy} onClick={onRemove}>
                 {t('receipt.remove')}
               </Button>
             )}
-            <Button type="button" disabled={isSaving} onClick={() => input.current?.click()}>
-              {isSaving ? t('receipt.saving') : hasReceipt ? t('receipt.replace') : t('receipt.add')}
+            <Button type="button" disabled={busy} onClick={() => input.current?.click()}>
+              {busy ? t('receipt.saving') : hasReceipt ? t('receipt.replace') : t('receipt.add')}
             </Button>
           </DialogFooter>
         </DialogContent>

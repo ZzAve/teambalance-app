@@ -6,8 +6,8 @@ import type { EligibleTypeGroup } from '../lib/group-by-type'
 interface BulkAttendBarViewProps {
   groups: EligibleTypeGroup[]
   onAttend: (typeId: string) => void
-  /** The type whose batch is in flight, if any. */
-  pendingTypeId?: string | null
+  /** A batch is in flight: every button is disabled until it settles. */
+  pending?: boolean
 }
 
 /**
@@ -18,7 +18,7 @@ interface BulkAttendBarViewProps {
  * sliding out of reach off the edge, which on a phone is the difference between an action you can
  * see and one you cannot.
  */
-export function BulkAttendBarView({ groups, onAttend, pendingTypeId = null }: BulkAttendBarViewProps) {
+export function BulkAttendBarView({ groups, onAttend, pending = false }: BulkAttendBarViewProps) {
   if (groups.length === 0) return null
 
   return (
@@ -29,7 +29,7 @@ export function BulkAttendBarView({ groups, onAttend, pendingTypeId = null }: Bu
           variant="outline"
           size="sm"
           onClick={() => onAttend(group.typeId)}
-          disabled={pendingTypeId === group.typeId}
+          disabled={pending}
           className="shrink-0 border-green/30 text-green hover:bg-green/10"
         >
           <Check size={16} />

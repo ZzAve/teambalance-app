@@ -66,15 +66,14 @@ class TeamRequestService(
     fun approve(callerId: UserId, id: UUID): TeamRequestEntry {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
         val now = clock.instant()
-        val code = CreationCodeAdminService.generateCode()
         val expiresAt = now.plus(TeamRequestEntry.CODE_VALIDITY_DAYS, ChronoUnit.DAYS)
-        find(id).approve(now, TeamCreationCode(code, now, expiresAt, null, null, null))
-        val approved = repository.approve(id = id, decidedBy = callerId, code = code, now = now, codeExpiresAt = expiresAt)
+        val code = TeamCreationCode(CreationCodeAdminService.generateCode(), now, expiresAt, null, null, null)
+        val approved = repository.approve(id, callerId, find(id).approve(now, code))
         bestEffort("approved mail for $id") {
             emailGateway.sendTeamRequestApproved(
                 approved.requesterEmail,
                 approved.teamName.value,
-                code,
+                code.code,
                 languageOf(approved),
             )
         }
@@ -84,9 +83,7 @@ class TeamRequestService(
     fun reject(callerId: UserId, id: UUID, rawReason: String?): TeamRequestEntry {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
         val reason = TeamRequestReason.ofOrNull(rawReason)
-        val now = clock.instant()
-        find(id).reject(now, reason)
-        val rejected = repository.reject(id, callerId, reason, now)
+        val rejected = repository.reject(id, callerId, find(id).reject(clock.instant(), reason))
         bestEffort("rejected mail for $id") {
             emailGateway.sendTeamRequestRejected(
                 rejected.requesterEmail,

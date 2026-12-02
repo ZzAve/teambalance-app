@@ -121,9 +121,9 @@ function CreationCodeRow({ code, status, isSaving, onRequestRevoke }: CreationCo
           {creationCodeStatusLabel(status)}
         </span>
       </div>
-      {/* Only an unconsumed, hand-made code can be revoked: a consumed one is an audit record and a code
-          minted for a team request belongs to that request (backend 409s both). */}
-      {status !== 'consumed' && !code.requestedTeamName && (
+      {/* A consumed code is an audit record (backend 409s). A hand-made code is deleted on revoke; a code
+          minted for a team request is expired instead, so once expired there is nothing left to revoke. */}
+      {status !== 'consumed' && !(code.requestedTeamName && status === 'expired') && (
         <Button variant="destructive" size="sm" disabled={isSaving} onClick={() => onRequestRevoke(code)}>
           {t('creationCodes.revoke')}
         </Button>

@@ -27,6 +27,7 @@ endpoint CreateCreationCode POST CreateCreationCodeRequest /api/admin/creation-c
     403 -> Unit
 }
 
+// Revokes an unconsumed code: a hand-made code is deleted, a code minted for a team request is expired now (its row stays linked to the request). 404 for an unknown code; 409 CREATION_CODE_CONSUMED for a consumed one.
 endpoint RevokeCreationCode DELETE /api/admin/creation-codes/{code: String} -> {
     204 -> Unit
     403 -> Unit

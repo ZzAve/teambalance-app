@@ -1,7 +1,6 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.CreationCodeConsumedException
-import com.github.zzave.teambalance.api.domain.exception.CreationCodeFromTeamRequestException
 import com.github.zzave.teambalance.api.domain.exception.CreationCodeNotFoundException
 import com.github.zzave.teambalance.api.domain.model.CreationCode
 import com.github.zzave.teambalance.api.domain.model.TeamCreationCode
@@ -36,20 +35,19 @@ class CreationCodeAdminService(
     }
 
     /**
-     * Revokes an unconsumed code by deleting it. A missing code is a 404; a consumed one is a 409 —
-     * consuming is irreversible, so it can't be "revoked". A code minted for a team request is a 409 too:
-     * the request would be left APPROVED without its code. Only unconsumed, hand-made codes actually leave.
+     * Revokes an unconsumed code. A missing code is a 404; a consumed one is a 409 — consuming is
+     * irreversible, so it can't be "revoked". A hand-made code is deleted. A code minted for a team request
+     * is expired now instead: the row stays (the FK refuses its delete), so the request keeps its code.
      */
     fun revoke(callerId: UserId, code: CreationCode) {
         platformAdminGateway.requirePlatformAdmin(callerId.value)
         val existing = creationCodeRepository.findByCode(code) ?: throw CreationCodeNotFoundException(code.value)
-        val refusal = when {
-            existing.consumedAt != null -> CreationCodeConsumedException(code.value)
-            existing.requestedTeamName != null -> CreationCodeFromTeamRequestException(code.value)
-            else -> null
+        if (existing.consumedAt != null) throw CreationCodeConsumedException(code.value)
+        if (existing.requestedTeamName != null) {
+            creationCodeRepository.expire(code, clock.instant())
+        } else {
+            creationCodeRepository.delete(code)
         }
-        if (refusal != null) throw refusal
-        creationCodeRepository.delete(code)
     }
 
     companion object {

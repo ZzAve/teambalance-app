@@ -217,11 +217,6 @@ class TeamSlugTakenException(slug: String) :
 class CreationCodeConsumedException(code: String) :
     ConflictException("Creation code '$code' has already been consumed", "CREATION_CODE_CONSUMED")
 
-// Revoking a code minted by approving a Team Request is refused: the request would stay APPROVED with no
-// code and no record of why. The code expires on its own after 30 days (ADR-0047).
-class CreationCodeFromTeamRequestException(code: String) :
-    ConflictException("Creation code '$code' was minted for a team request and cannot be revoked", "CREATION_CODE_FROM_REQUEST")
-
 class TeamRequestPendingException :
     ConflictException(
         "You already have an open team request: one that is pending, or approved with a creation code you have not used yet",

@@ -11,6 +11,7 @@ const CODES: CreationCode[] = [
   { code: 'AAAA-BBBB-CCCC', createdAt: '2026-08-01T00:00:00Z', expiresAt: undefined, consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: undefined, requestedBy: undefined },
   { code: 'DDDD-EEEE-FFFF', createdAt: '2026-07-01T00:00:00Z', expiresAt: '2026-07-15T00:00:00Z', consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: undefined, requestedBy: undefined },
   { code: 'KKKK-MMMM-NNNN', createdAt: '2026-08-02T00:00:00Z', expiresAt: '2026-09-01T00:00:00Z', consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: 'VC Testteam', requestedBy: 'nieuw@example.com' },
+  { code: 'PPPP-QQQQ-RRRR', createdAt: '2026-06-01T00:00:00Z', expiresAt: '2026-07-01T00:00:00Z', consumedAt: undefined, consumedByUserId: undefined, createdTeamId: undefined, requestedTeamName: 'Oud Team', requestedBy: 'oud@example.com' },
   { code: 'GGGG-HHHH-JJJJ', createdAt: '2026-07-20T00:00:00Z', expiresAt: undefined, consumedAt: '2026-07-21T00:00:00Z', consumedByUserId: 'u1', createdTeamId: 't1', requestedTeamName: undefined, requestedBy: undefined },
 ]
 
@@ -29,11 +30,22 @@ export const Data: Story = {
     await expect(canvas.getByText('AAAA-BBBB-CCCC')).toBeInTheDocument()
     await expect(canvas.getAllByText('Active')).toHaveLength(2)
     await expect(canvas.getByText('For VC Testteam · nieuw@example.com')).toBeInTheDocument()
-    await expect(canvas.getByText('Expired')).toBeInTheDocument()
+    await expect(canvas.getAllByText('Expired')).toHaveLength(2)
     await expect(canvas.getByText('Used')).toBeInTheDocument()
-    // Only the unconsumed hand-made codes (one active + expired) expose a Revoke button; a code minted
-    // for a team request cannot be revoked (the backend 409s).
-    await expect(canvas.getAllByRole('button', { name: 'Revoke' })).toHaveLength(2)
+    // Revoke per row: any unconsumed hand-made code (the backend deletes it) and an unexpired code minted
+    // for a team request (the backend expires it). Not a consumed code, nor an expired request code.
+    const row = (code: string) => within(canvas.getByText(code).closest('li')!)
+    const revocable = {
+      'AAAA-BBBB-CCCC': true,
+      'DDDD-EEEE-FFFF': true,
+      'KKKK-MMMM-NNNN': true,
+      'PPPP-QQQQ-RRRR': false,
+      'GGGG-HHHH-JJJJ': false,
+    }
+    for (const [code, expected] of Object.entries(revocable)) {
+      const button = row(code).queryByRole('button', { name: 'Revoke' })
+      await (expected ? expect(button).toBeInTheDocument() : expect(button).not.toBeInTheDocument())
+    }
   },
 }
 

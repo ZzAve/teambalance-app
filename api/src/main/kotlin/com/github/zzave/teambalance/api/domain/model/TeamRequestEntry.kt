@@ -22,7 +22,7 @@ sealed interface TeamRequestState {
 
     /**
      * [code] is the minted code row as it is now (usable, consumed or expired). It is null only for a request
-     * whose code was revoked before V020 made a request's code impossible to revoke.
+     * whose code was deleted before V020 made a request's code impossible to delete.
      */
     data class Approved(val decidedAt: Instant, val code: TeamCreationCode?) : TeamRequestState {
         override fun isOpen(now: Instant) = usableCode(now) != null

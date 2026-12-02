@@ -88,6 +88,16 @@ class JdbcTeamCreationCodeRepositoryAdapter(
         jdbcTemplate.update("DELETE FROM public.team_creation_codes WHERE code = ?", code.value)
     }
 
+    override fun expire(code: CreationCode, at: Instant) {
+        jdbcTemplate.update(
+            "UPDATE public.team_creation_codes SET expires_at = ? " +
+                "WHERE code = ? AND consumed_at IS NULL AND (expires_at IS NULL OR expires_at > ?)",
+            Timestamp.from(at),
+            code.value,
+            Timestamp.from(at),
+        )
+    }
+
     private companion object {
         // Joined with the team request (if any) the code was minted for.
         private val REQUESTED_ROW_MAPPER = RowMapper { rs: ResultSet, n: Int ->

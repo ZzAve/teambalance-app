@@ -4,6 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.application.CreationCodeAdminService
 import com.github.zzave.teambalance.api.domain.exception.TeamRequestNotPendingException
+import com.github.zzave.teambalance.api.domain.model.TeamCreationCode
+import com.github.zzave.teambalance.api.domain.model.TeamName
+import com.github.zzave.teambalance.api.domain.model.TeamRequestPurpose
+import com.github.zzave.teambalance.api.domain.model.TeamRequestReason
+import com.github.zzave.teambalance.api.domain.model.TeamRequestState
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.TeamRequestRepository
 import com.github.zzave.teambalance.api.infrastructure.email.FakeEmailGateway
@@ -186,13 +191,12 @@ class TeamRequestControllerIT : TeamBalanceIT() {
 
             // Past the service's pre-check (a decision racing it): the code insert is rolled back with the 409.
             val raced = CreationCodeAdminService.generateCode()
+            val now = Instant.now()
             shouldThrow<TeamRequestNotPendingException> {
                 teamRequestRepository.approve(
                     UUID.fromString(id),
                     UserId(UUID.fromString(admin)),
-                    raced,
-                    Instant.now(),
-                    Instant.now(),
+                    TeamRequestState.Approved(now, TeamCreationCode(raced, now, now, null, null, null)),
                 )
             }
             jdbcTemplate.queryForObject(
@@ -275,23 +279,84 @@ class TeamRequestControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.codes[?(@.code == '$code')].requestedBy").value(user.email))
         }
 
-        test("a code minted by approving a request cannot be revoked: the API answers 409, the database refuses the delete") {
+        test("the repository stores the decided_at, code and reason of the state the transition returned") {
+            val adminId = UserId(UUID.fromString(admin))
+            val decidedAt = Instant.parse("2026-01-02T03:04:05Z")
+            val codeExpiresAt = Instant.parse("2026-02-01T03:04:05Z")
+            val code = CreationCodeAdminService.generateCode()
+            val toApprove = teamRequestRepository.insertPending(
+                UserId(UUID.fromString(newRequester().id)), TeamName("A"), TeamRequestPurpose("p"), Instant.now(),
+            )
+            val approved = teamRequestRepository.approve(
+                toApprove.id,
+                adminId,
+                TeamRequestState.Approved(decidedAt, TeamCreationCode(code, decidedAt, codeExpiresAt, null, null, null)),
+            )
+            approved.state shouldBe TeamRequestState.Approved(
+                decidedAt,
+                TeamCreationCode(code, decidedAt, codeExpiresAt, null, null, null),
+            )
+
+            val toReject = teamRequestRepository.insertPending(
+                UserId(UUID.fromString(newRequester().id)), TeamName("R"), TeamRequestPurpose("p"), Instant.now(),
+            )
+            val reason = TeamRequestReason.ofOrNull("No")
+            teamRequestRepository.reject(toReject.id, adminId, TeamRequestState.Rejected(decidedAt, reason))
+                .state shouldBe TeamRequestState.Rejected(decidedAt, reason)
+        }
+
+        test("revoking a code minted by approving a request expires it now; the database still refuses the delete") {
             val user = newRequester()
             val id = idOf(submit(user.id))
             val code = json.readTree(
                 post("/api/admin/team-requests/$id/approve", admin).andReturn().response.contentAsString,
             )["creationCode"].asText()
 
+            val before = Instant.now()
             dispatch(MockMvcRequestBuilders.delete("/api/admin/creation-codes/$code").with(loginAs(admin)))
-                .andExpect(MockMvcResultMatchers.status().isConflict)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("CREATION_CODE_FROM_REQUEST"))
+                .andExpect(MockMvcResultMatchers.status().isNoContent)
+            val expiresAt = jdbcTemplate.queryForObject(
+                "SELECT expires_at FROM public.team_creation_codes WHERE code = ?",
+                Timestamp::class.java,
+                code,
+            )!!.toInstant()
+            Duration.between(before, expiresAt).abs().seconds shouldBeInRange 0L..5L
             shouldThrow<DataIntegrityViolationException> {
                 jdbcTemplate.update("DELETE FROM public.team_creation_codes WHERE code = ?", code)
             }
 
+            // The request stays APPROVED, its code is no longer usable, so the requester may ask again.
             dispatch(MockMvcRequestBuilders.get("/api/team-requests/mine").with(loginAs(user.id)))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.status").value("APPROVED"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.creationCode").value(code))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.creationCode").doesNotExist())
+            submit(user.id, name = "Again").andExpect(MockMvcResultMatchers.status().isCreated)
+        }
+
+        test("the database refuses a reject reason off a rejected request and a code link off an approved one") {
+            val user = newRequester()
+            val codeId = jdbcTemplate.queryForObject(
+                "INSERT INTO public.team_creation_codes (code, created_at) VALUES (?, now()) RETURNING id",
+                UUID::class.java,
+                CreationCodeAdminService.generateCode().value,
+            )
+            fun insert(status: String, reason: String?, creationCodeId: UUID?) = jdbcTemplate.update(
+                "INSERT INTO public.team_requests (user_id, team_name, purpose, status, requested_at, decided_at, " +
+                    "reject_reason, creation_code_id) VALUES (?::uuid, 'T', 'p', ?, now(), " +
+                    "CASE WHEN ? = 'PENDING' THEN NULL ELSE now() END, ?, ?)",
+                user.id,
+                status,
+                status,
+                reason,
+                creationCodeId,
+            )
+
+            shouldThrow<DataIntegrityViolationException> { insert("PENDING", "x", null) }
+            shouldThrow<DataIntegrityViolationException> { insert("APPROVED", "x", codeId) }
+            shouldThrow<DataIntegrityViolationException> { insert("PENDING", null, codeId) }
+            shouldThrow<DataIntegrityViolationException> { insert("REJECTED", null, codeId) }
+            shouldThrow<DataIntegrityViolationException> { insert("APPROVED", null, null) }
+            insert("REJECTED", "x", null) shouldBe 1
+            insert("APPROVED", null, codeId) shouldBe 1
         }
 
         test("the database refuses a pending request with a decision and a decided request without decided_at") {

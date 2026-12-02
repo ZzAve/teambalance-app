@@ -29,4 +29,7 @@ interface TeamCreationCodeRepository {
 
     /** Removes the code with this value. No-op if it does not exist. */
     fun delete(code: CreationCode)
+
+    /** Sets the expiry of an unconsumed, unexpired code to [at]. No-op for any other code. */
+    fun expire(code: CreationCode, at: Instant)
 }

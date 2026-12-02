@@ -73,21 +73,16 @@ class JdbcTeamRequestRepositoryAdapter(
             )
 
     @Transactional
-    override fun approve(
-        id: UUID,
-        decidedBy: UserId,
-        code: CreationCode,
-        now: Instant,
-        codeExpiresAt: Instant,
-    ): TeamRequestEntry {
-        creationCodeRepository.insert(code, now, codeExpiresAt)
+    override fun approve(id: UUID, decidedBy: UserId, state: TeamRequestState.Approved): TeamRequestEntry {
+        val code = checkNotNull(state.code) { "An approval always mints a code" }
+        creationCodeRepository.insert(code.code, code.createdAt, code.expiresAt)
         val updated = jdbcTemplate.update(
             "UPDATE public.team_requests SET status = 'APPROVED', decided_at = ?, decided_by_user_id = ?, " +
                 "creation_code_id = (SELECT id FROM public.team_creation_codes WHERE code = ?) " +
                 "WHERE id = ? AND status = 'PENDING'",
-            Timestamp.from(now),
+            Timestamp.from(state.decidedAt),
             decidedBy.value,
-            code.value,
+            code.code.value,
             id,
         )
         // Throwing rolls the code insert back too: a request decided in the meantime mints nothing.
@@ -96,13 +91,13 @@ class JdbcTeamRequestRepositoryAdapter(
     }
 
     @Transactional
-    override fun reject(id: UUID, decidedBy: UserId, reason: TeamRequestReason?, now: Instant): TeamRequestEntry {
+    override fun reject(id: UUID, decidedBy: UserId, state: TeamRequestState.Rejected): TeamRequestEntry {
         val updated = jdbcTemplate.update(
             "UPDATE public.team_requests SET status = 'REJECTED', decided_at = ?, decided_by_user_id = ?, " +
                 "reject_reason = ? WHERE id = ? AND status = 'PENDING'",
-            Timestamp.from(now),
+            Timestamp.from(state.decidedAt),
             decidedBy.value,
-            reason?.value,
+            state.reason?.value,
             id,
         )
         if (updated != 1) throw TeamRequestNotPendingException(id)

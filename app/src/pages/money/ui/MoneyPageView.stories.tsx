@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pencil } from 'lucide-react'
+import { Trans } from 'react-i18next'
 import { expect, fn, within } from 'storybook/test'
 import { ReceiptButtonView } from '@features/attach-receipt/ui/ReceiptButtonView'
 import { RECEIPT_IMAGE } from '@features/attach-receipt/ui/receipt-image.fixture'
@@ -34,10 +35,11 @@ const meta = {
         today="2026-10-07"
         members={MEMBERS}
         youId="u-mia"
-        topUp={<Button size="lg">Top up</Button>}
+        // Trans, not a literal: the stand-ins carry the real controls' keys, so the Dutch snapshot is Dutch too.
+        topUp={<Button size="lg"><Trans i18nKey="topUp.button" /></Button>}
         recordExpense={
           <Button size="lg" variant="outline">
-            Add an expense you paid
+            <Trans i18nKey="expense.button" />
           </Button>
         }
         editExpense={(expense) => (
@@ -80,8 +82,10 @@ export const Data: Story = {
     if (globals.locale === 'nl') {
       await expect(canvas.getByRole('heading', { name: 'Teampot' })).toBeInTheDocument()
       await expect(within(canvas.getByRole('region', { name: 'Saldo' })).getByText(/187,50/)).toBeInTheDocument()
-      await expect(within(canvas.getByRole('region', { name: 'Biermeter' })).getByText('69 biertjes')).toBeInTheDocument()
+      await expect(within(canvas.getByRole('group', { name: 'Biermeter' })).getByText(/koop je 69 biertjes/)).toBeInTheDocument()
       await expect(canvas.getByRole('button', { name: 'Bonnetje voor Sporthal De Kuil' })).toBeInTheDocument()
+      await expect(canvas.getByRole('button', { name: 'Inleggen' })).toBeInTheDocument()
+      await expect(canvas.getByRole('button', { name: 'Voorgeschoten uitgave toevoegen' })).toBeInTheDocument()
       await expect(canvas.getByRole('link', { name: 'Teampot' })).toHaveAttribute('aria-current', 'page')
       return
     }
@@ -90,6 +94,7 @@ export const Data: Story = {
     await expect(within(canvas.getByRole('region', { name: 'Toppers' })).getByText('Number 1: Lisa, €20.00')).toBeInTheDocument()
     await expect(canvas.getByText(/covers 69 beers/)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Top up' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Add an expense you paid' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Receipt for Sporthal De Kuil' })).toBeInTheDocument()
     await expect(canvas.getByText(/^Paid by Mia \(you\) · /)).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Change expense Match balls' })).toBeInTheDocument()

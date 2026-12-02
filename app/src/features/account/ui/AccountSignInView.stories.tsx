@@ -7,8 +7,15 @@ import { dutchMode, pageModes } from '../../../../.storybook/modes'
 import { AccountSignInView } from './AccountSignInView'
 
 // Passkeys is a container that fetches, so every story turns it off (`showPasskeys: false`) to hold
-// the network line; PasskeysView has its own stories.
-const shell = appShell('account', 'Account and sign-in')
+// the network line; PasskeysView has its own stories. A Personal Photo is the inline PHOTO, so no story requests one.
+const shell = appShell('account', 'Account and sign-in', '/account')
+
+const PHOTO =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" fill="#2f6f4f"/>' +
+      '<circle cx="128" cy="104" r="48" fill="#f2c14e"/><rect x="56" y="168" width="144" height="88" rx="64" fill="#f2c14e"/></svg>',
+  )
 
 const meta = {
   title: 'features/account/AccountSignInView',
@@ -40,6 +47,9 @@ export const Data: Story = {
       return
     }
     await expect(canvas.getByText('This applies to your account, in every team.')).toBeInTheDocument()
+    // One title, in the header beside the back link.
+    await expect(canvas.getAllByRole('heading', { name: 'Account and sign-in' })).toHaveLength(1)
+    await expect(canvas.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/account')
     await expect(canvas.getByText('alex@example.com')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Upload photo' })).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument()
@@ -51,7 +61,7 @@ export const Shells: Story = {
   render: (args) => (
     <Stack
       items={{
-        'Photo copy offer': <AccountSignInView {...args} personalPhotoVersion="v1" copyPhotoTeamName="Setpoint VT" />,
+        'Photo copy offer': <AccountSignInView {...args} personalPhotoUrl={PHOTO} copyPhotoTeamName="Setpoint VT" />,
         'Photo upload failed': (
           <AccountSignInView {...args} photoErrorMessage="That photo is too large. Please pick another one." />
         ),
@@ -63,6 +73,7 @@ export const Shells: Story = {
 
     const offer = region('Photo copy offer')
     await expect(offer.getByText('Use this photo in Setpoint VT too?')).toBeInTheDocument()
+    await expect(canvas.getByRole('region', { name: 'Photo copy offer' }).querySelector('img')).toHaveAttribute('src', PHOTO)
     await expect(offer.getByRole('button', { name: 'Change photo' })).toBeInTheDocument()
     await expect(offer.getByRole('button', { name: 'Remove photo' })).toBeInTheDocument()
 
@@ -75,7 +86,7 @@ export const Shells: Story = {
 export const Interactions: Story = {
   decorators: shell.decorators,
   parameters: { chromatic: { disableSnapshot: true } },
-  args: { personalPhotoVersion: 'v1', copyPhotoTeamName: 'Setpoint VT' },
+  args: { personalPhotoUrl: PHOTO, copyPhotoTeamName: 'Setpoint VT' },
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Use in Setpoint VT' }))
     await expect(args.onCopyPhotoToTeam).toHaveBeenCalledOnce()

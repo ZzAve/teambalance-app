@@ -5,6 +5,7 @@ import { useCurrentMember } from '@shared/api/members'
 import { passkeysOffered } from '@shared/api/passkeys'
 import {
   PhotoError,
+  personalPhotoUrl,
   useCopyPersonalPhotoToTeam,
   useRemovePersonalPhoto,
   useUploadPersonalPhoto,
@@ -47,7 +48,7 @@ function AccountSignInPage() {
         displayName={user.displayName}
         email={user.email}
         showPasskeys={passkeysOffered()}
-        personalPhotoVersion={user.personalPhotoVersion ?? null}
+        personalPhotoUrl={user.personalPhotoVersion ? personalPhotoUrl(user.personalPhotoVersion) : null}
         isPhotoSaving={photoMutations.some((m) => m.isPending)}
         photoErrorMessage={
           photoError ? t(`photo.error.${photoError instanceof PhotoError ? photoError.code : 'FAILED'}`) : undefined

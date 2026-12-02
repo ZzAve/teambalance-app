@@ -48,8 +48,11 @@ export function PageHeader({ title, backTo, backLabel, actions }: PageHeaderProp
         </Button>
       )}
       {title && (
+        // Grandstander's tall ascent puts its capitals above the line box's centre; `top` moves them down onto the
+        // centre line of the back arrow (nested) or the monogram and team chip, without changing the bar's height.
+        // The em values differ because the two sizes have different line-height ratios (measured with fonts loaded).
         <Heading
-          className={`min-w-0 flex-1 truncate font-display ${nested ? 'text-body font-semibold' : 'pl-1 text-title font-bold'}`}
+          className={`relative min-w-0 flex-1 truncate font-display ${nested ? 'top-[0.15em] text-body font-semibold' : 'top-[0.1em] pl-1 text-title font-bold'}`}
         >
           {title}
         </Heading>

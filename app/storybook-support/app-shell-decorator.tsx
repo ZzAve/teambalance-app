@@ -44,16 +44,16 @@ export const withAppShell: Decorator = (Story, { parameters }) => (
         sideNav={<SideNav />}
         wide={parameters.shellWide}
       >
-        {parameters.shellPageTitle && <PageHeader title={parameters.shellPageTitle} />}
+        {parameters.shellPageTitle && <PageHeader title={parameters.shellPageTitle} backTo={parameters.shellPageBackTo} />}
         <Story />
       </AppShellFrame>
     </AuthMeProvider>
   </div>
 )
 
-export function appShell(tab: keyof typeof SHELL_ROUTES, pageTitle?: string) {
+export function appShell(tab: keyof typeof SHELL_ROUTES, pageTitle?: string, backTo?: string) {
   return {
     decorators: [withAppShell, withRouter] as Decorator[],
-    parameters: { layout: 'fullscreen', router: { initialEntries: [SHELL_ROUTES[tab]] }, shellPageTitle: pageTitle },
+    parameters: { layout: 'fullscreen', router: { initialEntries: [SHELL_ROUTES[tab]] }, shellPageTitle: pageTitle, shellPageBackTo: backTo },
   }
 }

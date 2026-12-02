@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.bunq
 
+import com.github.zzave.teambalance.api.domain.exception.BunqUnavailableException
 import com.bunq.sdk.generated.model.Amount
 import com.github.zzave.teambalance.api.domain.model.BunqAccount
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId

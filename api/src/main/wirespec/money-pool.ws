@@ -124,7 +124,7 @@ endpoint DisconnectBunq DELETE /api/team/money-pool/connection -> {
     403 -> Unit
 }
 
-// Admin-only. The accounts the current grant covers, and the one the pool reads (null until picked). 404: not connected. 422 BUNQ_REJECTED: the stored grant cannot be used (it does not decrypt, or Bunq rejects it), reconnect.
+// Admin-only. The accounts the current grant covers, and the one the pool reads (null until picked). 404: not connected. 422 BUNQ_REJECTED: the stored grant cannot be used (it does not decrypt, or Bunq rejects it), reconnect. 503: Bunq did not answer, try again.
 type BunqAccount {
     id: String,
     name: String
@@ -140,9 +140,10 @@ endpoint GetBunqAccounts GET /api/team/money-pool/connection/account -> {
     403 -> Unit
     404 -> Unit
     422 -> Unit
+    503 -> Unit
 }
 
-// Admin-only. Picks the account the pool reads. 400: the id is not one of the grant's accounts. 404: not connected. 422 BUNQ_REJECTED: the stored grant cannot be used (it does not decrypt, or Bunq rejects it), reconnect.
+// Admin-only. Picks the account the pool reads. 400: the id is not one of the grant's accounts. 404: not connected. 422 BUNQ_REJECTED: the stored grant cannot be used (it does not decrypt, or Bunq rejects it), reconnect. 503: Bunq did not answer, try again.
 type PickBunqAccount {
     accountId: String
 }
@@ -153,4 +154,5 @@ endpoint PutBunqAccount PUT PickBunqAccount /api/team/money-pool/connection/acco
     403 -> Unit
     404 -> Unit
     422 -> Unit
+    503 -> Unit
 }

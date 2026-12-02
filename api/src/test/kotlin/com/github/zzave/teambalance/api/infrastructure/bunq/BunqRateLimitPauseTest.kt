@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.bunq
 
+import com.github.zzave.teambalance.api.domain.exception.BunqUnavailableException
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

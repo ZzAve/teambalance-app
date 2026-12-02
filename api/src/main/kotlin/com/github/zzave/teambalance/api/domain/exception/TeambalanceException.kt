@@ -53,6 +53,12 @@ class InvalidPaymentAliasException(message: String) : BadRequestException(messag
 
 class MoneyPoolUnavailableException : TeambalanceException("Bunq is unavailable")
 
+class BunqUnavailableException(message: String, cause: Throwable? = null) : TeambalanceException(message) {
+    init {
+        cause?.let(::initCause)
+    }
+}
+
 class MatchFeedUnavailableException(message: String, cause: Throwable? = null) : TeambalanceException(message) {
     init {
         cause?.let(::initCause)
@@ -238,7 +244,7 @@ class ExpenseNotFoundException(paymentId: PaymentId) : NotFoundException("No exp
 class ReceiptNotFoundException(paymentId: PaymentId) : NotFoundException("No receipt for payment $paymentId")
 
 class BunqConnectionChangedException :
-    NotFoundException("The connection changed while you were picking; reload and try again.")
+    NotFoundException("The Bunq connection changed in the meantime; reload and try again.")
 
 class UnknownBunqAccountException(id: BunqAccountId) :
     BadRequestException("Bunq account not in the grant: $id", "UNKNOWN_BUNQ_ACCOUNT")

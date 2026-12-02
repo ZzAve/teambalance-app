@@ -23,6 +23,7 @@ private val ROUTING = TenantRouting(
     SchemaName(CalendarLinkFixture.ALPHA_SCHEMA),
 )
 private val FIRST_GRANT = EncryptedToken("sealed-first")
+private val SECOND_GRANT = EncryptedToken("sealed-second")
 private val ADMIN = UserId.random()
 
 class JooqBunqConnectionRepositoryAdapterIT : TeamBalanceIT() {
@@ -46,7 +47,7 @@ class JooqBunqConnectionRepositoryAdapterIT : TeamBalanceIT() {
 
         test("picking with the stored grant sets the account and leaves the rest of the row alone") {
             val saved = connection(FIRST_GRANT)
-            tenants.within(ROUTING) { connections.save(saved) }
+            tenants.within(ROUTING) { connections.replace(null, saved) }
 
             val picked = tenants.within(ROUTING) { connections.pickAccount(BunqAccountId("acc-1"), FIRST_GRANT) }
 
@@ -56,7 +57,7 @@ class JooqBunqConnectionRepositoryAdapterIT : TeamBalanceIT() {
 
         test("picking with a grant that was replaced since changes nothing") {
             val replaced = connection(EncryptedToken("sealed-second"))
-            tenants.within(ROUTING) { connections.save(replaced) }
+            tenants.within(ROUTING) { connections.replace(null, replaced) }
 
             val picked = tenants.within(ROUTING) { connections.pickAccount(BunqAccountId("acc-1"), FIRST_GRANT) }
 
@@ -69,6 +70,56 @@ class JooqBunqConnectionRepositoryAdapterIT : TeamBalanceIT() {
 
             picked shouldBe false
             tenants.within(ROUTING) { connections.find() } shouldBe null
+        }
+
+        test("a reconnect replaces the row it read, clears the API session and keeps the given account") {
+            tenants.within(ROUTING) { connections.replace(null, connection(FIRST_GRANT)) }
+            jdbcTemplate.update("UPDATE ${CalendarLinkFixture.ALPHA_SCHEMA}.bunq_connection SET api_context_encrypted = 'ctx'")
+            val read = tenants.within(ROUTING) { connections.find() }
+
+            val next = connection(SECOND_GRANT).copy(accountId = BunqAccountId("acc-1"))
+            tenants.within(ROUTING) { connections.replace(read, next) } shouldBe true
+
+            tenants.within(ROUTING) { connections.find() } shouldBe next
+            jdbcTemplate.queryForObject(
+                "SELECT api_context_encrypted FROM ${CalendarLinkFixture.ALPHA_SCHEMA}.bunq_connection",
+                String::class.java,
+            ) shouldBe null
+        }
+
+        test("a first connect inserts the row") {
+            val next = connection(SECOND_GRANT)
+            tenants.within(ROUTING) { connections.replace(null, next) } shouldBe true
+            tenants.within(ROUTING) { connections.find() } shouldBe next
+        }
+
+        test("a reconnect that read a pick-pending row does not undo a pick that landed after its read") {
+            tenants.within(ROUTING) { connections.replace(null, connection(FIRST_GRANT)) }
+            val read = tenants.within(ROUTING) { connections.find() }
+            tenants.within(ROUTING) { connections.pickAccount(BunqAccountId("acc-1"), FIRST_GRANT) } shouldBe true
+
+            tenants.within(ROUTING) { connections.replace(read, connection(SECOND_GRANT)) } shouldBe false
+
+            tenants.within(ROUTING) { connections.find() } shouldBe connection(FIRST_GRANT).copy(accountId = BunqAccountId("acc-1"))
+        }
+
+        test("a reconnect does not bring back a connection that was disconnected after its read") {
+            tenants.within(ROUTING) { connections.replace(null, connection(FIRST_GRANT)) }
+            val read = tenants.within(ROUTING) { connections.find() }
+            tenants.within(ROUTING) { connections.delete() }
+
+            tenants.within(ROUTING) { connections.replace(read, connection(SECOND_GRANT)) } shouldBe false
+
+            tenants.within(ROUTING) { connections.find() } shouldBe null
+        }
+
+        test("a first connect does not overwrite a connection that another callback wrote after its read") {
+            val read = tenants.within(ROUTING) { connections.find() }
+            tenants.within(ROUTING) { connections.replace(null, connection(FIRST_GRANT)) }
+
+            tenants.within(ROUTING) { connections.replace(read, connection(SECOND_GRANT)) } shouldBe false
+
+            tenants.within(ROUTING) { connections.find() } shouldBe connection(FIRST_GRANT)
         }
     }
 

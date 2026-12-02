@@ -65,7 +65,7 @@ class OutOfPocketExpenseServiceTest : FunSpec({
             },
             connectionRepository = object : BunqConnectionRepository {
                 override fun find() = BunqConnection(BunqAccountId("account-1"), EncryptedToken("grant"), admin, Instant.EPOCH)
-                override fun save(connection: BunqConnection) = error("not used")
+                override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
                 override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
                 override fun delete() = error("not used")
             },

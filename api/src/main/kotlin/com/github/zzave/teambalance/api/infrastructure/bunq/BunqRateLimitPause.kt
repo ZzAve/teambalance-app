@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.bunq
 
+import com.github.zzave.teambalance.api.domain.exception.BunqUnavailableException
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration

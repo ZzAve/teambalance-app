@@ -95,7 +95,7 @@ class BunqSessionsPersistenceIT : TeamBalanceIT() {
         fun grantOf(team: TeamId, token: String = ACCESS_TOKEN) = cipher.encrypt(token, TokenCipher.aadOf(team, Purpose.BUNQ_GRANT))
 
         fun connect(routing: TenantRouting, grant: EncryptedToken) {
-            tenants.within(routing) { connections.save(BunqConnection(null, grant, UserId.random(), NOW)) }
+            tenants.within(routing) { connections.replace(null, BunqConnection(null, grant, UserId.random(), NOW)) }
         }
 
         fun readIn(routing: TenantRouting, sessions: BunqSessions, grant: BunqGrant = BunqGrant(ACCESS_TOKEN)) {

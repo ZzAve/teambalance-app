@@ -47,7 +47,7 @@ class TopUpServiceTest : FunSpec({
         },
         connectionRepository = object : BunqConnectionRepository {
             override fun find() = connection
-            override fun save(connection: BunqConnection) = error("not used")
+            override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
             override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
             override fun delete() = error("not used")
         },

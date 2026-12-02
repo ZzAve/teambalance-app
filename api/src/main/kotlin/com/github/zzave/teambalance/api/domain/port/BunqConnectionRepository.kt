@@ -8,7 +8,11 @@ import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 interface BunqConnectionRepository {
     fun find(): BunqConnection?
 
-    fun save(connection: BunqConnection)
+    /**
+     * Writes [connection] only while the stored row is still [expected] (null: no row). False when another write
+     * landed since [expected] was read (a pick, a disconnect or another connect), in which case nothing is written.
+     */
+    fun replace(expected: BunqConnection?, connection: BunqConnection): Boolean
 
     /**
      * Sets only the picked account, and only while the stored grant is still [ifGrant]. False when the

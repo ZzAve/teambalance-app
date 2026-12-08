@@ -4,6 +4,8 @@ import { Plus } from 'lucide-react'
 import { formatLocale } from '@shared/i18n/i18n'
 import { BulletinPostView, type PostEditEntry } from '@entities/bulletin/ui/BulletinPostView'
 import { Button } from '@shared/ui/button'
+import { Input } from '@shared/ui/input'
+import { Textarea } from '@shared/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/ui/dropdown-menu'
 import { Markdown } from '@shared/ui/Markdown'
 import { Switch } from '@shared/ui/switch'
@@ -247,13 +249,13 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
             <Markdown source={markdown} />
           </div>
         ) : (
-          <textarea
+          <Textarea
             aria-label={t('bulletin.markdownLabel')}
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
             rows={8}
             maxLength={5000}
-            className="min-h-40 w-full rounded-md border border-border/60 bg-card p-3 font-mono text-small"
+            className="min-h-40 bg-card p-3 font-mono"
           />
         )}
         <div className="mt-4 flex items-center justify-between gap-4 text-small">
@@ -273,11 +275,11 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
             {t('bulletin.showUntilLabel')}
             <span className="block text-caption text-muted-foreground">{t('bulletin.showUntilHint')}</span>
           </span>
-          <input
+          <Input
             type="date"
             value={untilDate}
             onChange={(e) => setUntilDate(e.target.value)}
-            className="min-h-11 rounded-md border border-border/60 bg-card px-2"
+            className="w-auto bg-card px-2"
           />
         </label>
         {failed && <p role="alert" className="mt-2 text-small text-red-ink">{t('bulletin.postFailed')}</p>}

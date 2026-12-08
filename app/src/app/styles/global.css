@@ -95,7 +95,8 @@
   --color-orange: #E87C3E;
   --color-green-ink: #18704C;
   --color-orange-ink: #A9531F;
-  --color-border: hsl(214.3 31.8% 91.4%);
+  /* Light neutrals share the warm hue of the cream canvas, as the `.dark` family does. */
+  --color-border: #E7E2D8;
   /* Field outlines (input, select, textarea): a field's edge must reach 3:1 against what it sits on
      (WCAG 1.4.11), which the 1.2:1 divider grey misses. Warm grey, 3.38:1 on the background and
      3.59:1 on the card; the `.dark` value is 3.60:1 and 3.31:1. Dividers and outline buttons keep
@@ -105,7 +106,7 @@
   --color-foreground: hsl(222.2 84% 4.9%);
   --color-primary: hsl(222.2 47.4% 11.2%);
   --color-primary-foreground: hsl(210 40% 98%);
-  --color-secondary: hsl(210 40% 96.1%);
+  --color-secondary: #F1EEE6;
   --color-secondary-foreground: hsl(222.2 47.4% 11.2%);
   /* Shadcn's destructive semantic, bound to the same brand red rather than its stock
      hsl(0 84.2% 60.2%) (#EF4444). Without this a delete dialog paints two different reds — a
@@ -113,14 +114,13 @@
      3.76:1 to 4.78:1, over the AA floor it used to miss. */
   --color-destructive: var(--color-red);
   --color-destructive-foreground: hsl(210 40% 98%);
-  --color-muted: hsl(210 40% 96.1%);
-  /* Shadcn's stock 46.9% lightness is 4.40:1 on --color-background and 4.34:1 on --color-muted,
-     under the 4.5:1 floor for the 11–13px text it labels. 45% clears it on every light surface it
-     sits on: background 4.71, muted/accent/secondary 4.64, card 5.0, popover 5.09. */
-  --color-muted-foreground: hsl(215.4 16.3% 45%);
+  --color-muted: #F1EEE6;
+  /* Warm grey for 12–13px secondary text: 5.17:1 on the background, 4.82:1 on muted/accent/
+     secondary, 5.5:1 on the card — over the 4.5:1 floor on every light surface it sits on. */
+  --color-muted-foreground: #6E675C;
   /* Skeleton blocks. Muted in light; the `.dark` value is lifted, since muted is near the dark card. */
   --color-skeleton: var(--color-muted);
-  --color-accent: hsl(210 40% 96.1%);
+  --color-accent: #F1EEE6;
   --color-accent-foreground: hsl(222.2 47.4% 11.2%);
   --color-popover: hsl(0 0% 100%);
   --color-popover-foreground: hsl(222.2 84% 4.9%);

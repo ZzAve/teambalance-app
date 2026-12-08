@@ -34,7 +34,7 @@ export function BulletinPostView({
   const date = day(postedAt)
 
   return (
-    <article className={cn('rounded-lg border bg-card p-4 shadow-sm', pinned ? 'border-gold/50' : 'border-border/40', ended && 'opacity-60')}>
+    <article className={cn('rounded-lg border bg-card p-4 shadow-sm', pinned ? 'border-gold/50' : 'border-border/40', ended && 'bg-muted')}>
       <div className="mb-2 flex items-start justify-between gap-2">
         <p className="flex min-h-9 flex-wrap items-center gap-x-1 text-caption text-muted-foreground">
           {pinned && (

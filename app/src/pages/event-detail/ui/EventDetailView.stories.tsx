@@ -189,7 +189,7 @@ export const Shells: Story = {
   play: async ({ canvas }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     await expect(region('Loading').queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
-    await expect(region('Error').getByText("Couldn't load this event")).toBeInTheDocument()
+    await expect(region('Error').getByText("Couldn't load this event.")).toBeInTheDocument()
     await expect(region('Error').getByRole('link', { name: 'Back to events' })).toBeInTheDocument()
     await expect(region('Not found').getByText('Event not found.')).toBeInTheDocument()
 

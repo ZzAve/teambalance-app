@@ -84,7 +84,7 @@ export function GenerateInviteContent({
               : t('generateInvite.generate')}
         </Button>
         {actionError && (
-          <p className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
+          <p role="alert" className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
         )}
       </div>
     )
@@ -121,7 +121,7 @@ export function GenerateInviteContent({
         {t('generateInvite.hint')}
       </p>
       {actionError && (
-        <p className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
+        <p role="alert" className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
       )}
 
       <ConfirmDialog

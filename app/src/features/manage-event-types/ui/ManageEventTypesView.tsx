@@ -127,7 +127,7 @@ export function ManageEventTypesView({
         <div className="mt-4 flex flex-col gap-3">
           {/* Every code the container can hand down renders something. A save that failed and said
               nothing is indistinguishable from one that worked. */}
-          {errorCode && <p className="text-small text-red-ink">{t(errorKey(errorCode))}</p>}
+          {errorCode && <p role="alert" className="text-small text-red-ink">{t(errorKey(errorCode))}</p>}
 
           {active.length === 0 ? (
             <p className="text-small text-muted-foreground">{t('eventTypes.empty')}</p>
@@ -200,11 +200,14 @@ export function ManageEventTypesView({
                       aria-checked={draft.color === color}
                       aria-label={t('eventTypes.colourOption', { color })}
                       onClick={() => setDraft({ ...draft, color })}
-                      style={{ background: color }}
-                      className={`size-6 rounded-full ring-offset-background transition-transform ${
-                        draft.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''
-                      }`}
-                    />
+                      className="flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {/* The swatch stays 24px; the button around it is the 44px target. */}
+                      <span
+                        style={{ background: color }}
+                        className={`size-6 rounded-full ring-offset-background ${draft.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''}`}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>

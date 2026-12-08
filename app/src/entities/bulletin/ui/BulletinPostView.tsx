@@ -46,7 +46,7 @@ export function BulletinPostView({
           <span className="font-semibold text-foreground/80">{authorName}</span> · <time dateTime={postedAt}>{date}</time>
           {edits.length > 0 && <EditHistory authorName={authorName} postedAt={postedAt} edits={edits} />}
           {showUntil && (
-            <span className="ml-1 rounded-full bg-muted px-2 py-0.5">
+            <span className={cn('ml-1 rounded-full px-2 py-0.5', ended ? 'bg-card' : 'bg-muted')}>
               {ended ? t('bulletin.endedOn', { date: day(showUntil) }) : t('bulletin.until', { date: day(showUntil) })}
             </span>
           )}

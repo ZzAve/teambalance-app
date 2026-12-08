@@ -93,7 +93,7 @@ export const Shells: Story = {
     await expect(region('Loading').getByText('Loading payment matching')).toBeInTheDocument()
     await expect(region('Loading').queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
 
-    await expect(region('Error').getByText("Couldn't load your payment matching")).toBeInTheDocument()
+    await expect(region('Error').getByText("Couldn't load your payment matching.")).toBeInTheDocument()
     await expect(region('Error').getByRole('button', { name: 'Retry' })).toBeInTheDocument()
 
     await expect(region('First time').getByLabelText('Name on the payment')).toBeInTheDocument()

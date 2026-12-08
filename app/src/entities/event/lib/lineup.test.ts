@@ -217,10 +217,10 @@ describe('lineupCount', () => {
     )[0]
 
   it('says the count and the news in one plain phrase', () => {
-    expect(lineupCount(rowFor(0))).toBe('none of 2 yet')
+    expect(lineupCount(rowFor(0))).toBe('0 of 2, nobody yet')
     expect(lineupCount(rowFor(1))).toBe('1 of 2, needs 1 more')
     expect(lineupCount(rowFor(2))).toBe('2 of 2')
-    expect(lineupCount(rowFor(4))).toBe('2 of 2 + 2 extra')
+    expect(lineupCount(rowFor(4))).toBe('2 of 2, plus 2 extra')
   })
 
   it('has nothing to count against for an untargeted row', () => {

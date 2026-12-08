@@ -31,7 +31,7 @@
       "nothingElse": "Verder niets gepland.",
       "noneYet": "Nog geen events.",
       "noneUpcoming": "Geen komende events.",
-      "noneForType": "Geen events van dit type.",
+      "noneForType": "Geen events van het gekozen type. Wis het filter om alles te zien.",
       "nothingToAnswer": "Niets wacht op je antwoord.",
       "noneShort": "Geen events komen spelers tekort.",
       "noneMatch": "Geen events passen bij deze filters.",
@@ -158,10 +158,10 @@
       "covered": "compleet"
     },
     "count": {
-      "none": "nog geen van {{required}}",
+      "none": "0 van {{required}}, nog niemand",
       "short": "{{attending}} van {{required}}, nog {{count}} nodig",
       "full": "{{attending}} van {{required}}",
-      "extra": "{{required}} van {{required}} + {{count}} extra"
+      "extra": "{{required}} van {{required}}, plus {{count}} extra"
     },
     "stillOpen": "Nog open: {{positions}}",
     "positionsOpen": "Nog {{count}} posities open",
@@ -500,7 +500,7 @@
     }
   },
   "eventDetail": {
-    "loadFailed": "Dit event laden is mislukt",
+    "loadFailed": "Dit event laden is mislukt.",
     "loadFailedHint": "Er ging bij ons iets mis. Probeer het nog eens.",
     "back": "Terug naar events",
     "notFound": "Event niet gevonden.",
@@ -727,7 +727,7 @@
     "backToEvents": "Terug naar events",
     "yourTeam": "Je team",
     "intro": "Abonneer je één keer op de events van je team en de agenda op je telefoon blijft bij. Het kan tot een dag duren voordat wijzigingen in Google Agenda staan.",
-    "loadFailed": "Je agendalinks laden is mislukt",
+    "loadFailed": "Je agendalinks laden is mislukt.",
     "loadFailedHint": "Controleer je verbinding en probeer het opnieuw.",
     "empty": "Nog geen agendalinks.",
     "generate": "Link maken",
@@ -1217,7 +1217,7 @@
   "paymentAliases": {
     "heading": "Betalingen koppelen",
     "loading": "Betalingen koppelen laden",
-    "loadFailed": "Je gekoppelde betalingen laden is mislukt",
+    "loadFailed": "Je gekoppelde betalingen laden is mislukt.",
     "loadFailedHint": "De rest van je profiel is in orde.",
     "intro": "Wat je via de knop Inleggen betaalt, telt al voor jou. Betaal je anders, zoals met een overschrijving of vanaf een gezamenlijke rekening? Voeg dan de naam of het IBAN toe waarmee je betaling binnenkomt.",
     "nameLabel": "Naam op de betaling",

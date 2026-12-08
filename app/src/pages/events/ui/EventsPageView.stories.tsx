@@ -366,7 +366,7 @@ export const Shells: Story = {
           <EventsPageView
             {...STATIC}
             filters={{ ...STATIC.filters, activeTypeIds: new Set([SOCIAL.id]) }}
-            list={{ events: [], now: NOW, emptyMessage: 'No events for this type.', onRetry: noop }}
+            list={{ events: [], now: NOW, emptyMessage: 'No events of the chosen type. Clear the filter to see everything.', onRetry: noop }}
           />
         ),
         'Nothing within the week': (
@@ -384,7 +384,7 @@ export const Shells: Story = {
     await expect(region('Loading').getByRole('status', { name: /loading events/i })).toBeInTheDocument()
     await expect(region('Error').getByText(/couldn't load events/i)).toBeInTheDocument()
     await expect(region('Empty').getByText('No upcoming events.')).toBeInTheDocument()
-    await expect(region('Filtered to nothing').getByText('No events for this type.')).toBeInTheDocument()
+    await expect(region('Filtered to nothing').getByText('No events of the chosen type. Clear the filter to see everything.')).toBeInTheDocument()
     await expect(
       region('Filtered to nothing').getByRole('button', { name: 'Clear filters' }),
     ).toBeInTheDocument()

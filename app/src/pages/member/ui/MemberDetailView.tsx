@@ -148,7 +148,7 @@ export function MemberDetailView({
                   </Button>
                 )}
               </div>
-              {photoErrorMessage && <p className="text-small text-red-ink">{photoErrorMessage}</p>}
+              {photoErrorMessage && <p role="alert" className="text-small text-red-ink">{photoErrorMessage}</p>}
               <ConfirmDialog
                 open={previewingPersonal}
                 title={t('memberDetail.usePersonalTitle')}

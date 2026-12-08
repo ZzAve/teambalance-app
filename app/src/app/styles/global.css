@@ -119,7 +119,7 @@
      secondary, 5.5:1 on the card — over the 4.5:1 floor on every light surface it sits on. */
   --color-muted-foreground: #6E675C;
   /* Skeleton blocks. Muted in light; the `.dark` value is lifted, since muted is near the dark card. */
-  --color-skeleton: var(--color-muted);
+  --color-skeleton: var(--color-border);
   --color-accent: #F1EEE6;
   --color-accent-foreground: hsl(222.2 47.4% 11.2%);
   --color-popover: hsl(0 0% 100%);
@@ -602,6 +602,12 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .beer-count-up {
     animation: none;
+  }
+  /* Radix overlays (sheet, dialog, select, dropdown, popover) open and close with tw-animate's
+     slide/zoom; under reduced motion they appear and leave at once. */
+  [class*="animate-in"],
+  [class*="animate-out"] {
+    animation: none !important;
   }
 }
 

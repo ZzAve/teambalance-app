@@ -95,9 +95,9 @@ export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText(/^\d+ of \d+$/).length).toBeGreaterThan(0)
-    await expect(canvas.getByText(/^\d+ of \d+ \+ 2 extra$/)).toBeInTheDocument()
+    await expect(canvas.getByText(/^\d+ of \d+, plus 2 extra$/)).toBeInTheDocument()
     await expect(canvas.getByText(/^\d+ of \d+, needs 1 more$/)).toBeInTheDocument()
-    await expect(canvas.getByText(/^none of \d+ yet$/)).toBeInTheDocument()
+    await expect(canvas.getByText(/^0 of \d+, nobody yet$/)).toBeInTheDocument()
     await expect(canvas.getByText('Still open: Middle, Libero')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Jan de Vries, substitute — Maybe/ })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Femke Dekker, substitute — Going/ })).toBeInTheDocument()
@@ -142,7 +142,7 @@ export const Shells: Story = {
 
     await expect(region('Nobody yet').getByText('Nobody has answered yet.')).toBeInTheDocument()
 
-    await expect(region('A position nobody plays').getByText(/^none of \d+ yet$/)).toBeInTheDocument()
+    await expect(region('A position nobody plays').getByText(/^0 of \d+, nobody yet$/)).toBeInTheDocument()
     await expect(
       region('A position nobody plays').getByRole('button', { name: /Nina Hendriks — Can't/ }),
     ).toBeInTheDocument()

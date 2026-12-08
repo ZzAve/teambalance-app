@@ -31,7 +31,7 @@
       "nothingElse": "Nothing else coming up.",
       "noneYet": "No events yet.",
       "noneUpcoming": "No upcoming events.",
-      "noneForType": "No events for this type.",
+      "noneForType": "No events of the chosen type. Clear the filter to see everything.",
       "nothingToAnswer": "Nothing needs your answer.",
       "noneShort": "No events are short of players.",
       "noneMatch": "No events match these filters.",
@@ -158,10 +158,10 @@
       "covered": "covered"
     },
     "count": {
-      "none": "none of {{required}} yet",
+      "none": "0 of {{required}}, nobody yet",
       "short": "{{attending}} of {{required}}, needs {{count}} more",
       "full": "{{attending}} of {{required}}",
-      "extra": "{{required}} of {{required}} + {{count}} extra"
+      "extra": "{{required}} of {{required}}, plus {{count}} extra"
     },
     "stillOpen": "Still open: {{positions}}",
     "positionsOpen": "{{count}} positions still open",
@@ -500,7 +500,7 @@
     }
   },
   "eventDetail": {
-    "loadFailed": "Couldn't load this event",
+    "loadFailed": "Couldn't load this event.",
     "loadFailedHint": "Something went wrong on our end. Give it another try.",
     "back": "Back to events",
     "notFound": "Event not found.",
@@ -727,7 +727,7 @@
     "backToEvents": "Back to events",
     "yourTeam": "Your team",
     "intro": "Subscribe to your team's events once and your phone's calendar stays in sync. Changes can take up to a day to appear on Google Calendar.",
-    "loadFailed": "Couldn't load your calendar links",
+    "loadFailed": "Couldn't load your calendar links.",
     "loadFailedHint": "Check your connection and try again.",
     "empty": "No calendar links yet.",
     "generate": "Generate link",
@@ -1217,7 +1217,7 @@
   "paymentAliases": {
     "heading": "Payment matching",
     "loading": "Loading payment matching",
-    "loadFailed": "Couldn't load your payment matching",
+    "loadFailed": "Couldn't load your payment matching.",
     "loadFailedHint": "Your other profile details are fine.",
     "intro": "Top-ups with the Top up button already count for you. Paid another way, like a bank transfer or a shared account? Add how the payment shows up.",
     "nameLabel": "Name on the payment",

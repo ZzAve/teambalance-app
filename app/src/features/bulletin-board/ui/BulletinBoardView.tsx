@@ -137,7 +137,7 @@ function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => vo
         <button
           type="button"
           aria-label={t('bulletin.postActions')}
-          className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg hover:bg-accent"
+          className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg hover:bg-foreground/5"
         >
           ⋯
         </button>

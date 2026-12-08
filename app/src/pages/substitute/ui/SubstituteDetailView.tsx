@@ -30,6 +30,8 @@ interface SubstituteDetailViewProps {
   isSaving?: boolean
   /** A refusal surfaced by the container (e.g. the name or number is taken), shown in the Admin group. */
   errorMessage?: string
+  /** The last edit saved; shown as "Saved" until the next edit starts. */
+  saved?: boolean
   /** How many Events the Substitute is on, once fetched for the open remove dialog. */
   eventCount?: number
   eventCountFailed?: boolean
@@ -51,6 +53,7 @@ export function SubstituteDetailView({
   canManage,
   isSaving = false,
   errorMessage,
+  saved = false,
   eventCount,
   eventCountFailed = false,
   onRemoveDialogChange,
@@ -129,7 +132,13 @@ export function SubstituteDetailView({
             </div>
           ) : (
             <section>
-              <SectionLabel as="h3" className="mb-2 px-1 text-small">{t('memberDetail.adminGroup')}</SectionLabel>
+              <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+                <SectionLabel as="h3" className="text-small">{t('memberDetail.adminGroup')}</SectionLabel>
+                {/* Each field saves on its own, so say so: the inline status team settings uses, announced politely. */}
+                <p role="status" className="text-small text-muted-foreground">
+                  {saved && !editing && !isSaving ? t('substituteDetail.saved') : ''}
+                </p>
+              </div>
               {errorMessage && (
                 <p role="alert" className="mb-2 rounded-md bg-red/10 px-3 py-2 text-small text-red-ink">
                   {errorMessage}

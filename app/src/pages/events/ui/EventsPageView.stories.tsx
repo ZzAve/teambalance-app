@@ -312,7 +312,7 @@ export const Data: Story = {
     await expect(canvas.getByText('Next up')).toBeInTheDocument()
     await expect(canvas.getAllByText('Training — Court 2')).toHaveLength(1)
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'false')
-    await expect(canvas.getAllByRole('button', { name: /Show lineup/ })).toHaveLength(4)
+    await expect(canvas.getAllByRole('button', { name: /show lineup/i })).toHaveLength(4)
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Mark me going for 2 trainings' })).not.toBeInTheDocument()
@@ -461,7 +461,7 @@ async function interactions(
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await userEvent.click(within(canvas.getByRole('region', { name: 'Filters' })).getByRole('switch', { name: 'Keep panels open' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
-    await expect(canvas.getAllByRole('button', { name: /Hide lineup/ })).toHaveLength(4)
+    await expect(canvas.getAllByRole('button', { name: /Hide (answer options and )?lineup/ })).toHaveLength(4)
     await expect(within(canvas.getByRole('region', { name: 'Next up' })).getByText('Lineup')).toBeInTheDocument()
 
     // The hero's lineup comes first in the DOM, so the match card's chip is the second.
@@ -471,8 +471,8 @@ async function interactions(
     await userEvent.click(sheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespondFor).toHaveBeenCalledWith('evt-match', 'u-4', 'ABSENT')
 
-    const change = canvas.getAllByRole('button', { name: /Change your answer/ })[0]
-    await userEvent.click(change)
+    // `Keep panels open` is on, so the first card's panel already shows its answer options.
+    const change = canvas.getAllByRole('button', { name: /Hide answer options and lineup/ })[0]
     // The hero offers Maybe too, so the pick is scoped to the panel this trigger controls.
     const options = within(document.getElementById(change.getAttribute('aria-controls')!)!)
     await userEvent.click(options.getByRole('button', { name: 'Maybe' }))
@@ -500,8 +500,10 @@ async function interactions(
 
     const card = (title: string) => within(canvas.getByText(title).closest<HTMLElement>('[data-event-card]')!)
     const answerGoing = async (title: string) => {
-      await userEvent.click(card(title).getByRole('button', { name: /Change your answer/ }))
-      const controls = card(title).getByRole('button', { name: /^Respond/ }).getAttribute('aria-controls')!
+      const trigger = card(title).getByRole('button', { name: /^Respond/ })
+      // `Keep panels open` may already hold this card open; a click would close it.
+      if (trigger.getAttribute('aria-expanded') !== 'true') await userEvent.click(trigger)
+      const controls = trigger.getAttribute('aria-controls')!
       await userEvent.click(within(document.getElementById(controls)!).getByRole('button', { name: 'Going' }))
     }
     const filters = () => within(canvas.getByRole('region', { name: 'Filters' }))

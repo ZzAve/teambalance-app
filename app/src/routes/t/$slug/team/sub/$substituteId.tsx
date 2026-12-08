@@ -62,6 +62,7 @@ function SubstituteDetailPage() {
       canManage={isAdmin}
       isSaving={updateSubstitute.isPending || deleteSubstitute.isPending}
       errorMessage={errorMessage}
+      saved={updateSubstitute.isSuccess}
       eventCount={countWanted ? eventCount : undefined}
       eventCountFailed={eventCountFailed}
       onRemoveDialogChange={setCountWanted}

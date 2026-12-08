@@ -28,10 +28,11 @@ const REDUCED_MOTION_STEP_MS = 700
 const SETTLE_MS = 400
 const PODIUM_STEP_HEIGHTS = [52, 36, 24] as const
 const RANK_TOKENS = ['--color-rank-1', '--color-rank-2', '--color-rank-3'] as const
-/** The entrance (global.css .toppers-enter) is over by then: the trophy lands at 940ms. */
-const ENTRANCE_MS = 1000
-const ENTRANCE_COUNT_MS = 600
-const ENTRANCE_COUNT_DELAYS = [340, 250, 160] as const
+/** The entrance (global.css .toppers-enter) is over by then: the trophy lands at 600ms, the 8th row at 620ms. */
+const ENTRANCE_MS = 650
+/** Each podium amount counts while its face rises (rise delays 220/160/100ms) and ends with the entrance. */
+const ENTRANCE_COUNT_MS = 400
+const ENTRANCE_COUNT_DELAYS = [220, 160, 100] as const
 const TICK_MS = 250
 const ENTRANCE_ROW_CAP = 8
 

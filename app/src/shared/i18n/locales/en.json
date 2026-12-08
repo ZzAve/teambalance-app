@@ -133,7 +133,9 @@
   },
   "answerRow": {
     "change": "Change your answer",
-    "hide": "Hide answer options"
+    "hide": "Hide answer options",
+    "changeOrShow": "Change your answer or show {{noun}}",
+    "hideWith": "Hide answer options and {{noun}}"
   },
   "myAnswer": {
     "setBy": "{{name}} said {{status}}",
@@ -1370,7 +1372,8 @@
   "substituteDetail": {
     "fallbackTitle": "Substitute",
     "notOnList": "This substitute is not on the list.",
-    "subline": "{{position}} · Substitute"
+    "subline": "{{position}} · Substitute",
+    "saved": "Saved"
   },
   "teamSettingsHub": {
     "seasonSetup": "Season setup",

@@ -138,11 +138,12 @@ const SOCIAL = makeEvent({
 const EVERY_ROSTER_STATE = [MISSING_A_POSITION, SPOTS_OPEN, LINEUP_SET, HEADCOUNT_SHORT, SOCIAL]
 
 /**
- * An open card's roster trigger. Matched unanchored and by both wordings on purpose: the accessible
- * name is the readiness badge *plus* the sr-only verb ("Missing a position Hide lineup"), so it
- * never starts with `Hide`, and a social says `who's coming` where a tracked event says `lineup`.
+ * An open card's disclosure. Matched unanchored and by both wordings on purpose: the accessible name
+ * is the answer and the readiness badge *plus* the sr-only verb ("Respond Missing a position Hide
+ * answer options and lineup"), so it never starts with `Hide`, and a social says `who's coming`
+ * where a tracked event says `lineup`.
  */
-const OPEN_PANEL = /Hide (lineup|who's coming)/
+const OPEN_PANEL = /Hide answer options and (lineup|who's coming)/
 
 interface ListWithPanelsProps {
   events: Event[]
@@ -260,7 +261,7 @@ export const Shells: Story = {
     await expect(everyPanelOpen.getAllByRole('button', { name: /Uwe Hofman — Not responded/ })).toHaveLength(5)
 
     const bigSquad = region('A big squad is capped')
-    const card = within(bigSquad.getByText('Club Night').closest('.card-enter') as HTMLElement)
+    const card = within(bigSquad.getByText('Club Night').closest('[data-event-card]') as HTMLElement)
     await expect(card.getByRole('button', { name: /Member 02 —/ })).toBeInTheDocument()
     await expect(card.queryByRole('button', { name: /Member 16 —/ })).not.toBeInTheDocument()
     await expect(bigSquad.getByRole('button', { name: /Sanne Bakker/ })).toBeInTheDocument()
@@ -289,7 +290,7 @@ export const Interactions: Story = {
 
     const answerFrom = region('Answer from a card')
     const criticalCard = within(
-      answerFrom.getByText('League Match vs Smash United').closest('.card-enter') as HTMLElement,
+      answerFrom.getByText('League Match vs Smash United').closest('[data-event-card]') as HTMLElement,
     )
     await userEvent.click(criticalCard.getAllByRole('button', { name: /Sanne Bakker/ })[0])
     await userEvent.click(within(document.body).getByRole('button', { name: "Can't" }))
@@ -298,7 +299,7 @@ export const Interactions: Story = {
     const keepOpen = region('Keep open')
     const openPanels = () => keepOpen.queryAllByRole('button', { name: OPEN_PANEL })
 
-    await userEvent.click(keepOpen.getAllByRole('button', { name: /Show lineup/ })[0])
+    await userEvent.click(keepOpen.getAllByRole('button', { name: /show lineup/ })[0])
     await expect(openPanels()).toHaveLength(1)
 
     await userEvent.click(keepOpen.getByRole('switch', { name: 'Keep panels open' }))
@@ -310,7 +311,7 @@ export const Interactions: Story = {
     await expect(openPanels()).toHaveLength(0)
 
     const bigSquad = region('Big squad')
-    const clubNight = within(bigSquad.getByText('Club Night').closest('.card-enter') as HTMLElement)
+    const clubNight = within(bigSquad.getByText('Club Night').closest('[data-event-card]') as HTMLElement)
     await userEvent.click(clubNight.getByRole('button', { name: /^Show \d+ more in / }))
     await expect(clubNight.getByRole('button', { name: /Member 16 —/ })).toBeInTheDocument()
     await expect(clubNight.getByRole('button', { name: /Member 17 — Not responded/ })).toBeInTheDocument()

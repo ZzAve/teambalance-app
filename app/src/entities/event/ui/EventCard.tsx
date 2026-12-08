@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { formatLocale } from '@shared/i18n/i18n'
 import { AlignLeft, Clock, MapPin } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Card } from '@shared/ui/card'
 import { InfoRow } from '@shared/ui/InfoRow'
 import type { Event } from '@shared/api/events'
@@ -14,6 +14,11 @@ import { useTeamRoutes } from '@shared/lib/team-routes'
 import { EventAnswerRow } from './EventAnswerRow'
 
 type AttendanceState = Event['myState']
+
+// The cards' entrance plays once per page load: only the cards of the list's first data render get
+// it, not the ones that mount later (back from an event, a filter change). Every card of one render
+// reads this before any of their effects sets it. Reduced motion turns the animation off in global.css.
+let listHasEntered = false
 
 interface EventCardProps {
   event: Event
@@ -48,6 +53,10 @@ export function EventCard({
   const { t, i18n } = useTranslation()
   const date = new Date(event.startTime)
   const label = relativeEventLabel(event.startTime, now)
+  const [enter] = useState(() => !listHasEntered)
+  useEffect(() => {
+    listHasEntered = true
+  }, [])
 
   return (
     // Stretched-link pattern: the card itself is not an anchor. The title <Link> carries an
@@ -55,8 +64,8 @@ export function EventCard({
     // sit above it as siblings rather than nested inside an <a>.
     <Card
       data-event-card=""
-      style={{ animationDelay: `${index * 60}ms`, '--transition-name': `event-${event.id}` } as CSSProperties}
-      className="card-enter card-shadow relative p-4 transition-[box-shadow] hover:card-shadow-hover motion-reduce:transition-none"
+      style={{ animationDelay: enter ? `${index * 60}ms` : undefined, '--transition-name': `event-${event.id}` } as CSSProperties}
+      className={`${enter ? 'card-enter ' : ''}card-shadow relative p-4 transition-[box-shadow] hover:card-shadow-hover motion-reduce:transition-none`}
     >
       <div className="flex gap-3.5">
         <EventDateChit date={date} type={event.eventType} />
@@ -69,7 +78,7 @@ export function EventCard({
 
           <Link
             to={routes.event(event.id)}
-            className="font-display mt-1 block text-lead font-medium leading-tight after:absolute after:inset-0"
+            className="mt-1 block text-lead font-semibold leading-tight after:absolute after:inset-0"
           >
             {event.title}
           </Link>

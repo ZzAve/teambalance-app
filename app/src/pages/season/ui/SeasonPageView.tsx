@@ -18,9 +18,9 @@ interface SeasonPageViewProps {
 }
 
 const CELL: Record<LineupState, string> = {
-  ATTENDING: 'bg-green text-white',
-  MAYBE: 'bg-gold text-foreground',
-  ABSENT: 'bg-red text-white',
+  ATTENDING: 'bg-green-dark text-white',
+  MAYBE: 'bg-gold text-gold-foreground',
+  ABSENT: 'bg-red-dark text-white',
   NOT_RESPONDED: 'border border-border',
 }
 // A mark besides the colour, so the state does not rest on colour alone (WCAG 1.4.1); the calendar links use the same three.

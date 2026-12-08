@@ -48,19 +48,19 @@ export const STATE_CHIPS: { state: AttendanceState; label: string; active: strin
   {
     state: 'ATTENDING',
     get label() { return ATTENDANCE_WORDS.ATTENDING.word },
-    active: 'bg-green border-green text-white',
+    active: 'bg-green-dark border-green-dark text-white',
     inactive: 'border-green/40 text-green-ink',
   },
   {
     state: 'MAYBE',
     get label() { return ATTENDANCE_WORDS.MAYBE.word },
-    active: 'bg-gold border-gold text-white',
+    active: 'bg-gold border-gold text-gold-foreground',
     inactive: 'border-gold/40 text-gold-ink',
   },
   {
     state: 'ABSENT',
     get label() { return ATTENDANCE_WORDS.ABSENT.word },
-    active: 'bg-red border-red text-white',
+    active: 'bg-red-dark border-red-dark text-white',
     inactive: 'border-red/40 text-red-ink',
   },
   {
@@ -82,19 +82,19 @@ export const TURNOUT_CHIPS: { bucket: TurnoutBucket; label: string; active: stri
   {
     bucket: 'missing-position',
     get label() { return i18n.t('filters.band.missing-position') },
-    active: 'bg-red border-red text-white',
+    active: 'bg-red-dark border-red-dark text-white',
     inactive: 'border-red/40 text-red-ink',
   },
   {
     bucket: 'spots-open',
     get label() { return i18n.t('filters.band.spots-open') },
-    active: 'bg-gold border-gold text-white',
+    active: 'bg-gold border-gold text-gold-foreground',
     inactive: 'border-gold/40 text-gold-ink',
   },
   {
     bucket: 'covered',
     get label() { return i18n.t('filters.band.covered') },
-    active: 'bg-green border-green text-white',
+    active: 'bg-green-dark border-green-dark text-white',
     inactive: 'border-green/40 text-green-ink',
   },
   {

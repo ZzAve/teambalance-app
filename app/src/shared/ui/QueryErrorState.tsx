@@ -54,11 +54,11 @@ export function QueryErrorState({
   }
   return (
     <div role="alert" className={cn('mt-10 flex flex-col items-center gap-4 text-center', className)}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red/10 text-red">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red/10 text-red-ink">
         <AlertTriangle size={22} />
       </div>
       <div>
-        <p className="font-display text-lead font-semibold">{title}</p>
+        <p className="text-lead font-semibold leading-tight">{title}</p>
         {description && <p className="mt-1 text-small text-muted-foreground">{description}</p>}
       </div>
       <div className="flex items-center gap-2">

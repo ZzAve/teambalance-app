@@ -63,6 +63,7 @@ export const Shells: Story = {
       items={{
         Member: <SubstituteDetailView {...args} canManage={false} substitute={{ ...JAN, position: undefined, shirtNumber: null as unknown as undefined }} />,
         'Name taken': <SubstituteDetailView {...args} errorMessage="Sam Bakker is already on the list." />,
+        Saved: <SubstituteDetailView {...args} saved />,
         Loading: <SubstituteDetailView {...args} substitute={undefined} isLoading />,
         Error: <SubstituteDetailView {...args} substitute={undefined} isError />,
         'Not on the list': <SubstituteDetailView {...args} substitute={undefined} />,
@@ -76,6 +77,8 @@ export const Shells: Story = {
     await expect(region('Member').getByText('None')).toBeInTheDocument()
     await expect(region('Member').getByText('Unassigned · Substitute')).toBeInTheDocument()
     await expect(region('Name taken').getByRole('alert')).toHaveTextContent('Sam Bakker is already on the list.')
+    await expect(region('Saved').getByRole('status')).toHaveTextContent('Saved')
+    await expect(region('Name taken').getByRole('status')).toHaveTextContent('')
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByText(/couldn't load substitutes/i)).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))

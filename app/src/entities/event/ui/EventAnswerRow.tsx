@@ -16,25 +16,24 @@ interface EventAnswerRowProps {
   myState: AttendanceState
   /** An attendance write is in flight; the control is held and the badge shows a pending state. */
   pending?: boolean
-  /** Who set this answer, when that was not the viewer — it becomes the pill's subject (⑪). */
+  /** Who set this answer, when that was not the viewer — it becomes the status's subject (⑪). */
   setBy?: string | null
   onRespond: (state: AttendanceState) => void
-  /** Start the attendance panel expanded. Collapsed by default so a list of events stays a list. */
-  defaultAttnOpen?: boolean
   /**
-   * Start the roster panel expanded. Collapsed by default, and a *live* default: flipping the
-   * preference re-opens or re-closes the panel on every card at once (ADR-0030 §6).
+   * The member's `Keep open` preference (ADR-0030 §6): the panel rests open on every card with a
+   * roster panel. A *live* default: flipping it re-opens or re-closes the panel on every card at once.
    */
   defaultRosterOpen?: boolean
-  /** What the roster disclosure opens onto, or nothing at all when omitted. */
+  /** What the panel shows under the answer options, or nothing at all when omitted. */
   rosterPanel?: ReactNode | null
 }
 
-const PILL_TONE: Record<MyAnswer['tone'], { className: string; Icon?: ComponentType<{ size?: number; className?: string }> }> = {
-  attending: { className: 'bg-green/10 text-green-ink font-semibold', Icon: Check },
-  maybe: { className: 'bg-gold/20 text-gold-ink font-semibold', Icon: HelpCircle },
-  absent: { className: 'bg-red/10 text-red-ink font-semibold', Icon: X },
-  prompt: { className: 'bg-foreground text-background font-bold' },
+// The viewer's answer is toned text, not a second pill: the readiness badge is the row's one chip.
+const STATUS_TONE: Record<MyAnswer['tone'], { className: string; Icon?: ComponentType<{ size?: number; className?: string }> }> = {
+  attending: { className: 'text-green-ink font-semibold', Icon: Check },
+  maybe: { className: 'text-gold-ink font-semibold', Icon: HelpCircle },
+  absent: { className: 'text-red-ink font-semibold', Icon: X },
+  prompt: { className: 'text-foreground font-bold' },
 }
 
 // `label` is a getter so it is read in the current language at render, not frozen at module load.
@@ -44,17 +43,13 @@ const OPTIONS: { value: AttendanceState; readonly label: string; active: string;
   { value: 'ABSENT', get label() { return ATTENDANCE_WORDS.ABSENT.word }, active: 'bg-red-dark text-white border-red-dark', inactive: 'border-red/30 text-red-ink' },
 ]
 
-// Shared trigger chrome: lifted above the card link's stretched overlay (relative z-10) so a tap opens
-// its panel instead of navigating, and `min-h-11` gives it a real 44px thumb target (#324) — the
-// height sits on the button, so the pill inside keeps its size and the padding above it is tappable.
-const TRIGGER =
-  'relative z-10 flex min-h-11 items-center gap-1.5 rounded-full ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-
 /**
- * Both may be open at once, and the attendance panel is always rendered *first in the DOM* so it sits
- * above the roster panel whichever order they were opened in (①): the answer control has one stable
- * home, and DOM order == visual order == focus order keeps that accessible. Picking an answer collapses
- * the attendance panel (④) — its job is done — while the roster panel, if open, stays put.
+ * One status row — the viewer's answer and the roster verdict — and one disclosure for the whole row.
+ * The panel holds the answer options first and the roster panel under them, so the answer control has
+ * one stable home (①). Picking an answer returns the panel to the member's preference (④): closed,
+ * unless `Keep open` holds it open, in which case the roster stays in view to show the new answer.
+ * The row is lifted above the card link's stretched overlay (relative z-10) so a tap opens the panel
+ * instead of navigating, and `min-h-11` gives it a 44px thumb target across the full width (#324).
  */
 export function EventAnswerRow({
   roster,
@@ -62,111 +57,85 @@ export function EventAnswerRow({
   pending = false,
   setBy = null,
   onRespond,
-  defaultAttnOpen = false,
   defaultRosterOpen = false,
   rosterPanel,
 }: EventAnswerRowProps) {
-  const [attnOpen, setAttnOpen] = useState(defaultAttnOpen)
-  const [rosterOpen, setRosterOpen] = useState(defaultRosterOpen)
+  const rosterExpandable = rosterPanel != null
+  const resting = defaultRosterOpen && rosterExpandable
+  const [open, setOpen] = useState(resting)
   // `Keep open` is a preference, not merely an initial value: when it flips, follow it — a member
   // switching it on expects every card to open now, not on their next visit. Adjusted during render
   // rather than in an effect (the React-recommended shape for "reset state when a prop changes"), and
   // only on an actual change, so a panel this member collapsed by hand stays collapsed.
-  const [appliedDefault, setAppliedDefault] = useState(defaultRosterOpen)
-  if (appliedDefault !== defaultRosterOpen) {
-    setAppliedDefault(defaultRosterOpen)
-    setRosterOpen(defaultRosterOpen)
+  const [appliedResting, setAppliedResting] = useState(resting)
+  if (appliedResting !== resting) {
+    setAppliedResting(resting)
+    setOpen(resting)
   }
-  const attnId = useId()
-  const rosterId = useId()
+  const panelId = useId()
   const answer = myAnswer(myState, setBy)
-  const { className: pillClass, Icon } = PILL_TONE[answer.tone]
-  const rosterExpandable = rosterPanel != null
+  const { className: statusClass, Icon } = STATUS_TONE[answer.tone]
   const { t } = useTranslation()
   const noun = panelNoun(roster)
+  const srLabel = open
+    ? rosterExpandable ? t('answerRow.hideWith', { noun }) : t('answerRow.hide')
+    : rosterExpandable ? t('answerRow.changeOrShow', { noun }) : t('answerRow.change')
 
   const pick = (state: AttendanceState) => {
     onRespond(state)
-    setAttnOpen(false)
+    setOpen(resting)
   }
 
   return (
     <>
-      <div className="relative z-10 flex w-full items-center gap-2">
-        <button
-          type="button"
-          aria-expanded={attnOpen}
-          aria-controls={attnOpen ? attnId : undefined}
-          onClick={() => setAttnOpen((o) => !o)}
-          className={`${TRIGGER} min-w-0 pl-1 pr-1.5`}
-        >
-          <span className={`flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-caption ${pillClass}`}>
-            {answer.tone === 'prompt' ? (
-              <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-background" />
-            ) : (
-              Icon && <Icon size={13} className="shrink-0" />
-            )}
-            <span className="truncate">{answer.label}</span>
-          </span>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((o) => !o)}
+        className="relative z-10 flex min-h-11 w-full items-center gap-2 rounded-md px-1 text-left ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <span className={`flex min-w-0 items-center gap-1.5 text-caption ${statusClass}`}>
+          {answer.tone === 'prompt' ? (
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
+          ) : (
+            Icon && <Icon size={13} className="shrink-0" />
+          )}
+          <span className="truncate">{answer.label}</span>
+        </span>
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          <ReadinessBadge roster={roster} pending={pending} />
           <ChevronDown
-            size={14}
+            size={16}
             aria-hidden
-            className={`shrink-0 text-muted-foreground transition-transform duration-200 ${attnOpen ? 'rotate-180' : ''}`}
+            className={`text-muted-foreground transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           />
-          <span className="sr-only">{attnOpen ? t('answerRow.hide') : t('answerRow.change')}</span>
-        </button>
+        </span>
+        <span className="sr-only">{srLabel}</span>
+      </button>
 
-        {rosterExpandable ? (
-          <button
-            type="button"
-            aria-expanded={rosterOpen}
-            aria-controls={rosterOpen ? rosterId : undefined}
-            onClick={() => setRosterOpen((o) => !o)}
-            className={`${TRIGGER} ml-auto shrink-0 pl-1.5 pr-1`}
-          >
-            <ReadinessBadge roster={roster} pending={pending} />
-            <ChevronDown
-              size={14}
-              aria-hidden
-              className={`text-muted-foreground transition-transform duration-200 ${rosterOpen ? 'rotate-180' : ''}`}
-            />
-            <span className="sr-only">{rosterOpen ? t('hero.hide', { noun }) : t('hero.show', { noun })}</span>
-          </button>
-        ) : (
-          <span className="relative z-10 ml-auto flex min-h-11 shrink-0 items-center">
-            <ReadinessBadge roster={roster} pending={pending} />
-          </span>
-        )}
-      </div>
-
-      {/* Attendance panel — always FIRST in the DOM, so it sits above the roster panel when both are
-          open (①). Picking an option collapses it (④). */}
-      {attnOpen && (
-        <div id={attnId} className="relative z-10 mt-3 flex w-full gap-2 border-t border-dashed border-border pt-3">
-          {OPTIONS.map(({ value, label, active, inactive }) => {
-            const isActive = myState === value
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={isActive}
-                disabled={pending}
-                onClick={() => pick(value)}
-                className={`flex min-h-11 flex-1 items-center justify-center rounded-md border px-3 py-2 text-small font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? active : inactive} ${pending ? 'cursor-not-allowed opacity-60' : ''}`}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      {rosterExpandable && rosterOpen && (
-        <div id={rosterId} className="relative z-10 mt-3 w-full border-t border-dashed border-border pt-3">
-          {rosterPanel}
+      {open && (
+        <div id={panelId} className="relative z-10 mt-2 w-full border-t border-dashed border-border pt-3">
+          <div className="flex w-full gap-2">
+            {OPTIONS.map(({ value, label, active, inactive }) => {
+              const isActive = myState === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={isActive}
+                  disabled={pending}
+                  onClick={() => pick(value)}
+                  className={`flex min-h-11 flex-1 items-center justify-center rounded-md border px-3 py-2 text-small font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? active : inactive} ${pending ? 'cursor-not-allowed opacity-60' : ''}`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+          {rosterExpandable && <div className="mt-3 border-t border-dashed border-border pt-3">{rosterPanel}</div>}
         </div>
       )}
     </>
   )
 }
-

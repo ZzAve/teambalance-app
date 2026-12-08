@@ -328,7 +328,7 @@ function Stepper({ step }: { step: number }) {
             <span
               className={[
                 'flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold transition-all',
-                i < step ? 'bg-green text-white' : i === step ? 'bg-blue text-white' : 'bg-muted text-muted-foreground',
+                i < step ? 'bg-green-dark text-white' : i === step ? 'bg-blue text-white' : 'bg-muted text-muted-foreground',
               ].join(' ')}
             >
               {i < step ? <Check size={13} /> : i + 1}

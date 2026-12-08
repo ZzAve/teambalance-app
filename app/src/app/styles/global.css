@@ -22,6 +22,9 @@
      (widgets/next-event-hero). Inline, so `text-hero-ink/90` is a colour-mix over the variable itself
      rather than over a :root value where --hero-ink is not defined. */
   --color-hero-ink: var(--hero-ink);
+  /* What the hero's tints mix in: black under white ink, white under dark ink, so a tint only ever
+     raises the ink's contrast. */
+  --color-hero-wash: var(--hero-wash);
 }
 
 /* ── Colour theme — NOT `inline`, and that is the whole trick behind dark mode (F11, #159) ──
@@ -111,6 +114,8 @@
      under the 4.5:1 floor for the 11–13px text it labels. 45% clears it on every light surface it
      sits on: background 4.71, muted/accent/secondary 4.64, card 5.0, popover 5.09. */
   --color-muted-foreground: hsl(215.4 16.3% 45%);
+  /* Skeleton blocks. Muted in light; the `.dark` value is lifted, since muted is near the dark card. */
+  --color-skeleton: var(--color-muted);
   --color-accent: hsl(210 40% 96.1%);
   --color-accent-foreground: hsl(222.2 47.4% 11.2%);
   --color-popover: hsl(0 0% 100%);
@@ -277,6 +282,8 @@
   --color-secondary-foreground: #EDE9E1;
   --color-muted: #22201A;
   --color-muted-foreground: #A8A198;
+  /* #22201A muted is 1.06:1 on the dark card, so a skeleton barely showed; this is 1.4:1 there. */
+  --color-skeleton: #37332C;
   --color-accent: #2A2721;
   --color-accent-foreground: #EDE9E1;
   --color-popover: #1D1B17;
@@ -592,7 +599,7 @@ main {
 }
 
 /* Toppers in the money pool (widgets/money-pool/ui/ToppersView). `.toppers-enter` is on the card for
-   about 1s after it first scrolls into view (the entrance itself is over at about 620ms): the podium steps grow 3rd, 2nd, 1st, faces and amounts
+   650ms after it first scrolls into view (the entrance itself is over at 620ms): the podium steps grow 3rd, 2nd, 1st, faces and amounts
    rise, the trophy lands last and the list rows rise one after another. Removing the class mid-way
    shows the final state at once. The rise uses `translate`, not `transform`, because the list rows
    are placed by an inline translateY. `.toppers-pending` holds the same elements at the entrance's

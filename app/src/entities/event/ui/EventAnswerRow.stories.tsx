@@ -38,8 +38,9 @@ export const Data: Story = {
     await expect(canvas.getByText('1 spot open')).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: /^Going$/ })).not.toBeInTheDocument()
     await expect(canvas.queryByText(PANEL_TEXT)).not.toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /Change your answer/ })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: /Show lineup/ })).toBeInTheDocument()
+    // One disclosure for the whole row.
+    await expect(canvas.getAllByRole('button')).toHaveLength(1)
+    await expect(canvas.getByRole('button', { name: /Change your answer or show lineup/ })).toBeInTheDocument()
   },
 }
 
@@ -86,12 +87,7 @@ export const Shells: Story = {
         ),
         Pending: (
           <div className={CARD}>
-            <EventAnswerRow {...args} defaultAttnOpen myState="ATTENDING" pending />
-          </div>
-        ),
-        'Both panels open': (
-          <div className={CARD}>
-            <EventAnswerRow {...args} defaultAttnOpen defaultRosterOpen />
+            <EventAnswerRow {...args} defaultRosterOpen myState="ATTENDING" pending />
           </div>
         ),
         'Social expands': (
@@ -121,26 +117,26 @@ export const Shells: Story = {
 
     await expect(region('Long name').getByText(/said you're in/)).toBeInTheDocument()
     await expect(
-      region('Long name').getByRole('button', { name: /Show lineup/ }),
+      region('Long name').getByRole('button', { name: /show lineup/ }),
     ).toBeInTheDocument()
 
     await expect(region('Headcount fallback — off').getByText('8 going')).toBeInTheDocument()
     await expect(
-      region('Headcount fallback — off').queryByRole('button', { name: /Show lineup/ }),
+      region('Headcount fallback — off').queryByRole('button', { name: /show lineup/ }),
     ).not.toBeInTheDocument()
 
     await expect(region('Headcount fallback — tally only').getByText('5 going')).toBeInTheDocument()
 
     await expect(region('Roster expanded by default').getByText(PANEL_TEXT)).toBeInTheDocument()
     await expect(
-      region('Roster expanded by default').getByRole('button', { name: /Hide lineup/ }),
+      region('Roster expanded by default').getByRole('button', { name: /Hide answer options and lineup/ }),
     ).toBeInTheDocument()
 
     await expect(region('Pending').getByText('1 spot open')).toHaveAttribute('aria-busy', 'true')
     await expect(region('Pending').getByRole('button', { name: /^Going$/ })).toBeDisabled()
 
-    const going = region('Both panels open').getByRole('button', { name: /^Going$/ })
-    const positions = region('Both panels open').getByText(PANEL_TEXT)
+    const going = region('Roster expanded by default').getByRole('button', { name: /^Going$/ })
+    const positions = region('Roster expanded by default').getByText(PANEL_TEXT)
     await expect(going).toBeInTheDocument()
     await expect(positions).toBeInTheDocument()
     await expect(going.getBoundingClientRect().top).toBeLessThan(positions.getBoundingClientRect().top)
@@ -174,11 +170,6 @@ export const Interactions: Story = {
             <EventAnswerRow {...args} onRespond={fn()} />
           </div>
         ),
-        'Roster trigger': (
-          <div className={CARD}>
-            <EventAnswerRow {...args} onRespond={fn()} />
-          </div>
-        ),
         'Unnamed teammate': (
           <div className={CARD}>
             <EventAnswerRow {...args} myState="ATTENDING" setBy="a teammate" />
@@ -191,10 +182,11 @@ export const Interactions: Story = {
         ),
         'Answer reported': (
           <div className={CARD}>
-            <EventAnswerRow {...args} defaultAttnOpen myState="ATTENDING" />
+            <EventAnswerRow {...args} defaultRosterOpen myState="ATTENDING" />
           </div>
         ),
-        'Collapse on pick': <CollapseOnPickHarness {...args} defaultAttnOpen defaultRosterOpen />,
+        'Collapse on pick': <CollapseOnPickHarness {...args} />,
+        'Kept open on pick': <CollapseOnPickHarness {...args} defaultRosterOpen />,
         'Headcount off answer': (
           <div className={CARD}>
             <EventAnswerRow
@@ -236,11 +228,7 @@ export const Interactions: Story = {
 
     await userEvent.click(region('Attendance trigger').getByRole('button', { name: /Change your answer/ }))
     await expect(region('Attendance trigger').getByRole('button', { name: /^Going$/ })).toBeInTheDocument()
-    await expect(region('Attendance trigger').queryByText(PANEL_TEXT)).not.toBeInTheDocument()
-
-    await userEvent.click(region('Roster trigger').getByRole('button', { name: /Show lineup/ }))
-    await expect(region('Roster trigger').getByText(PANEL_TEXT)).toBeInTheDocument()
-    await expect(region('Roster trigger').queryByRole('button', { name: /^Going$/ })).not.toBeInTheDocument()
+    await expect(region('Attendance trigger').getByText(PANEL_TEXT)).toBeInTheDocument()
 
     await expect(
       region('Unnamed teammate').getByText("a teammate said you're in"),
@@ -256,27 +244,34 @@ export const Interactions: Story = {
     await expect(args.onRespond).toHaveBeenLastCalledWith('MAYBE')
 
     await expect(region('Collapse on pick').getByText('Respond')).toBeInTheDocument()
+    await userEvent.click(region('Collapse on pick').getByRole('button', { name: /Change your answer/ }))
     await userEvent.click(region('Collapse on pick').getByRole('button', { name: /^Going$/ }))
     await expect(region('Collapse on pick').queryByRole('button', { name: /^Going$/ })).not.toBeInTheDocument()
+    await expect(region('Collapse on pick').queryByText(PANEL_TEXT)).not.toBeInTheDocument()
     await expect(region('Collapse on pick').getByText("You're in")).toBeInTheDocument()
-    await expect(region('Collapse on pick').getByText(PANEL_TEXT)).toBeInTheDocument()
     await expect(args.onRespond).toHaveBeenLastCalledWith('ATTENDING')
+
+    // `Keep open` holds the panel open through a pick, so the lineup shows the new answer.
+    await userEvent.click(region('Kept open on pick').getByRole('button', { name: /^Maybe$/ }))
+    await expect(region('Kept open on pick').getByRole('button', { name: /^Maybe$/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(region('Kept open on pick').getByText(PANEL_TEXT)).toBeInTheDocument()
+    await expect(args.onRespond).toHaveBeenLastCalledWith('MAYBE')
 
     await userEvent.click(region('Headcount off answer').getByRole('button', { name: /Change your answer/ }))
     await expect(region('Headcount off answer').getByRole('button', { name: /^Going$/ })).toBeInTheDocument()
 
-    await userEvent.click(region('Headcount tally answer').getByRole('button', { name: /Show lineup/ }))
+    await userEvent.click(region('Headcount tally answer').getByRole('button', { name: /show lineup/ }))
     await expect(region('Headcount tally answer').getByText(PANEL_TEXT)).toBeInTheDocument()
 
     await expect(region('Roster collapsed').queryByText(PANEL_TEXT)).not.toBeInTheDocument()
     await expect(
-      region('Roster collapsed').getByRole('button', { name: /Show lineup/ }),
+      region('Roster collapsed').getByRole('button', { name: /show lineup/ }),
     ).toBeInTheDocument()
 
-    await userEvent.click(region('Roster expanded — collapse').getByRole('button', { name: /Hide lineup/ }))
+    await userEvent.click(region('Roster expanded — collapse').getByRole('button', { name: /Hide answer options and lineup/ }))
     await expect(region('Roster expanded — collapse').queryByText(PANEL_TEXT)).not.toBeInTheDocument()
 
     await expect(region('No panel').getByText('8 going')).toBeInTheDocument()
-    await expect(region('No panel').queryByRole('button', { name: /Show/ })).not.toBeInTheDocument()
+    await expect(region('No panel').queryByRole('button', { name: /show/i })).not.toBeInTheDocument()
   },
 }

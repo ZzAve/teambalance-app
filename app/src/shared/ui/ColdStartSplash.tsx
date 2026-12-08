@@ -68,7 +68,7 @@ function StepIndicator({ elapsedMs }: { elapsedMs: number }) {
                   ? 'text-muted-foreground'
                   : isActive
                     ? 'font-semibold text-foreground'
-                    : 'text-muted-foreground/50'
+                    : 'text-muted-foreground'
               }
             >
               {t(step)}

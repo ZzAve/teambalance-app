@@ -228,6 +228,7 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
                     {t('money.toppers.replay')}
                   </Button>
                 )}
+                <span className="text-small font-semibold tabular-nums">{nowLabel}</span>
                 <span aria-hidden="true" className="ml-auto pr-2 text-caption text-muted-foreground">{t('money.toppers.totalToppedUp')}</span>
               </div>
             )}

@@ -169,7 +169,7 @@ export function NextEventHeroView({
           three are equal and a notch brighter than once an answer exists, so an open question reads
           as open (ADR-0041, amended 2026-12-08). min-h-11 holds the 44px touch target (F7); px-2 keeps
           three labels off the edge at 360px. */}
-      <div className="relative z-10 mt-3.5 flex gap-2">
+      <div className="relative z-10 mt-3.5 flex gap-1.5 min-[360px]:gap-2">
         {ANSWERS.map(({ state, Icon, ink }) => {
           const chosen = myState === state
           return (
@@ -180,12 +180,12 @@ export function NextEventHeroView({
               onClick={() => onRespond(state)}
               style={chosen ? { color: ink } : undefined}
               className={[
-                'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2.5 text-small font-bold transition-[background-color,color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-ink',
+                'flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1.5 py-2.5 min-[360px]:px-2 text-small font-bold transition-[background-color,color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-ink',
                 chosen ? 'bg-white' : answered ? 'bg-hero-wash/12 text-hero-ink' : 'bg-hero-wash/20 text-hero-ink',
                 isSaving ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
               ].join(' ')}
             >
-              <Icon size={16} />
+              <span className="shrink-0 max-[359px]:hidden"><Icon size={16} /></span>
               {ATTENDANCE_WORDS[state].word}
             </button>
           )

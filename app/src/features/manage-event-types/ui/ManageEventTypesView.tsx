@@ -309,7 +309,7 @@ function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: 
             </label>
             <select
               id="migrate-to"
-              className="rounded-md border border-input bg-transparent px-3 py-2 text-small"
+              className="min-h-11 rounded-md border border-input bg-transparent px-3 py-2 text-field md:text-small"
               value={migrateTo}
               onChange={(e) => setMigrateTo(e.target.value)}
             >

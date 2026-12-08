@@ -80,7 +80,7 @@ export const Shells: Story = {
     ).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load event types. Please try again."),
+      region('Error').getByText("Couldn't load event types."),
     ).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()

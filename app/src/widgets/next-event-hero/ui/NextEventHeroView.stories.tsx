@@ -105,8 +105,11 @@ export const Data: Story = {
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
     await expect(canvas.getByText('2d')).toBeInTheDocument()
     await expect(canvas.getByText(/10 going · you haven't responded/)).toBeInTheDocument()
+    // Unanswered: three equal options, none drawn solid like a given answer (ADR-0041 amendment).
     for (const name of ['Going', 'Maybe', "Can't"]) {
-      await expect(canvas.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
+      const button = canvas.getByRole('button', { name })
+      await expect(button).toHaveAttribute('aria-pressed', 'false')
+      await expect(getComputedStyle(button).backgroundColor).not.toBe('rgb(255, 255, 255)')
     }
   },
 }

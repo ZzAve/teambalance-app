@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { i18n } from '@shared/i18n/i18n'
-import { attendLabel } from './attend-label'
+import { attendCount, attendLabel } from './attend-label'
 
 describe('attendLabel', () => {
   it('names the type when the batch is all one kind', () => {
@@ -20,6 +20,13 @@ describe('attendLabel', () => {
   })
 })
 
+describe('attendCount', () => {
+  it('is the label without the lead, so the bar says the lead once', () => {
+    expect(attendCount(3, 'Match')).toBe('3 matches')
+    expect(attendCount(1, 'Training')).toBe('1 training')
+  })
+})
+
 describe('attendLabel in Dutch', () => {
   afterEach(() => i18n.changeLanguage('en'))
 
@@ -27,5 +34,6 @@ describe('attendLabel in Dutch', () => {
     await i18n.changeLanguage('nl')
     expect(attendLabel(1, 'Training')).toBe('Meld me aanwezig voor 1 training')
     expect(attendLabel(3, 'Wedstrijd')).toBe('Meld me aanwezig voor 3× wedstrijd')
+    expect(attendCount(3, 'Wedstrijd')).toBe('3× wedstrijd')
   })
 })

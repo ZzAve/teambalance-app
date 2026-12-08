@@ -1,4 +1,4 @@
-/** Every hero text is small somewhere (13px meta, 12px tag), so all of it must clear the 4.5:1 floor. */
+/** Shared by the Next Up hero and the event date chit. Every hero text is small somewhere (13px meta, 12px tag), so all of it must clear the 4.5:1 floor. */
 const MIN_CONTRAST = 4.5
 const WHITE = '#FFFFFF'
 const DARK_INK = '#1D1B17'
@@ -55,4 +55,16 @@ export function heroColors(color: string | undefined): HeroColors {
     return { ink: WHITE, wash: '#000000', from: dark, to: darken(dark, 0.2) }
   }
   return { ink: DARK_INK, wash: WHITE, from: base, to: darken(base, 0.1) }
+}
+
+/** The share of the event type colour in its text colour; the rest is the theme's foreground. */
+export const TYPE_INK_SHARE = 55
+
+/**
+ * Text in an event type's colour on a card, readable in both themes: the colour mixed toward the
+ * theme foreground (near-black in light, cream in dark), which clears 4.5:1 for every palette colour
+ * on its own 8% tint (hero-ink.test).
+ */
+export function typeInk(color: string): string {
+  return `color-mix(in srgb, ${color} ${TYPE_INK_SHARE}%, var(--color-foreground))`
 }

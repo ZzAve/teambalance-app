@@ -122,7 +122,10 @@
   },
   "bulk": {
     "attend_one": "Meld me aanwezig voor {{count}} {{type}}",
-    "attend_other": "Meld me aanwezig voor {{count}}× {{type}}"
+    "attend_other": "Meld me aanwezig voor {{count}}× {{type}}",
+    "lead": "Meld me aanwezig voor",
+    "count_one": "{{count}} {{type}}",
+    "count_other": "{{count}}× {{type}}"
   },
   "whoIsComing": {
     "heading": "Wie er komen",
@@ -194,7 +197,7 @@
     "copyConfirm": "Gebruik in {{team}}",
     "notNow": "Niet nu",
     "loading": "Laden…",
-    "loadFailed": "Je profiel laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Je profiel laden is mislukt.",
     "teams": "Teams",
     "active": "Actief",
     "joinOrCreate": "Word lid van een team of maak er een",
@@ -395,7 +398,7 @@
   "matchFeed": {
     "title": "Wedstrijdfeed (Nevobo)",
     "intro": "Plak de programmafeed van je poule. Eén keer per dag vergelijkt de app je wedstrijden ermee, en laat hier zien waar ze verschillen.",
-    "loadFailed": "De wedstrijdfeed laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "De wedstrijdfeed laden is mislukt.",
     "feedUrl": "Programmafeed (RSS)",
     "feedUrlHint": "Bijvoorbeeld https://api.nevobo.nl/export/poule/regio-west/regio-west-h2j-12/programma.rss",
     "findTeams": "Teams zoeken",
@@ -551,7 +554,7 @@
     "saving": "Je antwoorden opslaan…"
   },
   "money": {
-    "loadFailed": "We konden de teampot niet laden. Probeer het zo nog eens.",
+    "loadFailed": "We konden de teampot niet laden.",
     "off": "De teampot staat uit voor dit team",
     "linkHint": "Voeg de bunq.me-link van het team toe in de teaminstellingen, dan kunnen leden inleggen.",
     "unavailable": "De teampot is nu niet beschikbaar",
@@ -629,7 +632,7 @@
   "moneySettings": {
     "title": "Teampot",
     "intro": "Laat de gedeelde pot van je team zien, en hoeveel biertjes het saldo waard is.",
-    "loadFailed": "De instellingen van de teampot konden niet worden geladen. Probeer het opnieuw.",
+    "loadFailed": "De instellingen van de teampot konden niet worden geladen.",
     "saveFailed": "De instellingen van de teampot konden niet worden opgeslagen. Probeer het opnieuw.",
     "priceInvalid": "Vul een prijs in tussen €0,01 en €100,00.",
     "show": "Laat de teampot aan het team zien",
@@ -678,14 +681,14 @@
       "intro": "Ga een team in om het in te richten. Je komt niet in de selectie, en het team kan zien dat je er was.",
       "expired": "Je act-as is na 60 minuten verlopen. Ga opnieuw een team in om verder te gaan.",
       "forbidden": "Je hebt geen toegang tot de platformconsole.",
-      "loadFailed": "De teams konden niet worden geladen. Probeer het opnieuw.",
+      "loadFailed": "De teams konden niet worden geladen.",
       "empty": "Nog geen teams.",
       "enter": "Binnengaan"
     },
     "records": {
       "title": "Platformtoegang",
       "intro": "Wanneer de mensen achter TeamBalance in je team aan het werk waren.",
-      "loadFailed": "De platformtoegang kon niet worden geladen. Probeer het opnieuw.",
+      "loadFailed": "De platformtoegang kon niet worden geladen.",
       "never": "De eigenaar van TeamBalance heeft nog nooit in je team gewerkt.",
       "workedHere_one": "De eigenaar van TeamBalance heeft hier één keer gewerkt",
       "workedHere_other": "De eigenaar van TeamBalance heeft hier {{count}} keer gewerkt",
@@ -705,7 +708,7 @@
   "creationCodes": {
     "intro": "Maak eenmalige codes waarmee een nieuwe eigenaar een team kan aanmaken.",
     "forbidden": "Je hebt geen toegang tot aanmaakcodes.",
-    "loadFailed": "De aanmaakcodes konden niet worden geladen. Probeer het opnieuw.",
+    "loadFailed": "De aanmaakcodes konden niet worden geladen.",
     "generate": "Code maken",
     "consumed": "Die code is al gebruikt en kan niet meer worden ingetrokken.",
     "empty": "Nog geen aanmaakcodes. Maak er hierboven een.",
@@ -941,7 +944,7 @@
   },
   "members": {
     "heading": "Leden",
-    "loadFailed": "Leden laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Leden laden is mislukt.",
     "empty": "Nog geen leden.",
     "removeTitle": "Lid verwijderen",
     "removeDescription": "{{name}} uit het team verwijderen? Ze hebben geen toegang meer tot je ze opnieuw uitnodigt.",
@@ -954,7 +957,7 @@
   },
   "positions": {
     "heading": "Posities",
-    "loadFailed": "Posities laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Posities laden is mislukt.",
     "newLabel": "Naam nieuwe positie",
     "placeholder": "bijv. Spelverdeler",
     "add": "Toevoegen",
@@ -981,7 +984,7 @@
   },
   "manageSubstitutes": {
     "heading": "Invallers",
-    "loadFailed": "Invallers laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Invallers laden is mislukt.",
     "empty": "Nog geen invallers.",
     "removeTitle": "Invaller verwijderen",
     "removeDescription": "{{name}} verdwijnt uit elk event waaraan die is toegevoegd, ook uit eerdere. Dit kan niet ongedaan worden gemaakt.",
@@ -1001,7 +1004,7 @@
   "eventTypes": {
     "heading": "Eventtypes",
     "intro": "Elk type legt vast welke opstelling een event van die soort nodig heeft. Events volgen hun type, tenzij je een event een eigen opstelling geeft.",
-    "loadFailed": "Eventtypes laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Eventtypes laden is mislukt.",
     "error": {
       "EVENT_TYPE_NAME_TAKEN": "Dat eventtype bestaat al.",
       "LAST_EVENT_TYPE": "Een team moet minstens één actief eventtype houden.",
@@ -1086,7 +1089,7 @@
   "teamSettings": {
     "heading": "Seizoen",
     "intro": "Beperk de events van je team tot een seizoen. Is het ingesteld, dan kun je geen events meer buiten deze periode plannen.",
-    "loadFailed": "Teaminstellingen laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Teaminstellingen laden is mislukt.",
     "noSeason": "Geen seizoen ingesteld — events kunnen op elke datum gepland worden.",
     "start": "Startdatum",
     "end": "Einddatum",
@@ -1108,7 +1111,7 @@
   "memberDetail": {
     "fallbackTitle": "Lid",
     "back": "Terug naar team",
-    "loadFailed": "Dit lid laden is mislukt. Probeer het opnieuw.",
+    "loadFailed": "Dit lid laden is mislukt.",
     "notOnTeam": "Deze persoon zit niet in het team.",
     "usePersonal": "Mijn persoonlijke foto gebruiken",
     "uploadDifferent": "Andere foto uploaden",
@@ -1285,7 +1288,7 @@
   "bulletin": {
     "heading": "Prikbord",
     "newPost": "Nieuw bericht",
-    "loadFailed": "Het prikbord kon niet worden geladen. Probeer het opnieuw.",
+    "loadFailed": "Het prikbord kon niet worden geladen.",
     "emptyAdmin": "Nog geen berichten. Plaats een rooster, een mededeling of teamnieuws voor alle leden.",
     "composeHint": "Alle leden zien dit op de Team-pagina.",
     "write": "Schrijven",
@@ -1410,11 +1413,11 @@
     "askAgain": "Je kunt hieronder een nieuwe aanvraag doen.",
     "haveCode": "Ik heb al een code",
     "alreadyPending": "Je hebt al een open aanvraag: een die op goedkeuring wacht, of een goedgekeurde code die je nog niet hebt gebruikt.",
-    "loadFailed": "Je teamaanvraag kon niet worden geladen. Probeer het opnieuw."
+    "loadFailed": "Je teamaanvraag kon niet worden geladen."
   },
   "teamRequests": {
     "title": "Teamaanvragen",
-    "loadFailed": "De teamaanvragen konden niet worden geladen. Probeer het opnieuw.",
+    "loadFailed": "De teamaanvragen konden niet worden geladen.",
     "nonePending": "Geen openstaande aanvragen.",
     "decided": "Recent beoordeeld",
     "status": {

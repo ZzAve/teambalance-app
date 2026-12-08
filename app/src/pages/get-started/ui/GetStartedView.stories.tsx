@@ -65,7 +65,7 @@ export const Shells: Story = {
     await expect(region('No personal photo').queryByRole('checkbox')).not.toBeInTheDocument()
     await expect(region('Number taken').getByText('That shirt number is already taken.')).toBeInTheDocument()
     await expect(region('Loading').getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
-    await expect(region('Error').getByText("Couldn't load your profile. Please try again.")).toBeInTheDocument()
+    await expect(region('Error').getByText("Couldn't load your profile.")).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()
   },

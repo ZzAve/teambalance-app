@@ -209,6 +209,7 @@ export const Interactions: Story = {
     const number = editing.getByLabelText('Shirt number')
     await userEvent.clear(number)
     await userEvent.type(number, '1000')
+    await userEvent.tab()
     await expect(editing.getByText('Use a whole number from 0 to 999.')).toBeInTheDocument()
     await expect(editing.getByRole('button', { name: 'Save' })).toBeDisabled()
 

@@ -5,6 +5,8 @@ import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { eventTypeName } from '@entities/event/lib/event-type-name'
 import { verdictWord, type LineupState } from '@entities/event/lib/lineup'
 import { VERDICT_TONE } from '@entities/event/ui/verdict-tone'
+import { useMediaQuery } from '@shared/lib/use-media-query'
+import { useTeamRoutes } from '@shared/lib/team-routes'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 import { nextState, type CellState, type SeasonGrid } from '../lib/season-grid'
 
@@ -29,6 +31,9 @@ const MARK: Record<LineupState, string> = { ATTENDING: '✓', MAYBE: '?', ABSENT
 export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer }: SeasonPageViewProps) {
   const { t, i18n } = useTranslation()
   const day = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' })
+  const routes = useTeamRoutes()
+  // From lg the side nav links the Season; below it the Team page is the way in, so it is the way back.
+  const desktop = useMediaQuery('(min-width: 64rem)')
 
   const body = () => {
     if (isError) return <QueryErrorState title={t('season.loadFailed')} onRetry={onRetry} />
@@ -74,7 +79,7 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
             {groups.map((group) => (
               <Fragment key={group.label}>
                 <tr>
-                  <th colSpan={span} className="sticky left-0 bg-background pt-3 text-left font-display font-bold">
+                  <th colSpan={span} className="sticky left-0 bg-background pt-3 text-left font-semibold">
                     {group.label}
                   </th>
                 </tr>
@@ -110,7 +115,7 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
           {verdictLabels.length > 0 && (
             <tfoot>
               <tr>
-                <th colSpan={span} className="sticky left-0 bg-background pt-4 text-left font-display font-bold">
+                <th colSpan={span} className="sticky left-0 bg-background pt-4 text-left font-semibold">
                   {t('lineup.heading')}
                 </th>
               </tr>
@@ -125,8 +130,8 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
                       const row = verdicts[label]
                       const verdict = row && verdictWord(row)
                       return (
-                        <td key={event.id} title={verdict ?? undefined} className={`text-center text-caption font-bold tabular-nums ${row ? VERDICT_TONE[row.tone ?? 'short'] : ''}`}>
-                          {row && `${row.attending}/${row.required}`}
+                        <td key={event.id} title={verdict ?? undefined} className={`whitespace-nowrap text-center text-caption font-bold tabular-nums ${row ? VERDICT_TONE[row.tone ?? 'short'] : ''}`}>
+                          {row && t('lineup.count.full', { attending: row.attending, required: row.required })}
                           {verdict && <span className="sr-only">{` ${verdict}`}</span>}
                         </td>
                       )
@@ -144,7 +149,11 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
 
   return (
     <div>
-      <PageHeader title={t('season.title')} />
+      <PageHeader
+        title={t('season.title')}
+        backTo={desktop ? undefined : routes.team}
+        backLabel={desktop ? undefined : t('teamPage.back')}
+      />
       {body()}
     </div>
   )
@@ -159,7 +168,7 @@ function SeasonSkeleton({ label }: { label: string }) {
         <div key={row} className="flex items-center gap-1">
           <Skeleton className="h-4 w-24 shrink-0" />
           {Array.from({ length: 10 }, (_, cell) => (
-            <Skeleton key={cell} className="h-8 w-9 shrink-0 rounded-sm" />
+            <Skeleton key={cell} className="h-11 w-11 shrink-0 rounded-sm" />
           ))}
         </div>
       ))}
@@ -167,8 +176,9 @@ function SeasonSkeleton({ label }: { label: string }) {
   )
 }
 
+/** 44px square (F7): the cell is the touch target, so the grid scrolls sideways rather than shrinking it. */
 function Cell({ state, label, onClick }: { state: CellState; label: string; onClick: (() => void) | null }) {
-  const look = `flex h-8 w-9 items-center justify-center rounded-sm text-caption font-bold ${state ? CELL[state] : ''}`
+  const look = `flex h-11 w-11 items-center justify-center rounded-sm text-caption font-bold ${state ? CELL[state] : ''}`
   if (!onClick) return <span aria-label={label} title={label} className={look} />
   return (
     <button type="button" aria-label={label} title={label} onClick={onClick} className={`${look} hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>

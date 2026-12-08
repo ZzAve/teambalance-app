@@ -236,7 +236,7 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
               role="tab"
               aria-selected={preview === isPreview}
               onClick={() => setPreview(isPreview)}
-              className={cn('min-h-9 rounded px-3', preview === isPreview && 'bg-card font-semibold shadow-sm')}
+              className={cn('min-h-11 rounded px-3', preview === isPreview && 'bg-card font-semibold shadow-sm')}
             >
               {isPreview ? t('bulletin.preview') : t('bulletin.write')}
             </button>

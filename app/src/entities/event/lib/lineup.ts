@@ -204,8 +204,8 @@ export function verdictWord(row: LineupRow): string | null {
 
 /**
  * The row's count and news as one plain phrase ("2 of 3, needs 1 more", "2 of 2 + 1 extra") for the
- * lineup panel and the attendee list, where there is room for words. The season grid keeps the
- * bare fraction. Null for an untargeted row.
+ * lineup panel and the attendee list, where there is room for words. The season grid has room only
+ * for the `full` form ("1 of 2"). Null for an untargeted row.
  */
 export function lineupCount(row: LineupRow): string | null {
   const { attending, required, openSlots, surplus } = row

@@ -39,7 +39,17 @@ export function EditProfileForm({
   const [name, setName] = useState(currentName)
   const [positionId, setPositionId] = useState<string | null>(currentPositionId)
   const [shirtNumberText, setShirtNumberText] = useState(currentShirtNumber?.toString() ?? '')
+  // Field errors wait for the first blur or submit, then follow every keystroke.
   const [touched, setTouched] = useState(false)
+  // A server refusal stays until the user edits the field it is about. React Query clears the error
+  // on the next submit, so a repeat refusal shows again.
+  const [dismissedCode, setDismissedCode] = useState<string>()
+  const [lastCode, setLastCode] = useState(errorCode)
+  if (errorCode !== lastCode) {
+    setLastCode(errorCode)
+    setDismissedCode(undefined)
+  }
+  const serverError = errorCode === dismissedCode ? undefined : errorCode
 
   const nameError = validateDisplayName(name)
   const { t } = useTranslation()
@@ -53,9 +63,9 @@ export function EditProfileForm({
   const shirtErrorId = `${id}-shirt-error`
   const nameInput = useRef<HTMLInputElement>(null)
   const shirtInput = useRef<HTMLInputElement>(null)
-  const showNameError = (touched && !!nameError) || errorCode === 'NAME_TAKEN'
+  const showNameError = (touched && !!nameError) || serverError === 'NAME_TAKEN'
   const showPositionError = touched && !!positionError
-  const showShirtError = (touched && !!shirtNumber.error) || errorCode === 'NUMBER_TAKEN'
+  const showShirtError = (touched && !!shirtNumber.error) || serverError === 'NUMBER_TAKEN'
 
   // A refusal from the server lands on its field, so the user is already where the fix goes.
   useEffect(() => {
@@ -85,8 +95,9 @@ export function EditProfileForm({
           value={name}
           onChange={(e) => {
             setName(e.target.value)
-            setTouched(true)
+            if (serverError === 'NAME_TAKEN') setDismissedCode(serverError)
           }}
+          onBlur={() => setTouched(true)}
           aria-invalid={showNameError || undefined}
           aria-describedby={showNameError ? nameErrorId : undefined}
           placeholder={t('profileForm.namePlaceholder')}
@@ -130,8 +141,9 @@ export function EditProfileForm({
             value={shirtNumberText}
             onChange={(e) => {
               setShirtNumberText(e.target.value)
-              setTouched(true)
+              if (serverError === 'NUMBER_TAKEN') setDismissedCode(serverError)
             }}
+            onBlur={() => setTouched(true)}
             aria-invalid={showShirtError || undefined}
             aria-describedby={showShirtError ? shirtErrorId : undefined}
             placeholder={t('profileForm.shirtNone')}

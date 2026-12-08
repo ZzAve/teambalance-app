@@ -66,7 +66,7 @@ export const Shells: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
-    await expect(region('Error').getByText("Couldn't load team requests. Please try again.")).toBeInTheDocument()
+    await expect(region('Error').getByText("Couldn't load team requests.")).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Empty').getByText('No pending requests.')).toBeInTheDocument()

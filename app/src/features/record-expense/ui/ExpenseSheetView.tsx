@@ -12,7 +12,7 @@ import { formatExpenseAmount, parseExpenseAmount } from '../lib/amount'
 const ERROR_CLASS = 'text-small text-red-ink'
 const HINT_CLASS = 'text-small text-muted-foreground'
 const SELECT =
-  'h-10 w-full rounded-md border border-input bg-background px-3 text-small focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50'
+  'h-11 w-full rounded-md border border-input bg-background px-3 text-field md:text-small focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50'
 const DESCRIPTION_MAX_LENGTH = 100
 const PENDING_CLASS = 'aria-disabled:pointer-events-none aria-disabled:opacity-50'
 

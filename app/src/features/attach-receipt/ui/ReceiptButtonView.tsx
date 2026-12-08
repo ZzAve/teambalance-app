@@ -57,7 +57,7 @@ export function ReceiptButtonView({ name, amount, receiptUrl, isSaving, error, o
         variant="ghost"
         size="icon"
         aria-label={t('receipt.button', { name })}
-        className={cn('shrink-0', hasReceipt ? 'text-foreground' : 'text-muted-foreground/50')}
+        className={cn('shrink-0', hasReceipt ? 'text-foreground' : 'text-muted-foreground')}
         onClick={() => setOpen(true)}
       >
         <Receipt size={18} aria-hidden="true" />

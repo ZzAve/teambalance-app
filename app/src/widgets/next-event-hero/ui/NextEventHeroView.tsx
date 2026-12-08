@@ -10,7 +10,7 @@ import { ReadinessBadge } from '@entities/event/ui/ReadinessBadge'
 import { panelNoun } from '@entities/event/lib/roster-view'
 import { SectionLabel } from '@shared/ui/SectionLabel'
 import { heroCountdown } from '../lib/countdown'
-import { heroColors } from '../lib/hero-ink'
+import { heroColors } from '@entities/event/lib/hero-ink'
 import { useTeamRoutes } from '@shared/lib/team-routes'
 import { eventTypeName } from '@entities/event/lib/event-type-name'
 
@@ -165,24 +165,23 @@ export function NextEventHeroView({
         <ReadinessBadge roster={event.roster} variant="hero" pending={isSaving} />
       </div>
 
-      {/* The answer the viewer has given is the solid button; the others recede. With no answer yet,
-          "Going" is solid because it is the invitation, not because it has been chosen, and the other
-          two stay a notch brighter than once an answer exists, so an open question reads as open.
-          min-h-11 holds the 44px touch target (F7); px-2 keeps three labels off the edge at 360px. */}
+      {/* Only the answer the viewer has given is solid; the others recede. With no answer yet all
+          three are equal and a notch brighter than once an answer exists, so an open question reads
+          as open (ADR-0041, amended 2026-12-08). min-h-11 holds the 44px touch target (F7); px-2 keeps
+          three labels off the edge at 360px. */}
       <div className="relative z-10 mt-3.5 flex gap-2">
         {ANSWERS.map(({ state, Icon, ink }) => {
           const chosen = myState === state
-          const solid = chosen || (!answered && state === 'ATTENDING')
           return (
             <button
               key={state}
               aria-pressed={chosen}
               disabled={isSaving}
               onClick={() => onRespond(state)}
-              style={solid ? { color: ink } : undefined}
+              style={chosen ? { color: ink } : undefined}
               className={[
-                'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2.5 text-small font-bold transition-all active:scale-95',
-                solid ? 'bg-white' : answered ? 'bg-hero-wash/12 text-hero-ink' : 'bg-hero-wash/20 text-hero-ink',
+                'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2.5 text-small font-bold transition-[background-color,color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hero-ink',
+                chosen ? 'bg-white' : answered ? 'bg-hero-wash/12 text-hero-ink' : 'bg-hero-wash/20 text-hero-ink',
                 isSaving ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
               ].join(' ')}
             >

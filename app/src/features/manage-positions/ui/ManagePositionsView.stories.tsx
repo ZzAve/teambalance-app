@@ -59,7 +59,7 @@ export const Shells: Story = {
     await expect(region('Loading').queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load positions. Please try again."),
+      region('Error').getByText("Couldn't load positions."),
     ).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()

@@ -42,7 +42,7 @@ export const Shells: Story = {
     await expect(region('Loading').queryByRole('button', { name: 'Save season' })).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load team settings. Please try again."),
+      region('Error').getByText("Couldn't load team settings."),
     ).toBeInTheDocument()
     await expect(region('Error').queryByRole('button', { name: 'Save season' })).not.toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))

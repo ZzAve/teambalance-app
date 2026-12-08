@@ -74,6 +74,7 @@ export const Interactions: Story = {
     <Stack
       items={{
         Default: <EditProfileForm {...args} />,
+        'Name taken': <EditProfileForm {...args} errorCode="NAME_TAKEN" />,
         'Position required': <EditProfileForm {...args} positions={POSITIONS} currentPositionId={null} />,
         'Position preselected': <EditProfileForm {...args} positions={POSITIONS} currentPositionId="p1" />,
       }}
@@ -84,6 +85,9 @@ export const Interactions: Story = {
 
     const nameField = region('Default').getByLabelText('Display name')
     await userEvent.clear(nameField)
+    // No error while typing; it appears on blur.
+    await expect(nameField).not.toHaveAttribute('aria-describedby')
+    await userEvent.tab()
     await expect(nameField).toHaveAccessibleDescription('Display name is required.')
     await userEvent.type(nameField, 'Grace Hopper')
     await expect(nameField).not.toHaveAttribute('aria-describedby')
@@ -91,6 +95,12 @@ export const Interactions: Story = {
     await expect(region('Default').getByRole('button', { name: 'Save' })).toBeEnabled()
     await userEvent.click(region('Default').getByRole('button', { name: 'Save' }))
     await expect(args.onSubmit).toHaveBeenCalledWith('Grace Hopper', null, null)
+
+    // Editing the refused field clears the server's refusal.
+    const takenName = region('Name taken').getByPlaceholderText('Your name')
+    await expect(takenName).toHaveAccessibleDescription('That display name is already taken.')
+    await userEvent.type(takenName, ' B')
+    await expect(takenName).not.toHaveAttribute('aria-describedby')
 
     await userEvent.click(region('Position required').getByLabelText('Position'))
     await userEvent.click(await within(document.body).findByRole('option', { name: 'Libero' }))

@@ -71,7 +71,7 @@ export const Shells: Story = {
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
 
     await expect(
-      region('Error').getByText("Couldn't load platform access. Please try again."),
+      region('Error').getByText("Couldn't load platform access."),
     ).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()

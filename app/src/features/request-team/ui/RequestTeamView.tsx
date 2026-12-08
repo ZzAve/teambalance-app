@@ -5,6 +5,7 @@ import { Button } from '@shared/ui/button'
 import { FormError } from '@shared/ui/FormError'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { Textarea } from '@shared/ui/textarea'
 import { deriveRequestTeamState } from '../lib/request-team-state'
@@ -52,7 +53,7 @@ export function RequestTeamView({
     <div className="rounded-lg border border-border p-4 text-left">
       <h2 className="text-lead font-semibold">{t('requestTeam.title')}</h2>
 
-      {isLoading && <p className="mt-2 text-small text-muted-foreground">{t('account.loading')}</p>}
+      {isLoading && <LoadingRows className="mt-2" count={1} />}
       {!isLoading && isError && <QueryErrorState title={t('requestTeam.loadFailed')} onRetry={onRetry} />}
 
       {ready && state.kind === 'pending' && (

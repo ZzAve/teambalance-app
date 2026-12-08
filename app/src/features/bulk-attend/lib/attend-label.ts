@@ -17,3 +17,8 @@ export function attendLabel(count: number, typeName: string): string {
   // Dutch leaves the team's own name unpluralized ("Meld me aanwezig voor 3× training"); English pluralizes it.
   return i18n.t('bulk.attend', { count, type: typeName.toLowerCase(), types: pluralizeType(typeName) })
 }
+
+/** The button's visible text, after the bar's one "Mark me going for" lead; `attendLabel` stays its name. */
+export function attendCount(count: number, typeName: string): string {
+  return i18n.t('bulk.count', { count, type: typeName.toLowerCase(), types: pluralizeType(typeName) })
+}

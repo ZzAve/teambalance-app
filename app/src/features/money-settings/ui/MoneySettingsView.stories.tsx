@@ -62,7 +62,7 @@ export const Shells: Story = {
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Loading').queryByRole('button', { name: 'Save money pool' })).not.toBeInTheDocument()
 
-    await expect(region('Error').getByRole('alert')).toHaveTextContent("Couldn't load the money pool settings. Please try again.")
+    await expect(region('Error').getByRole('alert')).toHaveTextContent("Couldn't load the money pool settings.")
     await expect(region('Error').queryByRole('button', { name: 'Save money pool' })).not.toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()

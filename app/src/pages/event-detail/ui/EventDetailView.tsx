@@ -103,7 +103,12 @@ export function EventDetailView({
     return (
       <>
         {header}
-        <p>{t('eventDetail.notFound')}</p>
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <p>{t('eventDetail.notFound')}</p>
+          <Button asChild>
+            <Link to={backTo}>{t('eventDetail.back')}</Link>
+          </Button>
+        </div>
       </>
     )
 

@@ -13,7 +13,7 @@ import { paymentsFollowSeason } from '../lib/season-period'
 import { MoneyPoolView } from './MoneyPoolView'
 
 export function MoneyPool() {
-  const { data, isLoading, isError } = useMoneyPool()
+  const { data, isLoading, isError, refetch } = useMoneyPool()
   const { data: season } = useSeason()
   const { data: members } = useMembers()
   const user = useCurrentUser()
@@ -29,6 +29,7 @@ export function MoneyPool() {
       state={data?.state}
       isLoading={isLoading}
       isError={isError}
+      onRetry={() => void refetch()}
       isAdmin={isAdmin}
       balance={data?.balance}
       payments={data?.payments}

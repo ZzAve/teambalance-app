@@ -21,6 +21,7 @@ export function Passkeys() {
       supported={passkeysSupported()}
       isLoading={passkeys.isPending}
       isError={passkeys.isError}
+      onRetry={() => void passkeys.refetch()}
       isAdding={register.isPending}
       isRemoving={remove.isPending}
       errorMessage={error ? t(passkeyErrorKey(error)) : undefined}

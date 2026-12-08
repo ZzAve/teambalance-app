@@ -67,6 +67,7 @@ export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
         <GenerateInviteContent
           isLoading={activeInvitation.isPending}
           isError={activeInvitation.isError}
+          onRetry={() => void activeInvitation.refetch()}
           link={link}
           copied={clipboard.copiedKey !== null}
           copyFailed={clipboard.failedKey !== null}

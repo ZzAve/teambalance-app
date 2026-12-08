@@ -13,7 +13,7 @@ export function WhoIsComing({ roster, staffRoles }: { roster: EventRoster; staff
         <span className="font-display text-small font-bold tabular-nums">{t('roster.going', { count: total })}</span>
       </div>
       <dl className="mt-3 flex flex-wrap gap-2">
-        <Count value={players} label={t('whoIsComing.player', { count: players })} tone="text-green-dark" />
+        <Count value={players} label={t('whoIsComing.player', { count: players })} tone="text-green-ink" />
         <Count value={substitutes} label={t('whoIsComing.sub', { count: substitutes })} tone="text-purple-ink" />
         {staff.map((role) => (
           <Count key={role.id} value={role.count} label={role.label} />

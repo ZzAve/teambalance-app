@@ -50,7 +50,7 @@ export function RequestTeamView({
 
   return (
     <div className="rounded-lg border border-border p-4 text-left">
-      <h2 className="font-display text-lead font-bold">{t('requestTeam.title')}</h2>
+      <h2 className="text-lead font-semibold">{t('requestTeam.title')}</h2>
 
       {isLoading && <p className="mt-2 text-small text-muted-foreground">{t('account.loading')}</p>}
       {!isLoading && isError && <QueryErrorState title={t('requestTeam.loadFailed')} onRetry={onRetry} />}

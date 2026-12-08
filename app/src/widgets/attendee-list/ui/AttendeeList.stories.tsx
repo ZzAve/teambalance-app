@@ -65,12 +65,9 @@ export const Data: Story = {
 
     // Setter's two people are one Going and one Maybe, so the fraction counts the *attending* member
     // rather than the roster's server-side 2/2: the heading can never contradict the rows beneath it.
-    await expect(heading('Setter').getByText('needs 1 more')).toBeInTheDocument()
-    await expect(heading('Setter').getByText('1/2')).toBeInTheDocument()
-    await expect(heading('Libero').getByText('covered')).toBeInTheDocument()
-    await expect(heading('Libero').getByText('1/1')).toBeInTheDocument()
-    await expect(heading('Middle').getByText('needs 1 more')).toBeInTheDocument()
-    await expect(heading('Middle').getByText('1/2')).toBeInTheDocument()
+    await expect(heading('Setter').getByText('1 of 2, needs 1 more')).toBeInTheDocument()
+    await expect(heading('Libero').getByText('1 of 1')).toBeInTheDocument()
+    await expect(heading('Middle').getByText('1 of 2, needs 1 more')).toBeInTheDocument()
 
     await expect(canvas.getByRole('button', { name: 'Find a Setter · 1 open' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Find a Middle · 1 open' })).toBeInTheDocument()
@@ -78,7 +75,7 @@ export const Data: Story = {
 
     const headings = canvas.getAllByRole('heading').map((h) => h.textContent)
     expect(headings.at(-1)).toContain('Unassigned')
-    await expect(heading('Unassigned').queryByText(/covered|needs|spare|nobody/)).not.toBeInTheDocument()
+    await expect(heading('Unassigned').queryByText(/ of |needs|extra|none/)).not.toBeInTheDocument()
 
     await expect(canvas.getByRole('button', { name: /Sanne — Going/ })).toBeInTheDocument()
     await expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument()

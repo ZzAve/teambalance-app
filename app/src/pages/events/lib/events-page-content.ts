@@ -2,7 +2,8 @@ import type { Event } from '@shared/api/events'
 import type { AttendanceState } from '@features/attendance-toggle/ui/AttendanceToggle'
 import { selectHeroEvent } from '@entities/event/lib/next-event'
 import { filterEvents } from '@features/filter-event-types/model/filter-events'
-import { hasTurnoutTargets, type TurnoutBucket } from '@features/filter-event-types/model/turnout'
+import { ALL_TURNOUT_BUCKETS, hasTurnoutTargets, type TurnoutBucket } from '@features/filter-event-types/model/turnout'
+import { ALL_ATTENDANCE_STATES } from '@entities/event/lib/attendance-states'
 import { emptyEventsMessage } from '@features/filter-event-types/model/empty-message'
 import { eligibleEvents } from '@features/bulk-attend/lib/eligible-event-ids'
 
@@ -25,6 +26,8 @@ export interface EventsPageContent {
   showTurnout: boolean
   resultCount: number
   emptyMessage: string
+  /** Nothing at all to show and no filter to blame: the list is empty because nothing is planned. */
+  nothingPlanned: boolean
   isLoading: boolean
   error: unknown
 }
@@ -51,6 +54,10 @@ export function eventsPageContent({
   const sorted = [...filtered].sort((a, b) => a.startTime.localeCompare(b.startTime))
 
   const heroEvent = showPast ? null : selectHeroEvent(sorted, now)
+  const unfiltered =
+    activeTypeIds.size >= (allTypeIds ?? []).length &&
+    activeStates.size === ALL_ATTENDANCE_STATES.length &&
+    activeTurnouts.size === ALL_TURNOUT_BUCKETS.length
   const listEvents = heroEvent ? sorted.filter((e) => e.id !== heroEvent.id) : sorted
 
   return {
@@ -69,6 +76,7 @@ export function eventsPageContent({
       activeStates,
       activeTurnouts,
     }),
+    nothingPlanned: sorted.length === 0 && unfiltered && !isLoading && !error,
     // A rendered hero IS loaded data — it was pulled out of this very list — so an empty list beneath
     // it means "nothing else", never a failure.
     isLoading: heroEvent ? false : isLoading,

@@ -21,7 +21,7 @@ const USAGE = { eventTypeCount: 2, eventCount: 1, memberCount: 3 }
 const meta = {
   title: 'features/manage-positions/ManagePositionsView',
   component: ManagePositionsView,
-  args: { positions: POSITIONS, onCreate: fn(), onRename: fn(), onSetKind: fn(), onDelete: fn() },
+  args: { positions: POSITIONS, onCreate: fn(), onRetry: fn(), onRename: fn(), onSetKind: fn(), onDelete: fn() },
 } satisfies Meta<typeof ManagePositionsView>
 
 export default meta
@@ -52,7 +52,7 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
@@ -61,6 +61,8 @@ export const Shells: Story = {
     await expect(
       region('Error').getByText("Couldn't load positions. Please try again."),
     ).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Error').queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
 
     await expect(region('Empty').getByText('No positions yet. Add one above.')).toBeInTheDocument()

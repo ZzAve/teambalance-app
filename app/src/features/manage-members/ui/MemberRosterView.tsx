@@ -2,25 +2,29 @@ import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import type { Member } from '@shared/api/members'
 import { MemberFace } from '@entities/member/ui/MemberFace'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { useTeamRoutes } from '@shared/lib/team-routes'
 import { sortByShirtNumber } from '../lib/roster'
+import { SectionHeading } from '@shared/ui/SectionHeading'
 
 interface MemberRosterViewProps {
   members?: Member[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
 }
 
-export function MemberRosterView({ members = [], isLoading, isError }: MemberRosterViewProps) {
+export function MemberRosterView({ members = [], isLoading, isError, onRetry }: MemberRosterViewProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()
 
   return (
     <div>
-      <h2 className="font-display text-title font-bold">{t('members.heading')}</h2>
+      <SectionHeading>{t('members.heading')}</SectionHeading>
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="mt-4 text-small text-red-ink">{t('members.loadFailed')}</p>}
+      {isLoading && <LoadingRows shape="faces" count={8} />}
+      {isError && <QueryErrorState title={t('members.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         // A team with no members is the state a memberless team sits in until its first Admin

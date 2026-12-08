@@ -140,11 +140,21 @@ export const Interactions: Story = {
     await expect(first.getByLabelText('Name on the payment')).toHaveValue('')
 
     const list = region('List')
+    const dialog = within(document.body)
+    // Removing asks first; Cancel removes nothing and returns focus to the row.
     await userEvent.click(list.getByRole('button', { name: 'Remove I.M. VISSER' }))
+    await expect(await dialog.findByText('Remove this payment match?')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await expect(args.onDelete).not.toHaveBeenCalled()
+    await waitFor(() => expect(list.getByRole('button', { name: 'Remove I.M. VISSER' })).toHaveFocus())
+
+    await userEvent.click(list.getByRole('button', { name: 'Remove I.M. VISSER' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Remove' }))
     await expect(args.onDelete).toHaveBeenCalledWith(ALIASES[0])
     await waitFor(() => expect(list.getByRole('button', { name: 'Remove FAM VISSER-DE JONG' })).toHaveFocus())
 
     await userEvent.click(region('Last').getByRole('button', { name: 'Remove I.M. VISSER' }))
+    await userEvent.click(await dialog.findByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(region('Last').getByRole('button', { name: 'Add a name or IBAN' })).toHaveFocus())
 
     await userEvent.click(list.getByRole('button', { name: 'Add a name or IBAN' }))

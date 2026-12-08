@@ -31,17 +31,17 @@ interface EventAnswerRowProps {
 }
 
 const PILL_TONE: Record<MyAnswer['tone'], { className: string; Icon?: ComponentType<{ size?: number; className?: string }> }> = {
-  attending: { className: 'bg-green/10 text-green font-semibold', Icon: Check },
-  maybe: { className: 'bg-gold/20 text-gold-dark font-semibold', Icon: HelpCircle },
+  attending: { className: 'bg-green/10 text-green-ink font-semibold', Icon: Check },
+  maybe: { className: 'bg-gold/20 text-gold-ink font-semibold', Icon: HelpCircle },
   absent: { className: 'bg-red/10 text-red-ink font-semibold', Icon: X },
   prompt: { className: 'bg-foreground text-background font-bold' },
 }
 
 // `label` is a getter so it is read in the current language at render, not frozen at module load.
 const OPTIONS: { value: AttendanceState; readonly label: string; active: string; inactive: string }[] = [
-  { value: 'ATTENDING', get label() { return ATTENDANCE_WORDS.ATTENDING.word }, active: 'bg-green text-white border-green', inactive: 'border-green/30 text-green' },
-  { value: 'MAYBE', get label() { return ATTENDANCE_WORDS.MAYBE.word }, active: 'bg-gold text-white border-gold', inactive: 'border-gold/30 text-gold-ink' },
-  { value: 'ABSENT', get label() { return ATTENDANCE_WORDS.ABSENT.word }, active: 'bg-red text-white border-red', inactive: 'border-red/30 text-red-ink' },
+  { value: 'ATTENDING', get label() { return ATTENDANCE_WORDS.ATTENDING.word }, active: 'bg-green-dark text-white border-green-dark', inactive: 'border-green/30 text-green-ink' },
+  { value: 'MAYBE', get label() { return ATTENDANCE_WORDS.MAYBE.word }, active: 'bg-gold text-gold-foreground border-gold', inactive: 'border-gold/30 text-gold-ink' },
+  { value: 'ABSENT', get label() { return ATTENDANCE_WORDS.ABSENT.word }, active: 'bg-red-dark text-white border-red-dark', inactive: 'border-red/30 text-red-ink' },
 ]
 
 // Shared trigger chrome: lifted above the card link's stretched overlay (relative z-10) so a tap opens
@@ -152,7 +152,7 @@ export function EventAnswerRow({
                 aria-pressed={isActive}
                 disabled={pending}
                 onClick={() => pick(value)}
-                className={`flex min-h-11 flex-1 items-center justify-center rounded-md border px-3 py-2 text-small font-bold transition-colors ${isActive ? active : inactive} ${pending ? 'cursor-not-allowed opacity-60' : ''}`}
+                className={`flex min-h-11 flex-1 items-center justify-center rounded-md border px-3 py-2 text-small font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${isActive ? active : inactive} ${pending ? 'cursor-not-allowed opacity-60' : ''}`}
               >
                 {label}
               </button>

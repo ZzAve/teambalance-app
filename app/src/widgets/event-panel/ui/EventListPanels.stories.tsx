@@ -173,6 +173,7 @@ function ListWithPanels({
       <EventListView
         events={events}
         now={NOW}
+        onRetry={() => {}}
         currentUserId={LARS[0]}
         defaultRosterOpen={defaultExpanded}
         rosterPanel={(event) => (
@@ -254,7 +255,7 @@ export const Shells: Story = {
     await expect(everyPanelOpen.getAllByRole('button', { name: OPEN_PANEL })).toHaveLength(5)
     await expect(everyPanelOpen.getAllByRole('switch', { name: 'Keep panels open' })).toHaveLength(1)
 
-    await expect(everyPanelOpen.getAllByText('nobody yet').length).toBeGreaterThan(0)
+    await expect(everyPanelOpen.getAllByText(/^none of \d+ yet$/).length).toBeGreaterThan(0)
     await expect(everyPanelOpen.getAllByText(/Sanne/)).toHaveLength(5)
     await expect(everyPanelOpen.getAllByRole('button', { name: /Uwe Hofman — Not responded/ })).toHaveLength(5)
 

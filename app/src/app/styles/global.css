@@ -76,15 +76,21 @@
      or dark card/background — bg-gold-ink / text-gold-ink / border-gold-ink. Where gold is a fill
      under white text, or ink on top of a gold tint chip (bg-gold/15 and friends), the plain hue or
      -dark ramp are still correct and unaffected by this token. */
-  --color-gold-ink: #8C6600;
+  --color-gold-ink: #846000;
+  /* Dark ink on a solid gold fill (the active Maybe button). White on gold is 1.85:1; this is the
+     dark hero ink, 8.1:1 on gold, and gold is the same in both themes, so it does not move in `.dark`. */
+  --color-gold-foreground: #1D1B17;
   /* Money in and money out on the payment list (money pool), as text and as icons on a 15% tint of
      the plain hue. Green-dark stays #1D7F57 in dark, only 3.46:1 on that card, so green as text gets
      the same per-theme split: #1D7F57 here (4.89:1 on the card, 4.60:1 on the background), the plain
      green in `.dark` (5.06:1 and 5.50:1). Plain orange is 2.80:1 on the light card, so orange-ink is
      #A9531F here (5.24:1, 4.93:1) and the plain orange in `.dark` (6.05:1, 6.57:1). Orange is
-     exposed for the tint; keep it in sync with design-tokens/tokens.css. */
+     exposed for the tint; keep it in sync with design-tokens/tokens.css.
+     Green-ink and gold-ink are one step darker than the ratios above so they also clear 4.5:1 on
+     their own 15–20% tint chips (green-ink 5.07:1 on green/15, gold-ink 4.98:1 on gold/20 over the
+     card); green-ink is 5.97:1 on the card itself, gold-ink 5.65:1. */
   --color-orange: #E87C3E;
-  --color-green-ink: #1D7F57;
+  --color-green-ink: #18704C;
   --color-orange-ink: #A9531F;
   --color-border: hsl(214.3 31.8% 91.4%);
   --color-input: hsl(214.3 31.8% 91.4%);
@@ -128,7 +134,7 @@
      tokens.css's own copy of these values (kept in sync there) is the intended override target if
      one is ever needed. Arbitrary sizes are linted out by
      eslint.config.js's no-restricted-syntax rule; use these six steps instead. */
-  --text-caption: 11px;
+  --text-caption: 12px;
   --text-caption--line-height: 1.3;
   --text-small: 13px;
   --text-small--line-height: 1.3;
@@ -242,17 +248,19 @@
   --color-red: #EF5350;
   --color-red-light: #F58A87;
   --color-red-dark: #D93025;
-  /* Red as ink needs no second dark-only hex: the lifted red already clears 4.5:1 on both surfaces. */
-  --color-red-ink: var(--color-red);
+  /* Red as ink takes the lifted red's own -light step: the lifted red clears 4.5:1 on both surfaces
+     but only 4.13:1 on its red/15 tint chip; red-light is 7.26:1 on the card and 6.08:1 on that tint. */
+  --color-red-ink: var(--color-red-light);
   /* Purple as ink moves, like gold-ink: #7B5EA7 is 3.3:1 on this card, #A68BD0 is 5.9:1. */
   --color-purple-ink: #A68BD0;
   /* --color-gold-ink is the one gold token that *does* move here (#336): its light value is tuned
      dark enough to clear 4.5:1 on the cream card/background and would be far too dark to read as
-     text on this near-black card. Re-pointing it to gold-dark's own value reuses a hex already
-     proven at 6.2:1 on this card, instead of minting a second dark-only gold. */
-  --color-gold-ink: var(--color-gold-dark);
-  /* Green and orange as ink move to their plain hues, which clear 4.5:1 on this card (see @theme). */
-  --color-green-ink: var(--color-green);
+     text on this near-black card. Re-pointing it to the plain gold reuses the palette hex: 9.3:1 on this
+     card and 6.0:1 on a gold/20 tint chip (gold-dark was 4.0:1 there). */
+  --color-gold-ink: var(--color-gold);
+  /* Green as ink takes green-light (#2DB87E, design-tokens): 6.77:1 on this card and 5.56:1 on its
+     green/15 tint chip, where the plain green is 4.16:1. Orange as ink moves to its plain hue. */
+  --color-green-ink: #2DB87E;
   --color-orange-ink: var(--color-orange);
 
   /* Shadcn semantic set. `foreground`/`primary` invert (light ink on a dark ground). `destructive`
@@ -312,6 +320,13 @@ body {
   h3 {
     text-wrap: balance;
   }
+
+  /* Fallback keyboard focus for any control that brings no ring of its own. Primitives draw theirs
+     with `focus-visible:ring-*` plus `outline-none`, and utilities beat this base layer, so they keep it. */
+  :where(a[href], button, [role="button"], [role="switch"], [role="tab"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
 }
 
 .card-shadow {
@@ -324,7 +339,7 @@ body {
 
 [data-slot="card"] {
   box-shadow: var(--shadow-card);
-  transition: box-shadow var(--duration-normal) var(--ease-spring);
+  transition: box-shadow var(--duration-normal) var(--ease-out-emphasized);
 }
 [data-slot="card"]:hover {
   box-shadow: var(--shadow-card-hover);
@@ -342,7 +357,7 @@ body {
 }
 
 .card-enter {
-  animation: card-enter 0.3s var(--ease-spring) both;
+  animation: card-enter var(--duration-normal) var(--ease-out-emphasized) both;
 }
 
 @keyframes slide-in-right {
@@ -407,17 +422,17 @@ body {
 }
 
 ::view-transition-old(main-content) {
-  animation: 260ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) slide-out-left both;
+  animation: 260ms var(--ease-out-emphasized) slide-out-left both;
 }
 ::view-transition-new(main-content) {
-  animation: 260ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) slide-in-right both;
+  animation: 260ms var(--ease-out-emphasized) slide-in-right both;
 }
 
 .vt-slide-back::view-transition-old(main-content) {
-  animation: 260ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) slide-out-right both;
+  animation: 260ms var(--ease-out-emphasized) slide-out-right both;
 }
 .vt-slide-back::view-transition-new(main-content) {
-  animation: 260ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) slide-in-left both;
+  animation: 260ms var(--ease-out-emphasized) slide-in-left both;
 }
 
 main {
@@ -482,14 +497,14 @@ main {
   from { opacity: 0; transform: scale(0.96); }
 }
 
+/* Press confirmation on an attendance button: a small dip that settles, no overshoot. */
 @keyframes att-bounce {
-  0%   { transform: scale(0.92); }
-  50%  { transform: scale(1.06); }
+  0%   { transform: scale(0.94); }
   100% { transform: scale(1); }
 }
 
 .att-bounce {
-  animation: att-bounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: att-bounce var(--duration-fast) var(--ease-out-emphasized);
 }
 
 /* ── #337: prefers-reduced-motion — one switch for every animation system above ──
@@ -560,7 +575,7 @@ main {
   counter-reset: beer var(--beer-n);
 }
 .beer-count-up {
-  animation: beer-count 700ms ease-out;
+  animation: beer-count 300ms var(--ease-out-emphasized);
 }
 .beer-count::before {
   content: counter(beer);
@@ -577,7 +592,7 @@ main {
 }
 
 /* Toppers in the money pool (widgets/money-pool/ui/ToppersView). `.toppers-enter` is on the card for
-   about 1s after it first scrolls into view: the podium steps grow 3rd, 2nd, 1st, faces and amounts
+   about 1s after it first scrolls into view (the entrance itself is over at about 620ms): the podium steps grow 3rd, 2nd, 1st, faces and amounts
    rise, the trophy lands last and the list rows rise one after another. Removing the class mid-way
    shows the final state at once. The rise uses `translate`, not `transform`, because the list rows
    are placed by an inline translateY. `.toppers-pending` holds the same elements at the entrance's
@@ -592,32 +607,32 @@ main {
 }
 .toppers-enter [data-podium-step] {
   transform-origin: bottom;
-  animation: toppers-grow 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: toppers-grow 360ms var(--ease-out-emphasized) both;
 }
 .toppers-enter [data-place="2"] [data-podium-step] {
-  animation-delay: 90ms;
+  animation-delay: 60ms;
 }
 .toppers-enter [data-place="1"] [data-podium-step] {
-  animation-delay: 180ms;
+  animation-delay: 120ms;
 }
 .toppers-enter [data-podium-rise] {
-  animation: toppers-rise 380ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+  animation: toppers-rise 260ms var(--ease-out-emphasized) 100ms both;
 }
 .toppers-enter [data-place="2"] [data-podium-rise] {
-  animation-delay: 250ms;
+  animation-delay: 160ms;
 }
 .toppers-enter [data-place="1"] [data-podium-rise] {
-  animation-delay: 340ms;
+  animation-delay: 220ms;
 }
 .toppers-enter [data-podium-trophy] {
-  animation: toppers-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
+  animation: toppers-pop 260ms var(--ease-out-emphasized) 340ms both;
 }
 .toppers-enter [data-ranking-row] {
-  animation: toppers-rise 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(380ms + var(--row-i, 0) * 35ms);
+  animation: toppers-rise 220ms var(--ease-out-emphasized) both;
+  animation-delay: calc(240ms + var(--row-i, 0) * 20ms);
 }
 .toppers-swap {
-  animation: toppers-swap 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: toppers-swap 320ms var(--ease-out-emphasized);
 }
 @keyframes toppers-grow {
   from { transform: scaleY(0); }

@@ -14,7 +14,7 @@ import { ManageEventTypesView } from './ManageEventTypesView'
  * can be restored from.
  */
 export function ManageEventTypes() {
-  const { data: eventTypes, isLoading, error } = useEventTypes(true)
+  const { data: eventTypes, isLoading, error, refetch } = useEventTypes(true)
   const { data: positions } = usePositions()
   const createEventType = useCreateEventType()
   const updateEventType = useUpdateEventType()
@@ -40,6 +40,7 @@ export function ManageEventTypes() {
       positions={positions}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       isSaving={isSaving}
       errorCode={activeError?.code ?? null}
       onCreate={(draft) => createEventType.mutate(draft)}

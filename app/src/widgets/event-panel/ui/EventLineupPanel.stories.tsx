@@ -94,10 +94,10 @@ type Story = StoryObj<typeof meta>
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('covered')).toBeInTheDocument()
-    await expect(canvas.getByText('2 spare')).toBeInTheDocument()
-    await expect(canvas.getByText('needs 1 more')).toBeInTheDocument()
-    await expect(canvas.getByText('nobody yet')).toBeInTheDocument()
+    await expect(canvas.getAllByText(/^\d+ of \d+$/).length).toBeGreaterThan(0)
+    await expect(canvas.getByText(/^\d+ of \d+ \+ 2 extra$/)).toBeInTheDocument()
+    await expect(canvas.getByText(/^\d+ of \d+, needs 1 more$/)).toBeInTheDocument()
+    await expect(canvas.getByText(/^none of \d+ yet$/)).toBeInTheDocument()
     await expect(canvas.getByText('Still open: Middle, Libero')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Jan de Vries, substitute — Maybe/ })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Femke Dekker, substitute — Going/ })).toBeInTheDocument()
@@ -142,7 +142,7 @@ export const Shells: Story = {
 
     await expect(region('Nobody yet').getByText('Nobody has answered yet.')).toBeInTheDocument()
 
-    await expect(region('A position nobody plays').getByText('nobody yet')).toBeInTheDocument()
+    await expect(region('A position nobody plays').getByText(/^none of \d+ yet$/)).toBeInTheDocument()
     await expect(
       region('A position nobody plays').getByRole('button', { name: /Nina Hendriks — Can't/ }),
     ).toBeInTheDocument()
@@ -255,11 +255,11 @@ export const Interactions: Story = {
     await expect(args.onTakeOffSubstitute).toHaveBeenCalledWith('sub-jan')
     await expect(args.onRespond).not.toHaveBeenCalledWith('sub-jan', expect.anything())
 
-    await expect(region('Live count').getByText('needs 1 more')).toBeInTheDocument()
+    await expect(region('Live count').getByText(/needs 1 more$/)).toBeInTheDocument()
     await expect(region('Live count').getByText('Still open: Middle, Libero')).toBeInTheDocument()
     await userEvent.click(region('Live count').getByRole('button', { name: /Lotte Dijkstra — Maybe/ }))
     await userEvent.click(body.getByRole('button', { name: 'Going' }))
-    await expect(region('Live count').queryByText('needs 1 more')).not.toBeInTheDocument()
+    await expect(region('Live count').queryByText(/needs 1 more$/)).not.toBeInTheDocument()
     await expect(region('Live count').getByText('Still open: Libero')).toBeInTheDocument()
   },
 }

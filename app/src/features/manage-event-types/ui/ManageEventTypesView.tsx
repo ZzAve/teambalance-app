@@ -4,6 +4,8 @@ import { ArchiveRestore } from 'lucide-react'
 import type { EventTypeItem, RosterRequirement } from '@shared/api/event-types'
 import type { Position } from '@shared/api/positions'
 import { Button } from '@shared/ui/button'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { Input } from '@shared/ui/input'
 import {
   Dialog,
@@ -36,6 +38,7 @@ interface ManageEventTypesViewProps {
   positions?: Position[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isSaving?: boolean
   errorCode?: string | null
   onCreate: (draft: EventTypeDraft) => void
@@ -65,6 +68,7 @@ export function ManageEventTypesView({
   positions = [],
   isLoading,
   isError,
+  onRetry,
   isSaving,
   errorCode,
   onCreate,
@@ -115,10 +119,8 @@ export function ManageEventTypesView({
         {t('eventTypes.intro')}
       </p>
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && (
-        <p className="mt-4 text-small text-red-ink">{t('eventTypes.loadFailed')}</p>
-      )}
+      {isLoading && <LoadingRows />}
+      {isError && <QueryErrorState inline title={t('eventTypes.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         <div className="mt-4 flex flex-col gap-3">

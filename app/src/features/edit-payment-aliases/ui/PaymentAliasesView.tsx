@@ -4,6 +4,7 @@ import { Landmark, Plus, Tag } from 'lucide-react'
 import type { Payment } from '@shared/api/money-pool'
 import type { PaymentAlias, PaymentAliasErrorCode } from '@shared/api/payment-aliases'
 import { Button } from '@shared/ui/button'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { Input } from '@shared/ui/input'
 import { SectionLabel } from '@shared/ui/SectionLabel'
 import { Skeleton } from '@shared/ui/skeleton'
@@ -57,6 +58,9 @@ export function PaymentAliasesView({
   // Where focus goes once the control that held it is gone: the Add button, or the next row's Remove
   // (then Add, or the name field when the last alias went). Waits while a request is in flight.
   const [focusNext, setFocusNext] = useState<{ remove?: string; orForm?: boolean } | null>(null)
+  // Removing is confirmed, not undone: the client only has the masked IBAN, so it could not re-add one.
+  const [confirming, setConfirming] = useState<PaymentAlias | null>(null)
+  const cancelledId = useRef<string | null>(null)
   useEffect(() => {
     if (!focusNext || isSaving) return
     const find = (sel: string) => root.current?.querySelector<HTMLElement>(sel)
@@ -107,11 +111,7 @@ export function PaymentAliasesView({
                     userId={userId}
                     payments={payments}
                     disabled={isSaving}
-                    onDelete={(a) => {
-                      const next = aliases[aliases.findIndex((x) => x.id === a.id) + 1]
-                      setFocusNext({ remove: next?.id, orForm: true })
-                      onDelete(a)
-                    }}
+                    onDelete={setConfirming}
                   />
                 ))}
               </ul>
@@ -147,6 +147,31 @@ export function PaymentAliasesView({
           <p className={`${HINT} mx-1 mt-2`}>{t('paymentAliases.privacy')}</p>
         </>
       )}
+      <ConfirmDialog
+        open={confirming !== null}
+        title={t('paymentAliases.confirmTitle')}
+        description={t('paymentAliases.confirmBody', { label: confirming?.name ?? confirming?.ibanMasked ?? '' })}
+        confirmLabel={t('paymentAliases.remove')}
+        onConfirm={() => {
+          if (!confirming) return
+          const next = aliases[aliases.findIndex((x) => x.id === confirming.id) + 1]
+          setFocusNext({ remove: next?.id, orForm: true })
+          setConfirming(null)
+          onDelete(confirming)
+        }}
+        onCancel={() => {
+          cancelledId.current = confirming?.id ?? null
+          setConfirming(null)
+        }}
+        onCloseAutoFocus={(event) => {
+          // After Remove the focusNext effect places focus; after Cancel it goes back to the row.
+          event.preventDefault()
+          if (cancelledId.current) {
+            root.current?.querySelector<HTMLElement>(`[data-alias-remove="${cancelledId.current}"]`)?.focus()
+            cancelledId.current = null
+          }
+        }}
+      />
     </section>
   )
 }
@@ -317,7 +342,7 @@ function AliasForm({
           aria-describedby={`${uid}-iban-msg`}
         />
         <div id={`${uid}-iban-msg`}>
-          <p aria-live="polite" className={ibanInvalid ? 'text-small text-red-ink' : 'text-small text-green'}>
+          <p aria-live="polite" className={ibanInvalid ? 'text-small text-red-ink' : 'text-small text-green-ink'}>
             {status}
           </p>
           {hint && <p className={HINT}>{hint}</p>}

@@ -234,6 +234,7 @@ function EventsPageHarness(args: HarnessArgs) {
       list={{
         events: listEvents,
         now: NOW,
+        onRetry: noop,
         currentUserId: 'u-me',
         defaultRosterOpen: defaultExpanded,
         onRespond: (eventId, state) => {
@@ -313,9 +314,9 @@ export const Data: Story = {
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'false')
     await expect(canvas.getAllByRole('button', { name: /Show lineup/ })).toHaveLength(4)
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
-    await expect(canvas.queryByRole('button', { name: 'Attend 2 trainings' })).not.toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Attend 1 social' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Mark me going for 2 trainings' })).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 social' })).toBeInTheDocument()
     for (const title of [
       'League Match vs Smash United',
       'Training — Court 1',
@@ -358,21 +359,21 @@ export const Shells: Story = {
   render: () => (
     <Stack
       items={{
-        Loading: <EventsPageView {...STATIC} list={{ events: [], isLoading: true, now: NOW }} />,
-        Error: <EventsPageView {...STATIC} list={{ events: [], error: new Error('boom'), now: NOW }} />,
-        Empty: <EventsPageView {...STATIC} list={{ events: [], now: NOW }} />,
+        Loading: <EventsPageView {...STATIC} list={{ events: [], isLoading: true, now: NOW, onRetry: noop }} />,
+        Error: <EventsPageView {...STATIC} list={{ events: [], error: new Error('boom'), now: NOW, onRetry: noop }} />,
+        Empty: <EventsPageView {...STATIC} list={{ events: [], now: NOW, onRetry: noop }} />,
         'Filtered to nothing': (
           <EventsPageView
             {...STATIC}
             filters={{ ...STATIC.filters, activeTypeIds: new Set([SOCIAL.id]) }}
-            list={{ events: [], now: NOW, emptyMessage: 'No events for this type.' }}
+            list={{ events: [], now: NOW, emptyMessage: 'No events for this type.', onRetry: noop }}
           />
         ),
         'Nothing within the week': (
           <EventsPageView
             {...STATIC}
             bulkBar={<BulkAttendBarView groups={groupByType([EVENTS[4]])} onAttend={noop} />}
-            list={{ events: [EVENTS[4]], now: NOW, currentUserId: 'u-me' }}
+            list={{ events: [EVENTS[4]], now: NOW, currentUserId: 'u-me', onRetry: noop }}
           />
         ),
       }}
@@ -437,11 +438,11 @@ async function interactions(
   { canvas, userEvent, args }: Pick<Parameters<NonNullable<Story['play']>>[0], 'canvas' | 'userEvent' | 'args'>,
   transitions: ReturnType<typeof fn>,
 ) {
-    await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
     await userEvent.click(hero(canvas).getByRole('button', { name: 'Going' }))
     await expect(args.onHeroRespond).toHaveBeenCalledWith('ATTENDING')
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
     await expect(transitions).not.toHaveBeenCalled()
 
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
@@ -477,7 +478,7 @@ async function interactions(
     await userEvent.click(options.getByRole('button', { name: 'Maybe' }))
     await expect(args.onRespond).toHaveBeenCalledWith('evt-match', 'MAYBE')
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Attend 1 social' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Mark me going for 1 social' }))
     await expect(args.onAttend).toHaveBeenCalledWith(SOCIAL.id)
 
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))

@@ -49,7 +49,7 @@ const meta = {
   component: MatchFeedView,
   decorators: [withRouter],
   parameters: { router: { initialEntries: ['/t/tovo/team/settings'] } },
-  args: { status: STATUS, onFindTeams: fn(), onSave: fn(), onRemove: fn(), onApply: fn(), onCreate: fn() },
+  args: { status: STATUS, onFindTeams: fn(), onSave: fn(), onRemove: fn(), onApply: fn(), onCreate: fn(), onRetry: fn() },
 } satisfies Meta<typeof MatchFeedView>
 
 export default meta
@@ -80,11 +80,13 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByRole('alert')).toHaveTextContent('Could not load the match feed.')
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('No feed').getByRole('button', { name: 'Find teams' })).toBeDisabled()
     await expect(region('Lookup failed').getByText(/not a Nevobo poule programme feed/)).toBeInTheDocument()
     await expect(region('In sync').getByText('Your events agree with the feed.')).toBeInTheDocument()

@@ -43,7 +43,7 @@ export const Shells: Story = {
   play: async ({ canvas }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    const submit = region('Submitting').getByRole('button', { name: 'Creating...' })
+    const submit = region('Submitting').getByRole('button', { name: 'Creating…' })
     await expect(submit).toBeInTheDocument()
     await expect(submit).toBeDisabled()
 

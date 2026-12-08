@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import type { Event } from '@shared/api/events'
@@ -26,6 +27,7 @@ export function BulkAttendBar({ events }: BulkAttendBarProps) {
   const userId = useCurrentMemberId()
   const bulkAttend = useBulkAttend()
   const bulkUndo = useBulkUndo()
+  const [pendingTypeId, setPendingTypeId] = useState<string | null>(null)
 
   if (!userId) return null
 
@@ -35,6 +37,7 @@ export function BulkAttendBar({ events }: BulkAttendBarProps) {
     const group = groups.find((candidate) => candidate.typeId === typeId)
     if (!group) return
 
+    setPendingTypeId(typeId)
     bulkAttend.mutate(
       { userId, eventIds: group.events.map((event) => event.id) },
       {
@@ -57,5 +60,12 @@ export function BulkAttendBar({ events }: BulkAttendBarProps) {
     )
   }
 
-  return <BulkAttendBarView groups={groups} onAttend={handleAttend} pending={bulkAttend.isPending} />
+  return (
+    <BulkAttendBarView
+      groups={groups}
+      onAttend={handleAttend}
+      pending={bulkAttend.isPending}
+      pendingTypeId={pendingTypeId}
+    />
+  )
 }

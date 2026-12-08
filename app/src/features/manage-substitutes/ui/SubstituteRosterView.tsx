@@ -2,24 +2,28 @@ import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import type { Substitute } from '@shared/api/substitutes'
 import { SubstituteFace } from '@entities/event/ui/SubstituteFace'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { useTeamRoutes } from '@shared/lib/team-routes'
+import { SectionHeading } from '@shared/ui/SectionHeading'
 
 interface SubstituteRosterViewProps {
   substitutes?: Substitute[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
 }
 
-export function SubstituteRosterView({ substitutes = [], isLoading, isError }: SubstituteRosterViewProps) {
+export function SubstituteRosterView({ substitutes = [], isLoading, isError, onRetry }: SubstituteRosterViewProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()
 
   return (
     <div>
-      <h2 className="font-display text-title font-bold">{t('manageSubstitutes.heading')}</h2>
+      <SectionHeading>{t('manageSubstitutes.heading')}</SectionHeading>
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="mt-4 text-small text-red-ink">{t('manageSubstitutes.loadFailed')}</p>}
+      {isLoading && <LoadingRows shape="faces" count={4} />}
+      {isError && <QueryErrorState title={t('manageSubstitutes.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         substitutes.length === 0 ? (

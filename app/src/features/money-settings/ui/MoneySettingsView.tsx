@@ -5,19 +5,22 @@ import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
 import { Switch } from '@shared/ui/switch'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { bunqMeLinkError, centsToEuroText, euroTextToCents, settingsChanged } from '../lib/money-settings'
 
 interface MoneySettingsViewProps {
   settings?: MoneyPoolSettings
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isSaving?: boolean
   saved?: boolean
   error?: string | null
   onSave: (settings: MoneyPoolSettings) => void
 }
 
-export function MoneySettingsView({ settings, isLoading, isError, isSaving, saved, error, onSave }: MoneySettingsViewProps) {
+export function MoneySettingsView({ settings, isLoading, isError, onRetry, isSaving, saved, error, onSave }: MoneySettingsViewProps) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-4">
@@ -27,16 +30,8 @@ export function MoneySettingsView({ settings, isLoading, isError, isSaving, save
         </p>
       </div>
 
-      {isLoading && (
-        <p role="status" className="text-small text-muted-foreground">
-          {t('account.loading')}
-        </p>
-      )}
-      {isError && (
-        <p role="alert" className={ERROR_CLASS}>
-          {t('moneySettings.loadFailed')}
-        </p>
-      )}
+      {isLoading && <LoadingRows className="mt-0" />}
+      {isError && <QueryErrorState inline className="mt-0" title={t('moneySettings.loadFailed')} onRetry={onRetry} />}
       {settings && !isLoading && !isError && (
         <MoneySettingsForm settings={settings} isSaving={isSaving} saved={saved} error={error} onSave={onSave} />
       )}

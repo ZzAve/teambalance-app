@@ -7,7 +7,7 @@ import { MoneySettingsView } from './MoneySettingsView'
  * assumes an admin.
  */
 export function MoneySettings() {
-  const { data: settings, isLoading, error } = useMoneyPoolSettings()
+  const { data: settings, isLoading, error, refetch } = useMoneyPoolSettings()
   const save = useSetMoneyPoolSettings()
   const { t } = useTranslation()
 
@@ -16,6 +16,7 @@ export function MoneySettings() {
       settings={settings}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       isSaving={save.isPending}
       saved={save.isSuccess}
       error={save.error ? t('moneySettings.saveFailed') : null}

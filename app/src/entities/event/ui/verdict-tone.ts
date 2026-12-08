@@ -7,7 +7,7 @@ import type { RosterTone } from '../lib/roster-view'
  * per-theme lift (app/src/app/styles/global.css, `--color-gold-ink`).
  */
 export const VERDICT_TONE: Record<RosterTone, string> = {
-  covered: 'text-green-dark',
+  covered: 'text-green-ink',
   short: 'text-gold-ink',
   critical: 'text-red-ink',
 }

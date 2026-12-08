@@ -7,7 +7,7 @@ import { PlatformTeamsView } from './PlatformTeamsView'
 
 export function PlatformTeams() {
   const navigate = useNavigate()
-  const { data: teams, isLoading, error } = usePlatformTeams()
+  const { data: teams, isLoading, error, refetch } = usePlatformTeams()
   const enterActAs = useEnterActAs()
   // Read once on arrival and cleared, so a later visit doesn't re-explain a lapse that is long over.
   const [wasExpired] = useState(consumeActAsExpiredFlag)
@@ -20,6 +20,7 @@ export function PlatformTeams() {
       isLoading={isLoading}
       isError={!!error && !isForbidden}
       isForbidden={isForbidden}
+      onRetry={() => void refetch()}
       isEntering={enterActAs.isPending}
       wasExpired={wasExpired}
       onEnter={(team: TeamRef) =>

@@ -1,11 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import type { TeamRef } from '@shared/api/act-as'
 import { Button } from '@shared/ui/button'
+import { SectionHeading } from '@shared/ui/SectionHeading'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 
 interface PlatformTeamsViewProps {
   teams?: TeamRef[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   /** 403 — the caller is not a Platform Admin; renders a no-access shell rather than an error. */
   isForbidden?: boolean
   isEntering?: boolean
@@ -23,6 +27,7 @@ export function PlatformTeamsView({
   teams = [],
   isLoading,
   isError,
+  onRetry,
   isForbidden,
   isEntering,
   wasExpired,
@@ -31,7 +36,7 @@ export function PlatformTeamsView({
   const { t } = useTranslation()
   return (
     <div>
-      <h2 className="font-display text-title font-bold">{t('account.teams')}</h2>
+      <SectionHeading>{t('account.teams')}</SectionHeading>
       <p className="mt-1 text-small text-muted-foreground">
         {t('actAs.console.intro')}
       </p>
@@ -40,9 +45,9 @@ export function PlatformTeamsView({
         <p className="mt-4 text-small text-gold-ink">{t('actAs.console.expired')}</p>
       )}
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
+      {isLoading && <LoadingRows />}
       {isForbidden && <p className="mt-4 text-small text-muted-foreground">{t('actAs.console.forbidden')}</p>}
-      {isError && !isForbidden && <p className="mt-4 text-small text-red-ink">{t('actAs.console.loadFailed')}</p>}
+      {isError && !isForbidden && <QueryErrorState title={t('actAs.console.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && !isForbidden && (
         <div className="mt-4">

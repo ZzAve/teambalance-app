@@ -13,6 +13,8 @@ import { Button } from '@shared/ui/button'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { Input } from '@shared/ui/input'
 import { SectionLabel } from '@shared/ui/SectionLabel'
+import { ProfileSkeleton } from '@shared/ui/ProfileSkeleton'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { CARD, ICON, ROW, ROW_INTERACTIVE } from '@shared/ui/settings-list'
 
 interface SubstituteDetailViewProps {
@@ -21,6 +23,7 @@ interface SubstituteDetailViewProps {
   positions: Position[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   /** Admins edit and remove a Substitute; everyone else reads the page. */
   canManage: boolean
   /** A write is in flight — the Admin group's controls are disabled. */
@@ -44,6 +47,7 @@ export function SubstituteDetailView({
   positions,
   isLoading,
   isError,
+  onRetry,
   canManage,
   isSaving = false,
   errorMessage,
@@ -94,8 +98,8 @@ export function SubstituteDetailView({
         backLabel={t('memberDetail.back')}
       />
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="text-small text-red-ink">{t('manageSubstitutes.loadFailed')}</p>}
+      {isLoading && <ProfileSkeleton />}
+      {isError && <QueryErrorState className="mt-0" title={t('manageSubstitutes.loadFailed')} onRetry={onRetry} />}
       {!isLoading && !isError && !substitute && (
         <p className="text-small text-muted-foreground">{t('substituteDetail.notOnList')}</p>
       )}

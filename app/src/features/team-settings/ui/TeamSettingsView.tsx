@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { Skeleton } from '@shared/ui/skeleton'
 import type { SeasonInput } from '@shared/api/season'
 import { isSeasonConfigured, seasonChanged, validateSeasonRange, type SeasonBounds } from '../lib/season'
 
@@ -10,12 +12,15 @@ interface TeamSettingsViewProps {
   season?: SeasonBounds
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isSaving?: boolean
+  /** The last save succeeded; shown as "Saved" until the draft changes again. */
+  saved?: boolean
   error?: string | null
   onSave: (bounds: SeasonInput) => void
 }
 
-export function TeamSettingsView({ season = {}, isLoading, isError, isSaving, error, onSave }: TeamSettingsViewProps) {
+export function TeamSettingsView({ season = {}, isLoading, isError, onRetry, isSaving, saved, error, onSave }: TeamSettingsViewProps) {
   const { t } = useTranslation()
   const [start, setStart] = useState(season.start ?? '')
   const [end, setEnd] = useState(season.end ?? '')
@@ -38,10 +43,21 @@ export function TeamSettingsView({ season = {}, isLoading, isError, isSaving, er
         </p>
       </div>
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && (
-        <p className="text-small text-red-ink">{t('teamSettings.loadFailed')}</p>
+      {isLoading && (
+        <div role="status" aria-busy="true" className="flex flex-col gap-4">
+          <span className="sr-only">{t('account.loading')}</span>
+          <div className="flex flex-wrap gap-4">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex flex-col gap-1">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-10 w-48" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="h-10 w-32" />
+        </div>
       )}
+      {isError && <QueryErrorState inline className="mt-0" title={t('teamSettings.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         <>
@@ -82,12 +98,16 @@ export function TeamSettingsView({ season = {}, isLoading, isError, isSaving, er
             </p>
           )}
 
-          {error && <p className="text-small text-red-ink">{error}</p>}
+          {error && <p role="alert" className="text-small text-red-ink">{error}</p>}
 
-          <div>
+          <div className="flex items-center gap-3">
             <Button disabled={isSaving || !dirty || !!rangeError} onClick={handleSave}>
               {isSaving ? t('teamSettings.saving') : t('teamSettings.save')}
             </Button>
+            {/* Same as the money pool settings: an inline status beside Save, announced politely. */}
+            <p role="status" className="text-small text-muted-foreground">
+              {saved && !dirty ? t('teamSettings.saved') : ''}
+            </p>
           </div>
         </>
       )}

@@ -16,6 +16,8 @@ interface PositionPickerProps {
   disabled?: boolean
   placeholder?: string
   'aria-label'?: string
+  /** Id of the error text under the picker, read out with it. */
+  'aria-describedby'?: string
 }
 
 export function PositionPicker({
@@ -26,6 +28,7 @@ export function PositionPicker({
   disabled,
   placeholder,
   'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
 }: PositionPickerProps) {
   const { t } = useTranslation()
   return (
@@ -36,7 +39,7 @@ export function PositionPicker({
       onValueChange={(next) => onChange(next === UNASSIGNED || next === '' ? null : next)}
       disabled={disabled}
     >
-      <SelectTrigger aria-label={ariaLabel}>
+      <SelectTrigger aria-label={ariaLabel} aria-describedby={ariaDescribedBy} aria-invalid={ariaDescribedBy ? true : undefined}>
         <SelectValue placeholder={placeholder ?? t('position.select')} />
       </SelectTrigger>
       <SelectContent>

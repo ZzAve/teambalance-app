@@ -56,6 +56,8 @@ export function useNavTabs() {
 
 export function BottomNav() {
   const { pathname, tabs: TABS } = useNavTabs()
+  // A side-only screen (the Season) is opened from the Team page on a phone, so Team stays lit there.
+  const onSideOnly = TABS.some((tab) => tab.sideOnly && tab.isActive(pathname))
 
   return (
     <nav
@@ -65,7 +67,7 @@ export function BottomNav() {
     >
       <div className="mx-auto flex max-w-2xl items-center justify-around px-2 py-1">
         {TABS.filter((tab) => !tab.sideOnly).map(({ id, icon: Icon, label, to, isActive }) => {
-          const active = isActive(pathname)
+          const active = isActive(pathname) || (id === 'team' && onSideOnly)
           return (
             <Link
               key={id}
@@ -78,8 +80,8 @@ export function BottomNav() {
             >
               <span className="relative flex items-center justify-center">
                 <span
-                  className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-7 w-11 rounded-full transition-transform duration-300 bg-blue/10 ${active ? 'scale-100' : 'scale-0'}`}
-                  style={{ transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+                  className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-7 w-11 rounded-full transition-transform duration-300 bg-blue/10 motion-reduce:transition-none ${active ? 'scale-100' : 'scale-0'}`}
+                  style={{ transitionTimingFunction: 'var(--ease-out-emphasized)' }}
                 />
                 <Icon size={22} strokeWidth={active ? 2.5 : 1.75} className="relative z-10" />
               </span>

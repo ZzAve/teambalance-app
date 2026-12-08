@@ -47,13 +47,17 @@ export const Shells: Story = {
   play: async ({ canvas }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    const save = region('Saving').getByRole('button', { name: 'Saving...' })
+    const save = region('Saving').getByRole('button', { name: 'Saving…' })
     await expect(save).toBeInTheDocument()
     await expect(save).toBeDisabled()
 
-    await expect(
-      region('Name taken').getByText('That display name is already taken.'),
-    ).toBeInTheDocument()
+    // The server's refusal is tied to the field it is about, and the field takes focus.
+    // By placeholder: the static `displayName` id repeats across this Stack, so the label resolves to
+    // the first instance's field.
+    const takenName = region('Name taken').getByPlaceholderText('Your name')
+    await expect(takenName).toHaveAccessibleDescription('That display name is already taken.')
+    await expect(takenName).toHaveAttribute('aria-invalid', 'true')
+    await expect(takenName).toHaveFocus()
 
     await expect(region('Position required').getByLabelText('Position')).toBeInTheDocument()
     await expect(region('Position required').getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -80,7 +84,9 @@ export const Interactions: Story = {
 
     const nameField = region('Default').getByLabelText('Display name')
     await userEvent.clear(nameField)
+    await expect(nameField).toHaveAccessibleDescription('Display name is required.')
     await userEvent.type(nameField, 'Grace Hopper')
+    await expect(nameField).not.toHaveAttribute('aria-describedby')
     await expect(nameField).toHaveValue('Grace Hopper')
     await expect(region('Default').getByRole('button', { name: 'Save' })).toBeEnabled()
     await userEvent.click(region('Default').getByRole('button', { name: 'Save' }))

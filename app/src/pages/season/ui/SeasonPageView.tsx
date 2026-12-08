@@ -32,7 +32,7 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
 
   const body = () => {
     if (isError) return <QueryErrorState title={t('season.loadFailed')} onRetry={onRetry} />
-    if (isLoading || !grid) return <Skeleton className="h-96 w-full" />
+    if (isLoading || !grid) return <SeasonSkeleton label={t('account.loading')} />
     if (grid.columns.length === 0) return <p className="text-small text-muted-foreground">{t('season.empty')}</p>
 
     const { columns, pastCount, groups, verdictLabels } = grid
@@ -146,6 +146,23 @@ export function SeasonPageView({ grid, isLoading, isError, onRetry, onSetAnswer 
     <div>
       <PageHeader title={t('season.title')} />
       {body()}
+    </div>
+  )
+}
+
+/** Shaped like the grid: a name, then a row of answer cells, per member. */
+function SeasonSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-1 overflow-hidden">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: 8 }, (_, row) => (
+        <div key={row} className="flex items-center gap-1">
+          <Skeleton className="h-4 w-24 shrink-0" />
+          {Array.from({ length: 10 }, (_, cell) => (
+            <Skeleton key={cell} className="h-8 w-9 shrink-0 rounded-sm" />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

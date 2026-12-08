@@ -59,7 +59,7 @@ export function TeamsView({ teams, activeTeam, onSelect, onJoin, requestTeam }: 
                     <span className="block truncate text-caption text-muted-foreground">/{team.slug}</span>
                   </span>
                   {isActive && (
-                    <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-green/10 px-2 py-0.5 text-caption font-semibold text-green">
+                    <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-green/10 px-2 py-0.5 text-caption font-semibold text-green-ink">
                       <Check size={13} />
                       {t('account.active')}
                     </span>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Event } from '@shared/api/events'
 import { Skeleton } from '@shared/ui/skeleton'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { attributionName } from '../lib/attribution'
 import { EventCard } from './EventCard'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +13,13 @@ interface EventListViewProps {
   events: Event[]
   isLoading?: boolean
   error?: unknown
+  /** Refetches the events after a failed load. */
+  onRetry: () => void
   emptyMessage?: string
+  /** A second line under the empty message: what happens next (for a member, when nothing is planned). */
+  emptyHint?: string
+  /** The way out of an empty list, e.g. an admin's "Create the first event". */
+  emptyAction?: ReactNode
   /** Injected so relative labels are deterministic in stories; defaults to the real clock. */
   now?: Date
   /** Fires the viewer's attendance write for one event. Wired by the page container (the route). */
@@ -34,7 +41,10 @@ export function EventListView({
   events,
   isLoading = false,
   error,
+  onRetry,
   emptyMessage,
+  emptyHint,
+  emptyAction,
   now,
   onRespond,
   pendingEventIds = [],
@@ -47,8 +57,16 @@ export function EventListView({
   // so a transient failure never blanks a list the user is already looking at.
   if (events.length === 0) {
     if (isLoading) return <EventListSkeleton />
-    if (error) return <p className="mt-4 text-small text-red-ink">{t('events.loadFailed')}</p>
-    return <p className="mt-4 text-muted-foreground">{emptyMessage ?? t('events.empty.noneUpcoming')}</p>
+    if (error) return <QueryErrorState title={t('events.loadFailed')} onRetry={onRetry} />
+    return (
+      <div className="mt-4 flex flex-col items-start gap-3">
+        <div>
+          <p className="text-muted-foreground">{emptyMessage ?? t('events.empty.noneUpcoming')}</p>
+          {emptyHint && <p className="mt-1 text-small text-muted-foreground">{emptyHint}</p>}
+        </div>
+        {emptyAction}
+      </div>
+    )
   }
 
   return (

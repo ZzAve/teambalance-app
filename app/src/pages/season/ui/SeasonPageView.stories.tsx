@@ -86,6 +86,7 @@ export const Shells: Story = {
   ),
   play: async ({ canvas }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
+    await expect(region('Loading').getByRole('status')).toHaveAttribute('aria-busy', 'true')
     await expect(region('Error').getByText("Couldn't load the season.")).toBeInTheDocument()
     await expect(region('Empty').getByText('No events in this season yet.')).toBeInTheDocument()
   },

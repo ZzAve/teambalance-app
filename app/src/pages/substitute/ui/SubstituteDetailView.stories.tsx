@@ -30,6 +30,7 @@ const meta = {
     onRename: fn(),
     onChangeShirtNumber: fn(),
     onRemove: fn(),
+    onRetry: fn(),
   },
 } satisfies Meta<typeof SubstituteDetailView>
 
@@ -68,15 +69,17 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     await expect(region('Member').queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
     await expect(region('Member').queryByRole('button', { name: 'Remove substitute' })).not.toBeInTheDocument()
     await expect(region('Member').getByText('None')).toBeInTheDocument()
     await expect(region('Member').getByText('Unassigned · Substitute')).toBeInTheDocument()
     await expect(region('Name taken').getByRole('alert')).toHaveTextContent('Sam Bakker is already on the list.')
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByText(/couldn't load substitutes/i)).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Not on the list').getByText('This substitute is not on the list.')).toBeInTheDocument()
   },
 }

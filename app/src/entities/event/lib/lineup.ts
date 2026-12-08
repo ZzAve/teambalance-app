@@ -203,6 +203,20 @@ export function verdictWord(row: LineupRow): string | null {
 }
 
 /**
+ * The row's count and news as one plain phrase ("2 of 3, needs 1 more", "2 of 2 + 1 extra") for the
+ * lineup panel and the attendee list, where there is room for words. The season grid keeps the
+ * bare fraction. Null for an untargeted row.
+ */
+export function lineupCount(row: LineupRow): string | null {
+  const { attending, required, openSlots, surplus } = row
+  if (required == null) return null
+  if (attending === 0) return i18n.t('lineup.count.none', { required })
+  if (openSlots > 0) return i18n.t('lineup.count.short', { attending, required, count: openSlots })
+  if (surplus > 0) return i18n.t('lineup.count.extra', { required, count: surplus })
+  return i18n.t('lineup.count.full', { attending, required })
+}
+
+/**
  * "Still open: Libero, Middle" for the panel header: which targeted positions are short, or null when
  * none is (or none is targeted). Past two names it gives the count.
  */

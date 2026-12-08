@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { toast } from 'sonner'
 import { useCurrentUser } from '@shared/api/auth'
 import { MemberUpdateError, useMembers, useRemoveMember, useUpdateMember, type Role } from '@shared/api/members'
 import { teamRoutes } from '@shared/lib/team-routes'
@@ -18,7 +19,7 @@ function MemberDetailPage() {
   const { slug, userId } = Route.useParams()
   const navigate = useNavigate()
   const currentUser = useCurrentUser()
-  const { data: members, isLoading, error } = useMembers()
+  const { data: members, isLoading, error, refetch } = useMembers()
   const { data: positions } = usePositions()
   const updateMember = useUpdateMember()
   // A second instance, so an Admin-group refusal (LAST_ADMIN) does not show up in the profile form.
@@ -65,6 +66,7 @@ function MemberDetailPage() {
       positions={positions ?? []}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       canEdit={isSelf || currentUser?.role === 'ADMIN'}
       isEditing={isEditing}
       isSaving={updateMember.isPending}
@@ -79,7 +81,13 @@ function MemberDetailPage() {
         if (!member) return
         updateMember.mutate(
           { userId, displayName, role: member.role, positionId, shirtNumber },
-          { onSuccess: () => setIsEditing(false) },
+          {
+            // The form closes on success, so the confirmation is a toast (as for expense edits).
+            onSuccess: () => {
+              setIsEditing(false)
+              toast.success(t('profileForm.saved'))
+            },
+          },
         )
       }}
       canChangePhoto={isSelf}

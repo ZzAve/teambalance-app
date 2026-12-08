@@ -73,9 +73,11 @@ export const Data: Story = {
     ])
     await expect(canvas.getAllByText('You')).toHaveLength(1)
     await expect(canvas.getByText('You').closest('span.truncate')).toHaveTextContent('Dirk')
-    await expect(canvas.getByRole('slider', { name: 'Day' })).toHaveValue('6')
+    // Playback waits to be asked for: only Replay shows until then.
+    await expect(canvas.queryByRole('slider', { name: 'Day' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Play the ranking' })).not.toBeInTheDocument()
     await expect(canvas.getByText('€8.00 came in without a name we know.')).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Play the ranking' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Replay' })).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Back to now' })).not.toBeInTheDocument()
   },
 }
@@ -113,10 +115,10 @@ export const Shells: Story = {
   play: async ({ canvas }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     await expect(region('Empty').getByText('No one has contributed yet.')).toBeInTheDocument()
-    await expect(region('Empty').queryByRole('button', { name: 'Play the ranking' })).not.toBeInTheDocument()
+    await expect(region('Empty').queryByRole('button', { name: 'Replay' })).not.toBeInTheDocument()
     await expect(region('Only unmatched money').getByText('€12.00 came in without a name we know.')).toBeInTheDocument()
     await expect(region('Only unmatched money').getByText('No one has contributed yet.')).toBeInTheDocument()
-    await expect(region('One contributor').getByRole('button', { name: 'Play the ranking' })).toBeDisabled()
+    await expect(region('One contributor').queryByRole('button', { name: 'Replay' })).not.toBeInTheDocument()
     await expect(region('One contributor').queryByText(/came in without a name/)).not.toBeInTheDocument()
     await expect(ranking(region('Tie')).map((li) => li.textContent)).toEqual([
       'Number 1: Anna, €5.00',
@@ -138,6 +140,7 @@ export const Shells: Story = {
     await expect(listRows('Tie for third')).toBe(4)
     await expect(podiumPlaces('Everyone equal')).toBe(0)
     await expect(listRows('Everyone equal')).toBe(6)
+    await userEvent.click(region('Everyone equal').getByRole('button', { name: 'Replay' }))
     const equalSlider = region('Everyone equal').getByRole('slider', { name: 'Day' })
     const podiumHeight = () => canvas.getByRole('region', { name: 'Everyone equal' }).querySelector('[data-podium]')!.getBoundingClientRect().height
     fireEvent.change(equalSlider, { target: { value: '2' } })
@@ -150,6 +153,7 @@ export const Shells: Story = {
     await expect(within(canvas.getByRole('region', { name: 'Podium you' })).getAllByText('You')).toHaveLength(1)
     await expect(within(canvas.getByRole('region', { name: 'Zero you' })).getAllByText('You')).toHaveLength(1)
     await expect(region('Last 90 days').getByRole('button', { name: 'Last 90 days' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(region('Last 90 days').getByRole('button', { name: 'Replay' }))
     await expect(region('Last 90 days').getByText('Now, last 90 days')).toBeInTheDocument()
     await expect(ranking(region('Everyone left'))[0]).toHaveTextContent('Number 1: Former member, €50.00')
   },
@@ -158,10 +162,12 @@ export const Shells: Story = {
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
-    const card = canvas.getByRole('slider', { name: 'Day' }).parentElement!
+    const card = canvas.getByRole('button', { name: 'Replay' }).parentElement!.parentElement!
     // Into view whatever the viewport, so the observer's 35% threshold is met.
     card.scrollIntoView({ block: 'center' })
     await waitFor(() => expect(card).toHaveClass('toppers-enter'))
+    await userEvent.click(canvas.getByRole('button', { name: 'Replay' }))
+    await expect(canvas.getByRole('button', { name: 'Play the ranking' })).toHaveFocus()
     fireEvent.change(canvas.getByRole('slider', { name: 'Day' }), { target: { value: '0' } })
     await expect(card).not.toHaveClass('toppers-enter')
 

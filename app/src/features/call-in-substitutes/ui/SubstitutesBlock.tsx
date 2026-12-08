@@ -24,7 +24,7 @@ export const SUBSTITUTE_PILL =
   'tap-band rounded-full border-[1.5px] px-2 py-1 text-caption font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 const TALLY: { state: SubstituteState; readonly word: string; tone: string }[] = [
-  { state: 'ATTENDING', get word() { return LOWER_WORD.ATTENDING }, tone: 'text-green-dark' },
+  { state: 'ATTENDING', get word() { return LOWER_WORD.ATTENDING }, tone: 'text-green-ink' },
   { state: 'MAYBE', get word() { return LOWER_WORD.MAYBE }, tone: 'text-gold-ink' },
   { state: 'ABSENT', get word() { return LOWER_WORD.ABSENT }, tone: 'text-red-ink' },
 ]

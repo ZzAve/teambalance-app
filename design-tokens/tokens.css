@@ -46,7 +46,7 @@
   --font-body: 'DM Sans Variable', 'DM Sans', sans-serif;
 
   /* Type scale (#338) — keep in sync with app/src/app/styles/global.css @theme. */
-  --text-caption: 11px;
+  --text-caption: 12px;
   --text-caption--line-height: 1.3;
   --text-small: 13px;
   --text-small--line-height: 1.3;
@@ -71,6 +71,10 @@
   --shadow-card: 0 2px 8px rgba(120, 80, 40, 0.06);
   --shadow-card-hover: 0 8px 24px rgba(120, 80, 40, 0.12);
 
+  /* Emphasized decelerate: fast start, long settle, no overshoot. For anything that moves layout or
+     enters the screen (page slide, nav indicator, cards). */
+  --ease-out-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  /* Overshoots by design. Only for small press feedback, never for layout or page motion. */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 150ms;
   --duration-normal: 250ms;

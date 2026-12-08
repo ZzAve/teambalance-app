@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
-import { Pause, Play, RotateCcw, Trophy } from 'lucide-react'
+import { History, Pause, Play, RotateCcw, Trophy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Member } from '@shared/api/members'
 import type { Payment } from '@shared/api/money-pool'
 import { Button } from '@shared/ui/button'
 import { Chip } from '@shared/ui/chip'
+import { SectionHeading } from '@shared/ui/SectionHeading'
 import { formatEuro } from '@entities/payment/lib/format-euro'
 import { formatPaymentDate } from '../lib/format'
 import { playbackFrames, playbackSteps, type PlaybackFrame } from '../lib/ranking-at'
@@ -53,6 +54,8 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
   const [period, setPeriod] = useState<TopperPeriod>('season')
   const [stored, setPosition] = useState<Position | null>(null)
   const [playRequested, setPlayRequested] = useState(false)
+  // Playback is a tool for the curious: its controls appear once the member asks for a replay, not before.
+  const [replayShown, setReplayShown] = useState(false)
   const [announced, setAnnounced] = useState('')
   const [entrance, setEntrance] = useState<Entrance>(() => (!prefersReducedMotion() && typeof IntersectionObserver !== 'undefined' ? 'pending' : 'done'))
   const playButton = useRef<HTMLButtonElement>(null)
@@ -116,6 +119,11 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
     return () => observer.disconnect()
   }, [pending, hasPodium])
 
+  // The Replay button unmounts as the controls it asked for appear; focus goes on to the play button.
+  useEffect(() => {
+    if (replayShown) playButton.current?.focus()
+  }, [replayShown])
+
   useEffect(() => {
     if (entrance !== 'entering') return
     const id = window.setTimeout(() => setEntrance('done'), ENTRANCE_MS)
@@ -157,9 +165,9 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
   return (
     <section aria-labelledby={headingId}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 id={headingId} className="font-display text-body font-bold">
+        <SectionHeading as="h3" id={headingId}>
           {t('money.toppers.title')}
-        </h3>
+        </SectionHeading>
         <div role="group" aria-label={t('money.toppers.period')} className="flex gap-1">
           <Chip
             pressed={period === 'season'}
@@ -185,32 +193,44 @@ export function ToppersView({ payments, today, members, seasonSet, youId }: Topp
           <p className="p-4 text-center text-small text-muted-foreground">{period === 'season' ? t('money.toppers.empty') : t('money.toppers.emptyLast30Days')}</p>
         ) : (
           <>
-            <div className="flex items-center gap-2">
-              <Button ref={playButton} variant="ghost" size="icon" aria-label={playLabel} disabled={frames.length < 2} onClick={onPlay}>
-                <PlayIcon aria-hidden="true" />
-              </Button>
-              {position && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('money.toppers.reset')}
-                  onFocus={() => (resetHadFocus.current = true)}
-                  onBlur={() => (resetHadFocus.current = false)}
-                  onClick={() => {
-                    endEntrance()
-                    setPosition(null)
-                    setPlayRequested(false)
-                  }}
-                >
-                  <RotateCcw aria-hidden="true" />
+            {replayShown ? (
+              <div className="flex items-center gap-2">
+                <Button ref={playButton} variant="ghost" size="icon" aria-label={playLabel} disabled={frames.length < 2} onClick={onPlay}>
+                  <PlayIcon aria-hidden="true" />
                 </Button>
-              )}
-              <span className="text-small font-semibold tabular-nums">
-                {frame ? formatPaymentDate(frame.date) : nowLabel}
-              </span>
-              <span aria-hidden="true" className="ml-auto pr-2 text-caption text-muted-foreground">{t('money.toppers.totalToppedUp')}</span>
-            </div>
-            {frames.length >= 2 && (
+                {position && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('money.toppers.reset')}
+                    onFocus={() => (resetHadFocus.current = true)}
+                    onBlur={() => (resetHadFocus.current = false)}
+                    onClick={() => {
+                      endEntrance()
+                      setPosition(null)
+                      setPlayRequested(false)
+                    }}
+                  >
+                    <RotateCcw aria-hidden="true" />
+                  </Button>
+                )}
+                <span className="text-small font-semibold tabular-nums">
+                  {frame ? formatPaymentDate(frame.date) : nowLabel}
+                </span>
+                <span aria-hidden="true" className="ml-auto pr-2 text-caption text-muted-foreground">{t('money.toppers.totalToppedUp')}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                {frames.length >= 2 && (
+                  <Button variant="ghost" size="sm" onClick={() => setReplayShown(true)}>
+                    <History aria-hidden="true" />
+                    {t('money.toppers.replay')}
+                  </Button>
+                )}
+                <span aria-hidden="true" className="ml-auto pr-2 text-caption text-muted-foreground">{t('money.toppers.totalToppedUp')}</span>
+              </div>
+            )}
+            {replayShown && frames.length >= 2 && (
               <input
                 type="range"
                 aria-label={t('money.toppers.day')}
@@ -276,7 +296,7 @@ function Podium({ ref, top, holdHeight, memberById, nameOf, youId, motion, phase
   const entering = phase === 'entering'
   const slots = ([['second', top[1]], ['first', top[0]], ['third', top[2]]] as const).flatMap(([slot, r]) => (r ? [{ slot, r }] : []))
   return (
-    <div ref={ref} data-podium aria-hidden="true" className={`flex items-end justify-center gap-2 px-2 ${slots.length > 0 ? 'pt-5 pb-3' : 'pt-2'}${holdHeight ? ' min-h-56' : ''}`}>
+    <div ref={ref} data-podium aria-hidden="true" className={`flex items-end justify-center gap-2 px-2 ${slots.length > 0 ? 'pt-3 pb-2' : 'pt-1'}${holdHeight ? ' min-h-56' : ''}`}>
       {slots.map(({ slot, r }) => {
         const place = Math.min(r.rank, 3) as 1 | 2 | 3
         return (

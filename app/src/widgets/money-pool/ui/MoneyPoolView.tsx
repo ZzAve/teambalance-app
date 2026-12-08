@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
 import type { Member } from '@shared/api/members'
 import type { MoneyPoolState, Payment } from '@shared/api/money-pool'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { Skeleton } from '@shared/ui/skeleton'
 import { ConnectedMoneyPool } from './ConnectedMoneyPool'
 import { MemberExpenses } from './MemberExpenses'
 import { MoneyPoolNotice } from './MoneyPoolNotice'
@@ -12,6 +15,7 @@ interface MoneyPoolViewProps {
   state: MoneyPoolState | undefined
   isLoading: boolean
   isError: boolean
+  onRetry: () => void
   isAdmin: boolean
   balance: number | undefined
   payments: Payment[] | undefined
@@ -31,12 +35,22 @@ interface MoneyPoolViewProps {
   youId?: string
 }
 
-function LoadError() {
+function LoadError({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation()
+  return <QueryErrorState title={t('money.loadFailed')} onRetry={onRetry} />
+}
+
+/** Shaped like the connected pool: the balance card, then the payment rows. */
+function MoneyPoolSkeleton() {
   return (
-    <p role="alert" className="rounded-lg bg-card p-4 text-small text-red-ink">
-      {t('money.loadFailed')}
-    </p>
+    <div className="flex flex-col gap-6">
+      <div aria-hidden="true" className="space-y-2 rounded-lg bg-card p-4">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-10 w-40" />
+        <Skeleton className="h-3 w-1/2" />
+      </div>
+      <LoadingRows className="mt-0" count={4} />
+    </div>
   )
 }
 
@@ -44,6 +58,7 @@ export function MoneyPoolView({
   state,
   isLoading,
   isError,
+  onRetry,
   isAdmin,
   balance,
   payments,
@@ -63,8 +78,8 @@ export function MoneyPoolView({
   youId,
 }: MoneyPoolViewProps) {
   const { t } = useTranslation()
-  if (isLoading) return <p role="status" className="text-small text-muted-foreground">{t('account.loading')}</p>
-  if (isError || state === undefined) return <LoadError />
+  if (isLoading) return <MoneyPoolSkeleton />
+  if (isError || state === undefined) return <LoadError onRetry={onRetry} />
   if (state === 'Off') {
     // The route redirects an Off team away, but a stale session can still land here.
     return <MoneyPoolNotice title={t('money.off')} />
@@ -72,7 +87,7 @@ export function MoneyPoolView({
 
   if (state === 'Connected') {
     const linkHint = isAdmin && <p className="text-small text-muted-foreground">{t('money.linkHint')}</p>
-    return balance === undefined ? <LoadError /> : (
+    return balance === undefined ? <LoadError onRetry={onRetry} /> : (
         <ConnectedMoneyPool
           balance={balance}
           payments={payments ?? []}

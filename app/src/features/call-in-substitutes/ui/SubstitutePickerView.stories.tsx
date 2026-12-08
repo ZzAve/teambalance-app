@@ -84,7 +84,7 @@ export const Shells: Story = {
         isError={!retried}
         isLoading={retried}
         onRetry={() => {
-          args.onRetry?.()
+          args.onRetry()
           setRetried(true)
         }}
       />
@@ -96,7 +96,7 @@ export const Shells: Story = {
     await expect(sheet.queryByText('Nobody on the list yet.')).not.toBeInTheDocument()
     await expect(sheet.queryByRole('group', { name: 'Others' })).not.toBeInTheDocument()
 
-    await userEvent.click(sheet.getByRole('button', { name: 'Try again' }))
+    await userEvent.click(sheet.getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()
     await expect(await sheet.findByText('Loading the list…')).toBeInTheDocument()
     await expect(sheet.queryByText('Nobody on the list yet.')).not.toBeInTheDocument()
@@ -106,7 +106,7 @@ export const Shells: Story = {
     await expect(sheet.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
     await expect(sheet.queryByRole('button', { name: 'Setter' })).not.toBeInTheDocument()
     await expect(sheet.getByRole('alert')).toHaveTextContent("Couldn't load the positions.")
-    await userEvent.click(sheet.getByRole('button', { name: 'Try again' }))
+    await userEvent.click(sheet.getByRole('button', { name: 'Retry' }))
     await expect(args.onRetryPositions).toHaveBeenCalled()
     await expect(sheet.getByRole('button', { name: 'Add as Maybe' })).toBeDisabled()
   },

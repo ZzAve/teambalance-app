@@ -32,7 +32,7 @@ const REQUESTS = [PENDING, PENDING_2, APPROVED, REJECTED]
 const meta = {
   title: 'features/manage-team-requests/TeamRequestsView',
   component: TeamRequestsView,
-  args: { requests: REQUESTS, onApprove: fn(), onReject: fn() },
+  args: { requests: REQUESTS, onApprove: fn(), onReject: fn(), onRetry: fn() },
 } satisfies Meta<typeof TeamRequestsView>
 
 export default meta
@@ -62,11 +62,13 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByText("Couldn't load team requests. Please try again.")).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Empty').getByText('No pending requests.')).toBeInTheDocument()
     await expect(region('Already decided').getByRole('alert')).toHaveTextContent('already been decided')
   },

@@ -58,7 +58,7 @@ function StepIndicator({ elapsedMs }: { elapsedMs: number }) {
                 done
                   ? 'h-2 w-2 rounded-full bg-green'
                   : isActive
-                    ? 'h-2 w-2 animate-pulse rounded-full bg-gold'
+                    ? 'h-2 w-2 animate-pulse rounded-full bg-gold motion-reduce:animate-none'
                     : 'h-2 w-2 rounded-full bg-muted-foreground/30'
               }
             />
@@ -93,7 +93,7 @@ export function ColdStartSplash({ elapsedMs = 0 }: { elapsedMs?: number }) {
     >
       <div className="flex items-center gap-2">
         <Wordmark />
-        <span className={stage === 'brand' ? '' : 'animate-bounce motion-reduce:animate-none'} aria-hidden>
+        <span className={stage === 'brand' ? '' : 'animate-pulse motion-reduce:animate-none'} aria-hidden>
           🏐
         </span>
       </div>

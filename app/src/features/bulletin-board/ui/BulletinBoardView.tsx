@@ -13,6 +13,9 @@ import { useOpenFormHold } from '@shared/lib/open-forms'
 import { postTitle } from '@shared/lib/post-title'
 import { dateFromShowUntil, hasEnded, showUntilFromDate } from '@shared/lib/show-until'
 import type { PostContent } from '@shared/api/bulletin'
+import { SectionHeading } from '@shared/ui/SectionHeading'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 
 export interface BoardPost {
   id: string
@@ -35,6 +38,7 @@ interface BulletinBoardViewProps {
   isAdmin: boolean
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   /** Resolves when the Post is saved; the sheet closes then, and stays open with an error on a reject. */
   onCreate: Save
   onUpdate: (id: string, content: PostContent) => Promise<unknown> | void
@@ -47,7 +51,7 @@ interface BulletinBoardViewProps {
 type Compose = { kind: 'new' } | { kind: 'edit'; post: BoardPost }
 
 export function BulletinBoardView({
-  posts, isAdmin, isLoading, isError, onCreate, onUpdate, onDelete, onRestore, now,
+  posts, isAdmin, isLoading, isError, onRetry, onCreate, onUpdate, onDelete, onRestore, now,
 }: BulletinBoardViewProps) {
   const { t } = useTranslation()
   const [compose, setCompose] = useState<Compose | null>(null)
@@ -72,7 +76,7 @@ export function BulletinBoardView({
   return (
     <section aria-labelledby="bulletin-board-heading" className="flex flex-col gap-3">
       <div className="flex min-h-11 items-center justify-between gap-2">
-        <h2 id="bulletin-board-heading" className="font-display text-title font-bold">{t('bulletin.heading')}</h2>
+        <SectionHeading id="bulletin-board-heading">{t('bulletin.heading')}</SectionHeading>
         {isAdmin && (
           <Button variant="outline" size="sm" onClick={() => start({ kind: 'new' })}>
             <Plus size={16} />
@@ -81,8 +85,8 @@ export function BulletinBoardView({
         )}
       </div>
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="text-small text-red-ink">{t('bulletin.loadFailed')}</p>}
+      {isLoading && <LoadingRows className="mt-0" count={2} />}
+      {isError && <QueryErrorState inline className="mt-0" title={t('bulletin.loadFailed')} onRetry={onRetry} />}
       {!isLoading && !isError && live.length === 0 && (
         <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-small text-muted-foreground">
           {t('bulletin.emptyAdmin')}

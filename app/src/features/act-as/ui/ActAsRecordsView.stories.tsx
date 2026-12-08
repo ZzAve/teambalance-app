@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 import type { ActAsRecord } from '@shared/api/act-as'
 import { Stack } from '@shared/testing/stack'
 import { ActAsRecordsView } from './ActAsRecordsView'
@@ -21,7 +21,7 @@ const RAN_OUT: ActAsRecord = {
 const meta = {
   title: 'features/act-as/ActAsRecordsView',
   component: ActAsRecordsView,
-  args: { records: [LEFT_DELIBERATELY, RAN_OUT] },
+  args: { records: [LEFT_DELIBERATELY, RAN_OUT], onRetry: fn() },
 } satisfies Meta<typeof ActAsRecordsView>
 
 export default meta
@@ -65,14 +65,16 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
 
     await expect(
       region('Error').getByText("Couldn't load platform access. Please try again."),
     ).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(
       region('Never visited').getByText('The TeamBalance owner has never worked in your team.'),

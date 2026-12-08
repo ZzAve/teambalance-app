@@ -34,7 +34,9 @@
       "noneForType": "Geen events van dit type.",
       "nothingToAnswer": "Niets wacht op je antwoord.",
       "noneShort": "Geen events komen spelers tekort.",
-      "noneMatch": "Geen events passen bij deze filters."
+      "noneMatch": "Geen events passen bij deze filters.",
+      "memberHint": "Zodra een admin een training of wedstrijd plant, staat die hier en kun je laten weten of je komt.",
+      "createFirst": "Maak het eerste event"
     },
     "loadingOne": "Event laden"
   },
@@ -119,8 +121,8 @@
     "keepOpenOff": "Uit — tik om een kaart te openen"
   },
   "bulk": {
-    "attend_one": "Aanwezig bij {{count}} {{type}}",
-    "attend_other": "Aanwezig bij {{count}}× {{type}}"
+    "attend_one": "Meld me aanwezig voor {{count}} {{type}}",
+    "attend_other": "Meld me aanwezig voor {{count}}× {{type}}"
   },
   "whoIsComing": {
     "heading": "Wie er komen",
@@ -149,6 +151,12 @@
       "needsMore": "nog {{count}} nodig",
       "spare": "{{count}} extra",
       "covered": "compleet"
+    },
+    "count": {
+      "none": "nog geen van {{required}}",
+      "short": "{{attending}} van {{required}}, nog {{count}} nodig",
+      "full": "{{attending}} van {{required}}",
+      "extra": "{{required}} van {{required}} + {{count}} extra"
     },
     "stillOpen": "Nog open: {{positions}}",
     "positionsOpen": "Nog {{count}} posities open",
@@ -230,8 +238,9 @@
     "shirtNone": "Geen",
     "shirtRange": "Gebruik een heel getal van 0 tot en met {{max}}.",
     "numberTaken": "Dat rugnummer is al in gebruik.",
-    "saving": "Opslaan...",
-    "save": "Opslaan"
+    "saving": "Opslaan…",
+    "save": "Opslaan",
+    "saved": "Profiel opgeslagen"
   },
   "theme": {
     "heading": "Weergave",
@@ -291,7 +300,7 @@
     },
     "locationOptional": "Locatie (optioneel)",
     "descriptionOptional": "Beschrijving (optioneel)",
-    "creating": "Aanmaken...",
+    "creating": "Aanmaken…",
     "create": "Event aanmaken"
   },
   "recurring": {
@@ -475,7 +484,6 @@
     "new": "Nieuwe invaller",
     "newHint": "Iemand die nog niet op de lijst staat",
     "done": "Klaar",
-    "tryAgain": "Opnieuw proberen",
     "plays": "Speelt {{position}}",
     "nobodyPlays": "Nog niemand op de lijst speelt deze positie.",
     "others": "Overigen",
@@ -537,7 +545,8 @@
     "all_other": "{{count}}× {{type}} op Aanwezig gezet",
     "partial_one": "{{count}} van {{requested}}× {{type}} op Aanwezig gezet — {{skipped}} al gewijzigd",
     "partial_other": "{{count}} van {{requested}}× {{type}} op Aanwezig gezet — {{skipped}} al gewijzigd",
-    "undo": "Ongedaan maken"
+    "undo": "Ongedaan maken",
+    "saving": "Je antwoorden opslaan…"
   },
   "money": {
     "loadFailed": "We konden de teampot niet laden. Probeer het zo nog eens.",
@@ -587,6 +596,7 @@
       "empty": "Nog niemand heeft bijgedragen.",
       "formerMember": "Oud-lid",
       "play": "Speel het klassement af",
+      "replay": "Terugkijken",
       "pause": "Pauzeer",
       "reset": "Terug naar nu",
       "nowSeason": "Nu, dit seizoen",
@@ -805,7 +815,7 @@
       "backToLogin": "Terug naar inloggen",
       "expired": "Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.",
       "missingToken": "Deze link mist een token. Vraag een nieuwe aan.",
-      "signingIn": "Je wordt ingelogd..."
+      "signingIn": "Je wordt ingelogd…"
     },
     "login": {
       "checkEmail": "Check je e-mail",
@@ -813,7 +823,7 @@
       "openEmailApp": "Open je e-mailapp →",
       "intro": "Log in of maak een account met je e-mailadres. Daarna kun je meteen een passkey toevoegen.",
       "emailPlaceholder": "jij@voorbeeld.nl",
-      "sending": "Versturen...",
+      "sending": "Versturen…",
       "send": "Stuur inloglink",
       "or": "of",
       "passkey": "Inloggen met een passkey",
@@ -825,8 +835,8 @@
   "invite": {
     "invalid": "Deze uitnodigingslink is ongeldig of verlopen.",
     "invalidTitle": "Uitnodigingslink ongeldig",
-    "joining": "Je wordt lid van het team...",
-    "loading": "Laden...",
+    "joining": "Je wordt lid van het team…",
+    "loading": "Laden…",
     "sent": "Als <b>{{email}}</b> klopt, hebben we je een inloglink gestuurd. Klik erop om lid te worden van het team.",
     "title": "Je bent uitgenodigd",
     "intro": "Vul je e-mailadres in om lid te worden van het team — geen wachtwoord nodig.",
@@ -884,7 +894,8 @@
   },
   "getStarted": {
     "welcome": "Welkom bij TeamBalance",
-    "intro": "Laten we je profiel instellen — vertel ons je naam en op welke positie je speelt.",
+    "step": "Stap {{step}} van {{total}}: je profiel",
+    "intro": "Vertel ons je naam en op welke positie je speelt. Je team ziet dat in elke opstelling, zodat iedereen weet wie er komt.",
     "usePersonalPhoto": "Gebruik mijn persoonlijke foto in dit team"
   },
   "errors": {
@@ -908,7 +919,7 @@
     },
     "member": {
       "lastAdmin": "Een team moet minstens één beheerder houden.",
-      "notFound": "Lid niet gevonden.",
+      "notFound": "Opslaan mislukt: dit lid zit niet meer in het team. Ga terug naar Team om te zien wie er wel in zit.",
       "removeNotAllowed": "Je mag dit lid niet verwijderen."
     },
     "substitute": {
@@ -1049,11 +1060,11 @@
   },
   "generateInvite": {
     "title": "Uitnodigingslink voor het team",
-    "loading": "Laden...",
+    "loading": "Laden…",
     "loadFailed": "De uitnodigingslink laden is mislukt.",
     "revoked": "De link is ingetrokken. Nieuwe leden kunnen hem niet meer gebruiken.",
     "none": "Dit team heeft nog geen uitnodigingslink.",
-    "generating": "Aanmaken...",
+    "generating": "Aanmaken…",
     "generateNew": "Nieuwe link maken",
     "generate": "Link maken",
     "actionFailed": "Er ging iets mis. Probeer het opnieuw.",
@@ -1062,9 +1073,9 @@
     "copied": "Gekopieerd!",
     "shareButton": "Delen",
     "copyFailed": "Automatisch kopiëren lukte niet. Kopieer de link uit het veld hierboven.",
-    "rotating": "Vernieuwen...",
+    "rotating": "Vernieuwen…",
     "rotate": "Link vernieuwen",
-    "revoking": "Intrekken...",
+    "revoking": "Intrekken…",
     "revoke": "Link intrekken",
     "hint": "Vernieuwen vervangt deze link door een nieuwe. Intrekken verwijdert hem zonder vervanging. In beide gevallen werkt de oude link niet meer.",
     "revokeTitle": "Uitnodigingslink intrekken?",
@@ -1081,14 +1092,16 @@
     "warning": "Het seizoen wijzigen verplaatst of verwijdert geen bestaande events — sommige vallen nu misschien buiten de nieuwe periode.",
     "saving": "Opslaan…",
     "save": "Seizoen opslaan",
-    "saveFailed": "Het seizoen opslaan is mislukt. Probeer het opnieuw."
+    "saveFailed": "Het seizoen opslaan is mislukt. Probeer het opnieuw.",
+    "saved": "Opgeslagen"
   },
   "teamPage": {
     "settings": "Teaminstellingen",
     "back": "Terug naar team",
     "invite": "Mensen uitnodigen",
     "inviteHint": "Deel de uitnodigingslink van het team",
-    "settingsHint": "Posities, eventtypes, seizoen, geld, toegang"
+    "settingsHint": "Posities, eventtypes, seizoen, geld, toegang",
+    "seasonHint": "Ieders antwoord op elk event dit seizoen"
   },
   "memberDetail": {
     "fallbackTitle": "Lid",
@@ -1172,7 +1185,7 @@
     "title": "Passkeys",
     "hint": "Log in met je gezicht, vingerafdruk of toestelcode in plaats van een e-maillink.",
     "add": "Passkey toevoegen",
-    "adding": "Wachten op je toestel...",
+    "adding": "Wachten op je toestel…",
     "empty": "Nog geen passkeys.",
     "labelDevice": "Dit toestel",
     "labelKey": "Beveiligingssleutel",
@@ -1194,7 +1207,7 @@
     "text": "Passkey toevoegen en de volgende keer de e-mail overslaan?",
     "add": "Passkey toevoegen",
     "notNow": "Nu niet",
-    "adding": "Wachten op je toestel..."
+    "adding": "Wachten op je toestel…"
   },
   "paymentAliases": {
     "heading": "Betalingen koppelen",
@@ -1223,6 +1236,8 @@
     "add": "Een naam of IBAN toevoegen",
     "remove": "Verwijderen",
     "removeLabel": "{{label}} verwijderen",
+    "confirmTitle": "Deze koppeling verwijderen?",
+    "confirmBody": "Betalingen van {{label}} tellen dan niet meer als jouw inleg. Je kunt de koppeling later opnieuw toevoegen.",
     "ibanOnly": "IBAN",
     "ibanEnding": "IBAN eindigend op {{last}}",
     "privacy": "Alleen jij en de admins van het team zien dit.",

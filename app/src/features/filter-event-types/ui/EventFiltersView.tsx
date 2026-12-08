@@ -49,7 +49,7 @@ export const STATE_CHIPS: { state: AttendanceState; label: string; active: strin
     state: 'ATTENDING',
     get label() { return ATTENDANCE_WORDS.ATTENDING.word },
     active: 'bg-green border-green text-white',
-    inactive: 'border-green/40 text-green',
+    inactive: 'border-green/40 text-green-ink',
   },
   {
     state: 'MAYBE',
@@ -95,7 +95,7 @@ export const TURNOUT_CHIPS: { bucket: TurnoutBucket; label: string; active: stri
     bucket: 'covered',
     get label() { return i18n.t('filters.band.covered') },
     active: 'bg-green border-green text-white',
-    inactive: 'border-green/40 text-green',
+    inactive: 'border-green/40 text-green-ink',
   },
   {
     bucket: 'no-target',

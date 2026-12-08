@@ -55,7 +55,7 @@ export function CreateMemberlessTeamView({
 
       {bannerError && <FormError>{bannerError}</FormError>}
       {createdName && !bannerError && (
-        <p role="status" className="text-small text-green">
+        <p role="status" className="text-small text-green-ink">
           {t('createTeam.memberless.created', { name: createdName })}
         </p>
       )}

@@ -25,7 +25,7 @@ function GetStartedPage() {
   const navigate = useNavigate()
   const routes = useTeamRoutes()
   const { data: user } = useAuthMe()
-  const { data: member, isLoading, error } = useCurrentMember()
+  const { data: member, isLoading, error, refetch } = useCurrentMember()
   const { data: positions } = usePositions()
   const completeOnboarding = useCompleteOnboarding()
   const copyPersonalPhoto = useCopyPersonalPhotoToTeam()
@@ -41,6 +41,7 @@ function GetStartedPage() {
       isSaving={completeOnboarding.isPending || copyPersonalPhoto.isPending}
       errorCode={errorCode}
       hasPersonalPhoto={!!user?.personalPhotoVersion}
+      onRetry={() => void refetch()}
       onSubmit={(displayName, positionId, shirtNumber, usePersonalPhoto) => {
         if (!member) return
         completeOnboarding.mutate(

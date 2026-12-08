@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, fn, within } from 'storybook/test'
 import type { Member } from '@shared/api/members'
 import type { Position } from '@shared/api/positions'
 import { Stack } from '@shared/testing/stack'
@@ -23,7 +23,7 @@ const meta = {
   component: MemberRosterView,
   decorators: [withRouter],
   parameters: { router: { initialEntries: ['/t/setpoint-vt/team'] } },
-  args: { members: MEMBERS },
+  args: { members: MEMBERS, onRetry: fn() },
 } satisfies Meta<typeof MemberRosterView>
 
 export default meta
@@ -41,10 +41,12 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByText(/couldn't load members/i)).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Empty').getByText('No members yet.')).toBeInTheDocument()
 
     const faces = region('Faces').getAllByRole('link')

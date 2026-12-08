@@ -95,6 +95,19 @@ export const TeamSettingsActive: Story = {
   },
 }
 
+// The Season has no tab of its own on a phone; it is opened from the Team page, so Team stays lit.
+export const SeasonLightsTeam: Story = {
+  parameters: {
+    router: { initialEntries: ['/t/setpoint-vt/season'] },
+    chromatic: { disableSnapshot: true },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.queryByRole('link', { name: 'Season' })).not.toBeInTheDocument()
+    await expect(canvas.getByRole('link', { name: 'Events' })).not.toHaveClass('text-blue')
+  },
+}
+
 export const ProfileActive: Story = {
   parameters: {
     router: { initialEntries: ['/account'] },

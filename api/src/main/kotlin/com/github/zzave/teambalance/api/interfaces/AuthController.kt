@@ -3,10 +3,12 @@ package com.github.zzave.teambalance.api.interfaces
 import com.github.zzave.teambalance.api.application.AccountService
 import com.github.zzave.teambalance.api.application.ActAsService
 import com.github.zzave.teambalance.api.application.AuthService
+import com.github.zzave.teambalance.api.application.AuthorizationService
 import com.github.zzave.teambalance.api.application.InviteOutcome
 import com.github.zzave.teambalance.api.application.MoneyPoolService
 import com.github.zzave.teambalance.api.application.PhotoService
 import com.github.zzave.teambalance.api.domain.model.Email
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamSummary
@@ -28,6 +30,7 @@ import java.util.UUID
 @RestController
 class AuthController(
     private val authService: AuthService,
+    private val authorizationService: AuthorizationService,
     private val actAsService: ActAsService,
     private val currentTeamGateway: CurrentTeamGateway,
     private val photoService: PhotoService,
@@ -109,6 +112,7 @@ class AuthController(
             id = user.id.produce(),
             email = user.email.produce(),
             displayName = user.displayName.value,
+            memberId = activeTeam?.let { authorizationService.memberIdOf(user.id, it.id)?.produce() },
             // Real membership first, synthesis second — the same precedence AuthorizationService
             // applies. A caller who somehow held both would otherwise be shown admin UI that every
             // write then refuses.
@@ -132,6 +136,10 @@ internal fun TeamSummary.produce() = TeamRef(id = id.produce(), name = name.valu
 internal fun String.consumeUserId(): UserId = UserId(UUID.fromString(this))
 
 internal fun UserId.produce(): String = value.toString()
+
+internal fun String.consumeMemberId(): MemberId = MemberId(UUID.fromString(this))
+
+internal fun MemberId.produce(): String = value.toString()
 
 private fun String.consumeEmail(): Email = Email(this)
 

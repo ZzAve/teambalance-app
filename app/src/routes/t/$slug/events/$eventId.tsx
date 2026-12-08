@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useEvent, useEvents } from '@shared/api/events'
 import { useSetAttendance } from '@shared/api/attendances'
-import { useCurrentUser } from '@shared/api/auth'
+import { useCurrentMemberId, useCurrentUser } from '@shared/api/auth'
 import { useCalendarLinks } from '@shared/api/calendar-links'
 import { usePositions } from '@shared/api/positions'
 import {
@@ -34,7 +34,7 @@ function EventDetailPage() {
   const routes = useTeamRoutes()
   const { t } = useTranslation()
   const { data: event, isLoading, isError, refetch } = useEvent(eventId)
-  const currentUserId = useCurrentUser()?.id ?? null
+  const currentUserId = useCurrentMemberId()
   const isAdmin = useCurrentUser()?.role === 'ADMIN'
   const isActingAs = !!useCurrentUser()?.actAs
   const calendarLinks = useCalendarLinks({ enabled: !isActingAs })

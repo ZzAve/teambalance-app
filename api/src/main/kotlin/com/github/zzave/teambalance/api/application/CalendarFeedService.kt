@@ -6,6 +6,7 @@ import com.github.zzave.teambalance.api.domain.model.CalendarLinkOptions
 import com.github.zzave.teambalance.api.domain.model.Event
 import com.github.zzave.teambalance.api.domain.model.RefreshCadence
 import com.github.zzave.teambalance.api.domain.model.Slug
+import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamSummary
 import com.github.zzave.teambalance.api.domain.port.AttendanceRepository
 import com.github.zzave.teambalance.api.domain.port.CalendarLinkRepository
@@ -60,7 +61,7 @@ class CalendarFeedService(
         val now = clock.instant()
         val team = teamRepository.findBySlug(slug) ?: return null
         return subscribedLink(team, presentedToken, now)?.let { link ->
-            val entries = entriesFor(link, now)
+            val entries = entriesFor(team.id, link, now)
             CalendarFeed(
                 team = team,
                 entries = entries.filter { link.options.includes(it.event.eventType.id, it.state) },
@@ -85,9 +86,11 @@ class CalendarFeedService(
             ?.takeIf { it.isLiveAt(now) }
             ?.takeIf { teamMemberRepository.findRole(team.id, it.userId) != null }
 
-    private fun entriesFor(link: CalendarLink, now: Instant): List<CalendarFeedEntry> {
+    // The link belongs to the Account; the attendance rows belong to its Member in this Team.
+    private fun entriesFor(teamId: TeamId, link: CalendarLink, now: Instant): List<CalendarFeedEntry> {
         val events = eventRepository.findUpcoming(now.minus(HISTORY_WINDOW))
-        val states = attendanceRepository.findByUserIdAndEventIds(link.userId, events.map { it.id })
+        val memberId = teamMemberRepository.findMemberId(teamId, link.userId)
+        val states = memberId?.let { attendanceRepository.findByMemberIdAndEventIds(it, events.map { e -> e.id }) }.orEmpty()
             .associate { it.eventId to it.state }
         return events.map { CalendarFeedEntry(it, states[it.id] ?: AttendanceState.NOT_RESPONDED) }
     }

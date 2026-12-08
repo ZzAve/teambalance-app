@@ -14,7 +14,7 @@ export function ClaimPayment({ payment, variant }: { payment: Payment; variant: 
 function MemberClaim({ payment }: { payment: Payment }) {
   const user = useCurrentUser()
   // Never undefined here: the slot only renders for a signed-in user.
-  return <Claim payment={payment} variant="member" userId={user?.id ?? ''} names={user ? { [user.id]: user.displayName } : {}} />
+  return <Claim payment={payment} variant="member" userId={user?.memberId ?? ''} names={user?.memberId ? { [user.memberId]: user.displayName } : {}} />
 }
 
 function AdminClaim({ payment }: { payment: Payment }) {

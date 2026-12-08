@@ -40,7 +40,7 @@ class SubstituteService(
         authorizationService.requireMember(callerId, teamId)
         val name = validName(rawName, excluding = null)
         requireKnownPosition(positionId)
-        return substituteRepository.create(name, positionId, callerId)
+        return substituteRepository.create(name, positionId, authorizationService.actorId(callerId, teamId))
     }
 
     fun updateSubstitute(
@@ -80,7 +80,8 @@ class SubstituteService(
         authorizationService.requireMember(callerId, teamId)
         require(state != AttendanceState.NOT_RESPONDED) { "A substitute is never Not Responded" }
         if (!substituteRepository.exists(substituteId)) throw SubstituteNotFoundException(substituteId)
-        return substituteRepository.setAttendance(eventId, substituteId, state, callerId, clock.instant())
+        val actor = authorizationService.actorId(callerId, teamId)
+        return substituteRepository.setAttendance(eventId, substituteId, state, actor, clock.instant())
             ?: throw EventNotFoundException(eventId)
     }
 

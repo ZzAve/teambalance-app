@@ -74,7 +74,7 @@ class EventControllerTenantIsolationTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO $ALPHA_SCHEMA.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO $ALPHA_SCHEMA.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM $ALPHA_SCHEMA.event_types WHERE name = 'Training'),
                     'Alpha-only Match', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',

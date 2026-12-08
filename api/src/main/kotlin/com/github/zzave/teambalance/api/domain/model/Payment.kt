@@ -20,7 +20,7 @@ data class Payment(
     val direction: PaymentDirection,
     val counterpartyIban: Iban? = null,
     val description: PaymentDescription? = null,
-    val memberId: UserId? = null,
+    val memberId: MemberId? = null,
     val counterpartyName: PaymentName? = null,
     val outOfPocket: Boolean = false,
 ) {

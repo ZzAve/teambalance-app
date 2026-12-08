@@ -22,7 +22,7 @@ class PaymentAliasTest : FunSpec({
     }
 
     test("an alias needs a name, an IBAN or both") {
-        shouldThrow<InvalidPaymentAliasException> { PaymentAlias(PaymentAliasId.random(), UserId.random(), null, null) }
+        shouldThrow<InvalidPaymentAliasException> { PaymentAlias(PaymentAliasId.random(), MemberId.random(), null, null) }
     }
 
     test("toString of a payment description does not print it") {
@@ -32,7 +32,7 @@ class PaymentAliasTest : FunSpec({
 
     test("toString of an alias, its name and its IBAN does not print the values") {
         val alias = PaymentAlias(
-            PaymentAliasId.random(), UserId.random(), PaymentAliasName.parse("Tom Bakker"), Iban.parse("NL91ABNA0417164300"),
+            PaymentAliasId.random(), MemberId.random(), PaymentAliasName.parse("Tom Bakker"), Iban.parse("NL91ABNA0417164300"),
         )
         listOf(alias.toString(), alias.name.toString(), alias.iban.toString(), "$alias").forEach {
             it shouldNotContain "Tom"

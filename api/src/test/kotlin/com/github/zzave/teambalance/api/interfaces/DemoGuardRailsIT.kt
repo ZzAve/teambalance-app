@@ -59,8 +59,10 @@ class DemoGuardRailsIT : TeamBalanceIT() {
         afterSpec {
             // The edit test sends no position or shirt number, which clears them: put the seed back.
             jdbcTemplate.update(
-                "UPDATE ${DemoPersona.SCHEMA}.member_profiles SET position_id = ?::uuid, shirt_number = 7 WHERE user_id = ?::uuid",
+                "UPDATE ${DemoPersona.SCHEMA}.member_profiles SET position_id = ?::uuid, shirt_number = 7 " +
+                    "WHERE member_id = (SELECT id FROM public.team_members WHERE team_id = ?::uuid AND user_id = ?::uuid)",
                 "d0000000-0000-0000-0002-000000000002",
+                DEMO_TEAM,
                 SANNE,
             )
             jdbcTemplate.update("DELETE FROM public.invitations WHERE team_id = ?::uuid AND role = 'ADMIN'", DEMO_TEAM)
@@ -172,11 +174,19 @@ class DemoGuardRailsIT : TeamBalanceIT() {
         user,
     )
 
+    // The path names the target's Member in the caller's team (ADR-0051), not its Account.
+    private fun memberIn(caller: String, target: String): String = jdbcTemplate.queryForObject(
+        "SELECT id::text FROM public.team_members WHERE team_id = ?::uuid AND user_id = ?::uuid",
+        String::class.java,
+        if (caller == OTHER_ADMIN) OTHER_TEAM else DEMO_TEAM,
+        target,
+    )!!
+
     private fun remove(caller: String, target: String) =
-        perform(MockMvcRequestBuilders.delete("/api/members/$target"), caller)
+        perform(MockMvcRequestBuilders.delete("/api/members/${memberIn(caller, target)}"), caller)
 
     private fun update(caller: String, target: String, name: String, role: String) = perform(
-        MockMvcRequestBuilders.put("/api/members/$target").contentType(MediaType.APPLICATION_JSON)
+        MockMvcRequestBuilders.put("/api/members/${memberIn(caller, target)}").contentType(MediaType.APPLICATION_JSON)
             .content("""{"displayName":"$name","role":"$role"}"""),
         caller,
     )

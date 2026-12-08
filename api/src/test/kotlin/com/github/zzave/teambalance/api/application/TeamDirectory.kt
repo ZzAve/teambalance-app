@@ -6,6 +6,7 @@ import com.github.zzave.teambalance.api.domain.model.ActAsId
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.Email
 import com.github.zzave.teambalance.api.domain.model.Language
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Invitation
 import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.Role
@@ -57,9 +58,18 @@ internal class TeamDirectory {
         return id
     }
 
-    fun join(userId: UserId, teamId: TeamId, role: Role = Role.USER) {
+    // The Member id each (Account, Team) membership got when it joined. Random, so it is never the Account id.
+    private val memberIds = mutableMapOf<Pair<UserId, TeamId>, MemberId>()
+
+    fun join(userId: UserId, teamId: TeamId, role: Role = Role.USER, memberId: MemberId? = null) {
         memberships[userId to teamId] = role
+        memberIds.getOrPut(userId to teamId) { memberId ?: MemberId.random() }
     }
+
+    fun memberIdOf(userId: UserId, teamId: TeamId): MemberId = memberIds.getValue(userId to teamId)
+
+    private fun accountOf(teamId: TeamId, memberId: MemberId): UserId? =
+        memberIds.entries.firstOrNull { it.key.second == teamId && it.value == memberId }?.key?.first
 
     fun leave(userId: UserId, teamId: TeamId) {
         memberships.remove(userId to teamId)
@@ -116,6 +126,12 @@ internal class TeamDirectory {
     fun teamMemberRepository(): TeamMemberRepository = object : TeamMemberRepository {
         override fun findRole(teamId: TeamId, userId: UserId): Role? = memberships[userId to teamId]
 
+        override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
+            accountOf(teamId, memberId)?.let { memberships[it to teamId] }
+
+        override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? =
+            memberIds[userId to teamId]?.takeIf { memberships.containsKey(userId to teamId) }
+
         override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? =
             routing(teamId)?.takeIf { memberships.containsKey(userId to teamId) }
 
@@ -125,15 +141,19 @@ internal class TeamDirectory {
         override fun addMember(teamId: TeamId, userId: UserId, role: Role) = join(userId, teamId, role)
 
         override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
-        override fun findDisplayName(userId: UserId): DisplayName? = null
-        override fun findMembersByUserIds(teamId: TeamId, userIds: Set<UserId>): Map<UserId, TeamMember> = emptyMap()
-        override fun updateRole(teamId: TeamId, userId: UserId, role: Role) = join(userId, teamId, role)
-        override fun deactivate(teamId: TeamId, userId: UserId) = leave(userId, teamId)
-        override fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?) = Unit
-        override fun markOnboarded(teamId: TeamId, userId: UserId, at: Instant) = Unit
+        override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
+        override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> = emptyMap()
+        override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
+            accountOf(teamId, memberId)?.let { join(it, teamId, role) }
+        }
+        override fun deactivate(teamId: TeamId, memberId: MemberId) {
+            accountOf(teamId, memberId)?.let { leave(it, teamId) }
+        }
+        override fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?) = Unit
+        override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: Instant) = Unit
         override fun applyMemberEdit(
             teamId: TeamId,
-            userId: UserId,
+            memberId: MemberId,
             displayName: DisplayName,
             role: Role?,
             positionId: PositionId?,

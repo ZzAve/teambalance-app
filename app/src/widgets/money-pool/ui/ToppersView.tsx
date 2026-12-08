@@ -316,7 +316,7 @@ function Podium({ ref, top, holdHeight, memberById, nameOf, youId, motion, phase
 /** Everyone below the podium. Rows keep their DOM order and move by transform, so a rank change slides (off under reduced motion). */
 function RankingList({ rest, memberById, nameOf, youId, motion }: PartProps & { rest: Topper[] }) {
   if (rest.length === 0) return null
-  const byMember = [...rest].sort((a, b) => a.memberId.localeCompare(b.memberId))
+  const byMember = [...rest].sort((a, b) => nameOf(a.memberId).localeCompare(nameOf(b.memberId)) || a.memberId.localeCompare(b.memberId))
   return (
     <div aria-hidden="true" className="relative" style={{ height: rest.length * ROW_HEIGHT }}>
       {byMember.map((r) => {

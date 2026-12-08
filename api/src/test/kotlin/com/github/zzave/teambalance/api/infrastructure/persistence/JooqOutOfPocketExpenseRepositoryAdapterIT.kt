@@ -2,13 +2,13 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.model.ExpenseDescription
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Money
 import com.github.zzave.teambalance.api.domain.model.OutOfPocketExpense
 import com.github.zzave.teambalance.api.domain.model.OutOfPocketExpenseId
 import com.github.zzave.teambalance.api.domain.model.SchemaName
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TenantRouting
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.OutOfPocketExpenseRepository
 import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
@@ -64,7 +64,7 @@ class JooqOutOfPocketExpenseRepositoryAdapterIT : TeamBalanceIT() {
 
     private fun expense() = OutOfPocketExpense(
         id = OutOfPocketExpenseId.random(),
-        paidBy = UserId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER)),
+        paidBy = MemberId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER_ID)),
         amount = Money(1_250),
         date = LocalDate.parse("2026-11-01"),
         description = ExpenseDescription.parse("Balls"),

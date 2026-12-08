@@ -23,3 +23,8 @@ export function accountSections(user: AccountUser): AccountSection[] {
   if (user.isPlatformAdmin) present.add('platformAdmin')
   return ORDER.filter((section) => present.has(section))
 }
+
+/** The id the Account pages key the caller by (member page link, avatar colour): the Member id, else the Account id when there is no Member. */
+export function personKey(user: Pick<AuthenticatedUser, 'id' | 'memberId'>): string {
+  return user.memberId ?? user.id
+}

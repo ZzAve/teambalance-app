@@ -5,8 +5,8 @@ import java.time.Instant
 data class Attendance(
     val id: AttendanceId,
     val eventId: EventId,
-    val userId: UserId,
+    val memberId: MemberId,
     val state: AttendanceState,
     val updatedAt: Instant,
-    val changedBy: UserId,
+    val changedBy: MemberId,
 )

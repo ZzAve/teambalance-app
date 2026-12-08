@@ -48,7 +48,7 @@ async function signIn(request, email) {
   await ok(await request.post(`${APP_URL}/api/auth/magic-link/request`, { data: { email } }), `magic-link request for ${email}`)
   const { token } = await (await ok(await request.get(`${BACKEND_URL}/internal/e2e/magic-link-token`, { params: { email } }), `token for ${email}`)).json()
   await ok(await request.post(`${APP_URL}/api/auth/magic-link/verify`, { data: { token } }), `verify for ${email}`)
-  return (await (await ok(await request.get(`${APP_URL}/api/auth/me`), 'auth/me')).json()).id
+  return (await (await ok(await request.get(`${APP_URL}/api/auth/me`), 'auth/me')).json()).memberId // the Member id: attendance is keyed by it
 }
 
 // The API refuses a mutating request that does not echo the XSRF-TOKEN cookie as a header (ADR-0012).

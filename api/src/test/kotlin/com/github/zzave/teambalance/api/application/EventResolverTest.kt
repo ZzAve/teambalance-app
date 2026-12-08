@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.model.Attendance
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.DisplayName
@@ -46,11 +47,12 @@ private class RecordingAttendanceRepo(private val rows: List<Attendance>) : Atte
         return rows.filter { it.eventId in eventIds }
     }
 
-    override fun findByEventIdAndUserId(eventId: EventId, userId: UserId): Attendance? = error("unused")
-    override fun findByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<Attendance> = error("unused")
+    override fun findByEventIdAndMemberId(eventId: EventId, memberId: MemberId): Attendance? = error("unused")
+    override fun findByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>): List<Attendance> = error("unused")
     override fun save(attendance: Attendance): Attendance = error("unused")
     override fun saveAll(attendances: List<Attendance>): List<Attendance> = error("unused")
-    override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> = error("unused")
+    override fun deleteByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId): List<EventId> =
+        error("unused")
     override fun deleteByEventId(eventId: EventId) = error("unused")
 }
 
@@ -63,7 +65,7 @@ private class SubstitutesOnEvents(private val byEvent: Map<EventId, List<Substit
     }
 
     override fun list(): List<Substitute> = error("unused")
-    override fun create(name: DisplayName, positionId: PositionId?, createdBy: UserId): Substitute = error("unused")
+    override fun create(name: DisplayName, positionId: PositionId?, createdBy: MemberId): Substitute = error("unused")
     override fun update(
         id: SubstituteId,
         name: DisplayName,
@@ -77,7 +79,7 @@ private class SubstitutesOnEvents(private val byEvent: Map<EventId, List<Substit
         eventId: EventId,
         substituteId: SubstituteId,
         state: AttendanceState,
-        changedBy: UserId,
+        changedBy: MemberId,
         at: Instant,
     ): SubstituteAttendance? = error("unused")
     override fun removeAttendance(eventId: EventId, substituteId: SubstituteId): Boolean = error("unused")
@@ -116,17 +118,17 @@ class EventResolverTest : FunSpec() {
             endTime = Instant.parse("2026-09-01T20:00:00Z"),
             location = null,
             recurringGroup = null,
-            createdBy = anna.userId,
+            createdBy = anna.memberId,
             createdAt = Instant.EPOCH,
         )
 
         fun answer(event: Event, who: TeamMember, state: AttendanceState) = Attendance(
             id = AttendanceId.random(),
             eventId = event.id,
-            userId = who.userId,
+            memberId = who.memberId,
             state = state,
             updatedAt = Instant.EPOCH,
-            changedBy = who.userId,
+            changedBy = who.memberId,
         )
 
         var memberReads = 0
@@ -155,7 +157,7 @@ class EventResolverTest : FunSpec() {
             val substitute = SubstituteAttendance(
                 substitute = Substitute(SubstituteId(UUID.randomUUID()), DisplayName("Sam"), libero.id, libero.label),
                 state = AttendanceState.ATTENDING,
-                changedBy = anna.userId,
+                changedBy = anna.memberId,
                 updatedAt = Instant.EPOCH,
             )
 
@@ -177,7 +179,7 @@ class EventResolverTest : FunSpec() {
             val substitute = SubstituteAttendance(
                 substitute = Substitute(SubstituteId(UUID.randomUUID()), DisplayName("Sam"), libero.id, libero.label),
                 state = AttendanceState.ATTENDING,
-                changedBy = anna.userId,
+                changedBy = anna.memberId,
                 updatedAt = Instant.EPOCH,
             )
             val substitutes = substituteRepo(mapOf(events[2].id to listOf(substitute)))
@@ -197,7 +199,7 @@ class EventResolverTest : FunSpec() {
             positions.calls shouldBe 1
             memberReads shouldBe 1
             resolved.map { it.event.id } shouldBe events.map { it.id }
-            resolved.map { it.attendance.stateOf(anna.userId) } shouldBe
+            resolved.map { it.attendance.stateOf(anna.memberId) } shouldBe
                 listOf(AttendanceState.NOT_RESPONDED, AttendanceState.MAYBE, AttendanceState.NOT_RESPONDED)
             resolved.map { it.attendance.substitutes.size } shouldBe listOf(0, 0, 1)
             resolved.map { it.roster.substituteAttending.value } shouldBe listOf(0, 0, 1)
@@ -205,7 +207,8 @@ class EventResolverTest : FunSpec() {
     }
 
     private fun member(name: String, position: Position?) = TeamMember(
-        userId = UserId.random(),
+        memberId = MemberId.random(),
+        accountId = UserId.random(),
         displayName = DisplayName(name),
         permission = Role.USER,
         positionId = position?.id,

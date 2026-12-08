@@ -35,6 +35,11 @@ object CalendarLinkFixture {
     /** Also an Alpha member; specs deactivate them to prove a departure stops the feed. */
     const val LEAVER = "b8320000-0000-0000-0000-000000000003"
 
+    // The Members those Accounts are (team_members.id, ADR-0051). Pinned so a spec can name them; none equals an Account id.
+    const val ALPHA_MEMBER_ID = "b8320000-0000-0000-0000-0000000000a1"
+    const val BETA_MEMBER_ID = "b8320000-0000-0000-0000-0000000000a2"
+    const val LEAVER_MEMBER_ID = "b8320000-0000-0000-0000-0000000000a3"
+
     const val TRAINING = "Tuesday training"
 
     /** Seeded per tenant by V002, with a fixed uuid — so an event edit can name its type. */
@@ -63,9 +68,9 @@ object CalendarLinkFixture {
         user(jdbc, BETA_MEMBER, "cal-beta-member@test.com", "Beta Member")
         user(jdbc, LEAVER, "cal-leaver@test.com", "Cal Leaver")
         // Admin, so CalendarFeedIT can edit an event through the real service and watch the feed move.
-        member(jdbc, ALPHA_TEAM, ALPHA_MEMBER, role = "ADMIN")
-        member(jdbc, ALPHA_TEAM, LEAVER)
-        member(jdbc, BETA_TEAM, BETA_MEMBER)
+        member(jdbc, ALPHA_TEAM, ALPHA_MEMBER, role = "ADMIN", memberId = ALPHA_MEMBER_ID)
+        member(jdbc, ALPHA_TEAM, LEAVER, memberId = LEAVER_MEMBER_ID)
+        member(jdbc, BETA_TEAM, BETA_MEMBER, memberId = BETA_MEMBER_ID)
         // Every spec starts from no links, since the cap counts rows and the database is shared.
         jdbc.execute("DELETE FROM $ALPHA_SCHEMA.calendar_links")
         jdbc.execute("DELETE FROM $BETA_SCHEMA.calendar_links")
@@ -78,7 +83,7 @@ object CalendarLinkFixture {
         jdbc.update(
             """
             INSERT INTO $ALPHA_SCHEMA.events
-                (uuid, event_type_id, title, description, start_time, end_time, location, created_by,
+                (uuid, event_type_id, title, description, start_time, end_time, location, created_by_member_id,
                  created_at, updated_at)
             SELECT ?::uuid, et.id, ?, 'Bring a ball, and shoes', ?, ?, 'Galgenwaard; hall 1', ?::uuid, ?, ?
             FROM   $ALPHA_SCHEMA.event_types et WHERE et.name = 'Training'
@@ -86,7 +91,7 @@ object CalendarLinkFixture {
             TRAINING_ID, TRAINING,
             Timestamp.from(Instant.parse(TRAINING_START)),
             Timestamp.from(Instant.parse("2099-01-06T20:00:00Z")),
-            ALPHA_MEMBER,
+            ALPHA_MEMBER_ID,
             Timestamp.from(Instant.parse(SEEDED_AT)),
             Timestamp.from(Instant.parse(SEEDED_AT)),
         )
@@ -100,11 +105,12 @@ object CalendarLinkFixture {
         id: String = UUID.randomUUID().toString(),
         schema: String = ALPHA_SCHEMA,
         typeId: String = TRAINING_TYPE,
+        createdByColumn: String = "created_by_member_id", // an unmigrated schema still has created_by
     ) {
         jdbc.update(
             """
             INSERT INTO $schema.events
-                (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                (uuid, event_type_id, title, start_time, end_time, $createdByColumn, created_at, updated_at)
             SELECT ?::uuid, et.id, ?, ?, ?, ?::uuid, ?, ?
             FROM   $schema.event_types et WHERE et.uuid = ?::uuid
             """,
@@ -112,7 +118,7 @@ object CalendarLinkFixture {
             title,
             Timestamp.from(startsAt),
             Timestamp.from(startsAt.plusSeconds(5400)),
-            ALPHA_MEMBER,
+            ALPHA_MEMBER_ID,
             Timestamp.from(Instant.parse(SEEDED_AT)),
             Timestamp.from(Instant.parse(SEEDED_AT)),
             typeId,
@@ -133,20 +139,21 @@ object CalendarLinkFixture {
         jdbc.update("UPDATE $ALPHA_SCHEMA.event_types SET archived = true WHERE uuid = ?::uuid", typeId)
     }
 
+    /** [memberId] is the Member's id (team_members.id), not the Account id. */
     fun answer(
         jdbc: JdbcTemplate,
-        userId: String,
+        memberId: String,
         state: String,
         eventId: String = TRAINING_ID,
         schema: String = ALPHA_SCHEMA,
     ) {
         jdbc.update(
             """
-            INSERT INTO $schema.attendances (event_id, user_id, state, changed_by)
+            INSERT INTO $schema.attendances (event_id, member_id, state, changed_by_member_id)
             SELECT e.id, ?::uuid, ?, ?::uuid FROM $schema.events e WHERE e.uuid = ?::uuid
-            ON CONFLICT (event_id, user_id) DO UPDATE SET state = EXCLUDED.state
+            ON CONFLICT (event_id, member_id) DO UPDATE SET state = EXCLUDED.state
             """,
-            userId, state, userId, eventId,
+            memberId, state, memberId, eventId,
         )
     }
 
@@ -220,8 +227,11 @@ object CalendarLinkFixture {
         else -> error("No team for schema $schema")
     }
 
-    fun member(jdbc: JdbcTemplate, teamId: String, userId: String, role: String = "USER") {
-        jdbc.execute("SELECT public.tb_add_member('$teamId'::uuid, '$userId'::uuid, '$role', NULL)")
+    fun member(jdbc: JdbcTemplate, teamId: String, userId: String, role: String = "USER", memberId: String? = null) {
+        jdbc.execute(
+            "SELECT public.tb_add_member('$teamId'::uuid, '$userId'::uuid, '$role', NULL, " +
+                (memberId?.let { "'$it'::uuid" } ?: "NULL") + ")",
+        )
         jdbc.execute(
             "UPDATE public.team_members SET active = true, role = '$role' " +
                 "WHERE team_id = '$teamId'::uuid AND user_id = '$userId'::uuid",

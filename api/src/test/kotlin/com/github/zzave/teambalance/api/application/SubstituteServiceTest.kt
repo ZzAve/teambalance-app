@@ -5,6 +5,7 @@ import com.github.zzave.teambalance.api.domain.exception.SubstituteShirtNumberTa
 import com.github.zzave.teambalance.api.domain.exception.SubstituteNameTakenException
 import com.github.zzave.teambalance.api.domain.exception.SubstituteNotFoundException
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.Position
@@ -34,7 +35,7 @@ private class FakeSubstituteRepository : SubstituteRepository {
 
     override fun list(): List<Substitute> = store.values.sortedBy { it.name.value.lowercase() }
 
-    override fun create(name: DisplayName, positionId: PositionId?, createdBy: UserId): Substitute =
+    override fun create(name: DisplayName, positionId: PositionId?, createdBy: MemberId): Substitute =
         Substitute(SubstituteId(UUID.randomUUID()), name, positionId, position = null).also { store[it.id] = it }
 
     override fun update(
@@ -56,7 +57,7 @@ private class FakeSubstituteRepository : SubstituteRepository {
         eventId: EventId,
         substituteId: SubstituteId,
         state: AttendanceState,
-        changedBy: UserId,
+        changedBy: MemberId,
         at: Instant,
     ): SubstituteAttendance? = error("unused")
 

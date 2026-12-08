@@ -31,7 +31,7 @@ class BulletinService(
     ): BulletinPost {
         authorizationService.requireAdmin(callerId, teamId)
         val content = NewPostContent(PostMarkdown.of(rawMarkdown), pinned, showUntil)
-        return bulletinPostRepository.create(content, callerId, clock.instant())
+        return bulletinPostRepository.create(content, authorizationService.actorId(callerId, teamId), clock.instant())
     }
 
     /** Admin-only. Every save is recorded as an edit, with the caller and the time (ADR-0050). */
@@ -45,7 +45,7 @@ class BulletinService(
     ): BulletinPost {
         authorizationService.requireAdmin(callerId, teamId)
         val content = NewPostContent(PostMarkdown.of(rawMarkdown), pinned, showUntil)
-        return bulletinPostRepository.update(id, content, callerId, clock.instant())
+        return bulletinPostRepository.update(id, content, authorizationService.actorId(callerId, teamId), clock.instant())
             ?: throw BulletinPostNotFoundException(id)
     }
 

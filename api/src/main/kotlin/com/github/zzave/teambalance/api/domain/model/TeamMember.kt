@@ -2,7 +2,12 @@ package com.github.zzave.teambalance.api.domain.model
 
 
 data class TeamMember(
-    val userId: UserId,
+    val memberId: MemberId,
+    // The Account behind the Member (a login). Kept so callers can tell who may act as this Member.
+    val accountId: UserId,
+    // The Account id this Member had before it got its own id. Set by migration V021 only; the id inside the
+    // top-up descriptions of Bunq payments made before then (see PaymentAttribution).
+    val legacyAccountId: UserId? = null,
     val displayName: DisplayName,
     // The member's *permission* within the team — the [Role] (USER/ADMIN) held in the
     // `team_members.role` column (CHECK IN ('USER','ADMIN')). This is access level, NOT the

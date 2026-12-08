@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useAuthMe, useLogout } from '@shared/api/auth'
 import { clearSession } from '@shared/api/clear-session'
-import { accountSections } from '@features/account/lib/account-sections'
+import { accountSections, personKey } from '@features/account/lib/account-sections'
 import { AccountView } from '@features/account/ui/AccountView'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 import { useTranslation } from 'react-i18next'
@@ -27,7 +27,7 @@ function AccountPage() {
       <PageHeader title={t('account.title')} />
       <AccountView
         sections={accountSections(user)}
-        userId={user.id}
+        userId={personKey(user)}
         displayName={user.displayName}
         email={user.email}
         personalPhotoVersion={user.personalPhotoVersion ?? null}

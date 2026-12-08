@@ -6,6 +6,7 @@ import com.github.zzave.teambalance.api.domain.exception.NoPersonalPhotoExceptio
 import com.github.zzave.teambalance.api.domain.exception.NoTeamMembershipException
 import com.github.zzave.teambalance.api.domain.exception.NotTeamAdminException
 import com.github.zzave.teambalance.api.domain.exception.PhotoNotFoundException
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Photo
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.UserId
@@ -18,7 +19,7 @@ import io.kotest.matchers.shouldBe
 
 private class FakePhotoRepository : PhotoRepository {
     val personal = mutableMapOf<UserId, Photo>()
-    val team = mutableMapOf<UserId, Photo>()
+    val team = mutableMapOf<MemberId, Photo>()
     override fun findPersonal(userId: UserId) = personal[userId]
     override fun findPersonalVersion(userId: UserId) = personal[userId]?.version
     override fun savePersonal(userId: UserId, photo: Photo) {
@@ -27,12 +28,12 @@ private class FakePhotoRepository : PhotoRepository {
     override fun deletePersonal(userId: UserId) {
         personal.remove(userId)
     }
-    override fun findTeam(userId: UserId) = team[userId]
-    override fun saveTeam(userId: UserId, photo: Photo) {
-        team[userId] = photo
+    override fun findTeam(memberId: MemberId) = team[memberId]
+    override fun saveTeam(memberId: MemberId, photo: Photo) {
+        team[memberId] = photo
     }
-    override fun deleteTeam(userId: UserId) {
-        team.remove(userId)
+    override fun deleteTeam(memberId: MemberId) {
+        team.remove(memberId)
     }
 }
 
@@ -46,6 +47,10 @@ class PhotoServiceTest : FunSpec({
     directory.join(admin, teamId, Role.ADMIN)
     directory.join(member, teamId)
     directory.join(other, teamId)
+    // The Team Photo belongs to the Member, whose id is not the Account id.
+    val adminM = directory.memberIdOf(admin, teamId)
+    val memberM = directory.memberIdOf(member, teamId)
+    val otherM = directory.memberIdOf(other, teamId)
 
     fun newService(): Pair<PhotoService, FakePhotoRepository> {
         val photos = FakePhotoRepository()
@@ -56,7 +61,7 @@ class PhotoServiceTest : FunSpec({
     test("a member uploads their own Team Photo and any member can read it") {
         val (service, _) = newService()
         service.uploadTeamPhoto(member, teamId, webpBytes())
-        service.teamPhoto(other, teamId, member).bytes.size shouldBe 32
+        service.teamPhoto(other, teamId, memberM).bytes.size shouldBe 32
     }
 
     test("uploading a photo that is not WebP or JPEG is rejected") {
@@ -67,40 +72,48 @@ class PhotoServiceTest : FunSpec({
     test("a non-member cannot upload or read a Team Photo") {
         val (service, _) = newService()
         shouldThrow<MemberNotFoundException> { service.uploadTeamPhoto(outsider, teamId, webpBytes()) }
-        shouldThrow<NoTeamMembershipException> { service.teamPhoto(outsider, teamId, member) }
+        shouldThrow<NoTeamMembershipException> { service.teamPhoto(outsider, teamId, memberM) }
     }
 
     test("reading a Team Photo that does not exist is not found") {
         val (service, _) = newService()
-        shouldThrow<PhotoNotFoundException> { service.teamPhoto(member, teamId, other) }
+        shouldThrow<PhotoNotFoundException> { service.teamPhoto(member, teamId, otherM) }
     }
 
     test("an admin may remove another member's Team Photo") {
         val (service, photos) = newService()
         service.uploadTeamPhoto(member, teamId, webpBytes())
-        service.removeTeamPhoto(admin, teamId, member)
-        photos.team[member] shouldBe null
+        service.removeTeamPhoto(admin, teamId, memberM)
+        photos.team[memberM] shouldBe null
     }
 
     test("a plain member may not remove another member's Team Photo") {
         val (service, photos) = newService()
         service.uploadTeamPhoto(member, teamId, webpBytes())
-        shouldThrow<NotTeamAdminException> { service.removeTeamPhoto(other, teamId, member) }
-        photos.team.containsKey(member) shouldBe true
+        shouldThrow<NotTeamAdminException> { service.removeTeamPhoto(other, teamId, memberM) }
+        photos.team.containsKey(memberM) shouldBe true
     }
 
     test("a member removes their own Team Photo, and removing twice is fine") {
         val (service, photos) = newService()
         service.uploadTeamPhoto(member, teamId, webpBytes())
-        service.removeTeamPhoto(member, teamId, member)
-        service.removeTeamPhoto(member, teamId, member)
-        photos.team.containsKey(member) shouldBe false
+        service.removeTeamPhoto(member, teamId, memberM)
+        service.removeTeamPhoto(member, teamId, memberM)
+        photos.team.containsKey(memberM) shouldBe false
+    }
+
+    // Self is the caller's Member id. The Account id of the same person is no Member id, so it gives no self rights.
+    test("a member who passes their Account id as the target is no self, and needs to be an admin") {
+        val (service, photos) = newService()
+        service.uploadTeamPhoto(member, teamId, webpBytes())
+        shouldThrow<NotTeamAdminException> { service.removeTeamPhoto(member, teamId, MemberId(member.value)) }
+        photos.team.containsKey(memberM) shouldBe true
     }
 
     test("an admin cannot upload a Team Photo for someone else, only for themselves") {
         val (service, photos) = newService()
         service.uploadTeamPhoto(admin, teamId, webpBytes())
-        photos.team.keys shouldBe setOf(admin)
+        photos.team.keys shouldBe setOf(adminM)
     }
 
     test("copying without a Personal Photo is NoPersonalPhotoException") {
@@ -120,7 +133,7 @@ class PhotoServiceTest : FunSpec({
         service.copyPersonalPhotoToTeam(member, teamId)
         service.uploadPersonalPhoto(member, jpegBytes(50))
 
-        service.teamPhoto(member, teamId, member).bytes.size shouldBe 40
+        service.teamPhoto(member, teamId, memberM).bytes.size shouldBe 40
         service.personalPhoto(member).bytes.size shouldBe 50
     }
 

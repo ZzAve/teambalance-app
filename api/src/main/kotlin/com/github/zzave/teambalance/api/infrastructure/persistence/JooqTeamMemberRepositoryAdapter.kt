@@ -2,6 +2,7 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PhotoVersion
 import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.PositionLabel
@@ -44,19 +45,21 @@ class JooqTeamMemberRepositoryAdapter(
     // The tenant's name for this member, falling back to the platform one (ADR-0026). The fallback is
     // not decoration: a member seeded outside the backfill has no profile row yet, and answering NULL
     // would blank a name that exists.
-    override fun findDisplayName(userId: UserId): DisplayName? =
+    override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? =
         dsl.select(TENANT_OR_PLATFORM_NAME)
-            .from(USERS)
-            .leftJoin(MEMBER_PROFILES).on(MEMBER_PROFILES.USER_ID.eq(USERS.ID))
-            .where(USERS.ID.eq(userId.value))
+            .from(TEAM_MEMBERS)
+            .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
+            .leftJoin(MEMBER_PROFILES).on(MEMBER_PROFILES.MEMBER_ID.eq(TEAM_MEMBERS.ID))
+            .where(TEAM_MEMBERS.ID.eq(memberId.value))
+            .and(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
             .fetchOne(TENANT_OR_PLATFORM_NAME)
             ?.let(::DisplayName)
 
-    override fun findMembersByUserIds(teamId: TeamId, userIds: Set<UserId>): Map<UserId, TeamMember> {
-        if (userIds.isEmpty()) return emptyMap()
+    override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> {
+        if (memberIds.isEmpty()) return emptyMap()
         return memberSummaries(
-            TEAM_MEMBERS.TEAM_ID.eq(teamId.value).and(TEAM_MEMBERS.USER_ID.`in`(userIds.map { it.value })),
-        ).associateBy { it.userId }
+            TEAM_MEMBERS.TEAM_ID.eq(teamId.value).and(TEAM_MEMBERS.ID.`in`(memberIds.map { it.value })),
+        ).associateBy { it.memberId }
     }
 
     // Unqualified tenant joins on purpose (ADR-0026): they resolve against the routed tenant schema, so
@@ -64,7 +67,9 @@ class JooqTeamMemberRepositoryAdapter(
     // multi-team membership (ADR-0023) made a distinction worth drawing.
     private fun memberSummaries(condition: Condition): List<TeamMember> =
         dsl.select(
+            TEAM_MEMBERS.ID,
             TEAM_MEMBERS.USER_ID,
+            TEAM_MEMBERS.LEGACY_ACCOUNT_ID,
             TENANT_OR_PLATFORM_NAME,
             MEMBER_PROFILES.POSITION_ID,
             POSITIONS.LABEL,
@@ -75,15 +80,17 @@ class JooqTeamMemberRepositoryAdapter(
         )
             .from(TEAM_MEMBERS)
             .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
-            .leftJoin(MEMBER_PROFILES).on(MEMBER_PROFILES.USER_ID.eq(TEAM_MEMBERS.USER_ID))
+            .leftJoin(MEMBER_PROFILES).on(MEMBER_PROFILES.MEMBER_ID.eq(TEAM_MEMBERS.ID))
             .leftJoin(POSITIONS).on(POSITIONS.ID.eq(MEMBER_PROFILES.POSITION_ID))
-            .leftJoin(MEMBER_PHOTOS).on(MEMBER_PHOTOS.USER_ID.eq(TEAM_MEMBERS.USER_ID))
+            .leftJoin(MEMBER_PHOTOS).on(MEMBER_PHOTOS.MEMBER_ID.eq(TEAM_MEMBERS.ID))
             .where(condition)
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
             .fetch { it.toTeamMember() }
 
     private fun Record.toTeamMember() = TeamMember(
-        userId = UserId(this[TEAM_MEMBERS.USER_ID]),
+        memberId = MemberId(this[TEAM_MEMBERS.ID]),
+        accountId = UserId(this[TEAM_MEMBERS.USER_ID]),
+        legacyAccountId = this[TEAM_MEMBERS.LEGACY_ACCOUNT_ID]?.let(::UserId),
         displayName = DisplayName(this[TENANT_OR_PLATFORM_NAME]),
         permission = this[TEAM_MEMBERS.ROLE].toRole(),
         positionId = this[MEMBER_PROFILES.POSITION_ID]?.let(::PositionId),
@@ -95,6 +102,24 @@ class JooqTeamMemberRepositoryAdapter(
 
     override fun findRole(teamId: TeamId, userId: UserId): Role? =
         activeRoleName(teamId, userId)?.toRole()
+
+    override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
+        dsl.select(TEAM_MEMBERS.ROLE)
+            .from(TEAM_MEMBERS)
+            .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+            .and(TEAM_MEMBERS.ID.eq(memberId.value))
+            .and(TEAM_MEMBERS.ACTIVE.isTrue)
+            .fetchOne(TEAM_MEMBERS.ROLE)
+            ?.toRole()
+
+    override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? =
+        dsl.select(TEAM_MEMBERS.ID)
+            .from(TEAM_MEMBERS)
+            .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+            .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
+            .and(TEAM_MEMBERS.ACTIVE.isTrue)
+            .fetchOne(TEAM_MEMBERS.ID)
+            ?.let(::MemberId)
 
     private fun activeRoleName(teamId: TeamId, userId: UserId): String? =
         dsl.select(TEAM_MEMBERS.ROLE)
@@ -124,26 +149,26 @@ class JooqTeamMemberRepositoryAdapter(
             .limit(limit)
             .fetch { TenantRouting(teamId = TeamId(it[TEAM_MEMBERS.TEAM_ID]), schemaName = SchemaName(it[TEAMS.SCHEMA_NAME])) }
 
-    override fun updateRole(teamId: TeamId, userId: UserId, role: Role) {
-        setRole(teamId, userId, role)
+    override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
+        setRole(teamId, memberId, role)
     }
 
     // Leaving the team frees the Shirt Number and discards the Team Photo (ADR-0038), so a member who
     // re-joins starts without either.
     @Transactional
-    override fun deactivate(teamId: TeamId, userId: UserId) {
-        requireAnotherAdmin(teamId, userId)
+    override fun deactivate(teamId: TeamId, memberId: MemberId) {
+        requireAnotherAdmin(teamId, memberId)
         dsl.update(TEAM_MEMBERS)
             .set(TEAM_MEMBERS.ACTIVE, false)
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
-            .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
+            .and(TEAM_MEMBERS.ID.eq(memberId.value))
             .execute()
         dsl.update(MEMBER_PROFILES)
             .setNull(MEMBER_PROFILES.SHIRT_NUMBER)
-            .where(MEMBER_PROFILES.USER_ID.eq(userId.value))
+            .where(MEMBER_PROFILES.MEMBER_ID.eq(memberId.value))
             .execute()
-        dsl.deleteFrom(MEMBER_PHOTOS).where(MEMBER_PHOTOS.USER_ID.eq(userId.value)).execute()
-        dsl.deleteFrom(MEMBER_PAYMENT_ALIASES).where(MEMBER_PAYMENT_ALIASES.USER_ID.eq(userId.value)).execute()
+        dsl.deleteFrom(MEMBER_PHOTOS).where(MEMBER_PHOTOS.MEMBER_ID.eq(memberId.value)).execute()
+        dsl.deleteFrom(MEMBER_PAYMENT_ALIASES).where(MEMBER_PAYMENT_ALIASES.MEMBER_ID.eq(memberId.value)).execute()
     }
 
     /**
@@ -152,12 +177,12 @@ class JooqTeamMemberRepositoryAdapter(
      * port is a team-scoped contract and callers authorize against it.
      */
     @Transactional
-    override fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?) {
+    override fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?) {
         val shirtNumber = dsl.select(MEMBER_PROFILES.SHIRT_NUMBER)
             .from(MEMBER_PROFILES)
-            .where(MEMBER_PROFILES.USER_ID.eq(userId.value))
+            .where(MEMBER_PROFILES.MEMBER_ID.eq(memberId.value))
             .fetchOne(MEMBER_PROFILES.SHIRT_NUMBER)
-        writeProfile(userId, displayName = null, positionId = positionId, shirtNumber = shirtNumber?.let { ShirtNumber(it.toInt()) })
+        writeProfile(memberId, displayName = null, positionId = positionId, shirtNumber = shirtNumber?.let { ShirtNumber(it.toInt()) })
     }
 
     /**
@@ -169,18 +194,18 @@ class JooqTeamMemberRepositoryAdapter(
      * one, seeded from the platform name — the only moment that column is read for this purpose.
      */
     private fun writeProfile(
-        userId: UserId,
+        memberId: MemberId,
         displayName: DisplayName?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
     ) {
-        val name = displayName?.value ?: profileName(userId) ?: platformName(userId) ?: ""
+        val name = displayName?.value ?: profileName(memberId) ?: platformName(memberId) ?: ""
         dsl.insertInto(MEMBER_PROFILES)
-            .set(MEMBER_PROFILES.USER_ID, userId.value)
+            .set(MEMBER_PROFILES.MEMBER_ID, memberId.value)
             .set(MEMBER_PROFILES.DISPLAY_NAME, name)
             .set(MEMBER_PROFILES.POSITION_ID, positionId?.value)
             .set(MEMBER_PROFILES.SHIRT_NUMBER, shirtNumber?.value?.toShort())
-            .onConflict(MEMBER_PROFILES.USER_ID)
+            .onConflict(MEMBER_PROFILES.MEMBER_ID)
             .doUpdate()
             .set(MEMBER_PROFILES.DISPLAY_NAME, excluded(MEMBER_PROFILES.DISPLAY_NAME))
             .set(MEMBER_PROFILES.POSITION_ID, excluded(MEMBER_PROFILES.POSITION_ID))
@@ -188,19 +213,23 @@ class JooqTeamMemberRepositoryAdapter(
             .execute()
     }
 
-    private fun profileName(userId: UserId): String? =
+    private fun profileName(memberId: MemberId): String? =
         dsl.select(MEMBER_PROFILES.DISPLAY_NAME)
             .from(MEMBER_PROFILES)
-            .where(MEMBER_PROFILES.USER_ID.eq(userId.value))
+            .where(MEMBER_PROFILES.MEMBER_ID.eq(memberId.value))
             .fetchOne(MEMBER_PROFILES.DISPLAY_NAME)
 
-    private fun platformName(userId: UserId): String? =
-        dsl.select(USERS.DISPLAY_NAME).from(USERS).where(USERS.ID.eq(userId.value)).fetchOne(USERS.DISPLAY_NAME)
+    private fun platformName(memberId: MemberId): String? =
+        dsl.select(USERS.DISPLAY_NAME)
+            .from(TEAM_MEMBERS)
+            .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
+            .where(TEAM_MEMBERS.ID.eq(memberId.value))
+            .fetchOne(USERS.DISPLAY_NAME)
 
     @Transactional
     override fun applyMemberEdit(
         teamId: TeamId,
-        userId: UserId,
+        memberId: MemberId,
         displayName: DisplayName,
         role: Role?,
         positionId: PositionId?,
@@ -211,41 +240,41 @@ class JooqTeamMemberRepositoryAdapter(
         // and the onboarding seed, and a team-scoped edit updating it is exactly the cross-team
         // rename that multi-team membership turned into a bug.
         if (role != null) {
-            if (role != Role.ADMIN) requireAnotherAdmin(teamId, userId)
-            setRole(teamId, userId, role)
+            if (role != Role.ADMIN) requireAnotherAdmin(teamId, memberId)
+            setRole(teamId, memberId, role)
         }
         // team_members before member_profiles, the same order as deactivate, so the two cannot deadlock.
         if (markOnboardedAt != null) {
-            markOnboarded(teamId, userId, markOnboardedAt)
+            markOnboarded(teamId, memberId, markOnboardedAt)
         }
-        writeProfile(userId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
+        writeProfile(memberId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
     }
 
-    override fun markOnboarded(teamId: TeamId, userId: UserId, at: Instant) {
+    override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: Instant) {
         dsl.update(TEAM_MEMBERS)
             .set(TEAM_MEMBERS.ONBOARDED_AT, at.atOffset(ZoneOffset.UTC))
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
-            .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
+            .and(TEAM_MEMBERS.ID.eq(memberId.value))
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
             .execute()
     }
 
     /**
-     * Throws [LastAdminException] when [userId] is the team's only active admin. Locks the team's
+     * Throws [LastAdminException] when [memberId] is the team's only active admin. Locks the team's
      * active admin rows first, so concurrent removals and demotions run this check one after another;
      * under READ COMMITTED a waiting lock re-reads a row once its holder commits, so it sees the
      * other's result. The caller must write in the same transaction.
      */
-    private fun requireAnotherAdmin(teamId: TeamId, userId: UserId) {
-        val admins = dsl.select(TEAM_MEMBERS.USER_ID)
+    private fun requireAnotherAdmin(teamId: TeamId, memberId: MemberId) {
+        val admins = dsl.select(TEAM_MEMBERS.ID)
             .from(TEAM_MEMBERS)
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
             .and(TEAM_MEMBERS.ROLE.eq(Role.ADMIN.toDbValue()))
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
-            .orderBy(TEAM_MEMBERS.USER_ID) // one lock order for every caller, so two checks cannot deadlock
+            .orderBy(TEAM_MEMBERS.ID) // one lock order for every caller, so two checks cannot deadlock
             .forUpdate()
-            .fetch(TEAM_MEMBERS.USER_ID)
-        if (admins == listOf(userId.value)) throw LastAdminException(teamId)
+            .fetch(TEAM_MEMBERS.ID)
+        if (admins == listOf(memberId.value)) throw LastAdminException(teamId)
     }
 
     override fun countAdmins(teamId: TeamId): Int =
@@ -267,7 +296,7 @@ class JooqTeamMemberRepositoryAdapter(
         dsl.fetchCount(
             dsl.selectOne()
                 .from(TEAM_MEMBERS)
-                .join(MEMBER_PROFILES).on(MEMBER_PROFILES.USER_ID.eq(TEAM_MEMBERS.USER_ID))
+                .join(MEMBER_PROFILES).on(MEMBER_PROFILES.MEMBER_ID.eq(TEAM_MEMBERS.ID))
                 .where(MEMBER_PROFILES.POSITION_ID.eq(positionId.value))
                 .and(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
                 .and(TEAM_MEMBERS.ACTIVE.isTrue),
@@ -296,11 +325,11 @@ class JooqTeamMemberRepositoryAdapter(
             .execute()
     }
 
-    private fun setRole(teamId: TeamId, userId: UserId, role: Role) {
+    private fun setRole(teamId: TeamId, memberId: MemberId, role: Role) {
         dsl.update(TEAM_MEMBERS)
             .set(TEAM_MEMBERS.ROLE, role.toDbValue())
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
-            .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
+            .and(TEAM_MEMBERS.ID.eq(memberId.value))
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
             .execute()
     }

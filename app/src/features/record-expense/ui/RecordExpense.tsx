@@ -30,7 +30,7 @@ export function RecordExpense({ today }: { today: string }) {
         if (!next) record.reset()
       }}
       // Under act-as the viewer is a Platform Admin, not a member of the team: nobody is preselected.
-      userId={user && !user.actAs ? user.id : ''}
+      userId={user && !user.actAs ? (user.memberId ?? '') : ''}
       members={isAdmin ? (members ?? []) : undefined}
       today={today}
       readTotal={readReceiptTotal}

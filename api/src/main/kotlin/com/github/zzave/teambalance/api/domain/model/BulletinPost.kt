@@ -32,14 +32,14 @@ data class NewPostContent(
 )
 
 data class PostEdit(
-    val editorId: UserId,
+    val editorId: MemberId,
     val editedAt: Instant,
 )
 
 data class BulletinPost(
     val id: BulletinPostId,
     val markdown: PostMarkdown,
-    val authorId: UserId,
+    val authorId: MemberId,
     val postedAt: Instant,
     /** Oldest first. */
     val edits: List<PostEdit> = emptyList(),

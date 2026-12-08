@@ -110,16 +110,16 @@ class PhotoControllerIT : TeamBalanceIT() {
         send(MockMvcRequestBuilders.put("/api/members/me/photo"), userId, body)
 
     private fun getTeamPhoto(callerId: String, ownerId: String) =
-        send(MockMvcRequestBuilders.get("/api/members/$ownerId/photo"), callerId)
+        send(MockMvcRequestBuilders.get("/api/members/${jdbcTemplate.memberIdOf(ownerId)}/photo"), callerId)
 
     private fun deleteTeamPhoto(callerId: String, ownerId: String) =
-        send(MockMvcRequestBuilders.delete("/api/members/$ownerId/photo"), callerId)
+        send(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(ownerId)}/photo"), callerId)
 
     private fun photoVersionOf(ownerId: String): String? {
         val body = sendAsync(MockMvcRequestBuilders.get("/api/members"), ADMIN_ID)
             .andExpect(status().isOk).andReturn().response.contentAsString
         val root = tools.jackson.module.kotlin.jacksonObjectMapper().readTree(body)
-        val node = root["members"].first { it["userId"].asString() == ownerId }["photoVersion"]
+        val node = root["members"].first { it["userId"].asString() == jdbcTemplate.memberIdOf(ownerId) }["photoVersion"]
         return node?.takeIf { !it.isNull }?.asString()
     }
 
@@ -168,7 +168,7 @@ class PhotoControllerIT : TeamBalanceIT() {
                     "WHERE NOT EXISTS (SELECT 1 FROM $TEAM_SCHEMA.event_types)",
             )
             val eventId = jdbcTemplate.queryForObject(
-                "INSERT INTO $TEAM_SCHEMA.events (event_type_id, title, start_time, end_time, created_by) " +
+                "INSERT INTO $TEAM_SCHEMA.events (event_type_id, title, start_time, end_time, created_by_member_id) " +
                     "SELECT min(id), 'Photo IT event', now() + interval '1 day', now() + interval '25 hours', '$ADMIN_ID'::uuid " +
                     "FROM $TEAM_SCHEMA.event_types RETURNING uuid::text",
                 String::class.java,
@@ -177,7 +177,11 @@ class PhotoControllerIT : TeamBalanceIT() {
 
             sendAsync(MockMvcRequestBuilders.get("/api/events/$eventId"), ADMIN_ID)
                 .andExpect(status().isOk)
-                .andExpect(jsonPath("$.attendances[?(@.userId == '$MEMBER_ID')].photoVersion").value(Photo(webpBytes(64)).version))        }
+                .andExpect(
+                    jsonPath("$.attendances[?(@.userId == '${jdbcTemplate.memberIdOf(MEMBER_ID)}')].photoVersion")
+                        .value(Photo(webpBytes(64)).version),
+                )
+        }
 
         test("PNG bytes are rejected with 400 INVALID_PHOTO") {
             seed()
@@ -272,7 +276,8 @@ class PhotoControllerIT : TeamBalanceIT() {
             seed()
             putTeamPhoto(MEMBER_ID, webpBytes(64)).andExpect(status().isNoContent)
 
-            sendAsync(MockMvcRequestBuilders.delete("/api/members/$MEMBER_ID"), ADMIN_ID).andExpect(status().isNoContent)
+            sendAsync(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(MEMBER_ID)}"), ADMIN_ID)
+                .andExpect(status().isNoContent)
             jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $TEAM_SCHEMA.member_photos", Int::class.java) shouldBe 0
 
             jdbcTemplate.execute(

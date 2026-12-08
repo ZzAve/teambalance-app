@@ -15,6 +15,8 @@ export function authenticatedUser(activeTeam: AuthenticatedUser['activeTeam']): 
     activeTeam,
     isPlatformAdmin: false,
     actAs: undefined,
+    // A Member id of its own, never equal to the Account id (ADR-0051).
+    memberId: activeTeam ? 'member-1' : undefined,
     personalPhotoVersion: undefined,
     moneyPoolEnabled: activeTeam ? true : undefined,
     language: undefined,

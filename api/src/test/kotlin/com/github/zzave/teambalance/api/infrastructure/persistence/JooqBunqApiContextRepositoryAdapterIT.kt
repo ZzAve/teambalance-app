@@ -2,13 +2,13 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.BunqConnection
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.SchemaName
 import com.github.zzave.teambalance.api.domain.model.StoredBunqApiContext
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TenantRouting
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.BunqApiContextRepository
 import com.github.zzave.teambalance.api.domain.port.BunqConnectionRepository
 import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
@@ -141,6 +141,6 @@ class JooqBunqApiContextRepositoryAdapterIT : TeamBalanceIT() {
     )
 
     private companion object {
-        val ADMIN = UserId(UUID.fromString("b8320000-0000-0000-0000-0000000000ad"))
+        val ADMIN = MemberId(UUID.fromString("b8320000-0000-0000-0000-0000000000ad"))
     }
 }

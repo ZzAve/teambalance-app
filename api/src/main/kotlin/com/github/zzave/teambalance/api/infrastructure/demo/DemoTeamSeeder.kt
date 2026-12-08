@@ -45,13 +45,14 @@ class DemoTeamSeeder(
         val grant = grantSeal.seal(BunqGrant(SEEDED_GRANT), DemoPersona.TEAM_ID)
         JdbcTemplate(dataSource).update(
             """
-            INSERT INTO ${DemoPersona.SCHEMA}.bunq_connection (id, bunq_account_id, access_token_encrypted, connected_by, connected_at)
-            VALUES (1, ?, ?, ?, now())
+            INSERT INTO ${DemoPersona.SCHEMA}.bunq_connection (id, bunq_account_id, access_token_encrypted, connected_by_member_id, connected_at)
+            VALUES (1, ?, ?, (SELECT id FROM public.team_members WHERE team_id = ? AND user_id = ?), now())
             ON CONFLICT (id) DO UPDATE SET bunq_account_id = EXCLUDED.bunq_account_id,
                 access_token_encrypted = EXCLUDED.access_token_encrypted
             """,
             FAKE_BUNQ_DEMO_ACCOUNT,
             grant.value,
+            DemoPersona.TEAM_ID.value,
             DemoPersona.MEMBER.userId.value,
         )
     }

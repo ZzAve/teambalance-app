@@ -36,7 +36,7 @@ class PaymentAliasController(
                 paymentAliasService.list(
                     callerId = currentUserGateway.requireCurrentUserId(),
                     teamId = currentTeamGateway.requireCurrentTeamId(),
-                    ownerId = request.path.userId.consumeUserId(),
+                    ownerId = request.path.userId.consumeMemberId(),
                 ).map { it.produce() },
             ),
         )
@@ -46,7 +46,7 @@ class PaymentAliasController(
             paymentAliasService.create(
                 callerId = currentUserGateway.requireCurrentUserId(),
                 teamId = currentTeamGateway.requireCurrentTeamId(),
-                ownerId = request.path.userId.consumeUserId(),
+                ownerId = request.path.userId.consumeMemberId(),
                 name = request.body.name,
                 iban = request.body.iban,
             ).produce(),
@@ -57,7 +57,7 @@ class PaymentAliasController(
             paymentAliasService.update(
                 callerId = currentUserGateway.requireCurrentUserId(),
                 teamId = currentTeamGateway.requireCurrentTeamId(),
-                ownerId = request.path.userId.consumeUserId(),
+                ownerId = request.path.userId.consumeMemberId(),
                 id = PaymentAliasId(UUID.fromString(request.path.aliasId)),
                 name = request.body.name,
                 iban = request.body.iban,
@@ -71,7 +71,7 @@ class PaymentAliasController(
             callerId = currentUserGateway.requireCurrentUserId(),
             teamId = currentTeamGateway.requireCurrentTeamId(),
             paymentId = PaymentId(request.path.paymentId),
-            targetId = request.body.userId.consumeUserId(),
+            targetId = request.body.userId.consumeMemberId(),
             useName = request.body.useName,
             useIban = request.body.useIban,
         )
@@ -82,7 +82,7 @@ class PaymentAliasController(
         paymentAliasService.delete(
             callerId = currentUserGateway.requireCurrentUserId(),
             teamId = currentTeamGateway.requireCurrentTeamId(),
-            ownerId = request.path.userId.consumeUserId(),
+            ownerId = request.path.userId.consumeMemberId(),
             id = PaymentAliasId(UUID.fromString(request.path.aliasId)),
         )
         return DeletePaymentAlias.Response204

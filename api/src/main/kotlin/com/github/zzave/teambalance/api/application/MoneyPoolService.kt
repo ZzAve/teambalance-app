@@ -95,15 +95,18 @@ class MoneyPoolService(
     private fun MoneyPool.withMembers(teamId: TeamId, viewerId: UserId): MoneyPool {
         if (this !is MoneyPool.Connected || payments.isEmpty()) return this
         val aliases = paymentAliasRepository.findAll()
-        val members = teamMemberRepository.findByTeamId(teamId).associateBy { it.userId }
+        val members = teamMemberRepository.findByTeamId(teamId)
         val viewerIsAdmin = authorizationService.isAdmin(viewerId, teamId)
+        // The viewer's Member id in this Team, never the Account id: the two are different values.
+        val viewerMemberId = authorizationService.memberIdOf(viewerId, teamId)
+        val membersById = members.associateBy { it.memberId }
         return copy(
             payments = payments.map {
-                val member = PaymentAttribution.memberOf(it, aliases, members.keys) ?: return@map it
+                val member = PaymentAttribution.memberOf(it, aliases, members) ?: return@map it
                 it.copy(
                     memberId = member,
-                    name = members[member]?.let { m -> PaymentName(m.displayName.value) } ?: it.name,
-                    counterpartyName = it.name.takeIf { viewerIsAdmin || viewerId == member },
+                    name = membersById[member]?.let { m -> PaymentName(m.displayName.value) } ?: it.name,
+                    counterpartyName = it.name.takeIf { viewerIsAdmin || viewerMemberId == member },
                 )
             },
         )

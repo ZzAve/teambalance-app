@@ -2,9 +2,9 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.model.DisplayName
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.TeamId
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantContext
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
@@ -47,7 +47,7 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
             inTenant(ALPHA_SCHEMA) {
                 teamMemberRepository.applyMemberEdit(
                     teamId = TeamId(UUID.fromString(ALPHA_TEAM)),
-                    userId = UserId(UUID.fromString(SHARED_USER)),
+                    memberId = memberIn(ALPHA_TEAM),
                     displayName = DisplayName("Alpha Name"),
                     role = Role.USER,
                     positionId = null,
@@ -66,7 +66,7 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
             inTenant(ALPHA_SCHEMA) {
                 teamMemberRepository.applyMemberEdit(
                     teamId = TeamId(UUID.fromString(ALPHA_TEAM)),
-                    userId = UserId(UUID.fromString(SHARED_USER)),
+                    memberId = memberIn(ALPHA_TEAM),
                     displayName = DisplayName("Only Here"),
                     role = Role.USER,
                     positionId = null,
@@ -94,9 +94,17 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
         }
     }
 
+    private fun memberIn(teamId: String): MemberId =
+        MemberId(
+            jdbcTemplate.queryForObject(
+                "SELECT id FROM public.team_members WHERE team_id = ?::uuid AND user_id = ?::uuid",
+                UUID::class.java, teamId, SHARED_USER,
+            )!!,
+        )
+
     private fun nameIn(teamId: String): String? =
         teamMemberRepository.findByTeamId(TeamId(UUID.fromString(teamId)))
-            .firstOrNull { it.userId.value.toString() == SHARED_USER }
+            .firstOrNull { it.accountId.value.toString() == SHARED_USER }
             ?.displayName?.value
 
     private fun seedBothTeams() {
@@ -114,9 +122,9 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
         listOf(ALPHA_TEAM to ALPHA_SCHEMA, BETA_TEAM to BETA_SCHEMA).forEach { (team, schema) ->
             jdbcTemplate.execute("SELECT public.tb_add_member('$team'::uuid, '$SHARED_USER'::uuid, 'USER', NULL)")
             jdbcTemplate.update(
-                "INSERT INTO $schema.member_profiles (user_id, display_name) VALUES (?::uuid, 'Original Name') " +
-                    "ON CONFLICT (user_id) DO UPDATE SET display_name = 'Original Name'",
-                SHARED_USER,
+                "INSERT INTO $schema.member_profiles (member_id, display_name) VALUES (?::uuid, 'Original Name') " +
+                    "ON CONFLICT (member_id) DO UPDATE SET display_name = 'Original Name'",
+                memberIn(team).value,
             )
         }
     }

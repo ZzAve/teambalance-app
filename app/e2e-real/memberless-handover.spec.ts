@@ -69,7 +69,7 @@ test('a Platform Admin creates a memberless team, preps it, and hands it over as
   await page.getByLabel('Team name').fill(TEAM_NAME)
   await page.getByLabel('Team address').fill(TEAM_SLUG)
   await page.getByRole('button', { name: 'Create team' }).click()
-  await expect(page.getByRole('status')).toContainText(TEAM_NAME, { timeout: 15_000 })
+  await expect(page.getByRole('status').filter({ hasText: 'Enter it from the list below' })).toContainText(TEAM_NAME, { timeout: 15_000 })
 
   const teamRow = page.getByRole('listitem').filter({ hasText: TEAM_NAME })
   await expect(teamRow).toBeVisible({ timeout: 15_000 })

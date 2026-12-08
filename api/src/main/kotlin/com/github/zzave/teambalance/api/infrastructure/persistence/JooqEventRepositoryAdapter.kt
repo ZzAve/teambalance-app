@@ -15,7 +15,7 @@ import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.PositionSlots
 import com.github.zzave.teambalance.api.domain.model.PositionTarget
 import com.github.zzave.teambalance.api.domain.model.RosterRequirement
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.EventRepository
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.EVENTS
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.EVENT_POSITION_TARGETS
@@ -213,7 +213,7 @@ private fun Event.toRecord(eventTypeId: Long) = EventsRecord().also {
     it.endTime = endTime.atOffset(ZoneOffset.UTC)
     it.location = location?.value
     it.recurringGroup = recurringGroup
-    it.createdBy = createdBy.value
+    it.createdByMemberId = createdBy.value
     it.createdAt = createdAt.atOffset(ZoneOffset.UTC)
     // The domain's own revision time, not createdAt.
     it.updatedAt = updatedAt.atOffset(ZoneOffset.UTC)
@@ -235,7 +235,7 @@ private fun EventsRecord.toDomain(
     location = location?.let(::EventLocation),
     references = references,
     recurringGroup = recurringGroup,
-    createdBy = UserId(createdBy),
+    createdBy = MemberId(createdByMemberId),
     createdAt = createdAt.toInstant(),
     updatedAt = updatedAt.toInstant(),
     // Null trackRoster IS "no override" — this event inherits its type's default (see Event.rosterOverride).

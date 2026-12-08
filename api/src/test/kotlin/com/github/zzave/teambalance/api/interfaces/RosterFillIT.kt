@@ -409,7 +409,7 @@ class RosterFillIT : TeamBalanceIT() {
     // Through the real attendance endpoint, so the counts are folded from real rows.
     private fun attend(eventId: UUID, userId: String, state: String = "ATTENDING") {
         perform(
-            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$userId")
+            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${jdbcTemplate.memberIdOf(userId)}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"state": "$state"}"""),
             ADMIN_USER_ID,
@@ -502,9 +502,9 @@ class RosterFillIT : TeamBalanceIT() {
         if (position != null) {
             jdbcTemplate.update(
                 "UPDATE public.member_profiles SET position_id = " +
-                    "(SELECT id FROM public.positions WHERE lower(label) = lower(?)) WHERE user_id = ?::uuid",
+                    "(SELECT id FROM public.positions WHERE lower(label) = lower(?)) WHERE member_id = ?::uuid",
                 position,
-                userId,
+                jdbcTemplate.memberIdOf(userId),
             )
         }
     }

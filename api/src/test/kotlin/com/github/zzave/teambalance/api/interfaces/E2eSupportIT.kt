@@ -64,7 +64,8 @@ class E2eSupportIT : TeamBalanceIT() {
                 """
                 SELECT count(*) FROM team_test.attendances a
                 JOIN team_test.events e ON e.id = a.event_id
-                JOIN public.users u ON u.id = a.user_id
+                JOIN public.team_members tm ON tm.id = a.member_id
+                JOIN public.users u ON u.id = tm.user_id
                 WHERE e.title = 'E2E Training' AND u.email = 'e2e@example.com'
                 """,
                 Int::class.java,

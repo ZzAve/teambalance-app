@@ -32,7 +32,7 @@ class MemberController(
     override suspend fun getCurrentMember(request: GetCurrentMember.Request): GetCurrentMember.Response<*> {
         val userId = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
-        return GetCurrentMember.Response200(memberService.getMember(teamId, userId).toDto())
+        return GetCurrentMember.Response200(memberService.getOwnMember(teamId, userId).toDto())
     }
 
     override suspend fun listMembers(request: ListMembers.Request): ListMembers.Response<*> {
@@ -49,7 +49,7 @@ class MemberController(
         val updated = memberService.updateMember(
             callerId = caller,
             teamId = teamId,
-            targetUserId = request.path.userId.consumeUserId(),
+            targetId = request.path.userId.consumeMemberId(),
             rawName = request.body.displayName,
             role = request.body.role.consume(),
             positionId = request.body.positionId?.let { it.consumePositionId() },
@@ -76,13 +76,13 @@ class MemberController(
     override suspend fun removeMember(request: RemoveMember.Request): RemoveMember.Response<*> {
         val caller = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
-        memberService.removeMember(caller, teamId, request.path.userId.consumeUserId())
+        memberService.removeMember(caller, teamId, request.path.userId.consumeMemberId())
         return RemoveMember.Response204
     }
 }
 
 private fun TeamMember.toDto() = Member(
-    userId = userId.produce(),
+    userId = memberId.produce(),
     displayName = displayName.value,
     role = permission.produce(),
     position = positionId?.let { MemberPosition(id = it.produce(), label = position?.value ?: "") },

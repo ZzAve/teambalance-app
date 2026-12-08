@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.interfaces
 
+import com.github.zzave.teambalance.api.application.AuthorizationService
 import com.github.zzave.teambalance.api.application.EventResolver
 import com.github.zzave.teambalance.api.application.EventService
 import com.github.zzave.teambalance.api.application.PotentialEvent
@@ -10,7 +11,7 @@ import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.EventLocation
 import com.github.zzave.teambalance.api.domain.model.EventSeriesScope as DomainEventSeriesScope
 import com.github.zzave.teambalance.api.domain.model.EventTitle
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.CurrentTeamGateway
 import com.github.zzave.teambalance.api.domain.port.CurrentUserGateway
 import com.github.zzave.teambalance.api.interfaces.generated.model.EventSeriesScope as GeneratedEventSeriesScope
@@ -34,6 +35,7 @@ class EventController(
     private val eventService: EventService,
     private val eventResolver: EventResolver,
     private val currentUserGateway: CurrentUserGateway,
+    private val authorizationService: AuthorizationService,
     private val currentTeamGateway: CurrentTeamGateway,
 ) : ListEvents.Handler,
     CreateEvent.Handler,
@@ -43,7 +45,7 @@ class EventController(
 
     override suspend fun listEvents(request: ListEvents.Request): ListEvents.Response<*> {
         val teamId = currentTeamGateway.requireCurrentTeamId()
-        val viewerId = currentUserGateway.requireCurrentUserId()
+        val viewerId = authorizationService.memberIdOf(currentUserGateway.requireCurrentUserId(), teamId)
         val events =
             if (request.queries.includePast) eventService.getAllEvents(teamId) else eventService.getUpcomingEvents()
         return ListEvents.Response200(
@@ -59,7 +61,7 @@ class EventController(
             teamId = teamId,
             potential = request.body.consume(),
         )
-        return CreateEvent.Response201(eventResolver.resolve(teamId, event).produce(userId))
+        return CreateEvent.Response201(eventResolver.resolve(teamId, event).produce(authorizationService.memberIdOf(userId, teamId)))
     }
 
     override suspend fun getEvent(request: GetEvent.Request): GetEvent.Response<*> {
@@ -68,7 +70,7 @@ class EventController(
             ?: return GetEvent.Response404
 
         val teamId = currentTeamGateway.requireCurrentTeamId()
-        val viewerId = currentUserGateway.requireCurrentUserId()
+        val viewerId = authorizationService.memberIdOf(currentUserGateway.requireCurrentUserId(), teamId)
         val resolved = eventResolver.resolve(teamId, event)
         val attendance = resolved.attendance
 
@@ -113,8 +115,11 @@ class EventController(
             rosterOverride = req.rosterOverride?.consume(),
         ) ?: return UpdateEvent.Response404
 
+        val viewer = authorizationService.memberIdOf(userId, teamId)
         return UpdateEvent.Response200(
-            EventList(events = eventResolver.resolveAll(teamId, events).map { it.produce(userId) }),
+            EventList(
+                events = eventResolver.resolveAll(teamId, events).map { it.produce(viewer) },
+            ),
         )
     }
 
@@ -172,7 +177,7 @@ private fun List<DomainEventReference>.externalize(): List<EventReference> =
     map { EventReference(title = it.title?.value, url = it.url.value) }
 
 // Takes the already-resolved Event so mapping stays free of data access (no per-event N+1).
-internal fun ResolvedEvent.produce(viewerId: UserId): Event =
+internal fun ResolvedEvent.produce(viewerId: MemberId?): Event =
     Event(
         id = event.id.produce(),
         eventType = event.eventType.produce(),

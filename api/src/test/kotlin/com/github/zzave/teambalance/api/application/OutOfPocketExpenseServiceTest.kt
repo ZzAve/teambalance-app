@@ -10,6 +10,7 @@ import com.github.zzave.teambalance.api.domain.model.BunqConnection
 import com.github.zzave.teambalance.api.domain.model.CachedMoneyPool
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.ExpenseDescription
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Money
 import com.github.zzave.teambalance.api.domain.model.MoneyPool
 import com.github.zzave.teambalance.api.domain.model.MoneyPoolSettings
@@ -54,6 +55,10 @@ class OutOfPocketExpenseServiceTest : FunSpec({
     directory.join(member, team)
     directory.join(otherMember, team)
     val authorization = AuthorizationService(directory.teamMemberRepository(), FakeActAsGateway())
+    // The Member id of a person: never the Account id. Someone with no Member in the team (outsider, leaver) gets a stable random one.
+    val strangers = mutableMapOf<UserId, MemberId>()
+    fun m(user: UserId): MemberId =
+        runCatching { directory.memberIdOf(user, team) }.getOrElse { strangers.getOrPut(user) { MemberId.random() } }
 
     class Fixture(pool: MoneyPool, enabled: Boolean) {
         val expenses = InMemoryOutOfPocketExpenseRepository()
@@ -64,7 +69,7 @@ class OutOfPocketExpenseServiceTest : FunSpec({
                 override fun save(settings: MoneyPoolSettings) = error("not used")
             },
             connectionRepository = object : BunqConnectionRepository {
-                override fun find() = BunqConnection(BunqAccountId("account-1"), EncryptedToken("grant"), admin, Instant.EPOCH)
+                override fun find() = BunqConnection(BunqAccountId("account-1"), EncryptedToken("grant"), m(admin), Instant.EPOCH)
                 override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
                 override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
                 override fun delete() = error("not used")
@@ -90,7 +95,7 @@ class OutOfPocketExpenseServiceTest : FunSpec({
         )
 
         fun details(paidBy: UserId = member, cents: Long = 1_250, date: LocalDate = TODAY, description: String = "Balls") =
-            OutOfPocketExpenseService.Details(paidBy, Money(cents), date, ExpenseDescription.parse(description))
+            OutOfPocketExpenseService.Details(m(paidBy), Money(cents), date, ExpenseDescription.parse(description))
 
         fun record(
             caller: UserId = member,
@@ -114,7 +119,7 @@ class OutOfPocketExpenseServiceTest : FunSpec({
         val overview = fixture.moneyPool.getMoneyPool(team, otherMember)
         overview.payments.first() shouldBe Payment(
             recorded.id.paymentId, TODAY, PaymentName("Balls"), Money(1_250), PaymentDirection.OUT,
-            memberId = member, outOfPocket = true,
+            memberId = m(member), outOfPocket = true,
         )
         (overview.pool as MoneyPool.Connected).balance shouldBe Money(18_750)
     }
@@ -122,10 +127,22 @@ class OutOfPocketExpenseServiceTest : FunSpec({
     test("an Admin records for another member; a member cannot, and neither can someone outside the team") {
         val fixture = fixture()
 
-        fixture.record(caller = admin, paidBy = member).paidBy shouldBe member
+        fixture.record(caller = admin, paidBy = member).paidBy shouldBe m(member)
         shouldThrow<NotTeamAdminException> { fixture.record(caller = member, paidBy = otherMember) }
         shouldThrow<NoTeamMembershipException> { fixture.record(caller = outsider) }
         shouldThrow<MemberNotFoundException> { fixture.record(caller = admin, paidBy = outsider) }
+        fixture.expenses.expenses.size shouldBe 1
+    }
+
+    // Self is the caller's Member id in this team. The Account id of the same person is no Member id: it gives no self rights.
+    test("a member who names their own Account id as the payer is no self, and is refused like for any other member") {
+        val fixture = fixture()
+
+        shouldThrow<NotTeamAdminException> {
+            val details = OutOfPocketExpenseService.Details(MemberId(member.value), Money(1_250), TODAY, ExpenseDescription.parse("Balls"))
+            fixture.service.record(member, team, details)
+        }
+        fixture.record(caller = member).paidBy shouldBe m(member)
         fixture.expenses.expenses.size shouldBe 1
     }
 
@@ -155,7 +172,7 @@ class OutOfPocketExpenseServiceTest : FunSpec({
 
     test("nothing is recorded or changed while the pool is switched off") {
         val fixture = fixture(enabled = false)
-        val stored = OutOfPocketExpense(OutOfPocketExpenseId.random(), member, Money(900), TODAY, ExpenseDescription.parse("Net"))
+        val stored = OutOfPocketExpense(OutOfPocketExpenseId.random(), m(member), Money(900), TODAY, ExpenseDescription.parse("Net"))
         fixture.expenses.insert(stored)
 
         shouldThrow<MoneyPoolNotReadableException> { fixture.record() }
@@ -175,7 +192,7 @@ class OutOfPocketExpenseServiceTest : FunSpec({
             fixture.details(cents = 1_999, date = HISTORY_START, description = " Match balls "),
         )
 
-        changed shouldBe OutOfPocketExpense(recorded.id, member, Money(1_999), HISTORY_START, ExpenseDescription.parse("Match balls"))
+        changed shouldBe OutOfPocketExpense(recorded.id, m(member), Money(1_999), HISTORY_START, ExpenseDescription.parse("Match balls"))
         fixture.expenses.expenses shouldBe listOf(changed)
         fixture.receipts.receipts.keys shouldBe setOf(recorded.id.paymentId)
     }
@@ -191,13 +208,13 @@ class OutOfPocketExpenseServiceTest : FunSpec({
         shouldThrow<MemberNotFoundException> { fixture.service.update(admin, team, id, fixture.details(paidBy = outsider)) }
         fixture.expenses.expenses shouldBe listOf(recorded)
 
-        fixture.service.update(admin, team, id, fixture.details(paidBy = otherMember)).paidBy shouldBe otherMember
+        fixture.service.update(admin, team, id, fixture.details(paidBy = otherMember)).paidBy shouldBe m(otherMember)
     }
 
     test("an Admin changes the expense of a member who left the team, and that member stays the payer") {
         val fixture = fixture()
         val leaver = UserId.random()
-        val stored = OutOfPocketExpense(OutOfPocketExpenseId.random(), leaver, Money(900), TODAY, ExpenseDescription.parse("Net"))
+        val stored = OutOfPocketExpense(OutOfPocketExpenseId.random(), m(leaver), Money(900), TODAY, ExpenseDescription.parse("Net"))
         fixture.expenses.insert(stored)
 
         fixture.service.update(admin, team, stored.id.paymentId, fixture.details(paidBy = leaver, cents = 950)) shouldBe

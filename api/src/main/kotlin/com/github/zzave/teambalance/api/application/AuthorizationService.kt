@@ -5,6 +5,7 @@ import com.github.zzave.teambalance.api.domain.exception.MemberNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.NoTeamMembershipException
 import com.github.zzave.teambalance.api.domain.exception.NotTeamAdminException
 import com.github.zzave.teambalance.api.domain.exception.NotUnderActAsException
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
@@ -36,6 +37,7 @@ import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
  * The check is fail-closed: a missing, inactive, or wrong-team membership with no grant behind it
  * yields no role and is therefore neither a member nor an admin.
  */
+@Suppress("TooManyFunctions")
 class AuthorizationService(
     private val teamMemberRepository: TeamMemberRepository,
     private val actAsGateway: ActAsGateway,
@@ -60,17 +62,30 @@ class AuthorizationService(
     }
 
     /**
-     * Asserts [userId] has a real `team_members` row in [teamId]. Unlike [requireMember], the
+     * Asserts [memberId] is an active Member of [teamId], keyed by Member id. Unlike [requireMember], the
      * **Virtual Member** of an **Act-as** grant never satisfies it: it is synthesized per request and
      * written nowhere, so it has no face, no payment aliases and nothing else that hangs off a row.
      * Throws [MemberNotFoundException] (a 404).
      *
-     * [userId] may be any user's id, also one taken from a request. This grants the caller nothing:
-     * call [requireMember] or [requireAdmin] on the caller first.
+     * [memberId] may come from a request. This grants the caller nothing: call [requireMember] or
+     * [requireAdmin] on the caller first.
      */
-    fun requireRealMember(userId: UserId, teamId: TeamId) {
-        teamMemberRepository.findRole(teamId, userId) ?: throw MemberNotFoundException(userId)
+    fun requireRealMember(memberId: MemberId, teamId: TeamId) {
+        teamMemberRepository.findRoleOfMember(teamId, memberId) ?: throw MemberNotFoundException(memberId)
     }
+
+    /** The caller's own Member in [teamId], resolved per request, or null when [userId] has none (Act-as, not a member). */
+    fun memberIdOf(userId: UserId, teamId: TeamId): MemberId? = teamMemberRepository.findMemberId(teamId, userId)
+
+    /** The caller's own Member in [teamId]; [MemberNotFoundException] when there is none (a Platform Admin under Act-as). */
+    fun requireOwnMember(userId: UserId, teamId: TeamId): MemberId =
+        memberIdOf(userId, teamId) ?: throw MemberNotFoundException(userId)
+
+    /**
+     * The id written as the actor of a change (`created_by`, `changed_by`, ...): the caller's Member id. A Platform
+     * Admin under Act-as has no Member, so its Account id is written, as before Members had their own id.
+     */
+    fun actorId(userId: UserId, teamId: TeamId): MemberId = memberIdOf(userId, teamId) ?: MemberId(userId.value)
 
     /**
      * Refuses the whole operation when the request runs under **Act-as** ([NotUnderActAsException]),

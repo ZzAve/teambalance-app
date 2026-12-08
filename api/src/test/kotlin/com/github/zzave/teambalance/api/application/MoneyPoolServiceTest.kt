@@ -15,6 +15,7 @@ import com.github.zzave.teambalance.api.domain.model.BunqConnection
 import com.github.zzave.teambalance.api.domain.model.BunqGrant
 import com.github.zzave.teambalance.api.domain.model.BunqMeLink
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Money
 import com.github.zzave.teambalance.api.domain.model.MoneyPool
 import com.github.zzave.teambalance.api.domain.model.MoneyPoolSettings
@@ -56,6 +57,10 @@ import java.util.Base64
 private val ADMIN = UserId.random()
 private val MEMBER = UserId.random()
 
+// The Member ids of the two: never the Account ids.
+private val ADMIN_M = MemberId.random()
+private val MEMBER_M = MemberId.random()
+
 private val ACCOUNT = BunqAccountId("account-1")
 private val TODAY = LocalDate.of(2026, 10, 11)
 // The season has no start in these tests, so the pool covers the last 90 days.
@@ -96,11 +101,11 @@ internal class InMemoryOutOfPocketExpenseRepository : OutOfPocketExpenseReposito
 }
 
 internal class FixedPaymentAliases(private val all: List<PaymentAlias> = emptyList()) : PaymentAliasRepository {
-    override fun findByUser(userId: UserId) = all.filter { it.userId == userId }
+    override fun findByMember(memberId: MemberId) = all.filter { it.memberId == memberId }
     override fun findAll() = all
     override fun insert(alias: PaymentAlias) = error("not used")
     override fun update(alias: PaymentAlias) = error("not used")
-    override fun delete(userId: UserId, id: PaymentAliasId) = error("not used")
+    override fun delete(memberId: MemberId, id: PaymentAliasId) = error("not used")
 }
 
 private class RecordingBunqGateway(
@@ -189,7 +194,7 @@ private class ChangingConnections(private val first: BunqConnection?, private va
 }
 
 private fun connectionWith(grant: EncryptedToken, account: BunqAccountId = ACCOUNT) =
-    BunqConnection(accountId = account, grant = grant, connectedBy = ADMIN, connectedAt = Instant.EPOCH)
+    BunqConnection(accountId = account, grant = grant, connectedBy = ADMIN_M, connectedAt = Instant.EPOCH)
 
 private class InMemorySettingsRepository(var settings: MoneyPoolSettings) : MoneyPoolSettingsRepository {
     override fun get() = settings
@@ -207,8 +212,8 @@ class MoneyPoolServiceTest : FunSpec({
     val team = directory.addTeam("Setpoint VT", "setpoint-vt")
     val otherTeam = directory.addTeam("Dames 5", "dames-5")
     val aad = TokenCipher.aadOf(team, Purpose.BUNQ_GRANT)
-    directory.join(ADMIN, team, Role.ADMIN)
-    directory.join(MEMBER, team, Role.USER)
+    directory.join(ADMIN, team, Role.ADMIN, ADMIN_M)
+    directory.join(MEMBER, team, Role.USER, MEMBER_M)
 
     @Suppress("LongParameterList")
     fun service(
@@ -233,7 +238,7 @@ class MoneyPoolServiceTest : FunSpec({
                 BunqConnection(
                     accountId = ACCOUNT.takeIf { accountPicked },
                     grant = storedGrant,
-                    connectedBy = ADMIN,
+                    connectedBy = ADMIN_M,
                     connectedAt = Instant.EPOCH,
                 )
             } else {
@@ -290,12 +295,27 @@ class MoneyPoolServiceTest : FunSpec({
 
     test("attributes payments to members after the cache, so a held pool reflects aliases saved since") {
         val held = MoneyPool.Connected(Money(18_750), listOf(PAYMENT), HISTORY_START)
-        val alias = PaymentAlias(PaymentAliasId.random(), MEMBER, PaymentAliasName.parse("LISA"), null)
+        val alias = PaymentAlias(PaymentAliasId.random(), MEMBER_M, PaymentAliasName.parse("LISA"), null)
 
         val pool = service(cache = HoldingCache(held), aliases = listOf(alias)).getMoneyPool(team, MEMBER).pool
 
-        (pool as MoneyPool.Connected).payments.single().memberId shouldBe MEMBER
+        (pool as MoneyPool.Connected).payments.single().memberId shouldBe MEMBER_M
         held.payments.single().memberId shouldBe null
+    }
+
+    // The counterparty name is for an Admin and the member the payment is attributed to. "Is that member" compares the
+    // viewer's Member id in this Team, not the Account id: the two differ for every member.
+    test("the counterparty name of an attributed payment is shown to that member and to an Admin, not to another member") {
+        val other = UserId.random().also { directory.join(it, team, Role.USER) }
+        val held = MoneyPool.Connected(Money(18_750), listOf(PAYMENT), HISTORY_START)
+        val alias = PaymentAlias(PaymentAliasId.random(), MEMBER_M, PaymentAliasName.parse("LISA"), null)
+        fun nameFor(viewer: UserId) =
+            (service(cache = HoldingCache(held), aliases = listOf(alias)).getMoneyPool(team, viewer).pool as MoneyPool.Connected)
+                .payments.single().counterpartyName
+
+        nameFor(MEMBER) shouldBe PAYMENT.name
+        nameFor(ADMIN) shouldBe PAYMENT.name
+        nameFor(other) shouldBe null
     }
 
     test("a payment nobody claims has no member") {
@@ -572,7 +592,8 @@ class MoneyPoolServiceTest : FunSpec({
 
     test("an out-of-pocket expense is listed as an expense that counts for the member who paid, by date among the Bunq payments") {
         val expenses = InMemoryOutOfPocketExpenseRepository()
-        val balls = OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER, Money(1_250), EXPENSE.date, ExpenseDescription.parse("Balls"))
+        val balls =
+            OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER_M, Money(1_250), EXPENSE.date, ExpenseDescription.parse("Balls"))
         expenses.insert(balls)
         val overview = service(gateway = RecordingBunqGateway(payments = listOf(EXPENSE, PAYMENT)), outOfPocketExpenses = expenses)
             .getMoneyPool(team, ADMIN)
@@ -580,7 +601,7 @@ class MoneyPoolServiceTest : FunSpec({
         overview.payments shouldBe listOf(
             Payment(
                 balls.id.paymentId, EXPENSE.date, PaymentName("Balls"), Money(1_250), PaymentDirection.OUT,
-                memberId = MEMBER, outOfPocket = true,
+                memberId = MEMBER_M, outOfPocket = true,
             ),
             EXPENSE,
             PAYMENT,
@@ -593,7 +614,7 @@ class MoneyPoolServiceTest : FunSpec({
         val expenses = InMemoryOutOfPocketExpenseRepository()
         val receipts = InMemoryReceiptRepository()
         fun expenseOn(date: LocalDate) =
-            OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER, Money(1_250), date, ExpenseDescription.parse("Balls"))
+            OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER_M, Money(1_250), date, ExpenseDescription.parse("Balls"))
         val old = expenseOn(HISTORY_START.minusDays(1))
         val recent = expenseOn(HISTORY_START)
         expenses.insert(old)
@@ -610,7 +631,7 @@ class MoneyPoolServiceTest : FunSpec({
         val expenses = InMemoryOutOfPocketExpenseRepository()
         val receipts = InMemoryReceiptRepository()
         fun expenseOn(date: LocalDate) =
-            OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER, Money(1_250), date, ExpenseDescription.parse("Balls"))
+            OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER_M, Money(1_250), date, ExpenseDescription.parse("Balls"))
         val seasonStart = LocalDate.of(2026, 9, 1)
         val beforeSeason = expenseOn(seasonStart.minusDays(1))
         val inSeason = expenseOn(seasonStart)
@@ -639,7 +660,7 @@ class MoneyPoolServiceTest : FunSpec({
 
     test("a pool that is switched off lists nothing, not even the out-of-pocket expenses") {
         val expenses = InMemoryOutOfPocketExpenseRepository()
-        expenses.insert(OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER, Money(1_250), TODAY, ExpenseDescription.parse("Balls")))
+        expenses.insert(OutOfPocketExpense(OutOfPocketExpenseId.random(), MEMBER_M, Money(1_250), TODAY, ExpenseDescription.parse("Balls")))
 
         val overview = service(enabled = false, outOfPocketExpenses = expenses).getMoneyPool(team, MEMBER)
 

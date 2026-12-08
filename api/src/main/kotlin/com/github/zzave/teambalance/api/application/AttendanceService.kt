@@ -4,6 +4,7 @@ import com.github.zzave.teambalance.api.domain.model.Attendance
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.EventId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamMember
 import com.github.zzave.teambalance.api.domain.model.UserId
@@ -21,23 +22,23 @@ class AttendanceService(
     private val clock: Clock,
 ) {
     /**
-     * Records [userId]'s attendance for [eventId], attributed to [changedBy] (the authenticated
+     * Records [memberId]'s attendance for [eventId], attributed to [changedBy] (the authenticated
      * caller). Editing is trust-based within a team (ADR-0003), so the gate is membership, not
-     * admin: the target [userId] must be an active member of [teamId] — the caller's server-resolved
+     * admin: the target [memberId] must be an active member of [teamId] — the caller's server-resolved
      * tenant. Returns null when the event is unknown.
      */
     fun setAttendance(
         teamId: TeamId,
         eventId: EventId,
-        userId: UserId,
+        memberId: MemberId,
         state: AttendanceState,
-        changedBy: UserId,
+        changedBy: MemberId,
     ): Attendance? {
-        authorizationService.requireMember(userId, teamId)
+        authorizationService.requireRealMember(memberId, teamId)
         requireAnswer(state)
         if (eventRepository.findById(eventId) == null) return null
 
-        val existing = attendanceRepository.findByEventIdAndUserId(eventId, userId)
+        val existing = attendanceRepository.findByEventIdAndMemberId(eventId, memberId)
         return if (existing != null) {
             attendanceRepository.save(
                 existing.copy(state = state, updatedAt = clock.instant(), changedBy = changedBy),
@@ -47,7 +48,7 @@ class AttendanceService(
                 Attendance(
                     id = AttendanceId.random(),
                     eventId = eventId,
-                    userId = userId,
+                    memberId = memberId,
                     state = state,
                     updatedAt = clock.instant(),
                     changedBy = changedBy,
@@ -57,7 +58,7 @@ class AttendanceService(
     }
 
     /**
-     * Bulk Attend (ADR-0020): fills [userId]'s *blanks* across [eventIds] in one go, attributed to
+     * Bulk Attend (ADR-0020): fills [memberId]'s *blanks* across [eventIds] in one go, attributed to
      * [changedBy]. The client names the ids it currently shows; this guard is the whole server job,
      * and it is deliberately one-directional — a row is created **iff**
      *  - the member has no response row for that event (NOT_RESPONDED is the *absence* of a row), and
@@ -73,17 +74,17 @@ class AttendanceService(
      */
     fun bulkAttend(
         teamId: TeamId,
-        userId: UserId,
+        memberId: MemberId,
         eventIds: List<EventId>,
         state: AttendanceState,
-        changedBy: UserId,
+        changedBy: MemberId,
     ): List<EventId> {
-        authorizationService.requireMember(userId, teamId)
+        authorizationService.requireRealMember(memberId, teamId)
         requireAnswer(state)
         if (eventIds.isEmpty()) return emptyList()
 
         val now = clock.instant()
-        val answered = attendanceRepository.findByUserIdAndEventIds(userId, eventIds).map { it.eventId }.toSet()
+        val answered = attendanceRepository.findByMemberIdAndEventIds(memberId, eventIds).map { it.eventId }.toSet()
         val creatable = eventRepository.findByIds(eventIds)
             .filter { !it.startTime.isBefore(now) && it.id !in answered }
             .map { it.id }
@@ -94,7 +95,7 @@ class AttendanceService(
                 Attendance(
                     id = AttendanceId.random(),
                     eventId = eventId,
-                    userId = userId,
+                    memberId = memberId,
                     state = state,
                     updatedAt = now,
                     changedBy = changedBy,
@@ -104,16 +105,16 @@ class AttendanceService(
     }
 
     /**
-     * Undo for [bulkAttend]: deletes [userId]'s rows for [eventIds] that [changedBy] last wrote, returning
+     * Undo for [bulkAttend]: deletes [memberId]'s rows for [eventIds] that [changedBy] last wrote, returning
      * those actually deleted. An answer someone else gave after the bulk attend is therefore kept.
      * Its guard is authorship, not absence: the rows Undo must reach are precisely the ones a second POST
      * would now skip. The caller hands back only the ids [bulkAttend] reported creating, so a deliberate
      * answer is never in range; repeating it finds nothing and is therefore idempotent.
      */
-    fun bulkUndo(teamId: TeamId, userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> {
-        authorizationService.requireMember(userId, teamId)
+    fun bulkUndo(teamId: TeamId, memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId): List<EventId> {
+        authorizationService.requireRealMember(memberId, teamId)
         if (eventIds.isEmpty()) return emptyList()
-        return attendanceRepository.deleteByUserIdAndEventIds(userId, eventIds, changedBy)
+        return attendanceRepository.deleteByMemberIdAndEventIds(memberId, eventIds, changedBy)
     }
 
     /**
@@ -133,6 +134,6 @@ class AttendanceService(
     private fun requireAnswer(state: AttendanceState) =
         require(state != AttendanceState.NOT_RESPONDED) { "Not responded is not an answer" }
 
-    fun findMember(teamId: TeamId, userId: UserId): TeamMember? =
-        teamMemberRepository.findMembersByUserIds(teamId, setOf(userId)).values.firstOrNull()
+    fun findMember(teamId: TeamId, memberId: MemberId): TeamMember? =
+        teamMemberRepository.findMembersByIds(teamId, setOf(memberId)).values.firstOrNull()
 }

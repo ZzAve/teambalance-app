@@ -3,6 +3,7 @@ package com.github.zzave.teambalance.api.application
 import com.github.zzave.teambalance.api.domain.exception.ExpenseNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.MoneyPoolNotReadableException
 import com.github.zzave.teambalance.api.domain.model.ExpenseDescription
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Money
 import com.github.zzave.teambalance.api.domain.model.OutOfPocketExpense
 import com.github.zzave.teambalance.api.domain.model.OutOfPocketExpenseId
@@ -21,7 +22,7 @@ class OutOfPocketExpenseService(
     private val authorizationService: AuthorizationService,
     private val clock: Clock,
 ) {
-    data class Details(val paidBy: UserId, val amount: Money, val date: LocalDate, val description: ExpenseDescription)
+    data class Details(val paidBy: MemberId, val amount: Money, val date: LocalDate, val description: ExpenseDescription)
 
     fun record(callerId: UserId, teamId: TeamId, details: Details): OutOfPocketExpense {
         requireMayManage(callerId, teamId, details.paidBy)
@@ -66,11 +67,9 @@ class OutOfPocketExpenseService(
         return OutOfPocketExpense(id, details.paidBy, details.amount, details.date, details.description)
     }
 
-    private fun requireMayManage(callerId: UserId, teamId: TeamId, paidBy: UserId) {
-        if (callerId == paidBy) {
-            authorizationService.requireMember(callerId, teamId)
-        } else {
-            authorizationService.requireAdmin(callerId, teamId)
-        }
+    private fun requireMayManage(callerId: UserId, teamId: TeamId, paidBy: MemberId) {
+        // Self is the caller's Member id in this Team, never the Account id: the two are different values.
+        authorizationService.requireMember(callerId, teamId)
+        if (authorizationService.memberIdOf(callerId, teamId) != paidBy) authorizationService.requireAdmin(callerId, teamId)
     }
 }

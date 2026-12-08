@@ -2,6 +2,7 @@ package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.NoPersonalPhotoException
 import com.github.zzave.teambalance.api.domain.exception.PhotoNotFoundException
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Photo
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.UserId
@@ -17,26 +18,26 @@ class PhotoService(
     private val photoRepository: PhotoRepository,
     private val authorizationService: AuthorizationService,
 ) {
-    fun teamPhoto(callerId: UserId, teamId: TeamId, userId: UserId): Photo {
+    fun teamPhoto(callerId: UserId, teamId: TeamId, memberId: MemberId): Photo {
         authorizationService.requireMember(callerId, teamId)
-        return photoRepository.findTeam(userId) ?: throw PhotoNotFoundException(userId)
+        return photoRepository.findTeam(memberId) ?: throw PhotoNotFoundException(memberId)
     }
 
     fun uploadTeamPhoto(callerId: UserId, teamId: TeamId, bytes: ByteArray) {
-        authorizationService.requireRealMember(callerId, teamId)
-        photoRepository.saveTeam(callerId, Photo(bytes))
+        photoRepository.saveTeam(authorizationService.requireOwnMember(callerId, teamId), Photo(bytes))
     }
 
     /** Copies the bytes: a later change to the Personal Photo leaves the Team Photo as it was. */
     fun copyPersonalPhotoToTeam(callerId: UserId, teamId: TeamId) {
-        authorizationService.requireRealMember(callerId, teamId)
+        val memberId = authorizationService.requireOwnMember(callerId, teamId)
         val personal = photoRepository.findPersonal(callerId) ?: throw NoPersonalPhotoException(callerId)
-        photoRepository.saveTeam(callerId, Photo(personal.bytes.copyOf()))
+        photoRepository.saveTeam(memberId, Photo(personal.bytes.copyOf()))
     }
 
-    fun removeTeamPhoto(callerId: UserId, teamId: TeamId, targetUserId: UserId) {
-        if (callerId != targetUserId) authorizationService.requireAdmin(callerId, teamId)
-        photoRepository.deleteTeam(targetUserId)
+    fun removeTeamPhoto(callerId: UserId, teamId: TeamId, targetId: MemberId) {
+        // Self is the caller's Member id in this Team, never the Account id: the two are different values.
+        if (authorizationService.memberIdOf(callerId, teamId) != targetId) authorizationService.requireAdmin(callerId, teamId)
+        photoRepository.deleteTeam(targetId)
     }
 
     fun personalPhoto(userId: UserId): Photo =

@@ -5,7 +5,7 @@ import com.github.zzave.teambalance.api.domain.model.Attendance
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.EventId
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.AttendanceRepository
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.ATTENDANCES
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.EVENTS
@@ -32,16 +32,16 @@ class JooqAttendanceRepositoryAdapter(
         if (eventIds.isEmpty()) emptyList()
         else selectAttendances().where(EVENTS.UUID.`in`(eventIds.map { it.value })).fetch { it.toAttendance() }
 
-    override fun findByEventIdAndUserId(eventId: EventId, userId: UserId): Attendance? =
+    override fun findByEventIdAndMemberId(eventId: EventId, memberId: MemberId): Attendance? =
         selectAttendances()
             .where(EVENTS.UUID.eq(eventId.value))
-            .and(ATTENDANCES.USER_ID.eq(userId.value))
+            .and(ATTENDANCES.MEMBER_ID.eq(memberId.value))
             .fetchOne { it.toAttendance() }
 
-    override fun findByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>): List<Attendance> =
+    override fun findByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>): List<Attendance> =
         if (eventIds.isEmpty()) emptyList()
         else selectAttendances()
-            .where(ATTENDANCES.USER_ID.eq(userId.value))
+            .where(ATTENDANCES.MEMBER_ID.eq(memberId.value))
             .and(EVENTS.UUID.`in`(eventIds.map { it.value }))
             .fetch { it.toAttendance() }
 
@@ -52,18 +52,18 @@ class JooqAttendanceRepositoryAdapter(
     @Transactional
     override fun save(attendance: Attendance): Attendance {
         val stored = insertForEvent(attendance)
-            .onConflict(ATTENDANCES.EVENT_ID, ATTENDANCES.USER_ID)
+            .onConflict(ATTENDANCES.EVENT_ID, ATTENDANCES.MEMBER_ID)
             .doUpdate()
             .set(ATTENDANCES.STATE, DSL.excluded(ATTENDANCES.STATE))
             .set(ATTENDANCES.UPDATED_AT, DSL.excluded(ATTENDANCES.UPDATED_AT))
-            .set(ATTENDANCES.CHANGED_BY, DSL.excluded(ATTENDANCES.CHANGED_BY))
-            .returning(ATTENDANCES.UUID, ATTENDANCES.STATE, ATTENDANCES.UPDATED_AT, ATTENDANCES.CHANGED_BY)
+            .set(ATTENDANCES.CHANGED_BY_MEMBER_ID, DSL.excluded(ATTENDANCES.CHANGED_BY_MEMBER_ID))
+            .returning(ATTENDANCES.UUID, ATTENDANCES.STATE, ATTENDANCES.UPDATED_AT, ATTENDANCES.CHANGED_BY_MEMBER_ID)
             .fetchOne() ?: throw EventNotFoundException(attendance.eventId)
         return attendance.copy(
             id = AttendanceId(stored.uuid),
             state = stored.state.toAttendanceState(),
             updatedAt = stored.updatedAt.toInstant(),
-            changedBy = UserId(stored.changedBy),
+            changedBy = MemberId(stored.changedByMemberId),
         )
     }
 
@@ -79,13 +79,13 @@ class JooqAttendanceRepositoryAdapter(
 
     // Returns exactly the rows deleted: a repeat finds nothing, so Undo is idempotent. Only rows [changedBy]
     // still owns are deleted, so an answer someone else gave after the bulk attend survives the Undo.
-    override fun deleteByUserIdAndEventIds(userId: UserId, eventIds: List<EventId>, changedBy: UserId): List<EventId> {
+    override fun deleteByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId): List<EventId> {
         if (eventIds.isEmpty()) return emptyList()
         return dsl.deleteFrom(ATTENDANCES)
             .using(EVENTS)
             .where(ATTENDANCES.EVENT_ID.eq(EVENTS.ID))
-            .and(ATTENDANCES.USER_ID.eq(userId.value))
-            .and(ATTENDANCES.CHANGED_BY.eq(changedBy.value))
+            .and(ATTENDANCES.MEMBER_ID.eq(memberId.value))
+            .and(ATTENDANCES.CHANGED_BY_MEMBER_ID.eq(changedBy.value))
             .and(EVENTS.UUID.`in`(eventIds.map { it.value }))
             .returningResult(EVENTS.UUID)
             .fetch { EventId(it.value1()) }
@@ -103,10 +103,10 @@ class JooqAttendanceRepositoryAdapter(
         dsl.select(
             ATTENDANCES.UUID,
             EVENTS.UUID,
-            ATTENDANCES.USER_ID,
+            ATTENDANCES.MEMBER_ID,
             ATTENDANCES.STATE,
             ATTENDANCES.UPDATED_AT,
-            ATTENDANCES.CHANGED_BY,
+            ATTENDANCES.CHANGED_BY_MEMBER_ID,
         ).from(ATTENDANCES).join(EVENTS).on(ATTENDANCES.EVENT_ID.eq(EVENTS.ID))
 
     private fun insertForEvent(attendance: Attendance) =
@@ -114,15 +114,15 @@ class JooqAttendanceRepositoryAdapter(
             ATTENDANCES,
             ATTENDANCES.UUID,
             ATTENDANCES.EVENT_ID,
-            ATTENDANCES.USER_ID,
+            ATTENDANCES.MEMBER_ID,
             ATTENDANCES.STATE,
             ATTENDANCES.UPDATED_AT,
-            ATTENDANCES.CHANGED_BY,
+            ATTENDANCES.CHANGED_BY_MEMBER_ID,
         ).select(
             DSL.select(
                 DSL.`val`(attendance.id.value),
                 EVENTS.ID,
-                DSL.`val`(attendance.userId.value),
+                DSL.`val`(attendance.memberId.value),
                 DSL.`val`(attendance.state.toDbValue()),
                 DSL.`val`(attendance.updatedAt.atOffset(ZoneOffset.UTC)),
                 DSL.`val`(attendance.changedBy.value),
@@ -133,8 +133,8 @@ class JooqAttendanceRepositoryAdapter(
 private fun Record.toAttendance() = Attendance(
     id = AttendanceId(get(ATTENDANCES.UUID)),
     eventId = EventId(get(EVENTS.UUID)),
-    userId = UserId(get(ATTENDANCES.USER_ID)),
+    memberId = MemberId(get(ATTENDANCES.MEMBER_ID)),
     state = get(ATTENDANCES.STATE).toAttendanceState(),
     updatedAt = get(ATTENDANCES.UPDATED_AT).toInstant(),
-    changedBy = UserId(get(ATTENDANCES.CHANGED_BY)),
+    changedBy = MemberId(get(ATTENDANCES.CHANGED_BY_MEMBER_ID)),
 )

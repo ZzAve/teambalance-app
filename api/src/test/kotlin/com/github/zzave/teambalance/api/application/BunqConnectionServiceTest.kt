@@ -11,6 +11,7 @@ import com.github.zzave.teambalance.api.domain.exception.UnknownBunqAccountExcep
 import com.github.zzave.teambalance.api.domain.model.ActAs
 import com.github.zzave.teambalance.api.domain.model.BunqAccount
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.CachedMoneyPool
 import com.github.zzave.teambalance.api.domain.model.BunqAccountName
 import com.github.zzave.teambalance.api.domain.model.BunqAccounts
@@ -362,7 +363,7 @@ class BunqConnectionServiceTest : FunSpec() {
                 val stored = f.tenants.connectionIn(f.teamSchema)!!
                 f.cipher.decrypt(stored.grant, TokenCipher.aadOf(f.team, Purpose.BUNQ_GRANT)) shouldBe "token-for-abc"
                 stored.grant.value shouldNotContain "token-for-abc"
-                stored.connectedBy shouldBe admin
+                stored.connectedBy shouldBe f.directory.memberIdOf(admin, f.team)
                 stored.connectedAt shouldBe START
                 stored.accountId shouldBe null
                 f.tenants.connectionIn(f.directory.schemaOf(f.otherTeam)) shouldBe null
@@ -566,7 +567,8 @@ class BunqConnectionServiceTest : FunSpec() {
                 f.service.complete(state, "abc", null, sessionUser = operator).result shouldBe BunqConnectResult.CONNECTED
 
                 f.grantIn(f.teamSchema) shouldBe "token-for-abc"
-                f.tenants.connectionIn(f.teamSchema)!!.connectedBy shouldBe operator
+                // Act-as: the operator has no Member, so the actor written is their Account id.
+                f.tenants.connectionIn(f.teamSchema)!!.connectedBy shouldBe MemberId(operator.value)
             }
 
             test("reconnecting replaces the grant") {

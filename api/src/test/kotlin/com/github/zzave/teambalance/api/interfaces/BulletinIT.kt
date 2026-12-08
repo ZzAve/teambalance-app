@@ -49,7 +49,7 @@ class BulletinIT : TeamBalanceIT() {
         test("an admin posts and a member reads the posts newest first, with the author") {
             post("### Ball bag rotation\n- Week 46 — Lisa", ADMIN_USER_ID)
                 .andExpect(status().isCreated)
-                .andExpect(jsonPath("$.authorId").value(ADMIN_USER_ID))
+                .andExpect(jsonPath("$.authorId").value(jdbcTemplate.memberIdOf(ADMIN_USER_ID)))
             post("Clubhouse closes at **22:30**", ADMIN_USER_ID).andExpect(status().isCreated)
 
             perform(MockMvcRequestBuilders.get("/api/bulletin-posts"), MEMBER_USER_ID)
@@ -57,7 +57,7 @@ class BulletinIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.posts.length()").value(2))
                 .andExpect(jsonPath("$.posts[0].markdown").value("Clubhouse closes at **22:30**"))
                 .andExpect(jsonPath("$.posts[1].markdown").value("### Ball bag rotation\n- Week 46 — Lisa"))
-                .andExpect(jsonPath("$.posts[1].authorId").value(ADMIN_USER_ID))
+                .andExpect(jsonPath("$.posts[1].authorId").value(jdbcTemplate.memberIdOf(ADMIN_USER_ID)))
         }
 
         test("a member who is not an admin may not post") {
@@ -76,9 +76,9 @@ class BulletinIT : TeamBalanceIT() {
 
             perform(MockMvcRequestBuilders.get("/api/bulletin-posts"), MEMBER_USER_ID)
                 .andExpect(jsonPath("$.posts[0].markdown").value("Clubhouse closes at 22:30"))
-                .andExpect(jsonPath("$.posts[0].authorId").value(ADMIN_USER_ID))
+                .andExpect(jsonPath("$.posts[0].authorId").value(jdbcTemplate.memberIdOf(ADMIN_USER_ID)))
                 .andExpect(jsonPath("$.posts[0].edits.length()").value(1))
-                .andExpect(jsonPath("$.posts[0].edits[0].editorId").value(ADMIN_USER_ID))
+                .andExpect(jsonPath("$.posts[0].edits[0].editorId").value(jdbcTemplate.memberIdOf(ADMIN_USER_ID)))
                 .andExpect(jsonPath("$.posts[0].edits[0].editedAt").isNotEmpty)
         }
 

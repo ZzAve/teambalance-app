@@ -255,10 +255,10 @@ class PositionControllerIT : TeamBalanceIT() {
             // Assign the position to the plain member, then delete it. The assignment is a tenant
             // row since ADR-0026 — the position was created through the API and so exists only here.
             jdbcTemplate.update(
-                "INSERT INTO $TEAM_SCHEMA.member_profiles (user_id, display_name, position_id) " +
+                "INSERT INTO $TEAM_SCHEMA.member_profiles (member_id, display_name, position_id) " +
                     "VALUES (?::uuid, 'Pos Member', ?::uuid) " +
-                    "ON CONFLICT (user_id) DO UPDATE SET position_id = EXCLUDED.position_id",
-                MEMBER_USER_ID, id,
+                    "ON CONFLICT (member_id) DO UPDATE SET position_id = EXCLUDED.position_id",
+                jdbcTemplate.memberIdOf(MEMBER_USER_ID), id,
             )
 
             deleteAs(ADMIN_USER_ID, id)

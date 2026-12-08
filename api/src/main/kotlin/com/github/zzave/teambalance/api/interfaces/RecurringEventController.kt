@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.interfaces
 
+import com.github.zzave.teambalance.api.application.AuthorizationService
 import com.github.zzave.teambalance.api.application.EventResolver
 import com.github.zzave.teambalance.api.application.EventService
 import com.github.zzave.teambalance.api.domain.model.EventDescription
@@ -23,6 +24,7 @@ class RecurringEventController(
     private val eventService: EventService,
     private val eventResolver: EventResolver,
     private val currentUserGateway: CurrentUserGateway,
+    private val authorizationService: AuthorizationService,
     private val currentTeamGateway: CurrentTeamGateway,
 ) : CreateRecurringEvents.Handler {
 
@@ -46,11 +48,12 @@ class RecurringEventController(
             recurrence = body.recurrence.consume(),
         )
 
+        val viewer = authorizationService.memberIdOf(userId, teamId)
         // A series never carries its own roster override: each occurrence inherits its type's default.
         return CreateRecurringEvents.Response201(
             RecurringEventSeries(
                 recurringGroup = series.recurringGroup.toString(),
-                events = eventResolver.resolveAll(teamId, series.events).map { it.produce(userId) },
+                events = eventResolver.resolveAll(teamId, series.events).map { it.produce(viewer) },
             ),
         )
     }

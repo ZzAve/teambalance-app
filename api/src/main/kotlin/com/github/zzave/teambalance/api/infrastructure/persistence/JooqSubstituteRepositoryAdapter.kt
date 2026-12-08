@@ -10,7 +10,7 @@ import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import com.github.zzave.teambalance.api.domain.model.Substitute
 import com.github.zzave.teambalance.api.domain.model.SubstituteAttendance
 import com.github.zzave.teambalance.api.domain.model.SubstituteId
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.SubstituteRepository
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.EVENTS
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.POSITIONS
@@ -36,14 +36,14 @@ class JooqSubstituteRepositoryAdapter(
             .fetch { it.toSubstitute() }
 
     @Transactional
-    override fun create(name: DisplayName, positionId: PositionId?, createdBy: UserId): Substitute {
+    override fun create(name: DisplayName, positionId: PositionId?, createdBy: MemberId): Substitute {
         val id = UUID.randomUUID()
         refusingDuplicate(NAME_INDEX, { SubstituteNameTakenException(name.value) }) {
             dsl.insertInto(SUBSTITUTES)
                 .set(SUBSTITUTES.ID, id)
                 .set(SUBSTITUTES.NAME, name.value)
                 .set(SUBSTITUTES.POSITION_ID, positionId?.value)
-                .set(SUBSTITUTES.CREATED_BY, createdBy.value)
+                .set(SUBSTITUTES.CREATED_BY_MEMBER_ID, createdBy.value)
                 .execute()
         }
         return checkNotNull(findSubstitute(id)) { "Substitute $id disappeared during create" }
@@ -86,7 +86,7 @@ class JooqSubstituteRepositoryAdapter(
         eventId: EventId,
         substituteId: SubstituteId,
         state: AttendanceState,
-        changedBy: UserId,
+        changedBy: MemberId,
         at: Instant,
     ): SubstituteAttendance? {
         val written = dsl.insertInto(SUBSTITUTE_ATTENDANCES)
@@ -94,7 +94,7 @@ class JooqSubstituteRepositoryAdapter(
                 SUBSTITUTE_ATTENDANCES.EVENT_ID,
                 SUBSTITUTE_ATTENDANCES.SUBSTITUTE_ID,
                 SUBSTITUTE_ATTENDANCES.STATE,
-                SUBSTITUTE_ATTENDANCES.CHANGED_BY,
+                SUBSTITUTE_ATTENDANCES.CHANGED_BY_MEMBER_ID,
                 SUBSTITUTE_ATTENDANCES.UPDATED_AT,
             )
             .select(
@@ -102,14 +102,14 @@ class JooqSubstituteRepositoryAdapter(
                     EVENTS.ID,
                     DSL.`val`(substituteId.value, SUBSTITUTE_ATTENDANCES.SUBSTITUTE_ID),
                     DSL.`val`(state.toDbValue(), SUBSTITUTE_ATTENDANCES.STATE),
-                    DSL.`val`(changedBy.value, SUBSTITUTE_ATTENDANCES.CHANGED_BY),
+                    DSL.`val`(changedBy.value, SUBSTITUTE_ATTENDANCES.CHANGED_BY_MEMBER_ID),
                     DSL.`val`(at.atOffset(ZoneOffset.UTC), SUBSTITUTE_ATTENDANCES.UPDATED_AT),
                 ).from(EVENTS).where(EVENTS.UUID.eq(eventId.value)),
             )
             .onConflict(SUBSTITUTE_ATTENDANCES.EVENT_ID, SUBSTITUTE_ATTENDANCES.SUBSTITUTE_ID)
             .doUpdate()
             .set(SUBSTITUTE_ATTENDANCES.STATE, DSL.excluded(SUBSTITUTE_ATTENDANCES.STATE))
-            .set(SUBSTITUTE_ATTENDANCES.CHANGED_BY, DSL.excluded(SUBSTITUTE_ATTENDANCES.CHANGED_BY))
+            .set(SUBSTITUTE_ATTENDANCES.CHANGED_BY_MEMBER_ID, DSL.excluded(SUBSTITUTE_ATTENDANCES.CHANGED_BY_MEMBER_ID))
             .set(SUBSTITUTE_ATTENDANCES.UPDATED_AT, DSL.excluded(SUBSTITUTE_ATTENDANCES.UPDATED_AT))
             .execute()
         if (written == 0) return null
@@ -145,7 +145,7 @@ class JooqSubstituteRepositoryAdapter(
             POSITIONS.LABEL,
             SUBSTITUTES.SHIRT_NUMBER,
             SUBSTITUTE_ATTENDANCES.STATE,
-            SUBSTITUTE_ATTENDANCES.CHANGED_BY,
+            SUBSTITUTE_ATTENDANCES.CHANGED_BY_MEMBER_ID,
             SUBSTITUTE_ATTENDANCES.UPDATED_AT,
         )
             .from(SUBSTITUTE_ATTENDANCES)
@@ -158,7 +158,7 @@ class JooqSubstituteRepositoryAdapter(
                 EventId(it[EVENTS.UUID]) to SubstituteAttendance(
                     substitute = it.toSubstitute(),
                     state = it[SUBSTITUTE_ATTENDANCES.STATE].toAttendanceState(),
-                    changedBy = UserId(it[SUBSTITUTE_ATTENDANCES.CHANGED_BY]),
+                    changedBy = MemberId(it[SUBSTITUTE_ATTENDANCES.CHANGED_BY_MEMBER_ID]),
                     updatedAt = it[SUBSTITUTE_ATTENDANCES.UPDATED_AT].toInstant(),
                 )
             }

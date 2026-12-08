@@ -8,6 +8,7 @@ import com.github.zzave.teambalance.api.domain.model.EventTypeId
 import com.github.zzave.teambalance.api.domain.model.PaymentAliasId
 import com.github.zzave.teambalance.api.domain.model.PaymentId
 import com.github.zzave.teambalance.api.domain.model.PositionId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import com.github.zzave.teambalance.api.domain.model.SubstituteId
 import com.github.zzave.teambalance.api.domain.model.TeamId
@@ -81,7 +82,8 @@ class EventNotFoundException(id: EventId) : NotFoundException("Event not found: 
 
 class EventTypeNotFoundException(id: EventTypeId) : NotFoundException("EventType not found: $id")
 
-class MemberNotFoundException(userId: UserId) : NotFoundException("Member not found: $userId")
+// [id] is a Member id (or, for a caller with no Member, an Account id). Only the message uses it.
+class MemberNotFoundException(id: Any) : NotFoundException("Member not found: $id")
 
 class PositionNotFoundException(id: PositionId) : NotFoundException("Position not found: $id")
 
@@ -89,7 +91,7 @@ class SubstituteNotFoundException(id: SubstituteId) : NotFoundException("Substit
 
 class BulletinPostNotFoundException(id: BulletinPostId) : NotFoundException("Bulletin post not found: $id")
 
-class PhotoNotFoundException(userId: UserId) : NotFoundException("No photo for $userId")
+class PhotoNotFoundException(id: Any) : NotFoundException("No photo for $id")
 
 class NoPersonalPhotoException(userId: UserId) : NotFoundException("User $userId has no personal photo")
 
@@ -121,8 +123,8 @@ class NotTeamAdminException(userId: UserId, teamId: TeamId) :
 class InvalidCreationCodeException :
     ForbiddenException("Invalid creation code", "INVALID_CREATION_CODE")
 
-class NoTeamMembershipException(userId: UserId) :
-    ForbiddenException("User $userId has no active team membership", "NO_TEAM_MEMBERSHIP")
+class NoTeamMembershipException(id: Any) :
+    ForbiddenException("User $id has no active team membership", "NO_TEAM_MEMBERSHIP")
 
 class NotPlatformAdminException(userId: UUID) :
     ForbiddenException("User $userId is not a platform admin", "NOT_PLATFORM_ADMIN")
@@ -135,8 +137,8 @@ class NotPlatformAdminException(userId: UUID) :
 class ActAsExpiredException(userId: UserId) :
     ForbiddenException("Act-as for user $userId has expired", "ACT_AS_EXPIRED")
 
-class CannotChangeOwnRoleException(userId: UserId) :
-    ForbiddenException("User $userId cannot elevate their own role", "CANNOT_SELF_PROMOTE")
+class CannotChangeOwnRoleException(memberId: MemberId) :
+    ForbiddenException("Member $memberId cannot elevate their own role", "CANNOT_SELF_PROMOTE")
 
 // Blocked for the duration of an Act-as grant (ADR-0024). A Calendar link is a standing credential
 // issued to a *person*, so minting or revoking one while operating as somebody else's Admin would

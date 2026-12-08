@@ -43,6 +43,27 @@ const makeEventDetail = (overrides: Partial<EventDetail> = {}): EventDetail => (
 })
 
 describe('applyOptimisticAttendance', () => {
+  // ADR-0051: entries and the actor are Member ids; the Account id of the same person matches nothing.
+  it('finds the entry by Member id, sets myState from the actor Member id, and ignores the Account id', () => {
+    const MEMBER = 'member-1'
+    const ACCOUNT = 'account-1'
+    const event = makeEventDetail({
+      attendances: [attendee({ userId: MEMBER, state: 'ATTENDING' }), attendee({ id: 'att-2', userId: 'member-2', state: 'MAYBE' })],
+      myState: 'ATTENDING',
+    })
+
+    const byMember = applyOptimisticAttendance(event, MEMBER, 'ABSENT', MEMBER)
+    expect(byMember?.attendances.find((a) => a.userId === MEMBER)).toMatchObject({ state: 'ABSENT', changedBy: MEMBER })
+    expect(byMember?.myState).toBe('ABSENT')
+
+    // Answering for a teammate leaves myState alone.
+    expect(applyOptimisticAttendance(event, 'member-2', 'ATTENDING', MEMBER)?.myState).toBe('ATTENDING')
+
+    // The Account id is no key: nothing changes.
+    expect(applyOptimisticAttendance(event, ACCOUNT, 'ABSENT', ACCOUNT)?.attendances).toEqual(event.attendances)
+  })
+
+
   it("sets the current user's attendance entry to the new state", () => {
     const event = makeEventDetail({
       attendances: [

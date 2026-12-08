@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.infrastructure.persistence
 
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Photo
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.PhotoRepository
@@ -47,20 +48,20 @@ class JooqPhotoRepositoryAdapter(
         dsl.deleteFrom(PERSONAL_PHOTOS).where(PERSONAL_PHOTOS.USER_ID.eq(userId.value)).execute()
     }
 
-    override fun findTeam(userId: UserId): Photo? =
+    override fun findTeam(memberId: MemberId): Photo? =
         dsl.select(MEMBER_PHOTOS.IMAGE)
             .from(MEMBER_PHOTOS)
-            .where(MEMBER_PHOTOS.USER_ID.eq(userId.value))
+            .where(MEMBER_PHOTOS.MEMBER_ID.eq(memberId.value))
             .fetchOne(MEMBER_PHOTOS.IMAGE)
             ?.let(::Photo)
 
-    override fun saveTeam(userId: UserId, photo: Photo) {
+    override fun saveTeam(memberId: MemberId, photo: Photo) {
         dsl.insertInto(MEMBER_PHOTOS)
-            .set(MEMBER_PHOTOS.USER_ID, userId.value)
+            .set(MEMBER_PHOTOS.MEMBER_ID, memberId.value)
             .set(MEMBER_PHOTOS.IMAGE, photo.bytes)
             .set(MEMBER_PHOTOS.VERSION, photo.version)
             .set(MEMBER_PHOTOS.UPDATED_AT, OffsetDateTime.now(ZoneOffset.UTC))
-            .onConflict(MEMBER_PHOTOS.USER_ID)
+            .onConflict(MEMBER_PHOTOS.MEMBER_ID)
             .doUpdate()
             .set(MEMBER_PHOTOS.IMAGE, excluded(MEMBER_PHOTOS.IMAGE))
             .set(MEMBER_PHOTOS.VERSION, excluded(MEMBER_PHOTOS.VERSION))
@@ -68,7 +69,7 @@ class JooqPhotoRepositoryAdapter(
             .execute()
     }
 
-    override fun deleteTeam(userId: UserId) {
-        dsl.deleteFrom(MEMBER_PHOTOS).where(MEMBER_PHOTOS.USER_ID.eq(userId.value)).execute()
+    override fun deleteTeam(memberId: MemberId) {
+        dsl.deleteFrom(MEMBER_PHOTOS).where(MEMBER_PHOTOS.MEMBER_ID.eq(memberId.value)).execute()
     }
 }

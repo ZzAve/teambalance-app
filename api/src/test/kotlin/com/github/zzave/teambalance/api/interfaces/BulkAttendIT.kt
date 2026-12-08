@@ -115,7 +115,7 @@ class BulkAttendIT : TeamBalanceIT() {
             val event = insertEvent(caller, FUTURE)
 
             val single = perform(
-                MockMvcRequestBuilders.put("/api/events/$event/attendances/$caller"),
+                MockMvcRequestBuilders.put("/api/events/$event/attendances/${mid(caller)}"),
                 caller,
                 """{"state":"NOT_RESPONDED"}""",
             )
@@ -124,7 +124,7 @@ class BulkAttendIT : TeamBalanceIT() {
             val bulk = perform(
                 MockMvcRequestBuilders.post(BATCH_PATH),
                 caller,
-                """{"userId":"$caller","eventIds":["$event"],"state":"NOT_RESPONDED"}""",
+                """{"userId":"${mid(caller)}","eventIds":["$event"],"state":"NOT_RESPONDED"}""",
             )
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(bulk))
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
@@ -142,7 +142,7 @@ class BulkAttendIT : TeamBalanceIT() {
 
             bulkAttend(caller, teammate, listOf(event)) shouldBe setOf(event.toString())
             stateOf(event, teammate) shouldBe "ATTENDING"
-            changedByOf(event, teammate) shouldBe caller
+            changedByOf(event, teammate) shouldBe mid(caller)
         }
 
         test("bulk attend for a user outside the caller's team is rejected with 403") {
@@ -155,11 +155,10 @@ class BulkAttendIT : TeamBalanceIT() {
             val result = perform(
                 MockMvcRequestBuilders.post(BATCH_PATH),
                 caller,
-                """{"userId":"$outsider","eventIds":["$event"],"state":"ATTENDING"}""",
+                """{"userId":"${mid(outsider)}","eventIds":["$event"],"state":"ATTENDING"}""",
             )
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
-                .andExpect(MockMvcResultMatchers.status().isForbidden)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("NO_TEAM_MEMBERSHIP"))
+                .andExpect(MockMvcResultMatchers.status().isNotFound)
 
             attendanceRowCount(event, outsider) shouldBe 0
         }
@@ -170,7 +169,7 @@ class BulkAttendIT : TeamBalanceIT() {
             perform(
                 MockMvcRequestBuilders.post(BATCH_PATH),
                 caller,
-                """{"userId":"$target","eventIds":${eventIds.jsonArray()},"state":"ATTENDING"}""",
+                """{"userId":"${mid(target)}","eventIds":${eventIds.jsonArray()},"state":"ATTENDING"}""",
             ),
         )
 
@@ -179,7 +178,7 @@ class BulkAttendIT : TeamBalanceIT() {
             perform(
                 MockMvcRequestBuilders.delete(BATCH_PATH),
                 caller,
-                """{"userId":"$target","eventIds":${eventIds.jsonArray()}}""",
+                """{"userId":"${mid(target)}","eventIds":${eventIds.jsonArray()}}""",
             ),
         )
 
@@ -233,10 +232,10 @@ class BulkAttendIT : TeamBalanceIT() {
         val eventId = UUID.randomUUID()
         jdbcTemplate.execute(
             """
-            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
             VALUES ('$eventId'::uuid,
                 (SELECT id FROM public.event_types WHERE name = 'Training'),
-                'Bulk Test', '$startTime', '$startTime', '$createdBy'::uuid, now(), now())
+                'Bulk Test', '$startTime', '$startTime', '${mid(createdBy)}'::uuid, now(), now())
             """,
         )
         return eventId
@@ -245,10 +244,10 @@ class BulkAttendIT : TeamBalanceIT() {
     private fun insertAttendance(eventId: UUID, userId: String, state: String) {
         jdbcTemplate.execute(
             """
-            INSERT INTO public.attendances (uuid, event_id, user_id, state, updated_at, changed_by)
+            INSERT INTO public.attendances (uuid, event_id, member_id, state, updated_at, changed_by_member_id)
             VALUES (gen_random_uuid(),
                 (SELECT id FROM public.events WHERE uuid = '$eventId'::uuid),
-                '$userId'::uuid, '$state', now(), '$userId'::uuid)
+                '${mid(userId)}'::uuid, '$state', now(), '${mid(userId)}'::uuid)
             """,
         )
     }
@@ -256,23 +255,26 @@ class BulkAttendIT : TeamBalanceIT() {
     private fun stateOf(eventId: UUID, userId: String): String? =
         jdbcTemplate.queryForList(
             "SELECT a.state FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
-                "WHERE e.uuid = '$eventId'::uuid AND a.user_id = '$userId'::uuid",
+                "WHERE e.uuid = '$eventId'::uuid AND a.member_id = '${mid(userId)}'::uuid",
             String::class.java,
         ).firstOrNull()
 
     private fun changedByOf(eventId: UUID, userId: String): String? =
         jdbcTemplate.queryForList(
-            "SELECT a.changed_by FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
-                "WHERE e.uuid = '$eventId'::uuid AND a.user_id = '$userId'::uuid",
+            "SELECT a.changed_by_member_id FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
+                "WHERE e.uuid = '$eventId'::uuid AND a.member_id = '${mid(userId)}'::uuid",
             String::class.java,
         ).firstOrNull()
 
     private fun attendanceRowCount(eventId: UUID, userId: String): Int =
         jdbcTemplate.queryForObject(
             "SELECT count(*) FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
-                "WHERE e.uuid = '$eventId'::uuid AND a.user_id = '$userId'::uuid",
+                "WHERE e.uuid = '$eventId'::uuid AND a.member_id = '${mid(userId)}'::uuid",
             Long::class.java,
         )!!.toInt()
+
+    // The Member id of an Account (ADR-0051): attendances are keyed by it, never by the Account.
+    private fun mid(userId: String) = jdbcTemplate.memberIdOf(userId)
 
     private companion object {
         const val BATCH_PATH = "/api/attendances/batch"

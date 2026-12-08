@@ -86,7 +86,7 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
 
     private fun editMemberAs(callerId: String, targetUserId: String, newName: String, role: String = "USER"): ResultActions =
         mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/members/$targetUserId")
+            MockMvcRequestBuilders.put("/api/members/${jdbcTemplate.memberIdOf(targetUserId)}")
                 .with(loginAs(callerId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"displayName":"$newName","role":"$role"}"""),
@@ -114,7 +114,7 @@ class MemberEditBoundaryIT : TeamBalanceIT() {
             """
             SELECT COALESCE(mp.display_name, u.display_name)
             FROM   public.users u
-            LEFT   JOIN $TEAM_SCHEMA.member_profiles mp ON mp.user_id = u.id
+            LEFT   JOIN $TEAM_SCHEMA.member_profiles mp ON mp.member_id = (SELECT tm.id FROM public.team_members tm WHERE tm.user_id = u.id LIMIT 1)
             WHERE  u.id = ?::uuid
             """,
             String::class.java,

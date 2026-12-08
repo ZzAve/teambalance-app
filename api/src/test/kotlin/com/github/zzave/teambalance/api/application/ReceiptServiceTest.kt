@@ -58,7 +58,8 @@ class ReceiptServiceTest : FunSpec({
                 override fun save(settings: MoneyPoolSettings) = error("not used")
             },
             connectionRepository = object : BunqConnectionRepository {
-                override fun find() = BunqConnection(BunqAccountId("account-1"), EncryptedToken("grant"), admin, Instant.EPOCH)
+                override fun find() =
+                    BunqConnection(BunqAccountId("account-1"), EncryptedToken("grant"), directory.memberIdOf(admin, team), Instant.EPOCH)
                 override fun replace(expected: BunqConnection?, connection: BunqConnection) = error("not used")
                 override fun pickAccount(accountId: BunqAccountId, ifGrant: EncryptedToken) = error("not used")
                 override fun delete() = error("not used")
@@ -95,7 +96,8 @@ class ReceiptServiceTest : FunSpec({
     test("an out-of-pocket expense takes a receipt while Bunq is unavailable; a Bunq expense does not") {
         val expenses = InMemoryOutOfPocketExpenseRepository()
         val balls = OutOfPocketExpense(
-            OutOfPocketExpenseId.random(), member, Money(1_250), LocalDate.of(2026, 10, 2), ExpenseDescription.parse("Balls"),
+            OutOfPocketExpenseId.random(), directory.memberIdOf(member, team), Money(1_250), LocalDate.of(2026, 10, 2),
+            ExpenseDescription.parse("Balls"),
         )
         expenses.insert(balls)
         val receipts = service(pool = MoneyPool.Unavailable, outOfPocketExpenses = expenses)

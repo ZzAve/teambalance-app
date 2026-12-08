@@ -297,7 +297,7 @@ export const Data: Story = {
       const dutchHero = within(canvas.getByRole('region', { name: 'Volgende' }))
       await expect(dutchHero.getByRole('button', { name: 'Aanwezig' })).toHaveAttribute('aria-pressed', 'false')
       await expect(dutchHero.getByRole('button', { name: /Toon opstelling/ })).toBeInTheDocument()
-      await expect(canvas.getAllByRole('button', { name: /Toon opstelling/ })).toHaveLength(4)
+      await expect(canvas.getAllByRole('button', { name: /toon opstelling/i })).toHaveLength(4)
       await expect(canvas.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false')
       await expect(canvas.getByRole('link', { name: 'Agendalinks' })).toBeInTheDocument()
       await expect(canvas.getByRole('link', { name: 'Profiel' })).toBeInTheDocument()

@@ -84,7 +84,7 @@ export const Shells: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
-    await expect(region('Error').getByRole('alert')).toHaveTextContent('Could not load the match feed.')
+    await expect(region('Error').getByRole('alert')).toHaveTextContent("Couldn't load the match feed.")
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('No feed').getByRole('button', { name: 'Find teams' })).toBeDisabled()

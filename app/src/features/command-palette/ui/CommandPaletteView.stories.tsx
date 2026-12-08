@@ -38,7 +38,7 @@ export const Shells: Story = {
   args: { isError: true, items: ITEMS.filter((i) => i.group === 'goto') },
   play: async ({ args }) => {
     const dialog = within(await screen.findByRole('dialog'))
-    await expect(dialog.getByRole('alert')).toHaveTextContent('Events and members could not be loaded.')
+    await expect(dialog.getByRole('alert')).toHaveTextContent("Couldn't load events and members.")
     await expect(dialog.getAllByRole('option')).toHaveLength(2)
     await userEvent.click(dialog.getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()

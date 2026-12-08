@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ExpenseErrorCode, NewExpense } from '@shared/api/out-of-pocket-expenses'
 import { shrinkImage } from '@shared/lib/crop-photo'
 import { Button } from '@shared/ui/button'
+import { NativeSelect } from '@shared/ui/native-select'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
@@ -11,8 +12,6 @@ import { formatExpenseAmount, parseExpenseAmount } from '../lib/amount'
 
 const ERROR_CLASS = 'text-small text-red-ink'
 const HINT_CLASS = 'text-small text-muted-foreground'
-const SELECT =
-  'h-11 w-full rounded-md border border-input bg-background px-3 text-field md:text-small focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50'
 const DESCRIPTION_MAX_LENGTH = 100
 const PENDING_CLASS = 'aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
@@ -176,7 +175,7 @@ function ExpenseForm({ userId, members, today, onSubmit, isPending = false, erro
       {members && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-member`}>{t('expense.paidBy')}</Label>
-          <select id={`${uid}-member`} className={SELECT} value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
+          <NativeSelect id={`${uid}-member`} value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
             <option value="">{t('expense.paidByPlaceholder')}</option>
             {formerPayer && <option value={userId}>{t('expense.formerMember')}</option>}
             {members.map((m) => (
@@ -184,7 +183,7 @@ function ExpenseForm({ userId, members, today, onSubmit, isPending = false, erro
                 {m.displayName}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
 

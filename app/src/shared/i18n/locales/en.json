@@ -398,7 +398,7 @@
   "matchFeed": {
     "title": "Match feed (Nevobo)",
     "intro": "Paste your poule's programme feed. Once a day the app compares your matches with it, and shows here where they differ.",
-    "loadFailed": "Could not load the match feed.",
+    "loadFailed": "Couldn't load the match feed.",
     "feedUrl": "Programme feed (RSS)",
     "feedUrlHint": "For example https://api.nevobo.nl/export/poule/regio-west/regio-west-h2j-12/programma.rss",
     "findTeams": "Find teams",
@@ -554,7 +554,7 @@
     "saving": "Saving your answers…"
   },
   "money": {
-    "loadFailed": "We couldn't load the money pool.",
+    "loadFailed": "Couldn't load the money pool.",
     "off": "The money pool is switched off for this team",
     "linkHint": "Add the team’s bunq.me link in the team settings to let members top up.",
     "unavailable": "The pool is unavailable right now",
@@ -664,7 +664,7 @@
     "pickFailed": "Couldn’t save the account. Please try again.",
     "accountsLoading": "Loading the bunq accounts…",
     "rejected": "TeamBalance can’t use its stored bunq access any more. Use “Connect a different bunq login” below, or disconnect.",
-    "accountsLoadFailed": "Couldn’t load the bunq accounts. Please try again.",
+    "accountsLoadFailed": "Couldn't load the bunq accounts. Please try again.",
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect Bunq",
     "disconnectDescription": "This deletes the access TeamBalance stored. To withdraw the grant at bunq too, remove TeamBalance under connected apps in the bunq app.",
@@ -1052,7 +1052,7 @@
   "handover": {
     "heading": "Hand over as admin",
     "intro": "Create a single-use link that makes the first person who opens it an admin of this team. Send it to one person — anyone who opens it becomes an admin, and it stops working once used.",
-    "loadFailed": "Failed to load the admin link.",
+    "loadFailed": "Couldn't load the admin link.",
     "revoked": "The link has been revoked. It can no longer make anyone an admin.",
     "creating": "Creating…",
     "createNew": "Create new admin link",
@@ -1066,7 +1066,7 @@
   "generateInvite": {
     "title": "Team invite link",
     "loading": "Loading…",
-    "loadFailed": "Failed to load the invite link.",
+    "loadFailed": "Couldn't load the invite link.",
     "revoked": "The link has been revoked. New joiners can no longer use it.",
     "none": "This team doesn't have an invite link yet.",
     "generating": "Generating…",
@@ -1200,7 +1200,7 @@
     "remove": "Remove",
     "removeTitle": "Remove this passkey?",
     "removeHint": "You can no longer sign in with it. Your email link keeps working.",
-    "loadFailed": "Could not load your passkeys.",
+    "loadFailed": "Couldn't load your passkeys.",
     "unsupported": "This browser does not support passkeys.",
     "error": {
       "cancelled": "Cancelled.",
@@ -1456,7 +1456,7 @@
     },
     "empty": "Nothing matches “{{query}}”.",
     "loading": "Loading events and members…",
-    "loadFailed": "Events and members could not be loaded.",
+    "loadFailed": "Couldn't load events and members.",
     "teamSettings": "Team settings",
     "answer": "{{answer}}: {{event}}",
     "switchTeam": "Switch to {{team}}",

@@ -96,7 +96,11 @@
   --color-green-ink: #18704C;
   --color-orange-ink: #A9531F;
   --color-border: hsl(214.3 31.8% 91.4%);
-  --color-input: hsl(214.3 31.8% 91.4%);
+  /* Field outlines (input, select, textarea): a field's edge must reach 3:1 against what it sits on
+     (WCAG 1.4.11), which the 1.2:1 divider grey misses. Warm grey, 3.38:1 on the background and
+     3.59:1 on the card; the `.dark` value is 3.60:1 and 3.31:1. Dividers and outline buttons keep
+     --color-border. */
+  --color-input: #8C8579;
   --color-ring: hsl(222.2 84% 4.9%);
   --color-foreground: hsl(222.2 84% 4.9%);
   --color-primary: hsl(222.2 47.4% 11.2%);
@@ -277,7 +281,7 @@
      picks up the lifted red above without a second declaration to keep in sync. */
   --color-foreground: #EDE9E1;
   --color-border: #2E2A24;
-  --color-input: #2E2A24;
+  --color-input: #736C61;
   --color-ring: #CBC6BC;
   --color-primary: #EDE9E1;
   --color-primary-foreground: #17150F;

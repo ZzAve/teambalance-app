@@ -4,6 +4,7 @@ import { ArchiveRestore } from 'lucide-react'
 import type { EventTypeItem, RosterRequirement } from '@shared/api/event-types'
 import type { Position } from '@shared/api/positions'
 import { Button } from '@shared/ui/button'
+import { NativeSelect } from '@shared/ui/native-select'
 import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { LoadingRows } from '@shared/ui/LoadingRows'
 import { Input } from '@shared/ui/input'
@@ -307,9 +308,8 @@ function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: 
             <label htmlFor="migrate-to" className="text-small font-semibold">
               {t('eventTypes.migrateLabel')}
             </label>
-            <select
+            <NativeSelect
               id="migrate-to"
-              className="min-h-11 rounded-md border border-input bg-transparent px-3 py-2 text-field md:text-small"
               value={migrateTo}
               onChange={(e) => setMigrateTo(e.target.value)}
             >
@@ -319,7 +319,7 @@ function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: 
                   {t('eventTypes.moveTo', { name: eventTypeName(alternative) })}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
 

@@ -59,7 +59,7 @@ export const Shells: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByRole('status')).toHaveTextContent(/Loading/)
-    await expect(region('Error').getByText('Failed to load the invite link.')).toBeInTheDocument()
+    await expect(region('Error').getByText("Couldn't load the invite link.")).toBeInTheDocument()
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()
 

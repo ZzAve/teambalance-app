@@ -100,7 +100,7 @@ function PaletteBody({
             setActive(0)
           }}
           onKeyDown={onKeyDown}
-          className="h-12 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground"
+          className="h-12 flex-1 bg-transparent text-field outline-none md:text-small placeholder:text-muted-foreground"
         />
       </div>
       <div ref={listRef} id={listId} role="listbox" aria-label={t('palette.title')} className="max-h-[60vh] overflow-y-auto p-2">

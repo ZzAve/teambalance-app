@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { UserCheck, UserPlus } from 'lucide-react'
 import type { PaymentAliasErrorCode } from '@shared/api/payment-aliases'
 import { Button } from '@shared/ui/button'
+import { NativeSelect } from '@shared/ui/native-select'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@shared/ui/sheet'
 import { Switch } from '@shared/ui/switch'
 
@@ -29,8 +30,6 @@ interface ClaimPaymentViewProps {
   onClaim: (claim: ClaimRequest) => Promise<unknown> | void
 }
 
-const SELECT =
-  'h-11 w-full rounded-md border border-input bg-background px-3 text-field md:text-small focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50'
 
 /**
  * The IBAN never reaches the client, so it is only a switch.
@@ -112,14 +111,14 @@ export function ClaimPaymentView({ variant, userId, members = [], name, amount, 
                 <label htmlFor={`${uid}-member`} className="text-small font-medium">
                   {t('claim.member')}
                 </label>
-                <select id={`${uid}-member`} className={SELECT} value={picked} disabled={isSaving} onChange={(e) => setPicked(e.target.value)}>
+                <NativeSelect id={`${uid}-member`} value={picked} disabled={isSaving} onChange={(e) => setPicked(e.target.value)}>
                   <option value="">{t('claim.memberPlaceholder')}</option>
                   {members.map((m) => (
                     <option key={m.userId} value={m.userId}>
                       {m.displayName}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             )}
             <div className="flex items-center justify-between gap-3">

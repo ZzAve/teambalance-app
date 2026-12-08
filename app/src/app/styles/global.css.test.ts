@@ -100,6 +100,14 @@ describe('global.css ink tokens', () => {
     expect(contrast(resolve(mode, ink), ground)).toBeGreaterThanOrEqual(4.5)
   })
 
+  // A field's outline is the only thing that marks it as a field (WCAG 1.4.11: 3:1).
+  it.each((['light', 'dark'] as const).flatMap((mode) => (['background', 'card'] as const).map((surface) => [mode, surface] as const)))(
+    '--color-input, %s: clears 3:1 on --color-%s',
+    (mode, surface) => {
+      expect(contrast(resolve(mode, '--color-input'), resolve(mode, `--color-${surface}`))).toBeGreaterThanOrEqual(3)
+    },
+  )
+
   // The active Going / Maybe / Can't buttons: label on a solid fill.
   it.each(
     ([['#FFFFFF', '--color-green-dark'], ['--color-gold-foreground', '--color-gold'], ['#FFFFFF', '--color-red-dark']] as const).flatMap(

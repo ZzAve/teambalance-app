@@ -100,7 +100,7 @@ export const Shells: Story = {
     ).not.toBeInTheDocument()
 
     await expect(
-      region('Load error').getByText('Failed to load the admin link.'),
+      region('Load error').getByText("Couldn't load the admin link."),
     ).toBeInTheDocument()
     await userEvent.click(region('Load error').getByRole('button', { name: 'Retry' }))
     await expect(args.onRetry).toHaveBeenCalled()

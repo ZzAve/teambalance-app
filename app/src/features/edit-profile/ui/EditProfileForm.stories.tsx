@@ -102,6 +102,11 @@ export const Interactions: Story = {
     await userEvent.type(takenName, ' B')
     await expect(takenName).not.toHaveAttribute('aria-describedby')
 
+    // Leaving the name field does not flag the position the user has not reached yet.
+    await userEvent.click(region('Position required').getByPlaceholderText('Your name'))
+    await userEvent.tab()
+    await expect(region('Position required').getByLabelText('Position')).not.toHaveAttribute('aria-describedby')
+
     await userEvent.click(region('Position required').getByLabelText('Position'))
     await userEvent.click(await within(document.body).findByRole('option', { name: 'Libero' }))
     const requiredSave = region('Position required').getByRole('button', { name: 'Save' })

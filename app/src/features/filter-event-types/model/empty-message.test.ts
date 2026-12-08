@@ -32,7 +32,7 @@ describe('emptyEventsMessage', () => {
     })
 
     it('names the type dimension when only it is narrowed', () => {
-        expect(message({activeTypeIds: new Set(['match'])})).toBe('No events of the chosen type. Clear the filter to see everything.')
+        expect(message({activeTypeIds: new Set(['match'])})).toBe('No events of the chosen type. Use Clear filters to see everything.')
     })
 
     it('names the answer dimension when it is narrowed to Not responded alone', () => {
@@ -89,7 +89,7 @@ describe('emptyEventsMessage in Dutch', () => {
         expect(message({hasHero: true})).toBe('Verder niets gepland.')
         expect(message()).toBe('Geen komende events.')
         expect(message({showPast: true})).toBe('Nog geen events.')
-        expect(message({activeTypeIds: new Set(['match'])})).toBe('Geen events van het gekozen type. Wis het filter om alles te zien.')
+        expect(message({activeTypeIds: new Set(['match'])})).toBe('Geen events van het gekozen type. Kies Wis filters om alles te zien.')
         expect(message({activeStates: new Set<AttendanceState>(['NOT_RESPONDED'])})).toBe('Niets wacht op je antwoord.')
         expect(message({activeTurnouts: new Set<TurnoutBucket>(['spots-open'])})).toBe('Geen events komen spelers tekort.')
         expect(message({activeTypeIds: new Set(['match']), activeStates: new Set<AttendanceState>(['ATTENDING'])})).toBe('Geen events passen bij deze filters.')

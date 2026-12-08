@@ -191,7 +191,7 @@ export function ManageEventTypesView({
                   placeholder={t('eventTypes.namePlaceholder')}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 />
-                <div className="flex gap-1.5" role="radiogroup" aria-label={t('eventTypes.colour')}>
+                <div className="flex flex-wrap gap-0.5" role="radiogroup" aria-label={t('eventTypes.colour')}>
                   {PALETTE.map((color) => (
                     <button
                       key={color}

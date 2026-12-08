@@ -10,7 +10,7 @@ import java.util.UUID
  */
 data class OutOfPocketExpense(
     val id: OutOfPocketExpenseId,
-    val paidBy: UserId,
+    val paidBy: MemberId,
     val amount: Money,
     val date: LocalDate,
     val description: ExpenseDescription,

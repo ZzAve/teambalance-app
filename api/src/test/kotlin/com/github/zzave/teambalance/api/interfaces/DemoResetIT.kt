@@ -180,12 +180,20 @@ class DemoResetIT : TeamBalanceIT() {
     }
 
     private fun attendanceCount() = jdbcTemplate.queryForObject(
-        "SELECT count(*) FROM ${DemoPersona.SCHEMA}.attendances WHERE user_id = ?::uuid " +
+        "SELECT count(*) FROM ${DemoPersona.SCHEMA}.attendances WHERE member_id = ?::uuid " +
             "AND event_id IN (SELECT id FROM ${DemoPersona.SCHEMA}.events WHERE uuid = ?::uuid)",
         Int::class.java,
-        DemoPersona.MEMBER.userId.value.toString(),
+        demoMemberId(DemoPersona.MEMBER),
         EVENT_ID,
     )
+
+    // A persona's Member in the demo team (ADR-0051): attendance and profiles are keyed by it, not by the Account.
+    private fun demoMemberId(persona: DemoPersona): String = jdbcTemplate.queryForObject(
+        "SELECT id::text FROM public.team_members WHERE team_id = ?::uuid AND user_id = ?::uuid",
+        String::class.java,
+        DemoPersona.TEAM_ID.value.toString(),
+        persona.userId.value.toString(),
+    )!!
 
     private fun count(sql: String) = jdbcTemplate.queryForObject(sql, Int::class.java)
 
@@ -195,10 +203,11 @@ class DemoResetIT : TeamBalanceIT() {
         count("SELECT count(*) FROM $schema.positions") shouldBe 5
         count("SELECT count(*) FROM $schema.money_pool_settings WHERE beer_price_cents = 270") shouldBe 1
         val personas = "'${DemoPersona.MEMBER.userId.value}', '${DemoPersona.ADMIN.userId.value}'"
+        val personaMembers = "'${demoMemberId(DemoPersona.MEMBER)}', '${demoMemberId(DemoPersona.ADMIN)}'"
         jdbcTemplate.queryForList("SELECT display_name FROM public.users WHERE id IN ($personas) ORDER BY 1", String::class.java) shouldBe
             listOf("Kees de Vries", "Sanne Visser")
         jdbcTemplate.queryForList(
-            "SELECT display_name FROM $schema.member_profiles WHERE user_id IN ($personas) ORDER BY 1",
+            "SELECT display_name FROM $schema.member_profiles WHERE member_id IN ($personaMembers) ORDER BY 1",
             String::class.java,
         ) shouldBe listOf("Kees de Vries", "Sanne Visser")
         count("SELECT count(*) FROM $schema.member_profiles WHERE position_id IS NOT NULL") shouldBe 11
@@ -222,7 +231,7 @@ class DemoResetIT : TeamBalanceIT() {
     private fun answerGoing(session: Cookie) {
         val xsrf = perform(get("/api/auth/me").cookie(session)).getCookie("DEMO-XSRF-TOKEN").shouldNotBeNull()
         perform(
-            put("/api/events/$EVENT_ID/attendances/${DemoPersona.MEMBER.userId.value}")
+            put("/api/events/$EVENT_ID/attendances/${demoMemberId(DemoPersona.MEMBER)}")
                 .cookie(session, xsrf)
                 .header("X-XSRF-TOKEN", xsrf.value)
                 .contentType(MediaType.APPLICATION_JSON)

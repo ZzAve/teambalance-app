@@ -375,7 +375,7 @@ class EventSeriesControllerIT : TeamBalanceIT() {
             val id = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, recurring_group, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, recurring_group, created_by_member_id, created_at, updated_at)
                 VALUES ('$id'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     '$title', '$date 18:30:00+00', '$date 20:00:00+00', '$group'::uuid,

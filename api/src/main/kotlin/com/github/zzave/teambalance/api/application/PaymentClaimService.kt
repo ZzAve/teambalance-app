@@ -4,6 +4,7 @@ import com.github.zzave.teambalance.api.domain.exception.MoneyPoolNotReadableExc
 import com.github.zzave.teambalance.api.domain.exception.MoneyPoolUnavailableException
 import com.github.zzave.teambalance.api.domain.exception.PaymentNotClaimableException
 import com.github.zzave.teambalance.api.domain.exception.PaymentNotFoundException
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.MoneyPool
 import com.github.zzave.teambalance.api.domain.model.Payment
 import com.github.zzave.teambalance.api.domain.model.PaymentAlias
@@ -27,7 +28,7 @@ class PaymentClaimService(
         callerId: UserId,
         teamId: TeamId,
         paymentId: PaymentId,
-        targetId: UserId,
+        targetId: MemberId,
         useName: Boolean?,
         useIban: Boolean?,
     ): PaymentAlias {

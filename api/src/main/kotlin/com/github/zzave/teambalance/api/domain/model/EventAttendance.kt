@@ -8,7 +8,7 @@ data class MemberAttendance(
     val member: TeamMember,
     val state: AttendanceState,
     val responseId: AttendanceId?,
-    val changedBy: UserId?,
+    val changedBy: MemberId?,
     val updatedAt: Instant?,
 )
 
@@ -20,8 +20,8 @@ class EventAttendance private constructor(
     fun summary(): Map<AttendanceState, Int> =
         AttendanceState.entries.associateWith { state -> entries.count { it.state == state } }
 
-    fun stateOf(userId: UserId): AttendanceState =
-        entries.firstOrNull { it.member.userId == userId }?.state ?: AttendanceState.NOT_RESPONDED
+    fun stateOf(memberId: MemberId?): AttendanceState =
+        entries.firstOrNull { it.member.memberId == memberId }?.state ?: AttendanceState.NOT_RESPONDED
 
     fun attendingRoleBreakdown(): List<Pair<PositionLabel, Int>> =
         entries
@@ -55,10 +55,10 @@ class EventAttendance private constructor(
             responses: List<Attendance>,
             substitutes: List<SubstituteAttendance> = emptyList(),
         ): EventAttendance {
-            val responseByUser = responses.associateBy { it.userId }
+            val responseByUser = responses.associateBy { it.memberId }
             return EventAttendance(
                 members.map { member ->
-                    val response = responseByUser[member.userId]
+                    val response = responseByUser[member.memberId]
                     MemberAttendance(
                         member = member,
                         state = response?.state ?: AttendanceState.NOT_RESPONDED,

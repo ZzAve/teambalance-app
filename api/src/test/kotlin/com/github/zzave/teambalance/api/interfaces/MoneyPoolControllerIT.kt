@@ -139,14 +139,14 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             addMember(DESCRIBED_USER_ID, "money-described@test.com", "USER")
             connectBunq()
             // Fake payments: Lisa de Vries (top-up description naming DESCRIBED_USER_ID), Tom Bakker, Jan Jansen (IBAN DE89...).
-            insertAlias(MEMBER_USER_ID, name = "tom bakker")
-            insertAlias(ADMIN_USER_ID, iban = "DE89370400440532013000")
+            insertAlias(mid(MEMBER_USER_ID), name = "tom bakker")
+            insertAlias(mid(ADMIN_USER_ID), iban = "DE89370400440532013000")
 
             getMoneyPool()
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(DESCRIBED_USER_ID))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(MEMBER_USER_ID))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[3].memberId").value(ADMIN_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(mid(DESCRIBED_USER_ID)))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(mid(MEMBER_USER_ID)))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[3].memberId").value(mid(ADMIN_USER_ID)))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[1].memberId").doesNotExist())
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("iban"))))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("description"))))
@@ -159,16 +159,16 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             seedTeamAndMember()
             addMember(DESCRIBED_USER_ID, "money-described@test.com", "USER")
             connectBunq()
-            insertAlias(MEMBER_USER_ID, name = "tom bakker")
+            insertAlias(mid(MEMBER_USER_ID), name = "tom bakker")
             val memberName = jdbcTemplate.queryForObject(
-                "SELECT display_name FROM public.member_profiles WHERE user_id = ?::uuid",
+                "SELECT display_name FROM public.member_profiles WHERE member_id = ?::uuid",
                 String::class.java,
-                MEMBER_USER_ID,
+                mid(MEMBER_USER_ID),
             )
 
             // A member who is neither Admin nor the alias owner.
             perform(MockMvcRequestBuilders.get("/api/team/money-pool"), DESCRIBED_USER_ID)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(MEMBER_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(mid(MEMBER_USER_ID)))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].name").value(memberName))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].counterpartyName").doesNotExist())
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("Tom Bakker"))))
@@ -186,11 +186,11 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "1008", MEMBER_USER_ID)
+            claim(MEMBER_USER_ID, "1008", mid(MEMBER_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.ibanMasked").value("DE89 •••• •••• •••• ••30 00"))
             listOf(MEMBER_USER_ID, ADMIN_USER_ID).forEach { viewer ->
-                perform(MockMvcRequestBuilders.get("/api/members/$MEMBER_USER_ID/payment-aliases"), viewer)
+                perform(MockMvcRequestBuilders.get("/api/members/${mid(MEMBER_USER_ID)}/payment-aliases"), viewer)
                     .andExpect(MockMvcResultMatchers.status().isOk)
                     .andExpect(MockMvcResultMatchers.jsonPath("$.aliases[0].hasIban").value(true))
                     .andExpect(MockMvcResultMatchers.jsonPath("$.aliases[0].ibanMasked").value("DE89 •••• •••• •••• ••30 00"))
@@ -204,24 +204,24 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
 
             bunqGateway.failing = true
             forgetCachedPool()
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isServiceUnavailable)
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isServiceUnavailable)
 
             bunqGateway.failing = false
             bunqGateway.rejecting = true
             forgetCachedPool()
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID)
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isConflict)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("MONEY_POOL_NOT_READABLE"))
 
             bunqGateway.rejecting = false
             forgetCachedPool()
             jdbcTemplate.update("UPDATE public.money_pool_settings SET enabled = false WHERE id = 1")
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isConflict)
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isConflict)
 
             jdbcTemplate.update("UPDATE public.money_pool_settings SET enabled = true WHERE id = 1")
             jdbcTemplate.update("DELETE FROM public.bunq_connection")
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isConflict)
-            storedAliases(MEMBER_USER_ID) shouldBe emptyList()
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isConflict)
+            storedAliases(mid(MEMBER_USER_ID)) shouldBe emptyList()
         }
 
         // Fake payments by id: 1007 Tom Bakker IN (IBAN NL02...), 1008 Jan Jansen IN (IBAN DE89...), 1006 Sporthal De Kuil OUT.
@@ -229,16 +229,16 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID)
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Tom Bakker"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.hasIban").value(true))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("NL02ABNA0123456789"))))
-            storedAliases(MEMBER_USER_ID) shouldBe listOf("Tom Bakker" to "NL02ABNA0123456789")
+            storedAliases(mid(MEMBER_USER_ID)) shouldBe listOf("Tom Bakker" to "NL02ABNA0123456789")
 
             getMoneyPool()
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].id").value("1007"))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(MEMBER_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[2].memberId").value(mid(MEMBER_USER_ID)))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("NL02ABNA0123456789"))))
         }
 
@@ -246,47 +246,47 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "1008", MEMBER_USER_ID, ""","useIban":false""")
+            claim(MEMBER_USER_ID, "1008", mid(MEMBER_USER_ID), ""","useIban":false""")
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.hasIban").value(false))
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID, ""","useName":false""")
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID), ""","useName":false""")
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.name").doesNotExist())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.hasIban").value(true))
 
-            storedAliases(MEMBER_USER_ID).toSet() shouldBe setOf("Jan Jansen" to null, null to "NL02ABNA0123456789")
+            storedAliases(mid(MEMBER_USER_ID)).toSet() shouldBe setOf("Jan Jansen" to null, null to "NL02ABNA0123456789")
         }
 
         test("a claim that stores neither part is 400") {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID, ""","useName":false,"useIban":false""")
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID), ""","useName":false,"useIban":false""")
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
             // 1010 has no IBAN, so an IBAN-only claim has nothing to store.
-            claim(MEMBER_USER_ID, "1010", MEMBER_USER_ID, ""","useName":false""")
+            claim(MEMBER_USER_ID, "1010", mid(MEMBER_USER_ID), ""","useName":false""")
                 .andExpect(MockMvcResultMatchers.status().isBadRequest)
-            storedAliases(MEMBER_USER_ID) shouldBe emptyList()
+            storedAliases(mid(MEMBER_USER_ID)) shouldBe emptyList()
         }
 
         test("an Admin claims a payment for another member; a member cannot claim for someone else") {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "1007", ADMIN_USER_ID).andExpect(MockMvcResultMatchers.status().isForbidden)
-            storedAliases(ADMIN_USER_ID) shouldBe emptyList()
+            claim(MEMBER_USER_ID, "1007", mid(ADMIN_USER_ID)).andExpect(MockMvcResultMatchers.status().isForbidden)
+            storedAliases(mid(ADMIN_USER_ID)) shouldBe emptyList()
 
-            claim(ADMIN_USER_ID, "1007", MEMBER_USER_ID)
+            claim(ADMIN_USER_ID, "1007", mid(MEMBER_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isCreated)
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("NL02ABNA0123456789"))))
-            storedAliases(MEMBER_USER_ID).size shouldBe 1
+            storedAliases(mid(MEMBER_USER_ID)).size shouldBe 1
         }
 
         test("a claim is 404 for a payment that is not in the pool and for a user who is not a member") {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "p999", MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isNotFound)
+            claim(MEMBER_USER_ID, "p999", mid(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isNotFound)
             claim(ADMIN_USER_ID, "1007", "b0000000-0000-0000-0000-0000000000ff").andExpect(MockMvcResultMatchers.status().isNotFound)
         }
 
@@ -294,12 +294,12 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             seedTeamAndMember()
             connectBunq()
 
-            claim(MEMBER_USER_ID, "1006", MEMBER_USER_ID)
+            claim(MEMBER_USER_ID, "1006", mid(MEMBER_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isConflict)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("PAYMENT_NOT_CLAIMABLE"))
 
-            claim(MEMBER_USER_ID, "1007", MEMBER_USER_ID).andExpect(MockMvcResultMatchers.status().isCreated)
-            claim(ADMIN_USER_ID, "1007", ADMIN_USER_ID)
+            claim(MEMBER_USER_ID, "1007", mid(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isCreated)
+            claim(ADMIN_USER_ID, "1007", mid(ADMIN_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isConflict)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("PAYMENT_NOT_CLAIMABLE"))
         }
@@ -549,7 +549,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             setBunqMeLink("https://bunq.me/setpointvt")
             connectBunq()
             jdbcTemplate.update(
-                "UPDATE public.member_profiles SET display_name = 'Zoë Müller' WHERE user_id = '$MEMBER_USER_ID'::uuid",
+                "UPDATE public.member_profiles SET display_name = 'Zoë Müller' WHERE member_id = '${mid(MEMBER_USER_ID)}'::uuid",
             )
 
             // The team row is shared with other ITs, so its encoded name sits in the unasserted middle.
@@ -561,7 +561,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(
                     MockMvcResultMatchers.jsonPath(
                         "$.url",
-                        Matchers.endsWith("%20%C2%B7%20Zo%C3%AB%20M%C3%BCller%20%C2%B7%20$MEMBER_USER_ID"),
+                        Matchers.endsWith("%20%C2%B7%20Zo%C3%AB%20M%C3%BCller%20%C2%B7%20${mid(MEMBER_USER_ID)}"),
                     ),
                 )
         }
@@ -714,7 +714,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].amount").value(1_250))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].direction").value("Out"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].date").value(LocalDate.now(clock).toString()))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(MEMBER_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(mid(MEMBER_USER_ID)))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].outOfPocket").value(true))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].receiptVersion").value(Receipt(bytes).version))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[1].outOfPocket").value(false))
@@ -724,6 +724,23 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             getMoneyPool().andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].outOfPocket").value(false))
             sendReceipt(MockMvcRequestBuilders.get(receiptUrl(id)), MEMBER_USER_ID)
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
+        }
+
+        // OutOfPocketExpenseService: "self" is the caller's Member id in the team. The Account id of the same person is
+        // a different value (ADR-0051), so naming it makes the caller an outsider to the check: refused, nothing stored.
+        test("a member records an expense under their own Member id; under their own Account id it is refused") {
+            seedTeamAndMember()
+            connectBunq()
+            val accountId = MEMBER_USER_ID
+            (mid(accountId) == accountId) shouldBe false
+
+            val byAccountId = """{"userId":"$accountId","amount":1250,"date":"${LocalDate.now(clock)}","description":"Balls"}"""
+            recordExpense(MEMBER_USER_ID, byAccountId)
+                .andExpect(MockMvcResultMatchers.status().isForbidden)
+            jdbcTemplate.queryForObject("SELECT count(*) FROM public.out_of_pocket_expenses", Long::class.java) shouldBe 0L
+
+            recordExpense(MEMBER_USER_ID, expenseJson(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isCreated)
+            jdbcTemplate.queryForObject("SELECT count(*) FROM public.out_of_pocket_expenses", Long::class.java) shouldBe 1L
         }
 
         test("an out-of-pocket expense is recorded and deleted by the member who paid or an Admin, and by nobody else") {
@@ -776,7 +793,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.balance").doesNotExist())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments.length()").value(1))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].id").value(id))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(MEMBER_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(mid(MEMBER_USER_ID)))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].receiptVersion").value(Receipt(bytes).version))
 
             connectBunq()
@@ -817,7 +834,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             updateExpense(ADMIN_USER_ID, SPORTHAL_PAYMENT_ID, expenseJson(ADMIN_USER_ID))
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
             updateExpense(ADMIN_USER_ID, id, expenseJson(ADMIN_USER_ID)).andExpect(MockMvcResultMatchers.status().isOk)
-            getMoneyPool().andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(ADMIN_USER_ID))
+            getMoneyPool().andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(mid(ADMIN_USER_ID)))
             updateExpense(MEMBER_USER_ID, id, expenseJson(MEMBER_USER_ID)).andExpect(MockMvcResultMatchers.status().isForbidden)
         }
 
@@ -859,7 +876,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             .andReturn().response.contentAsString.substringAfter("\"id\":\"").substringBefore("\"")
 
     private fun expenseJson(userId: String, amount: Long = 1_250, date: LocalDate = LocalDate.now(clock), description: String = "Balls") =
-        """{"userId":"$userId","amount":$amount,"date":"$date","description":"$description"}"""
+        """{"userId":"${mid(userId)}","amount":$amount,"date":"$date","description":"$description"}"""
 
     private fun receiptUrl(paymentId: String) = "/api/team/money-pool/payments/$paymentId/receipt"
 
@@ -916,7 +933,7 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
 
     private fun connectBunq(aad: ByteArray = TokenCipher.aadOf(TeamId(UUID.fromString(TEAM_ID)), Purpose.BUNQ_GRANT)) {
         jdbcTemplate.update(
-            "INSERT INTO public.bunq_connection (id, bunq_account_id, access_token_encrypted, connected_by, connected_at) " +
+            "INSERT INTO public.bunq_connection (id, bunq_account_id, access_token_encrypted, connected_by_member_id, connected_at) " +
                 "VALUES (1, 'test-account', ?, ?::uuid, now())",
             grantCipher.encrypt("fake:test", aad).value,
             ADMIN_USER_ID,
@@ -933,14 +950,14 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
 
     private fun storedAliases(userId: String): List<Pair<String?, String?>> =
         jdbcTemplate.query(
-            "SELECT name, iban FROM public.member_payment_aliases WHERE user_id = ?::uuid ORDER BY name NULLS LAST",
+            "SELECT name, iban FROM public.member_payment_aliases WHERE member_id = ?::uuid ORDER BY name NULLS LAST",
             { rs, _ -> rs.getString("name") to rs.getString("iban") },
             userId,
         )
 
     private fun insertAlias(userId: String, name: String? = null, iban: String? = null) {
         jdbcTemplate.update(
-            "INSERT INTO public.member_payment_aliases (id, user_id, name, iban) VALUES (?, ?::uuid, ?, ?)",
+            "INSERT INTO public.member_payment_aliases (id, member_id, name, iban) VALUES (?, ?::uuid, ?, ?)",
             UUID.randomUUID(),
             userId,
             name,
@@ -948,11 +965,16 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
         )
     }
 
+    /** The Member id (team_members.id) of an Account in the test team; an id that is no Account here stays as given. */
+    private fun mid(userId: String): String =
+        jdbcTemplate.query("SELECT id::text FROM public.team_members WHERE user_id = ?::uuid", { rs, _ -> rs.getString(1) }, userId)
+            .firstOrNull() ?: userId
+
     private fun removeMember() {
         jdbcTemplate.update("DELETE FROM public.member_payment_aliases")
         listOf(MEMBER_USER_ID, ADMIN_USER_ID, DESCRIBED_USER_ID).forEach { userId ->
+            jdbcTemplate.update("DELETE FROM public.member_profiles WHERE member_id = '${mid(userId)}'::uuid")
             jdbcTemplate.update("DELETE FROM public.team_members WHERE user_id = '$userId'::uuid")
-            jdbcTemplate.update("DELETE FROM public.member_profiles WHERE user_id = '$userId'::uuid")
             jdbcTemplate.update("DELETE FROM public.users WHERE id = '$userId'::uuid")
         }
     }
@@ -994,5 +1016,10 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
             """,
         )
         jdbcTemplate.execute("SELECT public.tb_add_member('$TEAM_ID'::uuid, '$userId'::uuid, '$role', 'Setter')")
+        // The fake Bunq top-up names this Account id in its description: only a Member the migration backfilled
+        // (legacy_account_id) is attributed through it.
+        if (userId == DESCRIBED_USER_ID) {
+            jdbcTemplate.update("UPDATE public.team_members SET legacy_account_id = user_id WHERE user_id = ?::uuid", userId)
+        }
     }
 }

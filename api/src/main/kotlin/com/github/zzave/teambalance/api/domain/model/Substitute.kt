@@ -30,7 +30,7 @@ data class Substitute(
 data class SubstituteAttendance(
     val substitute: Substitute,
     val state: AttendanceState,
-    val changedBy: UserId,
+    val changedBy: MemberId,
     val updatedAt: Instant,
 ) {
     init {

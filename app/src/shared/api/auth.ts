@@ -92,3 +92,11 @@ export function useCurrentUser() {
   const { data } = useAuthMe()
   return data ?? null
 }
+
+/**
+ * The caller's own Member in the Active Team (ADR-0051), or null when there is none (act-as, no team). A Member's
+ * `userId` on the wire is a Member id: compare it with this, never with `useCurrentUser().id`, which is the Account.
+ */
+export function useCurrentMemberId(): string | null {
+  return useCurrentUser()?.memberId ?? null
+}

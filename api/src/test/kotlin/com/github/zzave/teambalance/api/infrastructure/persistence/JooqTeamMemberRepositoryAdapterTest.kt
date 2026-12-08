@@ -3,6 +3,7 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import com.github.zzave.teambalance.api.domain.model.TeamId
@@ -58,16 +59,16 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
         test("updateRole persists a new role for the member") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
-            teamMemberRepository.updateRole(teamId, userId, Role.ADMIN)
+            teamMemberRepository.updateRole(teamId, memberOf(teamId, userId), Role.ADMIN)
             teamMemberRepository.findRole(teamId, userId) shouldBe Role.ADMIN
         }
 
         test("deactivate flips active to false so the member drops from findRole and findByTeamId") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = true)
             seedMemberOnTeam(teamId, role = "ADMIN", active = true) // the last admin cannot leave
-            teamMemberRepository.deactivate(teamId, userId)
+            teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
             teamMemberRepository.findRole(teamId, userId) shouldBe null
-            teamMemberRepository.findByTeamId(teamId).any { it.userId == userId } shouldBe false
+            teamMemberRepository.findByTeamId(teamId).any { it.memberId == memberOf(teamId, userId) } shouldBe false
         }
 
         test("countAdmins counts only active ADMIN members of the team") {
@@ -79,9 +80,9 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
         test("markOnboarded stamps onboarded_at so the member maps to onboarded=true") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
-            teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.onboarded shouldBe false
-            teamMemberRepository.markOnboarded(teamId, userId, Instant.parse("2026-07-22T10:00:00Z"))
-            teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.onboarded shouldBe true
+            teamMemberRepository.findByTeamId(teamId).first { it.memberId == memberOf(teamId, userId) }.onboarded shouldBe false
+            teamMemberRepository.markOnboarded(teamId, memberOf(teamId, userId), Instant.parse("2026-07-22T10:00:00Z"))
+            teamMemberRepository.findByTeamId(teamId).first { it.memberId == memberOf(teamId, userId) }.onboarded shouldBe true
         }
 
         // The membership predicate IS the authorization, so only a real database proves these.
@@ -100,7 +101,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
         test("findTenantRouting is null once the membership is deactivated") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
-            teamMemberRepository.deactivate(teamId, userId)
+            teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
             teamMemberRepository.findTenantRouting(teamId, userId) shouldBe null
         }
 
@@ -117,16 +118,46 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
             teamMemberRepository.findSoleTenantRouting(userId) shouldBe null
         }
 
-        test("findMembersByUserIds returns the role of the requested team for a user active in two teams") {
+        test("findMembersByIds returns the role of the requested team for an Account that is a Member of two teams") {
             val (teamA, userId) = seedMember(role = "ADMIN", active = true)
             val (teamB, _) = seedMember(role = "USER", active = true)
             teamMemberRepository.addMember(teamB, userId)
             TenantContext.set(schemaNameOf(teamA))
+            val memberInA = memberOf(teamA, userId)
 
-            val members = teamMemberRepository.findMembersByUserIds(teamA, setOf(userId))
+            val members = teamMemberRepository.findMembersByIds(teamA, setOf(memberInA, memberOf(teamB, userId)))
 
+            // The Member of the other team is no Member of this one, so only one comes back.
             members.size shouldBe 1
-            members.getValue(userId).permission shouldBe Role.ADMIN
+            members.getValue(memberInA).permission shouldBe Role.ADMIN
+            members.getValue(memberInA).accountId shouldBe userId
+            (memberInA.value == userId.value) shouldBe false
+            (memberOf(teamA, userId) == memberOf(teamB, userId)) shouldBe false
+        }
+
+        test("findMemberId is the Member of the Account in that team, and null for another team, a stranger or a removed Member") {
+            val (teamId, userId) = seedMember(role = "USER", active = true)
+            val (otherTeam, _) = seedMember(role = "USER", active = true)
+            teamMemberRepository.findMemberId(teamId, userId) shouldBe memberOf(teamId, userId)
+            teamMemberRepository.findMemberId(otherTeam, userId) shouldBe null
+            teamMemberRepository.findMemberId(teamId, UserId.random()) shouldBe null
+            teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
+            teamMemberRepository.findMemberId(teamId, userId) shouldBe null
+        }
+
+        test("findRoleOfMember filters on the team, and an Account id is no Member id") {
+            val (teamId, userId) = seedMember(role = "ADMIN", active = true)
+            val (otherTeam, _) = seedMember(role = "USER", active = true)
+            teamMemberRepository.findRoleOfMember(teamId, memberOf(teamId, userId)) shouldBe Role.ADMIN
+            teamMemberRepository.findRoleOfMember(otherTeam, memberOf(teamId, userId)) shouldBe null
+            teamMemberRepository.findRoleOfMember(teamId, MemberId(userId.value)) shouldBe null
+        }
+
+        test("findDisplayName filters on the team") {
+            val (teamId, userId) = seedMember(role = "USER", active = true)
+            val (otherTeam, _) = seedMember(role = "USER", active = true)
+            teamMemberRepository.findDisplayName(teamId, memberOf(teamId, userId)) shouldBe DisplayName("Test Member")
+            teamMemberRepository.findDisplayName(otherTeam, memberOf(teamId, userId)) shouldBe null
         }
 
         test("findSoleTenantRouting is null for a user with no team at all") {
@@ -137,7 +168,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
         // cannot re-join them.
         test("addMember re-joins a previously removed member by reactivating their row") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
-            teamMemberRepository.deactivate(teamId, userId)
+            teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
             teamMemberRepository.findRole(teamId, userId) shouldBe null
 
             teamMemberRepository.addMember(teamId, userId)
@@ -149,7 +180,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
         test("a removed admin re-joins as a plain USER, not as an admin") {
             val (teamId, userId) = seedMember(role = "ADMIN", active = true)
             seedMemberOnTeam(teamId, role = "ADMIN", active = true) // the last admin cannot leave
-            teamMemberRepository.deactivate(teamId, userId)
+            teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
 
             teamMemberRepository.addMember(teamId, userId)
 
@@ -165,14 +196,14 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
         test("assignPosition keeps the member's shirt number") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             editShirtNumber(teamId, userId, ShirtNumber(7))
-            teamMemberRepository.assignPosition(teamId, userId, null)
+            teamMemberRepository.assignPosition(teamId, memberOf(teamId, userId), null)
             shirtNumberOf(teamId, userId) shouldBe ShirtNumber(7)
         }
 
         test("a member who leaves and re-joins has no shirt number") {
             val (teamId, userId) = seedMember(role = "USER", active = true)
             editShirtNumber(teamId, userId, ShirtNumber(7))
-            teamMemberRepository.deactivate(teamId, userId)
+            teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
             teamMemberRepository.addMember(teamId, userId)
             shirtNumberOf(teamId, userId) shouldBe null
         }
@@ -268,7 +299,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
         test("deactivate refuses to remove the team's last admin") {
             val (teamId, adminId) = seedMember(role = "ADMIN", active = true)
-            shouldThrow<LastAdminException> { teamMemberRepository.deactivate(teamId, adminId) }
+            shouldThrow<LastAdminException> { teamMemberRepository.deactivate(teamId, memberOf(teamId, adminId)) }
             teamMemberRepository.countAdmins(teamId) shouldBe 1
         }
 
@@ -285,7 +316,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
             val failure = runSecondWhileFirstHoldsLocks(
                 transactionManager,
-                { teamMemberRepository.deactivate(teamId, adminA) },
+                { teamMemberRepository.deactivate(teamId, memberOf(teamId, adminA)) },
                 { editRole(teamId, adminB, Role.USER) },
             )
 
@@ -303,17 +334,25 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
 
     private fun seedRemovedMember(): Pair<TeamId, UserId> {
         val (teamId, userId) = seedMember(role = "USER", active = true)
-        teamMemberRepository.deactivate(teamId, userId)
+        teamMemberRepository.deactivate(teamId, memberOf(teamId, userId))
         return teamId to userId
     }
 
     private fun ExecuteContext.writesTeamMembers(): Boolean =
         (query() as? QOM.Insert<*>)?.`$into`() == TEAM_MEMBERS || (query() as? QOM.Update<*>)?.`$table`() == TEAM_MEMBERS
 
+    private fun memberOf(teamId: TeamId, userId: UserId): MemberId =
+        MemberId(
+            jdbcTemplate.queryForObject(
+                "SELECT id FROM public.team_members WHERE team_id = ? AND user_id = ?",
+                UUID::class.java, teamId.value, userId.value,
+            )!!,
+        )
+
     private fun editShirtNumber(teamId: TeamId, userId: UserId, shirtNumber: ShirtNumber) =
         teamMemberRepository.applyMemberEdit(
             teamId = teamId,
-            userId = userId,
+            memberId = memberOf(teamId, userId),
             displayName = DisplayName("Test Member"),
             role = Role.USER,
             positionId = null,
@@ -323,7 +362,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
     private fun editRole(teamId: TeamId, userId: UserId, role: Role?) =
         teamMemberRepository.applyMemberEdit(
             teamId = teamId,
-            userId = userId,
+            memberId = memberOf(teamId, userId),
             displayName = DisplayName("Test Member"),
             role = role,
             positionId = null,
@@ -331,7 +370,7 @@ class JooqTeamMemberRepositoryAdapterTest : TeamBalanceIT() {
         )
 
     private fun shirtNumberOf(teamId: TeamId, userId: UserId) =
-        teamMemberRepository.findByTeamId(teamId).first { it.userId == userId }.shirtNumber
+        teamMemberRepository.findByTeamId(teamId).first { it.memberId == memberOf(teamId, userId) }.shirtNumber
 
     private fun schemaNameOf(teamId: TeamId) = "team_${teamId.value.toString().replace("-", "")}"
 

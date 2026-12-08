@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AuthenticatedUser } from '@shared/api/auth'
-import { accountSections } from './account-sections'
+import { accountSections, personKey } from './account-sections'
 
 const TEAM = { id: 't1', name: 'Setpoint VT', slug: 'setpoint-vt' }
 const OTHER_TEAM = { id: 't2', name: 'Tovo Heren', slug: 'tovo-heren' }
@@ -15,6 +15,7 @@ function user(overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser {
     activeTeam: undefined,
     isPlatformAdmin: false,
     actAs: undefined,
+    memberId: undefined,
     personalPhotoVersion: undefined,
     moneyPoolEnabled: undefined,
     language: undefined,
@@ -63,5 +64,13 @@ describe('accountSections', () => {
       user({ isPlatformAdmin: true, activeTeam: TEAM, role: 'ADMIN', actAs: { team: TEAM, expiresAt: 'x' } }),
     )
     expect(sections).toEqual(['signIn', 'teams', 'preferences', 'platformAdmin', 'logout'])
+  })
+})
+
+describe('personKey', () => {
+  // ADR-0051: the member page and the avatar colour are keyed by the Member id, never the Account id.
+  it('is the Member id when there is one, and the Account id only when there is no Member', () => {
+    expect(personKey(user({ id: 'account-1', memberId: 'member-1' }))).toBe('member-1')
+    expect(personKey(user({ id: 'account-1', memberId: undefined }))).toBe('account-1')
   })
 })

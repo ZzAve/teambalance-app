@@ -10,6 +10,7 @@ import com.github.zzave.teambalance.api.domain.exception.ShirtNumberTakenExcepti
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.Email
 import com.github.zzave.teambalance.api.domain.model.Language
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Position
 import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.PositionKind
@@ -49,6 +50,8 @@ private class FakeMemberUserRepo(users: List<User>) : UserRepository {
 private class FakeMembershipRepo(
     private val userRepo: FakeMemberUserRepo,
     seed: Map<TeamId, List<Pair<UserId, Role>>>,
+    // A Member id that is not the Account id, so a comparison of one with the other cannot pass by accident.
+    private val memberIds: Map<UserId, MemberId>,
 ) : TeamMemberRepository {
     private data class Membership(
         var role: Role,
@@ -63,13 +66,16 @@ private class FakeMembershipRepo(
             members.map { (uid, role) -> (teamId to uid) to Membership(role, active = true) }
         }.toMap().toMutableMap()
 
+    private fun accountOf(memberId: MemberId): UserId = memberIds.entries.first { it.value == memberId }.key
+
     override fun findByTeamId(teamId: TeamId): List<TeamMember> =
         store.filterKeys { it.first == teamId }
             .filterValues { it.active }
             .mapNotNull { (key, membership) ->
                 userRepo.findById(key.second)?.let {
                     TeamMember(
-                        userId = it.id,
+                        memberId = memberIds.getValue(it.id),
+                        accountId = it.id,
                         displayName = it.displayName,
                         permission = membership.role,
                         positionId = membership.positionId,
@@ -80,31 +86,36 @@ private class FakeMembershipRepo(
                 }
             }
 
-    override fun findDisplayName(userId: UserId): DisplayName? = userRepo.findById(userId)?.displayName
-    override fun findMembersByUserIds(teamId: TeamId, userIds: Set<UserId>) = emptyMap<UserId, TeamMember>()
+    override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? =
+        userRepo.findById(accountOf(memberId))?.displayName
+    override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>) = emptyMap<MemberId, TeamMember>()
     override fun findRole(teamId: TeamId, userId: UserId): Role? =
         store[teamId to userId]?.takeIf { it.active }?.role
+    override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
+        memberIds.entries.firstOrNull { it.value == memberId }?.let { findRole(teamId, it.key) }
+    override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? =
+        memberIds[userId]?.takeIf { store[teamId to userId]?.active == true }
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
-    override fun updateRole(teamId: TeamId, userId: UserId, role: Role) {
-        store[teamId to userId]?.role = role
+    override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
+        store[teamId to accountOf(memberId)]?.role = role
     }
-    override fun deactivate(teamId: TeamId, userId: UserId) {
-        store[teamId to userId]?.apply {
+    override fun deactivate(teamId: TeamId, memberId: MemberId) {
+        store[teamId to accountOf(memberId)]?.apply {
             active = false
             shirtNumber = null
         }
     }
-    override fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?) {
-        store[teamId to userId]?.positionId = positionId
+    override fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?) {
+        store[teamId to accountOf(memberId)]?.positionId = positionId
     }
-    override fun markOnboarded(teamId: TeamId, userId: UserId, at: java.time.Instant) {
-        store[teamId to userId]?.onboarded = true
+    override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: java.time.Instant) {
+        store[teamId to accountOf(memberId)]?.onboarded = true
     }
     override fun applyMemberEdit(
         teamId: TeamId,
-        userId: UserId,
+        memberId: MemberId,
         displayName: DisplayName,
         role: Role?,
         positionId: PositionId?,
@@ -112,6 +123,7 @@ private class FakeMembershipRepo(
         markOnboardedAt: java.time.Instant?,
     ) {
         editedRoles += role
+        val userId = accountOf(memberId)
         userRepo.findById(userId)?.let { userRepo.save(it.copy(displayName = displayName)) }
         store[teamId to userId]?.apply {
             role?.let { this.role = it }
@@ -160,6 +172,8 @@ class MemberServiceTest : FunSpec() {
         val teamId = TeamId(UUID.randomUUID())
         val janId = UserId.random()
         val lisaId = UserId.random()
+        val janMember = MemberId.random()
+        val lisaMember = MemberId.random()
 
         val setterPositionId = PositionId(UUID.randomUUID())
         // Not seeded into the repo: since ADR-0026 an id belonging to another team and an id that
@@ -179,7 +193,11 @@ class MemberServiceTest : FunSpec() {
                     User(id = lisaId, email = Email("lisa@test.com"), displayName = DisplayName("Lisa Bakker")),
                 ),
             )
-            val memberRepo = FakeMembershipRepo(userRepo, mapOf(teamId to listOf(janId to janRole, lisaId to lisaRole)))
+            val memberRepo = FakeMembershipRepo(
+                userRepo,
+                mapOf(teamId to listOf(janId to janRole, lisaId to lisaRole)),
+                mapOf(janId to janMember, lisaId to lisaMember),
+            )
             val positionRepo = MemberFakePositionRepo(listOf(setterPositionId to "Setter"))
             return Triple(
                 MemberService(userRepo, memberRepo, positionRepo, AuthorizationService(memberRepo, FakeActAsGateway()), fixedClock),
@@ -190,12 +208,12 @@ class MemberServiceTest : FunSpec() {
 
         test("getMember returns the team member for the user") {
             val (service, _, _) = newService()
-            service.getMember(teamId, janId).displayName shouldBe DisplayName("Jan de Vries")
+            service.getMember(teamId, janMember).displayName shouldBe DisplayName("Jan de Vries")
         }
 
         test("getMember throws MemberNotFoundException for a user not on the team") {
             val (service, _, _) = newService()
-            shouldThrow<MemberNotFoundException> { service.getMember(teamId, UserId.random()) }
+            shouldThrow<MemberNotFoundException> { service.getMember(teamId, MemberId.random()) }
         }
 
         test("updateOwnDisplayName trims surrounding whitespace") {
@@ -232,7 +250,7 @@ class MemberServiceTest : FunSpec() {
 
         test("admin updateMember edits another member's name and role") {
             val (service, userRepo, memberRepo) = newService()
-            val updated = service.updateMember(janId, teamId, lisaId, "Lisa Nova", Role.ADMIN)
+            val updated = service.updateMember(janId, teamId, lisaMember, "Lisa Nova", Role.ADMIN)
             updated.displayName shouldBe DisplayName("Lisa Nova")
             updated.permission shouldBe Role.ADMIN
             userRepo.findById(lisaId)?.displayName shouldBe DisplayName("Lisa Nova")
@@ -241,88 +259,103 @@ class MemberServiceTest : FunSpec() {
 
         test("admin promotes a USER to ADMIN") {
             val (service, _, memberRepo) = newService()
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.ADMIN)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.ADMIN)
             memberRepo.findRole(teamId, lisaId) shouldBe Role.ADMIN
         }
 
         test("admin demotes another ADMIN to USER when another admin remains") {
             val (service, _, memberRepo) = newService(lisaRole = Role.ADMIN)
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER)
             memberRepo.findRole(teamId, lisaId) shouldBe Role.USER
         }
 
         test("demoting the last remaining admin throws LastAdminException") {
             val (service, _, _) = newService()
-            shouldThrow<LastAdminException> { service.updateMember(janId, teamId, janId, "Jan de Vries", Role.USER) }
+            shouldThrow<LastAdminException> { service.updateMember(janId, teamId, janMember, "Jan de Vries", Role.USER) }
         }
 
         test("a USER cannot self-promote to ADMIN") {
             val (service, _, _) = newService(janRole = Role.USER, lisaRole = Role.ADMIN)
-            shouldThrow<CannotChangeOwnRoleException> { service.updateMember(janId, teamId, janId, "Jan de Vries", Role.ADMIN) }
+            shouldThrow<CannotChangeOwnRoleException> { service.updateMember(janId, teamId, janMember, "Jan de Vries", Role.ADMIN) }
+        }
+
+        // Self is the caller's Member id. The Account id of the same person is no Member id: it is a stranger here.
+        test("a non-admin passing their own Account id as the target gets no self rights") {
+            val (service, _, _) = newService(janRole = Role.USER, lisaRole = Role.ADMIN)
+            shouldThrow<NotTeamAdminException> {
+                service.updateMember(janId, teamId, MemberId(janId.value), "Jan de Vries", Role.USER)
+            }
+        }
+
+        test("a non-admin cannot self-promote by passing their Account id as the target") {
+            val (service, _, _) = newService(janRole = Role.USER, lisaRole = Role.ADMIN)
+            shouldThrow<NotTeamAdminException> {
+                service.updateMember(janId, teamId, MemberId(janId.value), "Jan de Vries", Role.ADMIN)
+            }
         }
 
         test("a non-admin cannot edit another member") {
             val (service, _, _) = newService(janRole = Role.USER, lisaRole = Role.ADMIN)
-            shouldThrow<NotTeamAdminException> { service.updateMember(janId, teamId, lisaId, "Hijacked", Role.USER) }
+            shouldThrow<NotTeamAdminException> { service.updateMember(janId, teamId, lisaMember, "Hijacked", Role.USER) }
         }
 
         test("updateMember rejects a name another member already uses, excluding the target") {
             val (service, _, _) = newService()
-            shouldThrow<NameTakenException> { service.updateMember(janId, teamId, lisaId, "Jan de Vries", Role.USER) }
+            shouldThrow<NameTakenException> { service.updateMember(janId, teamId, lisaMember, "Jan de Vries", Role.USER) }
         }
 
         test("removeMember deactivates the target so the roster excludes them") {
             val (service, _, _) = newService()
-            service.removeMember(janId, teamId, lisaId)
+            service.removeMember(janId, teamId, lisaMember)
             service.listMembers(teamId).map { it.displayName } shouldBe listOf(DisplayName("Jan de Vries"))
         }
 
         test("removeMember by a non-admin is forbidden") {
             val (service, _, _) = newService(janRole = Role.USER, lisaRole = Role.ADMIN)
-            shouldThrow<NotTeamAdminException> { service.removeMember(janId, teamId, lisaId) }
+            shouldThrow<NotTeamAdminException> { service.removeMember(janId, teamId, lisaMember) }
         }
 
         test("removeMember refuses to remove the last remaining admin") {
             val (service, _, _) = newService()
-            shouldThrow<LastAdminException> { service.removeMember(janId, teamId, janId) }
+            shouldThrow<LastAdminException> { service.removeMember(janId, teamId, janMember) }
         }
 
         test("admin updateMember assigns a position that belongs to the team") {
             val (service, _, _) = newService()
-            val updated = service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, setterPositionId)
+            val updated = service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, setterPositionId)
             updated.positionId shouldBe setterPositionId
         }
 
         test("updateMember with a null positionId clears the assignment") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, setterPositionId)
-            val cleared = service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, null)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, setterPositionId)
+            val cleared = service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, null)
             cleared.positionId shouldBe null
         }
 
         test("updateMember rejects a position this team does not have with PositionNotFoundException") {
             val (service, _, _) = newService()
             shouldThrow<PositionNotFoundException> {
-                service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, foreignPositionId)
+                service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, foreignPositionId)
             }
         }
 
         test("admin updateMember sets another member's shirt number") {
             val (service, _, _) = newService()
-            val updated = service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 7)
+            val updated = service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 7)
             updated.shirtNumber shouldBe ShirtNumber(7)
         }
 
         test("updateMember accepts a three-digit shirt number") {
             val (service, _, _) = newService()
-            service.updateMember(lisaId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 999)
+            service.updateMember(lisaId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 999)
                 .shirtNumber shouldBe ShirtNumber(999)
         }
 
         test("updateMember with a null shirt number clears it") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 7)
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = null)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 7)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = null)
                 .shirtNumber shouldBe null
         }
 
@@ -333,14 +366,14 @@ class MemberServiceTest : FunSpec() {
 
         test("completeOnboarding with a null shirt number keeps the current one") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 4)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 4)
             service.completeOnboarding(lisaId, teamId, "Lisa B", null, shirtNumber = null)
                 .shirtNumber shouldBe ShirtNumber(4)
         }
 
         test("completeOnboarding rejects a shirt number another member wears") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, janId, "Jan de Vries", Role.ADMIN, shirtNumber = 7)
+            service.updateMember(janId, teamId, janMember, "Jan de Vries", Role.ADMIN, shirtNumber = 7)
             shouldThrow<ShirtNumberTakenException> {
                 service.completeOnboarding(lisaId, teamId, "Lisa B", null, shirtNumber = 7)
             }
@@ -349,39 +382,39 @@ class MemberServiceTest : FunSpec() {
         test("updateMember rejects a shirt number outside 0..999") {
             val (service, _, _) = newService()
             shouldThrow<IllegalArgumentException> {
-                service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 1000)
+                service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 1000)
             }
             shouldThrow<IllegalArgumentException> {
-                service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = -1)
+                service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = -1)
             }
         }
 
         test("updateMember rejects a shirt number another member wears with ShirtNumberTakenException") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, janId, "Jan de Vries", Role.ADMIN, shirtNumber = 7)
+            service.updateMember(janId, teamId, janMember, "Jan de Vries", Role.ADMIN, shirtNumber = 7)
             shouldThrow<ShirtNumberTakenException> {
-                service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 7)
+                service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 7)
             }
         }
 
         test("updateMember lets a member keep their own shirt number") {
             val (service, _, _) = newService()
-            service.updateMember(lisaId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 7)
-            service.updateMember(lisaId, teamId, lisaId, "Lisa B", Role.USER, shirtNumber = 7)
+            service.updateMember(lisaId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 7)
+            service.updateMember(lisaId, teamId, lisaMember, "Lisa B", Role.USER, shirtNumber = 7)
                 .shirtNumber shouldBe ShirtNumber(7)
         }
 
         test("a removed member's shirt number is free for someone else") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 7)
-            service.removeMember(janId, teamId, lisaId)
-            service.updateMember(janId, teamId, janId, "Jan de Vries", Role.ADMIN, shirtNumber = 7)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 7)
+            service.removeMember(janId, teamId, lisaMember)
+            service.updateMember(janId, teamId, janMember, "Jan de Vries", Role.ADMIN, shirtNumber = 7)
                 .shirtNumber shouldBe ShirtNumber(7)
         }
 
         test("completeOnboarding keeps the shirt number the member already has") {
             val (service, _, _) = newService()
-            service.updateMember(janId, teamId, lisaId, "Lisa Bakker", Role.USER, shirtNumber = 12)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER, shirtNumber = 12)
             service.completeOnboarding(lisaId, teamId, "Lisa Nova", null)
                 .shirtNumber shouldBe ShirtNumber(12)
         }
@@ -393,7 +426,7 @@ class MemberServiceTest : FunSpec() {
             updated.displayName shouldBe DisplayName("Lisa Nova")
             updated.positionId shouldBe setterPositionId
             userRepo.findById(lisaId)?.displayName shouldBe DisplayName("Lisa Nova")
-            memberRepo.findByTeamId(teamId).first { it.userId == lisaId }.onboarded shouldBe true
+            memberRepo.findByTeamId(teamId).first { it.memberId == lisaMember }.onboarded shouldBe true
         }
 
         test("completeOnboarding is idempotent - a second call keeps onboarded true") {

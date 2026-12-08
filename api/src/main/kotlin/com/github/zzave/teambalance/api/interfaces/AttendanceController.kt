@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.interfaces
 
 import com.github.zzave.teambalance.api.application.AttendanceService
+import com.github.zzave.teambalance.api.application.AuthorizationService
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.MemberAttendance
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class AttendanceController(
     private val attendanceService: AttendanceService,
+    private val authorizationService: AuthorizationService,
     private val currentUserGateway: CurrentUserGateway,
     private val currentTeamGateway: CurrentTeamGateway,
 ) : SetAttendance.Handler,
@@ -34,24 +36,24 @@ class AttendanceController(
     override suspend fun setAttendance(request: SetAttendance.Request): SetAttendance.Response<*> {
         val teamId = currentTeamGateway.requireCurrentTeamId()
         val eventId = request.path.eventId.consumeEventId()
-        val userId = request.path.userId.consumeUserId()
+        val memberId = request.path.userId.consumeMemberId()
         val state = request.body.state.consume()
 
         val attendance = attendanceService.setAttendance(
             teamId = teamId,
             eventId = eventId,
-            userId = userId,
+            memberId = memberId,
             state = state,
-            changedBy = currentUserGateway.requireCurrentUserId(),
+            changedBy = authorizationService.actorId(currentUserGateway.requireCurrentUserId(), teamId),
         ) ?: return SetAttendance.Response404
 
-        val member = attendanceService.findMember(teamId, userId)
+        val member = attendanceService.findMember(teamId, memberId)
 
         return SetAttendance.Response200(
             Attendance(
                 id = attendance.id.produce(),
                 eventId = attendance.eventId.produce(),
-                userId = attendance.userId.produce(),
+                userId = attendance.memberId.produce(),
                 displayName = member?.displayName?.value ?: "Unknown",
                 role = (member?.position ?: UNASSIGNED).value,
                 state = attendance.state.produce(),
@@ -65,22 +67,24 @@ class AttendanceController(
     // server-resolved, while the *target* member and the ids come from the body — trust-based editing
     // means the target may be a teammate, and the service still gates that they are one.
     override suspend fun bulkAttend(request: BulkAttend.Request): BulkAttend.Response<*> {
+        val teamId = currentTeamGateway.requireCurrentTeamId()
         val created = attendanceService.bulkAttend(
-            teamId = currentTeamGateway.requireCurrentTeamId(),
-            userId = request.body.userId.consumeUserId(),
+            teamId = teamId,
+            memberId = request.body.userId.consumeMemberId(),
             eventIds = request.body.eventIds.map { it.consumeEventId() },
             state = request.body.state.consume(),
-            changedBy = currentUserGateway.requireCurrentUserId(),
+            changedBy = authorizationService.actorId(currentUserGateway.requireCurrentUserId(), teamId),
         )
         return BulkAttend.Response200(BulkAttendanceResult(eventIds = created.map { it.produce() }))
     }
 
     override suspend fun bulkUndoAttend(request: BulkUndoAttend.Request): BulkUndoAttend.Response<*> {
+        val teamId = currentTeamGateway.requireCurrentTeamId()
         val deleted = attendanceService.bulkUndo(
-            teamId = currentTeamGateway.requireCurrentTeamId(),
-            userId = request.body.userId.consumeUserId(),
+            teamId = teamId,
+            memberId = request.body.userId.consumeMemberId(),
             eventIds = request.body.eventIds.map { it.consumeEventId() },
-            changedBy = currentUserGateway.requireCurrentUserId(),
+            changedBy = authorizationService.actorId(currentUserGateway.requireCurrentUserId(), teamId),
         )
         return BulkUndoAttend.Response200(BulkAttendanceResult(eventIds = deleted.map { it.produce() }))
     }
@@ -106,8 +110,8 @@ internal fun AttendanceId.produce(): String = value.toString()
 
 internal fun MemberAttendance.produce() = AttendanceEntry(
     // A responded member keys off their real row; a not-responded member falls back to their user id.
-    id = responseId?.produce() ?: member.userId.produce(),
-    userId = member.userId.produce(),
+    id = responseId?.produce() ?: member.memberId.produce(),
+    userId = member.memberId.produce(),
     displayName = member.displayName.value,
     role = (member.position ?: UNASSIGNED).value,
     state = state.produce(),

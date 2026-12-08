@@ -3,6 +3,7 @@ package com.github.zzave.teambalance.api.interfaces
 import com.github.zzave.teambalance.api.application.CalendarFeed
 import com.github.zzave.teambalance.api.application.CalendarFeedEntry
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.CalendarLinkOptions
 import com.github.zzave.teambalance.api.domain.model.CalendarNameSuffix
 import com.github.zzave.teambalance.api.domain.model.Event
@@ -18,7 +19,6 @@ import com.github.zzave.teambalance.api.domain.model.Slug
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamName
 import com.github.zzave.teambalance.api.domain.model.TeamSummary
-import com.github.zzave.teambalance.api.domain.model.UserId
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -61,7 +61,7 @@ private fun event(
     endTime = end,
     location = location?.let(::EventLocation),
     recurringGroup = null,
-    createdBy = UserId(UUID.randomUUID()),
+    createdBy = MemberId(UUID.randomUUID()),
     createdAt = CREATED,
     updatedAt = updatedAt,
 )

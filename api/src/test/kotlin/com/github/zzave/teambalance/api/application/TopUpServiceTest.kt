@@ -3,6 +3,7 @@ package com.github.zzave.teambalance.api.application
 import com.github.zzave.teambalance.api.domain.exception.NotUnderActAsException
 import com.github.zzave.teambalance.api.domain.exception.TopUpUnavailableException
 import com.github.zzave.teambalance.api.domain.model.ActAs
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.ActAsId
 import com.github.zzave.teambalance.api.domain.model.ActorKind
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
@@ -12,6 +13,7 @@ import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.MoneyPoolSettings
 import com.github.zzave.teambalance.api.domain.model.Role
+import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TopUpAmount
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.BunqConnectionRepository
@@ -30,13 +32,13 @@ class TopUpServiceTest : FunSpec({
     val team = directory.addTeam("Setpoint VT", "setpoint-vt")
     directory.join(MEMBER, team, Role.USER)
     val members = object : TeamMemberRepository by directory.teamMemberRepository() {
-        override fun findDisplayName(userId: UserId) = DisplayName("Lisa")
+        override fun findDisplayName(teamId: TeamId, memberId: MemberId) = DisplayName("Lisa")
     }
 
     val connected = BunqConnection(
         accountId = BunqAccountId("account-1"),
         grant = EncryptedToken("sealed"),
-        connectedBy = MEMBER,
+        connectedBy = directory.memberIdOf(MEMBER, team),
         connectedAt = Instant.EPOCH,
     )
 
@@ -58,9 +60,13 @@ class TopUpServiceTest : FunSpec({
 
     val link = BunqMeLink.parse("bunq.me/setpointvt")
 
+    // The id in the description is the caller's Member id in this Team, never the Account id: PaymentAttribution
+    // reads it as a Member id (an Account id there is only honoured as a legacy id of a Member that existed at the migration).
     test("builds the link from the stored page, the amount and the encoded description") {
+        val memberId = directory.memberIdOf(MEMBER, team)
+        (memberId.value == MEMBER.value) shouldBe false
         service(MoneyPoolSettings(true, bunqMeLink = link)).topUpLink(MEMBER, team, TopUpAmount(20)) shouldBe
-            "https://bunq.me/setpointvt/20/TeamBalance%20%C2%B7%20Setpoint%20VT%20%C2%B7%20Lisa%20%C2%B7%20$MEMBER"
+            "https://bunq.me/setpointvt/20/TeamBalance%20%C2%B7%20Setpoint%20VT%20%C2%B7%20Lisa%20%C2%B7%20$memberId"
     }
 
     test("is unavailable when the pool is off or no link is set") {

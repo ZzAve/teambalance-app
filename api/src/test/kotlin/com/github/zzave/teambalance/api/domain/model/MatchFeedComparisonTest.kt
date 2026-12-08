@@ -201,6 +201,6 @@ private fun matchEvent(
     location = location?.let(::EventLocation),
     references = references,
     recurringGroup = null,
-    createdBy = UserId(UUID.fromString("00000000-0000-0000-0000-000000000002")),
+    createdBy = MemberId(UUID.fromString("00000000-0000-0000-0000-000000000002")),
     createdAt = Instant.parse("2026-01-01T00:00:00Z"),
 )

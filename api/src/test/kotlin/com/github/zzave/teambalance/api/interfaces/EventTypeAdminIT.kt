@@ -375,7 +375,7 @@ class EventTypeAdminIT : TeamBalanceIT() {
 
     private fun attend(eventId: UUID, userId: String) {
         perform(
-            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$userId")
+            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${jdbcTemplate.memberIdOf(userId)}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"state": "ATTENDING"}"""),
             ADMIN_USER_ID,
@@ -445,10 +445,10 @@ class EventTypeAdminIT : TeamBalanceIT() {
             // tb_add_member seeds the profile into the team's own schema; this spec routes elsewhere
             // by header, so the profile it reads back has to be written here explicitly.
             jdbcTemplate.update(
-                "INSERT INTO $SCHEMA.member_profiles (user_id, display_name, position_id) " +
+                "INSERT INTO $SCHEMA.member_profiles (member_id, display_name, position_id) " +
                     "VALUES (?::uuid, ?, (SELECT id FROM $SCHEMA.positions WHERE lower(label) = lower(?))) " +
-                    "ON CONFLICT (user_id) DO UPDATE SET position_id = EXCLUDED.position_id",
-                userId,
+                    "ON CONFLICT (member_id) DO UPDATE SET position_id = EXCLUDED.position_id",
+                jdbcTemplate.memberIdOf(userId),
                 email,
                 position,
             )

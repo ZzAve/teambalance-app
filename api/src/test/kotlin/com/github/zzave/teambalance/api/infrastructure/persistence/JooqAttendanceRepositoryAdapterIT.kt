@@ -3,13 +3,13 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.exception.EventNotFoundException
 import com.github.zzave.teambalance.api.domain.model.Attendance
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.SchemaName
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TenantRouting
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.AttendanceRepository
 import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
@@ -31,8 +31,8 @@ private val ROUTING = TenantRouting(
     SchemaName(CalendarLinkFixture.ALPHA_SCHEMA),
 )
 private val TRAINING = EventId(UUID.fromString(CalendarLinkFixture.TRAINING_ID))
-private val MEMBER = UserId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER))
-private val OTHER_MEMBER = UserId(UUID.fromString(CalendarLinkFixture.LEAVER))
+private val MEMBER = MemberId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER_ID))
+private val OTHER_MEMBER = MemberId(UUID.fromString(CalendarLinkFixture.LEAVER_MEMBER_ID))
 
 class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
 
@@ -111,7 +111,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             tenants.within(ROUTING) { attendances.save(attendance(TRAINING, AttendanceState.ATTENDING)) }
 
             val deleted = tenants.within(ROUTING) {
-                attendances.deleteByUserIdAndEventIds(MEMBER, listOf(TRAINING, otherEvent, EventId.random()), MEMBER)
+                attendances.deleteByMemberIdAndEventIds(MEMBER, listOf(TRAINING, otherEvent, EventId.random()), MEMBER)
             }
 
             deleted shouldContainExactlyInAnyOrder listOf(TRAINING)
@@ -126,11 +126,11 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
                 events.forEach { attendances.save(attendance(it, AttendanceState.MAYBE, OTHER_MEMBER)) }
             }
 
-            val deleted = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events, MEMBER) }
+            val deleted = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER) }
 
             deleted shouldContainExactlyInAnyOrder events
-            tenants.within(ROUTING) { attendances.findByUserIdAndEventIds(MEMBER, events) } shouldBe emptyList()
-            tenants.within(ROUTING) { attendances.findByUserIdAndEventIds(OTHER_MEMBER, events) }
+            tenants.within(ROUTING) { attendances.findByMemberIdAndEventIds(MEMBER, events) } shouldBe emptyList()
+            tenants.within(ROUTING) { attendances.findByMemberIdAndEventIds(OTHER_MEMBER, events) }
                 .map { it.eventId } shouldContainExactlyInAnyOrder events
         }
 
@@ -143,10 +143,10 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             val answeredLater = attendance(second, AttendanceState.ABSENT)
             tenants.within(ROUTING) { attendances.save(answeredLater) }
 
-            val deleted = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events, OTHER_MEMBER) }
+            val deleted = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, OTHER_MEMBER) }
 
             deleted shouldBe listOf(TRAINING)
-            tenants.within(ROUTING) { attendances.findByUserIdAndEventIds(MEMBER, events) }
+            tenants.within(ROUTING) { attendances.findByMemberIdAndEventIds(MEMBER, events) }
                 .map { it.eventId to it.state } shouldBe listOf(second to AttendanceState.ABSENT)
         }
 
@@ -155,10 +155,10 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             val events = listOf(TRAINING, second)
             tenants.within(ROUTING) {
                 events.forEach { attendances.save(attendance(it, AttendanceState.ATTENDING)) }
-                attendances.deleteByUserIdAndEventIds(MEMBER, events, MEMBER)
+                attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER)
             }
 
-            val repeated = tenants.within(ROUTING) { attendances.deleteByUserIdAndEventIds(MEMBER, events, MEMBER) }
+            val repeated = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER) }
 
             repeated shouldBe emptyList()
         }
@@ -175,12 +175,12 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
     private fun attendance(
         eventId: EventId,
         state: AttendanceState,
-        userId: UserId = MEMBER,
-        changedBy: UserId = userId,
+        memberId: MemberId = MEMBER,
+        changedBy: MemberId = memberId,
     ) = Attendance(
         id = AttendanceId.random(),
         eventId = eventId,
-        userId = userId,
+        memberId = memberId,
         state = state,
         updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS),
         changedBy = changedBy,

@@ -36,7 +36,7 @@ ON CONFLICT (code) DO UPDATE SET consumed_at = NULL, consumed_by_user_id = NULL;
 -- re-runs from duplicating it (stale start_time on a long-lived local DB is acceptable —
 -- CI is always fresh, locally `docker-compose down -v` resets).
 -- end_time is required even though the column is nullable: the Event domain model is non-null.
-INSERT INTO team_test.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by)
+INSERT INTO team_test.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by_member_id)
 SELECT
     'e2e00000-0000-0000-0000-000000000004',
     et.id,
@@ -45,7 +45,7 @@ SELECT
     now() + interval '7 days',
     now() + interval '7 days 2 hours',
     'E2E Sporthal',
-    'e2e00000-0000-0000-0000-000000000002'
+    'e2e00000-0000-0000-0000-000000000003' -- the admin's Member id (team_members.id), not the Account id
 FROM team_test.event_types et
 WHERE et.name = 'Training'
 ON CONFLICT DO NOTHING;
@@ -98,7 +98,7 @@ VALUES (
 )
 ON CONFLICT (id) DO UPDATE SET onboarded_at = EXCLUDED.onboarded_at;
 
-INSERT INTO team_test_two.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by)
+INSERT INTO team_test_two.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by_member_id)
 SELECT
     'e2e00000-0000-0000-0000-000000000014',
     et.id,
@@ -107,7 +107,7 @@ SELECT
     now() + interval '8 days',
     now() + interval '8 days 2 hours',
     'E2E Second Sporthal',
-    'e2e00000-0000-0000-0000-000000000012'
+    'e2e00000-0000-0000-0000-000000000013' -- the admin's Member id (team_members.id)
 FROM team_test_two.event_types et
 WHERE et.name = 'Match'
 ON CONFLICT DO NOTHING;

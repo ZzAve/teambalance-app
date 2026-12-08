@@ -170,6 +170,25 @@ describe('lineupRows', () => {
   })
 })
 
+describe('lineupRows self marker (ADR-0051)', () => {
+  // The wire field `userId` of a roster entry is the Member id; the signed-in Account has an id of its own.
+  const ACCOUNT_ID = 'account-1'
+  const MEMBER_ID = 'member-1'
+
+  it('marks the entry whose Member id is the current Member id', () => {
+    const rows = lineupRows([makeAttendee(MEMBER_ID, 'Anna', 'Setter'), makeAttendee('member-2', 'Bram', 'Setter')], roster(), MEMBER_ID)
+    expect(rows[0].members.map((m) => [m.userId, m.isSelf])).toEqual([
+      [MEMBER_ID, true],
+      ['member-2', false],
+    ])
+  })
+
+  it('marks nobody when handed the Account id, which names no Member', () => {
+    const rows = lineupRows([makeAttendee(MEMBER_ID, 'Anna', 'Setter')], roster(), ACCOUNT_ID)
+    expect(rows[0].members[0].isSelf).toBe(false)
+  })
+})
+
 describe('verdictWord', () => {
   const rowFor = (n: number) =>
     lineupRows(

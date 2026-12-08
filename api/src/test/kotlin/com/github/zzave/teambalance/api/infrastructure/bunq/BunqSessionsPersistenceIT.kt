@@ -4,12 +4,12 @@ import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.application.TokenCipher
 import com.github.zzave.teambalance.api.application.TokenCipher.Purpose
 import com.github.zzave.teambalance.api.domain.model.BunqConnection
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.BunqGrant
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.SchemaName
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TenantRouting
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.BunqApiContextRepository
 import com.github.zzave.teambalance.api.domain.port.BunqConnectionRepository
 import com.github.zzave.teambalance.api.domain.port.CurrentTeamGateway
@@ -95,7 +95,7 @@ class BunqSessionsPersistenceIT : TeamBalanceIT() {
         fun grantOf(team: TeamId, token: String = ACCESS_TOKEN) = cipher.encrypt(token, TokenCipher.aadOf(team, Purpose.BUNQ_GRANT))
 
         fun connect(routing: TenantRouting, grant: EncryptedToken) {
-            tenants.within(routing) { connections.replace(null, BunqConnection(null, grant, UserId.random(), NOW)) }
+            tenants.within(routing) { connections.replace(null, BunqConnection(null, grant, MemberId.random(), NOW)) }
         }
 
         fun readIn(routing: TenantRouting, sessions: BunqSessions, grant: BunqGrant = BunqGrant(ACCESS_TOKEN)) {

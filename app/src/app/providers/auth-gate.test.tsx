@@ -29,6 +29,7 @@ const USER: AuthenticatedUser = {
   activeTeam: TEAM,
   isPlatformAdmin: false,
   actAs: undefined,
+  memberId: undefined,
   personalPhotoVersion: undefined,
   moneyPoolEnabled: undefined,
   language: undefined,

@@ -8,7 +8,7 @@ import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import com.github.zzave.teambalance.api.domain.model.Substitute
 import com.github.zzave.teambalance.api.domain.model.SubstituteAttendance
 import com.github.zzave.teambalance.api.domain.model.SubstituteId
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import java.time.Instant
 
 /**
@@ -19,7 +19,7 @@ interface SubstituteRepository {
     /** Every Substitute of the current tenant, ordered by name. */
     fun list(): List<Substitute>
 
-    fun create(name: DisplayName, positionId: PositionId?, createdBy: UserId): Substitute
+    fun create(name: DisplayName, positionId: PositionId?, createdBy: MemberId): Substitute
 
     /**
      * Replaces the Substitute's name, Position and Shirt Number; null clears the Position or the number.
@@ -43,7 +43,7 @@ interface SubstituteRepository {
         eventId: EventId,
         substituteId: SubstituteId,
         state: AttendanceState,
-        changedBy: UserId,
+        changedBy: MemberId,
         at: Instant,
     ): SubstituteAttendance?
 

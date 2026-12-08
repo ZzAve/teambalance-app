@@ -38,7 +38,7 @@ export function MoneyPool() {
       today={today}
       members={members}
       // Under act-as the viewer is a Platform Admin, not a member of the team: no row is theirs.
-      youId={user?.actAs ? undefined : user?.id}
+      youId={user?.actAs ? undefined : (user?.memberId ?? undefined)}
       canTopUp={data?.canTopUp}
       connectAvailable={connection?.connectAvailable}
       accountPending={connection?.connected === true && !connection.accountPicked}
@@ -47,7 +47,7 @@ export function MoneyPool() {
       recordExpense={<RecordExpense today={today} />}
       // The member who paid and an Admin may change or delete it; the server enforces the same rule.
       editExpense={(expense) =>
-        (isAdmin || (!user?.actAs && expense.memberId === user?.id)) && <EditExpense expense={expense} today={today} />
+        (isAdmin || (!user?.actAs && !!user?.memberId && expense.memberId === user.memberId)) && <EditExpense expense={expense} today={today} />
       }
       receipt={(expense) => (
         <ReceiptButton

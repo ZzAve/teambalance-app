@@ -70,7 +70,7 @@ class MemberControllerIT : TeamBalanceIT() {
 
     private fun updateMemberAs(userId: String, pathUserId: String, displayName: String, role: String) =
         mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/members/$pathUserId")
+            MockMvcRequestBuilders.put("/api/members/${jdbcTemplate.memberIdOf(pathUserId)}")
                 .with(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"displayName":"$displayName","role":"$role"}"""),
@@ -81,7 +81,7 @@ class MemberControllerIT : TeamBalanceIT() {
 
     private fun removeMemberAs(userId: String, pathUserId: String) =
         mockMvc.perform(
-            MockMvcRequestBuilders.delete("/api/members/$pathUserId").with(loginAs(userId)),
+            MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(pathUserId)}").with(loginAs(userId)),
         )
             .andExpect(MockMvcResultMatchers.request().asyncStarted())
             .andReturn()
@@ -89,7 +89,7 @@ class MemberControllerIT : TeamBalanceIT() {
 
     private fun updateNameAs(userId: String, pathUserId: String, displayName: String) =
         mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/members/$pathUserId")
+            MockMvcRequestBuilders.put("/api/members/${jdbcTemplate.memberIdOf(pathUserId)}")
                 .with(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"displayName":"$displayName","role":"USER"}"""),
@@ -100,7 +100,7 @@ class MemberControllerIT : TeamBalanceIT() {
 
     private fun updateShirtNumberAs(userId: String, pathUserId: String, displayName: String, shirtNumber: Long) =
         mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/members/$pathUserId")
+            MockMvcRequestBuilders.put("/api/members/${jdbcTemplate.memberIdOf(pathUserId)}")
                 .with(loginAs(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"displayName":"$displayName","role":"USER","shirtNumber":$shirtNumber}"""),
@@ -154,7 +154,7 @@ class MemberControllerIT : TeamBalanceIT() {
 
             getMeAs(JAN_USER_ID)
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.userId").value(JAN_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.userId").value(jdbcTemplate.memberIdOf(JAN_USER_ID)))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.displayName").value("Jan de Vries"))
         }
 
@@ -204,7 +204,7 @@ class MemberControllerIT : TeamBalanceIT() {
 
             // The enum is refused while the body is read, before the handler suspends, so there is no async dispatch.
             mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/members/$LISA_USER_ID")
+                MockMvcRequestBuilders.put("/api/members/${jdbcTemplate.memberIdOf(LISA_USER_ID)}")
                     .with(loginAs(JAN_USER_ID))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"displayName":"Lisa Bakker","role":"BOGUS"}"""),
@@ -278,7 +278,7 @@ class MemberControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 // Relative assertion: the shared Testcontainers DB accumulates membership across specs,
                 // so assert the caller is present rather than an absolute roster size.
-                .andExpect(MockMvcResultMatchers.jsonPath("$.members[?(@.userId == '$JAN_USER_ID')]").exists())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.members[?(@.userId == '${jdbcTemplate.memberIdOf(JAN_USER_ID)}')]").exists())
         }
 
         test("DELETE /api/members/{otherUserId} by a non-admin is rejected with 403") {
@@ -321,7 +321,7 @@ class MemberControllerIT : TeamBalanceIT() {
             listMembersAs(JAN_USER_ID)
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.members.length()").value(1))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.members[0].userId").value(JAN_USER_ID))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.members[0].userId").value(jdbcTemplate.memberIdOf(JAN_USER_ID)))
         }
 
         test("DELETE of the last admin returns 409 LAST_ADMIN") {

@@ -105,7 +105,7 @@ class DemoSessionIT : TeamBalanceIT() {
             )
             jdbcTemplate.execute(
                 """
-                INSERT INTO $OTHER_SCHEMA.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO $OTHER_SCHEMA.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES (gen_random_uuid(), (SELECT id FROM $OTHER_SCHEMA.event_types WHERE name = 'Training'),
                     'Other team only', now() + interval '2 days', now() + interval '2 days 2 hours',
                     '${DemoPersona.MEMBER.userId.value}'::uuid, now(), now())
@@ -123,7 +123,7 @@ class DemoSessionIT : TeamBalanceIT() {
             val xsrf = perform(get("/api/auth/me").cookie(session)).getCookie("DEMO-XSRF-TOKEN").shouldNotBeNull()
 
             val response = perform(
-                put("/api/events/$EVENT_ID/attendances/${DemoPersona.MEMBER.userId.value}")
+                put("/api/events/$EVENT_ID/attendances/${demoMemberId()}")
                     .cookie(session, xsrf)
                     .header("X-XSRF-TOKEN", xsrf.value)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -134,10 +134,10 @@ class DemoSessionIT : TeamBalanceIT() {
             jdbcTemplate.queryForObject(
                 """
                 SELECT count(*) FROM ${DemoPersona.SCHEMA}.attendances
-                WHERE user_id = ?::uuid AND event_id IN (SELECT id FROM ${DemoPersona.SCHEMA}.events WHERE uuid = ?::uuid)
+                WHERE member_id = ?::uuid AND event_id IN (SELECT id FROM ${DemoPersona.SCHEMA}.events WHERE uuid = ?::uuid)
                 """,
                 Int::class.java,
-                DemoPersona.MEMBER.userId.value.toString(),
+                demoMemberId(),
                 EVENT_ID,
             ) shouldBe 1
             jdbcTemplate.queryForObject("SELECT count(*) FROM $OTHER_SCHEMA.attendances", Int::class.java) shouldBe 0
@@ -190,4 +190,12 @@ class DemoSessionIT : TeamBalanceIT() {
             started.response
         }
     }
+
+    // The player persona's Member in the demo team (ADR-0051): attendance is keyed by it, not by the Account.
+    private fun demoMemberId(): String = jdbcTemplate.queryForObject(
+        "SELECT id::text FROM public.team_members WHERE team_id = ?::uuid AND user_id = ?::uuid",
+        String::class.java,
+        DemoPersona.TEAM_ID.value.toString(),
+        DemoPersona.MEMBER.userId.value.toString(),
+    )!!
 }

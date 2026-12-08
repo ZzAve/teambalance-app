@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import type { Event } from '@shared/api/events'
 import { useBulkAttend, useBulkUndo } from '@shared/api/attendances'
-import { useCurrentUser } from '@shared/api/auth'
+import { useCurrentMemberId } from '@shared/api/auth'
 import { groupByType } from '../lib/group-by-type'
 import { batchToastMessage } from '../lib/batch-toast-message'
 import { BulkAttendBarView } from './BulkAttendBarView'
@@ -23,7 +23,7 @@ interface BulkAttendBarProps {
  */
 export function BulkAttendBar({ events }: BulkAttendBarProps) {
   const { t } = useTranslation()
-  const userId = useCurrentUser()?.id ?? null
+  const userId = useCurrentMemberId()
   const bulkAttend = useBulkAttend()
   const bulkUndo = useBulkUndo()
 

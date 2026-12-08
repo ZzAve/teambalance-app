@@ -11,6 +11,7 @@ import {
   useUploadPersonalPhoto,
 } from '@shared/api/photos'
 import { ACCOUNT_PATH } from '@shared/lib/team-routes'
+import { personKey } from '@features/account/lib/account-sections'
 import { AccountSignInView } from '@features/account/ui/AccountSignInView'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
 import { useTranslation } from 'react-i18next'
@@ -44,7 +45,7 @@ function AccountSignInPage() {
     <>
       <PageHeader title={t('account.signIn')} backTo={ACCOUNT_PATH} backLabel={t('account.backToAccount')} />
       <AccountSignInView
-        userId={user.id}
+        userId={personKey(user)}
         displayName={user.displayName}
         email={user.email}
         showPasskeys={passkeysOffered()}

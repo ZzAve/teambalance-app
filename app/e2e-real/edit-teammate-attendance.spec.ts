@@ -13,7 +13,7 @@ import { csrfHeader } from './helpers'
 // teammate to a known state each run, so the UI transition is deterministic regardless of prior runs.
 
 const EVENT_ID = 'e2e00000-0000-0000-0000-000000000004' // seeded "E2E Training"
-const TEAMMATE_ID = 'e2e00000-0000-0000-0000-000000000006' // seeded "E2E Teammate"
+const TEAMMATE_ID = 'e2e00000-0000-0000-0000-000000000007' // seeded "E2E Teammate" (its Member id)
 
 test("a member changes a teammate's attendance from the detail page, and it persists", async ({ page }) => {
   // 0. Precondition (a cross-member write in itself): as the admin, pin the teammate to ATTENDING so

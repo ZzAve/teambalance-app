@@ -12,7 +12,8 @@ class EventAttendanceTest : FunSpec({
     val eventId = EventId(UUID.randomUUID())
 
     fun member(name: String, position: String? = null) = TeamMember(
-        userId = UserId.random(),
+        memberId = MemberId.random(),
+        accountId = UserId.random(),
         displayName = DisplayName(name),
         permission = Role.USER,
         positionId = null,
@@ -23,10 +24,10 @@ class EventAttendanceTest : FunSpec({
     fun TeamMember.responded(state: AttendanceState) = Attendance(
         id = AttendanceId.random(),
         eventId = eventId,
-        userId = userId,
+        memberId = memberId,
         state = state,
         updatedAt = Instant.EPOCH,
-        changedBy = userId,
+        changedBy = memberId,
     )
 
     test("a member with no response row resolves to NOT_RESPONDED") {
@@ -119,7 +120,7 @@ class EventAttendanceTest : FunSpec({
     fun Substitute.on(state: AttendanceState) = SubstituteAttendance(
         substitute = this,
         state = state,
-        changedBy = UserId.random(),
+        changedBy = MemberId.random(),
         updatedAt = Instant.EPOCH,
     )
 

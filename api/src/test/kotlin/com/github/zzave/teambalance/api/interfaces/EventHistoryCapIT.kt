@@ -112,7 +112,7 @@ class EventHistoryCapIT : TeamBalanceIT() {
         jdbcTemplate.update("DELETE FROM $SCHEMA.events")
         jdbcTemplate.update(
             """
-            INSERT INTO $SCHEMA.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+            INSERT INTO $SCHEMA.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
             SELECT gen_random_uuid(),
                    (SELECT id FROM $SCHEMA.event_types WHERE name = 'Training'),
                    'Event ' || i,

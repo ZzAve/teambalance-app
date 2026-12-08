@@ -216,7 +216,7 @@ class MoneyPoolActAsIT : TeamBalanceIT() {
         val betaAad = TokenCipher.aadOf(TeamId(UUID.fromString(CalendarLinkFixture.BETA_TEAM)), Purpose.BUNQ_GRANT)
         jdbcTemplate.update(
             "INSERT INTO ${CalendarLinkFixture.BETA_SCHEMA}.bunq_connection " +
-                "(id, bunq_account_id, access_token_encrypted, connected_by, connected_at) " +
+                "(id, bunq_account_id, access_token_encrypted, connected_by_member_id, connected_at) " +
                 "VALUES (1, 'fake-account-1', ?, ?::uuid, now())",
             grantCipher.encrypt("fake:test", betaAad).value,
             BETA_MEMBER,

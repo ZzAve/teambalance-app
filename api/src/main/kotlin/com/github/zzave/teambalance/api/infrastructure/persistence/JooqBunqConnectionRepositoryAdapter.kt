@@ -3,7 +3,7 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
 import com.github.zzave.teambalance.api.domain.model.BunqConnection
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.BunqConnectionRepository
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.BUNQ_CONNECTION
 import org.jooq.DSLContext
@@ -25,7 +25,7 @@ class JooqBunqConnectionRepositoryAdapter(
                 BunqConnection(
                     accountId = it.bunqAccountId?.let(::BunqAccountId),
                     grant = EncryptedToken(it.accessTokenEncrypted),
-                    connectedBy = UserId(it.connectedBy),
+                    connectedBy = MemberId(it.connectedByMemberId),
                     connectedAt = it.connectedAt.toInstant(),
                 )
             }
@@ -37,7 +37,7 @@ class JooqBunqConnectionRepositoryAdapter(
                 .set(BUNQ_CONNECTION.ID, SINGLETON_ID)
                 .set(BUNQ_CONNECTION.BUNQ_ACCOUNT_ID, connection.accountId?.value)
                 .set(BUNQ_CONNECTION.ACCESS_TOKEN_ENCRYPTED, connection.grant.value)
-                .set(BUNQ_CONNECTION.CONNECTED_BY, connection.connectedBy.value)
+                .set(BUNQ_CONNECTION.CONNECTED_BY_MEMBER_ID, connection.connectedBy.value)
                 .set(BUNQ_CONNECTION.CONNECTED_AT, connectedAt)
                 .onConflictDoNothing()
                 .execute() == 1
@@ -46,7 +46,7 @@ class JooqBunqConnectionRepositoryAdapter(
         return dsl.update(BUNQ_CONNECTION)
             .set(BUNQ_CONNECTION.BUNQ_ACCOUNT_ID, connection.accountId?.value)
             .set(BUNQ_CONNECTION.ACCESS_TOKEN_ENCRYPTED, connection.grant.value)
-            .set(BUNQ_CONNECTION.CONNECTED_BY, connection.connectedBy.value)
+            .set(BUNQ_CONNECTION.CONNECTED_BY_MEMBER_ID, connection.connectedBy.value)
             .set(BUNQ_CONNECTION.CONNECTED_AT, connectedAt)
             // The Bunq API session belongs to the grant it was made for, which this write replaces.
             .setNull(BUNQ_CONNECTION.API_CONTEXT_ENCRYPTED)

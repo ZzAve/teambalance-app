@@ -2,10 +2,10 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.domain.exception.PaymentAliasTakenException
 import com.github.zzave.teambalance.api.domain.model.Iban
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PaymentAlias
 import com.github.zzave.teambalance.api.domain.model.PaymentAliasId
 import com.github.zzave.teambalance.api.domain.model.PaymentAliasName
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.PaymentAliasRepository
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.MEMBER_PAYMENT_ALIASES
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.tables.records.MemberPaymentAliasesRecord
@@ -17,9 +17,9 @@ class JooqPaymentAliasRepositoryAdapter(
     private val dsl: DSLContext,
 ) : PaymentAliasRepository {
 
-    override fun findByUser(userId: UserId): List<PaymentAlias> =
+    override fun findByMember(memberId: MemberId): List<PaymentAlias> =
         dsl.selectFrom(MEMBER_PAYMENT_ALIASES)
-            .where(MEMBER_PAYMENT_ALIASES.USER_ID.eq(userId.value))
+            .where(MEMBER_PAYMENT_ALIASES.MEMBER_ID.eq(memberId.value))
             .orderBy(MEMBER_PAYMENT_ALIASES.ID)
             .fetch { it.toDomain() }
 
@@ -29,7 +29,7 @@ class JooqPaymentAliasRepositoryAdapter(
         refusingTaken {
             dsl.insertInto(MEMBER_PAYMENT_ALIASES)
                 .set(MEMBER_PAYMENT_ALIASES.ID, alias.id.value)
-                .set(MEMBER_PAYMENT_ALIASES.USER_ID, alias.userId.value)
+                .set(MEMBER_PAYMENT_ALIASES.MEMBER_ID, alias.memberId.value)
                 .set(MEMBER_PAYMENT_ALIASES.NAME, alias.name?.value)
                 .set(MEMBER_PAYMENT_ALIASES.IBAN, alias.iban?.value)
                 .execute()
@@ -42,14 +42,14 @@ class JooqPaymentAliasRepositoryAdapter(
                 .set(MEMBER_PAYMENT_ALIASES.NAME, alias.name?.value)
                 .set(MEMBER_PAYMENT_ALIASES.IBAN, alias.iban?.value)
                 .where(MEMBER_PAYMENT_ALIASES.ID.eq(alias.id.value))
-                .and(MEMBER_PAYMENT_ALIASES.USER_ID.eq(alias.userId.value))
+                .and(MEMBER_PAYMENT_ALIASES.MEMBER_ID.eq(alias.memberId.value))
                 .execute() == 1
         }
 
-    override fun delete(userId: UserId, id: PaymentAliasId): Boolean =
+    override fun delete(memberId: MemberId, id: PaymentAliasId): Boolean =
         dsl.deleteFrom(MEMBER_PAYMENT_ALIASES)
             .where(MEMBER_PAYMENT_ALIASES.ID.eq(id.value))
-            .and(MEMBER_PAYMENT_ALIASES.USER_ID.eq(userId.value))
+            .and(MEMBER_PAYMENT_ALIASES.MEMBER_ID.eq(memberId.value))
             .execute() == 1
 
     private inline fun <T> refusingTaken(block: () -> T): T =
@@ -59,7 +59,7 @@ class JooqPaymentAliasRepositoryAdapter(
 
     private fun MemberPaymentAliasesRecord.toDomain() = PaymentAlias(
         id = PaymentAliasId(id),
-        userId = UserId(userId),
+        memberId = MemberId(memberId),
         name = name?.let(PaymentAliasName::parse),
         iban = iban?.let(Iban::parse),
     )

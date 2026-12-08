@@ -39,7 +39,7 @@ function MemberDetailPage() {
   const photoMutations = [uploadPhoto, copyPersonalPhoto, removePhoto]
   const photoError = photoMutations.find((m) => m.isError)?.error
   const resetPhotoErrors = () => photoMutations.forEach((m) => m.reset())
-  const isSelf = currentUser?.id === userId
+  const isSelf = !!currentUser?.memberId && currentUser.memberId === userId
   const adminError = adminUpdate.error ?? removeMember.error
   const adminErrorMessage = adminError
     ? adminError instanceof MemberUpdateError

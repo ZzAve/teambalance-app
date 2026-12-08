@@ -110,7 +110,7 @@ private fun DomainMoneyPoolSettings.produce() = MoneyPoolSettings(
 )
 
 private fun OutOfPocketExpenseRequest.consume() = OutOfPocketExpenseService.Details(
-    paidBy = userId.consumeUserId(),
+    paidBy = userId.consumeMemberId(),
     amount = Money(amount),
     date = LocalDate.parse(date.value),
     description = ExpenseDescription.parse(description),

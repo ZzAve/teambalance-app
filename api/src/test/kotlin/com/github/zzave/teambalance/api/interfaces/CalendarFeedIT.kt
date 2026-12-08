@@ -7,6 +7,7 @@ import com.github.zzave.teambalance.api.application.CalendarLinkTokens
 import com.github.zzave.teambalance.api.domain.model.CalendarToken
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.ALPHA_MEMBER
+import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.ALPHA_MEMBER_ID
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.ALPHA_NAME
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.ALPHA_SCHEMA
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.ALPHA_SLUG
@@ -15,6 +16,7 @@ import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.BETA_MEMB
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.BETA_SCHEMA
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.BETA_SLUG
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.LEAVER
+import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.LEAVER_MEMBER_ID
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.MATCH_TYPE
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.TRAINING
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.TRAINING_TYPE
@@ -89,15 +91,15 @@ class CalendarFeedIT : TeamBalanceIT() {
         }
 
         test("the subscriber's own answer rides on the event title") {
-            CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
+            CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING")
             val token = liveLink()
 
             body(fetch(ALPHA_SLUG, token)) shouldContain "SUMMARY:✓ $TRAINING"
         }
 
         test("it is another member's own answer that rides on theirs") {
-            CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
-            CalendarLinkFixture.answer(jdbcTemplate, LEAVER, "ABSENT")
+            CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING")
+            CalendarLinkFixture.answer(jdbcTemplate, LEAVER_MEMBER_ID, "ABSENT")
 
             body(fetch(ALPHA_SLUG, liveLink(LEAVER))) shouldContain "SUMMARY:✗ $TRAINING"
         }
@@ -243,9 +245,9 @@ class CalendarFeedIT : TeamBalanceIT() {
         // MAYBE, one left unanswered — so a filter shows up as which titles are present.
         context("a link's options shape what its feed serves") {
             fun answeredThreeWays() {
-                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
+                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING")
                 CalendarLinkFixture.extraEvent(jdbcTemplate, FAR_FUTURE, title = "Maybe match", id = MAYBE_EVENT)
-                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "MAYBE", eventId = MAYBE_EVENT)
+                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "MAYBE", eventId = MAYBE_EVENT)
                 CalendarLinkFixture.extraEvent(jdbcTemplate, FAR_FUTURE, title = "Unanswered social")
             }
 
@@ -282,7 +284,7 @@ class CalendarFeedIT : TeamBalanceIT() {
                 CalendarLinkFixture.extraEvent(
                     jdbcTemplate, Instant.now().plus(Duration.ofDays(21)), title = "Away match", id = MAYBE_EVENT,
                 )
-                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING", eventId = MAYBE_EVENT)
+                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING", eventId = MAYBE_EVENT)
                 CalendarLinkFixture.extraEvent(jdbcTemplate, Instant.now().plus(Duration.ofHours(6)), title = "Soon training")
                 val partner = liveLink(attendanceStates = listOf("ATTENDING"), showAttendancePrefix = false)
 
@@ -395,8 +397,8 @@ class CalendarFeedIT : TeamBalanceIT() {
                 CalendarLinkFixture.extraEvent(
                     jdbcTemplate, FAR_FUTURE, title = "Away match", id = MAYBE_EVENT, typeId = MATCH_TYPE,
                 )
-                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING", eventId = MAYBE_EVENT)
-                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
+                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING", eventId = MAYBE_EVENT)
+                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING")
 
                 val ics = body(
                     fetch(
@@ -457,7 +459,7 @@ class CalendarFeedIT : TeamBalanceIT() {
                 val token = liveLink()
                 val before = fetch(ALPHA_SLUG, token).andReturn().response.getHeader(HttpHeaders.ETAG)
 
-                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER, "ATTENDING")
+                CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "ATTENDING")
 
                 fetch(ALPHA_SLUG, token, ifNoneMatch = before)
                     .andExpect(status().isOk)
@@ -547,15 +549,29 @@ class CalendarFeedIT : TeamBalanceIT() {
         )
         val oldTraining = UUID.randomUUID().toString()
         CalendarLinkFixture.extraEvent(
-            jdbcTemplate, FAR_FUTURE, title = "Old training", id = oldTraining, schema = MIGRATED_SCHEMA,
+            jdbcTemplate, FAR_FUTURE, title = "Old training", id = oldTraining, schema = MIGRATED_SCHEMA, createdByColumn = "created_by",
         )
-        CalendarLinkFixture.answer(jdbcTemplate, MIGRATED_MEMBER, "MAYBE", eventId = oldTraining, schema = MIGRATED_SCHEMA)
-        CalendarLinkFixture.extraEvent(jdbcTemplate, FAR_FUTURE, title = "Old social", schema = MIGRATED_SCHEMA)
+        // The schema is old: the answer is keyed by the Account (user_id); the migration adds the Member id next to it.
+        jdbcTemplate.update(
+            """
+            INSERT INTO $MIGRATED_SCHEMA.attendances (event_id, user_id, state, changed_by)
+            SELECT e.id, ?::uuid, 'MAYBE', ?::uuid FROM $MIGRATED_SCHEMA.events e WHERE e.uuid = ?::uuid
+            """,
+            MIGRATED_MEMBER, MIGRATED_MEMBER, oldTraining,
+        )
+        CalendarLinkFixture.extraEvent(
+            jdbcTemplate, FAR_FUTURE, title = "Old social", schema = MIGRATED_SCHEMA, createdByColumn = "created_by",
+        )
 
-        tenantSchemaAdapter.provisionTenantSchema(MIGRATED_SCHEMA)
+        // The Team and the Member exist before the migration, which is what lets it find the Member of that answer.
         CalendarLinkFixture.team(jdbcTemplate, MIGRATED_TEAM, "Calendar Migrated", MIGRATED_SLUG, MIGRATED_SCHEMA)
         CalendarLinkFixture.user(jdbcTemplate, MIGRATED_MEMBER, "cal-migrated-member@test.com", "Migrated Member")
-        CalendarLinkFixture.member(jdbcTemplate, MIGRATED_TEAM, MIGRATED_MEMBER)
+        // Not tb_add_member: it writes a profile in the new shape, and this schema has not been migrated yet.
+        jdbcTemplate.update(
+            "INSERT INTO public.team_members (team_id, user_id, role) VALUES (?::uuid, ?::uuid, 'USER')",
+            MIGRATED_TEAM, MIGRATED_MEMBER,
+        )
+        tenantSchemaAdapter.provisionTenantSchema(MIGRATED_SCHEMA)
         return token
     }
 

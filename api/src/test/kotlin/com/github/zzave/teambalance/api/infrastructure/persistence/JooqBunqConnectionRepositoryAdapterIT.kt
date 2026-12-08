@@ -2,12 +2,12 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.model.BunqAccountId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.BunqConnection
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.SchemaName
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TenantRouting
-import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.BunqConnectionRepository
 import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
@@ -24,7 +24,7 @@ private val ROUTING = TenantRouting(
 )
 private val FIRST_GRANT = EncryptedToken("sealed-first")
 private val SECOND_GRANT = EncryptedToken("sealed-second")
-private val ADMIN = UserId.random()
+private val ADMIN = MemberId.random()
 
 class JooqBunqConnectionRepositoryAdapterIT : TeamBalanceIT() {
 

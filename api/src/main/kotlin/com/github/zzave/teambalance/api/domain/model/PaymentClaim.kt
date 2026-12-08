@@ -9,7 +9,7 @@ object PaymentClaim {
      * is stored alone. When the name was asked for (`useName = true`, or the IBAN was switched off) it is a 400.
      * An alias with neither part is a 400.
      */
-    fun aliasOf(owner: UserId, payment: Payment, useName: Boolean?, useIban: Boolean?): PaymentAlias {
+    fun aliasOf(owner: MemberId, payment: Payment, useName: Boolean?, useIban: Boolean?): PaymentAlias {
         val wantName = useName != false
         val wantIban = useIban != false
         val name = if (wantName) PaymentAliasName.parseOrNull(payment.name.value) else null

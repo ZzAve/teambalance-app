@@ -43,15 +43,14 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
             val eventId = insertEvent(callerId)
 
             val result = mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$outsiderId")
+                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(outsiderId)}")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"state":"ATTENDING"}""")
                     .with(loginAs(callerId, tenant = "public")),
             ).andExpect(MockMvcResultMatchers.request().asyncStarted()).andReturn()
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
-                .andExpect(MockMvcResultMatchers.status().isForbidden)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("NO_TEAM_MEMBERSHIP"))
+                .andExpect(MockMvcResultMatchers.status().isNotFound)
 
             attendanceRowCount(eventId, outsiderId) shouldBe 0
         }
@@ -67,7 +66,7 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
             val eventId = insertEvent(callerId)
 
             val result = mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$teammateId")
+                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(teammateId)}")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"state":"ATTENDING"}""")
                     .with(loginAs(callerId, tenant = "public")),
@@ -104,7 +103,7 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
         val eventId = UUID.randomUUID()
         jdbcTemplate.execute(
             """
-            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
             VALUES ('$eventId'::uuid,
                 (SELECT id FROM public.event_types WHERE name = 'Training'),
                 'Authz Test', '2050-07-01 20:00:00+00', '2050-07-01 22:00:00+00',
@@ -117,7 +116,9 @@ class AttendanceAuthorizationIT : TeamBalanceIT() {
     private fun attendanceRowCount(eventId: UUID, userId: String): Int =
         jdbcTemplate.queryForObject(
             "SELECT count(*) FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
-                "WHERE e.uuid = '$eventId'::uuid AND a.user_id = '$userId'::uuid",
+                "WHERE e.uuid = '$eventId'::uuid AND a.member_id = '${mid(userId)}'::uuid",
             Long::class.java,
         )!!.toInt()
+
+    private fun mid(userId: String) = jdbcTemplate.memberIdOf(userId)
 }

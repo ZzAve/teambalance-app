@@ -497,9 +497,9 @@ class RosterRequirementPersistenceIT : TeamBalanceIT() {
     // maintained, so reading it would assert on a stale copy rather than on what the API did.
     private fun positionOf(userId: String): UUID? =
         jdbcTemplate.queryForObject(
-            "SELECT position_id FROM public.member_profiles WHERE user_id = ?::uuid",
+            "SELECT position_id FROM public.member_profiles WHERE member_id = ?::uuid",
             UUID::class.java,
-            userId,
+            jdbcTemplate.memberIdOf(userId),
         )
 
     private fun seedTeamAndAdmin() {

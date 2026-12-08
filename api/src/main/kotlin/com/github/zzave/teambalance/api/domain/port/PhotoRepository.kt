@@ -1,5 +1,6 @@
 package com.github.zzave.teambalance.api.domain.port
 
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Photo
 import com.github.zzave.teambalance.api.domain.model.UserId
 
@@ -14,7 +15,7 @@ interface PhotoRepository {
     fun savePersonal(userId: UserId, photo: Photo)
     fun deletePersonal(userId: UserId)
 
-    fun findTeam(userId: UserId): Photo?
-    fun saveTeam(userId: UserId, photo: Photo)
-    fun deleteTeam(userId: UserId)
+    fun findTeam(memberId: MemberId): Photo?
+    fun saveTeam(memberId: MemberId, photo: Photo)
+    fun deleteTeam(memberId: MemberId)
 }

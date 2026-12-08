@@ -2,6 +2,7 @@ package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.PaymentAliasNotFoundException
 import com.github.zzave.teambalance.api.domain.model.Iban
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PaymentAlias
 import com.github.zzave.teambalance.api.domain.model.PaymentAliasId
 import com.github.zzave.teambalance.api.domain.model.PaymentAliasName
@@ -19,12 +20,12 @@ class PaymentAliasService(
     private val paymentAliasRepository: PaymentAliasRepository,
     private val authorizationService: AuthorizationService,
 ) {
-    fun list(callerId: UserId, teamId: TeamId, ownerId: UserId): List<PaymentAlias> {
+    fun list(callerId: UserId, teamId: TeamId, ownerId: MemberId): List<PaymentAlias> {
         requireMayManage(callerId, teamId, ownerId)
-        return paymentAliasRepository.findByUser(ownerId)
+        return paymentAliasRepository.findByMember(ownerId)
     }
 
-    fun create(callerId: UserId, teamId: TeamId, ownerId: UserId, name: String?, iban: String?): PaymentAlias {
+    fun create(callerId: UserId, teamId: TeamId, ownerId: MemberId, name: String?, iban: String?): PaymentAlias {
         requireMayManage(callerId, teamId, ownerId)
         return aliasOf(PaymentAliasId.random(), ownerId, name, iban).also(paymentAliasRepository::insert)
     }
@@ -41,14 +42,14 @@ class PaymentAliasService(
     fun update(
         callerId: UserId,
         teamId: TeamId,
-        ownerId: UserId,
+        ownerId: MemberId,
         id: PaymentAliasId,
         name: String?,
         iban: String?,
         clearIban: Boolean,
     ): PaymentAlias {
         requireMayManage(callerId, teamId, ownerId)
-        val stored = paymentAliasRepository.findByUser(ownerId).firstOrNull { it.id == id } ?: throw PaymentAliasNotFoundException(id)
+        val stored = paymentAliasRepository.findByMember(ownerId).firstOrNull { it.id == id } ?: throw PaymentAliasNotFoundException(id)
         require(!clearIban || iban.isNullOrBlank()) { "Send either a new IBAN or clearIban, not both" }
         val newIban = when {
             clearIban -> null
@@ -65,22 +66,23 @@ class PaymentAliasService(
         return alias
     }
 
-    fun delete(callerId: UserId, teamId: TeamId, ownerId: UserId, id: PaymentAliasId) {
+    fun delete(callerId: UserId, teamId: TeamId, ownerId: MemberId, id: PaymentAliasId) {
         requireMayManage(callerId, teamId, ownerId)
         if (!paymentAliasRepository.delete(ownerId, id)) throw PaymentAliasNotFoundException(id)
     }
 
-    private fun aliasOf(id: PaymentAliasId, ownerId: UserId, name: String?, iban: String?) = PaymentAlias(
+    private fun aliasOf(id: PaymentAliasId, ownerId: MemberId, name: String?, iban: String?) = PaymentAlias(
         id = id,
-        userId = ownerId,
+        memberId = ownerId,
         name = name?.takeIf(String::isNotBlank)?.let(PaymentAliasName::parse),
         iban = iban?.takeIf(String::isNotBlank)?.let(Iban::parse),
     )
 
     // Owner: themselves. Anyone else: an Admin. Either way the owner must have a team_members row (404 otherwise),
     // which a Platform Admin acting as the team does not: their Virtual Member must not hold aliases.
-    fun requireMayManage(callerId: UserId, teamId: TeamId, ownerId: UserId) {
-        if (callerId == ownerId) {
+    fun requireMayManage(callerId: UserId, teamId: TeamId, ownerId: MemberId) {
+        // Self is the caller's Member id in this Team, never the Account id: the two are different values.
+        if (authorizationService.memberIdOf(callerId, teamId) == ownerId) {
             authorizationService.requireMember(callerId, teamId)
         } else {
             authorizationService.requireAdmin(callerId, teamId)

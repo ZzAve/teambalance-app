@@ -106,7 +106,7 @@ class EventService(
                 location = potential.location,
                 references = potential.references,
                 recurringGroup = potential.recurringGroup,
-                createdBy = callerId,
+                createdBy = authorizationService.actorId(callerId, teamId),
                 createdAt = clock.instant(),
                 rosterOverride = potential.rosterOverride,
             ),
@@ -147,6 +147,7 @@ class EventService(
 
         val recurringGroup = UUID.randomUUID()
 
+        val createdBy = authorizationService.actorId(callerId, teamId)
         val events = eventRepository.saveAll(
             dates.map { date ->
                 val startTime = OccurrenceSchedule.startInstant(date, timeOfDay, clock.zone)
@@ -160,7 +161,7 @@ class EventService(
                     location = location,
                     references = references,
                     recurringGroup = recurringGroup,
-                    createdBy = callerId,
+                    createdBy = createdBy,
                     createdAt = clock.instant(),
                 )
             },

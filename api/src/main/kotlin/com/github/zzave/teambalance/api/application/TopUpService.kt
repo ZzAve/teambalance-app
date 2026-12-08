@@ -29,8 +29,9 @@ class TopUpService(
         val link = settingsRepository.get().topUpLink ?: throw TopUpUnavailableException()
         connectionRepository.find()?.accountId ?: throw TopUpUnavailableException()
         val team = checkNotNull(teamRepository.findById(teamId)) { "Team $teamId has no row" }
-        val member = checkNotNull(teamMemberRepository.findDisplayName(userId)) { "Member $userId has no display name" }
-        val description = TopUpDescription.of(team.name.value, member.value, userId.toString())
+        val memberId = authorizationService.requireOwnMember(userId, teamId)
+        val member = checkNotNull(teamMemberRepository.findDisplayName(teamId, memberId)) { "Member $memberId has no display name" }
+        val description = TopUpDescription.of(team.name.value, member.value, memberId.toString())
         return "${link.value}/${amount.euros}/${percentEncode(description)}"
     }
 

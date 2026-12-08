@@ -2,7 +2,7 @@ import { useMutation, useMutationState, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner'
 import { ApiError, apiErrorOf } from './api-error'
 import { api } from './wirespec-client'
-import { useCurrentUser } from './auth'
+import { useCurrentMemberId } from './auth'
 import type { Substitute } from './generated/model/Substitute'
 import type { SubstituteEntry } from './generated/model/SubstituteEntry'
 import { applyOptimisticSubstitute, removeOptimisticSubstitute } from './substitute-cache'
@@ -151,7 +151,7 @@ export function usePendingSubstituteEvents(): string[] {
 /** Adds a Substitute to an event, or changes their state there (ADR-0033). */
 export function useSetSubstituteAttendance() {
   const queryClient = useQueryClient()
-  const actorId = useCurrentUser()?.id ?? null
+  const actorId = useCurrentMemberId()
   return useMutation({
     mutationKey: SUBSTITUTE_ATTENDANCE,
     mutationFn: async ({ eventId, substituteId, state }: SetSubstituteAttendanceVars) => {

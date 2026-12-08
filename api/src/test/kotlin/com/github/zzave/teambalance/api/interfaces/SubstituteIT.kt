@@ -3,7 +3,7 @@ package com.github.zzave.teambalance.api.interfaces
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.exception.SubstituteNameTakenException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.SubstituteRepository
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantContext
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
@@ -78,7 +78,7 @@ class SubstituteIT : TeamBalanceIT() {
                 .andExpect(jsonPath("$.substitutes[0].name").value("Sam"))
                 .andExpect(jsonPath("$.substitutes[0].position.label").value(SETTER))
                 .andExpect(jsonPath("$.substitutes[0].state").value("ATTENDING"))
-                .andExpect(jsonPath("$.substitutes[0].changedBy").value(MEMBER_USER_ID))
+                .andExpect(jsonPath("$.substitutes[0].changedBy").value(jdbcTemplate.memberIdOf(MEMBER_USER_ID)))
         }
 
         test("any member reads the team's substitutes, with their position") {
@@ -249,7 +249,7 @@ class SubstituteIT : TeamBalanceIT() {
         // caller hears the same 409 the service gives.
         test("a name taken between the service's check and the write is refused as taken") {
             seedTeam()
-            val createdBy = UserId(UUID.fromString(MEMBER_USER_ID))
+            val createdBy = MemberId(UUID.fromString(MEMBER_USER_ID))
             val other = inPublicTenant {
                 substituteRepository.create(DisplayName("Raced Name"), null, createdBy)
                 substituteRepository.create(DisplayName("Raced Other"), null, createdBy)

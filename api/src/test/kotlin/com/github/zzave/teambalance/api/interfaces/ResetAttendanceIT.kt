@@ -104,7 +104,7 @@ class ResetAttendanceIT : TeamBalanceIT() {
         val eventId = UUID.randomUUID()
         jdbcTemplate.execute(
             """
-            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
             VALUES ('$eventId'::uuid,
                 (SELECT id FROM public.event_types WHERE name = 'Training'),
                 'Reset Test', '$FUTURE', '$FUTURE', '$createdBy'::uuid, now(), now())
@@ -116,10 +116,10 @@ class ResetAttendanceIT : TeamBalanceIT() {
     private fun insertAttendance(eventId: UUID, userId: String, state: String) {
         jdbcTemplate.execute(
             """
-            INSERT INTO public.attendances (uuid, event_id, user_id, state, updated_at, changed_by)
+            INSERT INTO public.attendances (uuid, event_id, member_id, state, updated_at, changed_by_member_id)
             VALUES (gen_random_uuid(),
                 (SELECT id FROM public.events WHERE uuid = '$eventId'::uuid),
-                '$userId'::uuid, '$state', now(), '$userId'::uuid)
+                '${mid(userId)}'::uuid, '$state', now(), '${mid(userId)}'::uuid)
             """,
         )
     }
@@ -134,4 +134,6 @@ class ResetAttendanceIT : TeamBalanceIT() {
     private companion object {
         const val FUTURE = "2050-07-01 20:00:00+00"
     }
+
+    private fun mid(userId: String) = jdbcTemplate.memberIdOf(userId)
 }

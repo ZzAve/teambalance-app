@@ -37,7 +37,7 @@ class PhotoController(
     fun teamPhoto(@PathVariable userId: String): ResponseEntity<ByteArray> {
         val caller = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
-        return photoService.teamPhoto(caller, teamId, userId.consumeUserId()).toResponse()
+        return photoService.teamPhoto(caller, teamId, userId.consumeMemberId()).toResponse()
     }
 
     @PutMapping("/api/members/me/photo")
@@ -60,7 +60,7 @@ class PhotoController(
     fun removeTeamPhoto(@PathVariable userId: String): ResponseEntity<Void> {
         val caller = currentUserGateway.requireCurrentUserId()
         val teamId = currentTeamGateway.requireCurrentTeamId()
-        photoService.removeTeamPhoto(caller, teamId, userId.consumeUserId())
+        photoService.removeTeamPhoto(caller, teamId, userId.consumeMemberId())
         return ResponseEntity.noContent().build()
     }
 

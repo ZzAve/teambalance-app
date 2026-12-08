@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.domain.port
 
 import com.github.zzave.teambalance.api.domain.model.DisplayName
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.ShirtNumber
@@ -16,11 +17,17 @@ import java.util.UUID
 @Suppress("TooManyFunctions")
 interface TeamMemberRepository {
     fun findByTeamId(teamId: TeamId): List<TeamMember>
-    fun findDisplayName(userId: UserId): DisplayName?
-    fun findMembersByUserIds(teamId: TeamId, userIds: Set<UserId>): Map<UserId, TeamMember>
+    fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName?
+    fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember>
 
-    /** The user's role on the team, or null if they have no active membership there. */
+    /** The Account's role on the team, or null if it has no active membership there. Keyed by Account, never by Member. */
     fun findRole(teamId: TeamId, userId: UserId): Role?
+
+    /** The role of an active Member of the team, or null when [memberId] is no active Member of [teamId]. */
+    fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role?
+
+    /** The active Member the Account is in this team, or null when it has none (never joined, or removed). Resolved per request. */
+    fun findMemberId(teamId: TeamId, userId: UserId): MemberId?
 
     /**
      * Team id and schema for this team and this user, from ONE row. Null covers both "no such team"
@@ -39,16 +46,16 @@ interface TeamMemberRepository {
      */
     fun addMember(teamId: TeamId, userId: UserId, role: Role = Role.USER)
 
-    fun updateRole(teamId: TeamId, userId: UserId, role: Role)
+    fun updateRole(teamId: TeamId, memberId: MemberId, role: Role)
 
     /**
      * Soft-removes a member from the team by setting active=false. Throws LastAdminException, checked
      * in the same transaction as the write, when the member is the team's only active admin.
      */
-    fun deactivate(teamId: TeamId, userId: UserId)
+    fun deactivate(teamId: TeamId, memberId: MemberId)
 
     /** Assigns [positionId] to an active member, or clears the assignment when null. */
-    fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?)
+    fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?)
 
     /**
      * Applies a validated member edit — display name, [role], [positionId], [shirtNumber], and (when
@@ -59,7 +66,7 @@ interface TeamMemberRepository {
      */
     fun applyMemberEdit(
         teamId: TeamId,
-        userId: UserId,
+        memberId: MemberId,
         displayName: DisplayName,
         role: Role?,
         positionId: PositionId?,
@@ -67,7 +74,7 @@ interface TeamMemberRepository {
         markOnboardedAt: Instant? = null,
     )
 
-    fun markOnboarded(teamId: TeamId, userId: UserId, at: Instant)
+    fun markOnboarded(teamId: TeamId, memberId: MemberId, at: Instant)
 
     /** Number of active ADMIN members on the team. */
     fun countAdmins(teamId: TeamId): Int

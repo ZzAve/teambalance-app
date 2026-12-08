@@ -54,7 +54,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute("""
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Test Match', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -62,7 +62,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
             """)
 
             val mvcResult = mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$JAN_USER_ID")
+                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(JAN_USER_ID)}")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"state":"ATTENDING"}""")
                     .with(loginAs(JAN_USER_ID, tenant = "public")),
@@ -76,7 +76,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.role").value("Setter"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.displayName").value("Jan de Vries"))
 
-            queryChangedBy(eventId, JAN_USER_ID) shouldBe UUID.fromString(JAN_USER_ID)
+            queryChangedBy(eventId, JAN_USER_ID) shouldBe UUID.fromString(mid(JAN_USER_ID))
         }
 
         test("PUT /api/events/{id}/attendances/{userId} reports an unpositioned member as Unassigned") {
@@ -100,7 +100,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute("""
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Unassigned Responder', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -108,7 +108,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
             """)
 
             val mvcResult = mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$noPositionUserId")
+                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(noPositionUserId)}")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"state":"ATTENDING"}""")
                     .with(loginAs(noPositionUserId, tenant = "public")),
@@ -140,7 +140,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             // The enum is refused while the body is read, before the handler suspends, so there is no async dispatch.
             mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/events/${UUID.randomUUID()}/attendances/$JAN_USER_ID")
+                MockMvcRequestBuilders.put("/api/events/${UUID.randomUUID()}/attendances/${mid(JAN_USER_ID)}")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"state":"BOGUS"}""")
                     .with(loginAs(JAN_USER_ID, tenant = "public")),
@@ -169,7 +169,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute("""
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Toggle Twice', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -181,14 +181,14 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             val rows = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
-                    "WHERE e.uuid = '$eventId'::uuid AND a.user_id = '$JAN_USER_ID'::uuid",
+                    "WHERE e.uuid = '$eventId'::uuid AND a.member_id = '${mid(JAN_USER_ID)}'::uuid",
                 Int::class.java,
             )
             rows shouldBe 1
 
             val state = jdbcTemplate.queryForObject(
                 "SELECT a.state FROM public.attendances a JOIN public.events e ON e.id = a.event_id " +
-                    "WHERE e.uuid = '$eventId'::uuid AND a.user_id = '$JAN_USER_ID'::uuid",
+                    "WHERE e.uuid = '$eventId'::uuid AND a.member_id = '${mid(JAN_USER_ID)}'::uuid",
                 String::class.java,
             )
             state shouldBe "MAYBE"
@@ -218,7 +218,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute("""
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Cross Edit Match', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -226,7 +226,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
             """)
 
             val mvcResult = mockMvc.perform(
-                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$ownerId")
+                MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(ownerId)}")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"state":"ATTENDING"}""")
                     .with(loginAs(editorId, tenant = "public")),
@@ -236,9 +236,9 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.userId").value(ownerId))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.userId").value(mid(ownerId)))
 
-            queryChangedBy(eventId, ownerId) shouldBe UUID.fromString(editorId)
+            queryChangedBy(eventId, ownerId) shouldBe UUID.fromString(mid(editorId))
         }
 
         test("GET /api/events/{id} returns changedBy as the acting user, not the target") {
@@ -268,7 +268,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute("""
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Attribution Match', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -287,16 +287,18 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(getResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$ownerId')].changedBy").value(editorId))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$ownerId')].updatedAt").isNotEmpty)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$selfId')].changedBy").value(selfId))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$editorId')].changedBy").value(contains(nullValue())))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(ownerId)}')].changedBy").value(mid(editorId)))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(ownerId)}')].updatedAt").isNotEmpty)
+                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(selfId)}')].changedBy").value(mid(selfId)))
+                .andExpect(
+                    MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(editorId)}')].changedBy").value(contains(nullValue())),
+                )
         }
     }
 
     private fun putAttendanceAs(eventId: UUID, targetUserId: String, actingUserId: String, state: String) {
         val started = mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$targetUserId")
+            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(targetUserId)}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"state":"$state"}""")
                 .with(loginAs(actingUserId, tenant = "public")),
@@ -309,7 +311,7 @@ class AttendanceControllerTest : TeamBalanceIT() {
 
     private fun putAttendance(eventId: UUID, state: String) {
         val started = mockMvc.perform(
-            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/$JAN_USER_ID")
+            MockMvcRequestBuilders.put("/api/events/$eventId/attendances/${mid(JAN_USER_ID)}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"state":"$state"}""")
                 .with(loginAs(JAN_USER_ID, tenant = "public")),
@@ -323,12 +325,14 @@ class AttendanceControllerTest : TeamBalanceIT() {
     private fun queryChangedBy(eventId: UUID, userId: String): UUID? =
         jdbcTemplate.queryForObject(
             """
-            SELECT changed_by FROM public.attendances
+            SELECT changed_by_member_id FROM public.attendances
             WHERE event_id = (SELECT id FROM public.events WHERE uuid = ?::uuid)
-            AND user_id = ?::uuid
+            AND member_id = ?::uuid
             """.trimIndent(),
             UUID::class.java,
             eventId.toString(),
-            userId,
+            mid(userId),
         )
+
+    private fun mid(userId: String) = jdbcTemplate.memberIdOf(userId)
 }

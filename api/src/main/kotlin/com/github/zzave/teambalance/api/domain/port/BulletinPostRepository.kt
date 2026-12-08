@@ -3,7 +3,7 @@ package com.github.zzave.teambalance.api.domain.port
 import com.github.zzave.teambalance.api.domain.model.BulletinPost
 import com.github.zzave.teambalance.api.domain.model.BulletinPostId
 import com.github.zzave.teambalance.api.domain.model.NewPostContent
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import java.time.Instant
 
 /** The current tenant's Bulletin Board (ADR-0050). No method takes a team id: the routed schema is the team. */
@@ -14,10 +14,10 @@ interface BulletinPostRepository {
      */
     fun list(includeHidden: Boolean, now: Instant): List<BulletinPost>
 
-    fun create(post: NewPostContent, authorId: UserId, postedAt: Instant): BulletinPost
+    fun create(post: NewPostContent, authorId: MemberId, postedAt: Instant): BulletinPost
 
     /** Replaces the content and records the edit, together. Null when the Post is gone or deleted. */
-    fun update(id: BulletinPostId, content: NewPostContent, editorId: UserId, editedAt: Instant): BulletinPost?
+    fun update(id: BulletinPostId, content: NewPostContent, editorId: MemberId, editedAt: Instant): BulletinPost?
 
     /** Marks the Post deleted at [at]. False when it is gone or already deleted. */
     fun delete(id: BulletinPostId, at: Instant): Boolean

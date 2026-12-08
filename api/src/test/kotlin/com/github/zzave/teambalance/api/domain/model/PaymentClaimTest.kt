@@ -6,7 +6,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.LocalDate
 
-private val OWNER = UserId.random()
+private val OWNER = MemberId.random()
 private val IBAN = Iban.parse("NL91ABNA0417164300")
 private val LONG_NAME = "x".repeat(PaymentAliasName.MAX_LENGTH + 1)
 
@@ -18,7 +18,7 @@ class PaymentClaimTest : FunSpec({
     test("by default the alias has the counterparty name and IBAN") {
         val alias = PaymentClaim.aliasOf(OWNER, payment("Tom  Bakker"), null, null)
 
-        alias.userId shouldBe OWNER
+        alias.memberId shouldBe OWNER
         alias.name shouldBe PaymentAliasName.parse("Tom Bakker")
         alias.iban shouldBe IBAN
     }

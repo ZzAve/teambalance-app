@@ -5,7 +5,7 @@ import com.github.zzave.teambalance.api.domain.model.BulletinPostId
 import com.github.zzave.teambalance.api.domain.model.NewPostContent
 import com.github.zzave.teambalance.api.domain.model.PostEdit
 import com.github.zzave.teambalance.api.domain.model.PostMarkdown
-import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.port.BulletinPostRepository
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.BULLETIN_POSTS
 import com.github.zzave.teambalance.api.infrastructure.persistence.jooq.default_schema.Tables.BULLETIN_POST_EDITS
@@ -33,20 +33,20 @@ class JooqBulletinPostRepositoryAdapter(
             .fetch { it.toBulletinPost(edits[it.id].orEmpty()) }
     }
 
-    override fun create(post: NewPostContent, authorId: UserId, postedAt: Instant): BulletinPost =
+    override fun create(post: NewPostContent, authorId: MemberId, postedAt: Instant): BulletinPost =
         dsl.insertInto(BULLETIN_POSTS)
             .set(BULLETIN_POSTS.ID, UUID.randomUUID())
             .set(BULLETIN_POSTS.MARKDOWN, post.markdown.value)
             .set(BULLETIN_POSTS.PINNED, post.pinned)
             .set(BULLETIN_POSTS.SHOW_UNTIL, post.showUntil?.atOffset(ZoneOffset.UTC))
-            .set(BULLETIN_POSTS.AUTHOR_ID, authorId.value)
+            .set(BULLETIN_POSTS.AUTHOR_MEMBER_ID, authorId.value)
             .set(BULLETIN_POSTS.POSTED_AT, postedAt.atOffset(ZoneOffset.UTC))
             .returning()
             .fetchSingle()
             .toBulletinPost(edits = emptyList())
 
     @Transactional
-    override fun update(id: BulletinPostId, content: NewPostContent, editorId: UserId, editedAt: Instant): BulletinPost? {
+    override fun update(id: BulletinPostId, content: NewPostContent, editorId: MemberId, editedAt: Instant): BulletinPost? {
         val updated = dsl.update(BULLETIN_POSTS)
             .set(BULLETIN_POSTS.MARKDOWN, content.markdown.value)
             .set(BULLETIN_POSTS.PINNED, content.pinned)
@@ -56,7 +56,7 @@ class JooqBulletinPostRepositoryAdapter(
             .fetchOne() ?: return null
         dsl.insertInto(BULLETIN_POST_EDITS)
             .set(BULLETIN_POST_EDITS.POST_ID, id.value)
-            .set(BULLETIN_POST_EDITS.EDITOR_ID, editorId.value)
+            .set(BULLETIN_POST_EDITS.EDITOR_MEMBER_ID, editorId.value)
             .set(BULLETIN_POST_EDITS.EDITED_AT, editedAt.atOffset(ZoneOffset.UTC))
             .execute()
         return updated.toBulletinPost(editsByPost(postIds = listOf(id.value))[id.value].orEmpty())
@@ -88,12 +88,12 @@ class JooqBulletinPostRepositoryAdapter(
             .where(postIds?.let { BULLETIN_POST_EDITS.POST_ID.`in`(it) } ?: DSL.noCondition())
             .orderBy(BULLETIN_POST_EDITS.EDITED_AT, BULLETIN_POST_EDITS.ID)
             .fetch()
-            .groupBy({ it.postId }, { PostEdit(UserId(it.editorId), it.editedAt.toInstant()) })
+            .groupBy({ it.postId }, { PostEdit(MemberId(it.editorMemberId), it.editedAt.toInstant()) })
 
     private fun BulletinPostsRecord.toBulletinPost(edits: List<PostEdit>) = BulletinPost(
         id = BulletinPostId(id),
         markdown = PostMarkdown.stored(markdown),
-        authorId = UserId(authorId),
+        authorId = MemberId(authorMemberId),
         postedAt = postedAt.toInstant(),
         edits = edits,
         pinned = pinned,

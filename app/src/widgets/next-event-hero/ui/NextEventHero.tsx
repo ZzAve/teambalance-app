@@ -1,6 +1,6 @@
 import { useEvent, type Event } from '@shared/api/events'
 import { useSetAttendance } from '@shared/api/attendances'
-import { useCurrentUser } from '@shared/api/auth'
+import { useCurrentMemberId } from '@shared/api/auth'
 import type { AttendanceState } from '@features/attendance-toggle/ui/AttendanceToggle'
 import type { ReactNode } from 'react'
 import { NextEventHeroView } from './NextEventHeroView'
@@ -27,7 +27,7 @@ export function NextEventHero({
   defaultRosterOpen?: boolean
 }) {
   const { data: detail } = useEvent(event.id)
-  const currentUserId = useCurrentUser()?.id ?? null
+  const currentUserId = useCurrentMemberId()
   const { mutate, isPending } = useSetAttendance()
 
   const myState: AttendanceState =

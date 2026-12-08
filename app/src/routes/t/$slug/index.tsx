@@ -8,7 +8,7 @@ import {
     useSetSubstituteAttendance,
     usePendingSubstituteEvents,
 } from '@shared/api/substitutes'
-import { useCurrentUser } from '@shared/api/auth'
+import { useCurrentMemberId, useCurrentUser } from '@shared/api/auth'
 import { usePositions } from '@shared/api/positions'
 import { useNow } from '@shared/lib/use-now'
 import type { PositionRef } from '@entities/event/lib/lineup'
@@ -57,7 +57,7 @@ function EventListPage() {
     // and so a screen left open overnight stops claiming "Tomorrow" about today.
     const now = useNow()
 
-    const currentUserId = useCurrentUser()?.id ?? null
+    const currentUserId = useCurrentMemberId()
     const {mutate: setAttendance} = useSetAttendance()
     const pendingAttendanceEvents = usePendingAttendanceEvents()
 

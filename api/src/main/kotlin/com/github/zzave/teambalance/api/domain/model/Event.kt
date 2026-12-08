@@ -13,7 +13,7 @@ data class Event(
     val location: EventLocation?,
     val references: List<EventReference> = emptyList(),
     val recurringGroup: UUID?,
-    val createdBy: UserId,
+    val createdBy: MemberId,
     val createdAt: Instant,
     /**
      * When this occurrence was last revised, defaulting to [createdAt] for one never edited.

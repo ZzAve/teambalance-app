@@ -33,7 +33,7 @@ value class PaymentAliasName private constructor(val value: String) {
 
 data class PaymentAlias(
     val id: PaymentAliasId,
-    val userId: UserId,
+    val memberId: MemberId,
     val name: PaymentAliasName?,
     val iban: Iban?,
 ) {

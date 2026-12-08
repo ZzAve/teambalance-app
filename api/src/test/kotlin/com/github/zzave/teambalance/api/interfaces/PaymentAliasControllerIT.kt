@@ -60,7 +60,7 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.ibanMasked").value("DE89 •••• •••• •••• ••30 00"))
                 .andExpect(MockMvcResultMatchers.content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(DE_IBAN))))
 
-            call(MockMvcRequestBuilders.delete("/api/members/$LISA/payment-aliases/$id"), LISA)
+            call(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(LISA)}/payment-aliases/$id"), LISA)
                 .andExpect(MockMvcResultMatchers.status().isNoContent)
             call(get(LISA), LISA).andExpect(MockMvcResultMatchers.jsonPath("$.aliases.length()").value(0))
         }
@@ -112,7 +112,7 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
 
             call(get(LISA), ADMIN).andExpect(MockMvcResultMatchers.jsonPath("$.aliases[0].name").value("Lisa B."))
             call(put(LISA, id, """{"name":"Lisa Bakker"}"""), ADMIN).andExpect(MockMvcResultMatchers.status().isOk)
-            call(MockMvcRequestBuilders.delete("/api/members/$LISA/payment-aliases/$id"), ADMIN)
+            call(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(LISA)}/payment-aliases/$id"), ADMIN)
                 .andExpect(MockMvcResultMatchers.status().isNoContent)
         }
 
@@ -122,7 +122,7 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
             call(get(LISA), TOM).andExpect(MockMvcResultMatchers.status().isForbidden)
             create(TOM, LISA, """{"name":"Mine now"}""").andExpect(MockMvcResultMatchers.status().isForbidden)
             call(put(LISA, id, """{"name":"Hijacked"}"""), TOM).andExpect(MockMvcResultMatchers.status().isForbidden)
-            call(MockMvcRequestBuilders.delete("/api/members/$LISA/payment-aliases/$id"), TOM)
+            call(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(LISA)}/payment-aliases/$id"), TOM)
                 .andExpect(MockMvcResultMatchers.status().isForbidden)
 
             call(get(LISA), LISA)
@@ -138,14 +138,15 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
         }
 
         test("an Admin asking for a user who is not a member gets 404") {
-            call(get("d1000000-0000-0000-0000-0000000000ff"), ADMIN).andExpect(MockMvcResultMatchers.status().isNotFound)
+            call(MockMvcRequestBuilders.get("/api/members/d1000000-0000-0000-0000-0000000000ff/payment-aliases"), ADMIN)
+                .andExpect(MockMvcResultMatchers.status().isNotFound)
         }
 
         test("an alias is reachable only through its owner: another owner's alias id is 404") {
             val id = create(LISA, LISA, """{"name":"Lisa B."}""").idOf()
 
             call(put(ADMIN, id, """{"name":"Other"}"""), ADMIN).andExpect(MockMvcResultMatchers.status().isNotFound)
-            call(MockMvcRequestBuilders.delete("/api/members/$ADMIN/payment-aliases/$id"), ADMIN)
+            call(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(ADMIN)}/payment-aliases/$id"), ADMIN)
                 .andExpect(MockMvcResultMatchers.status().isNotFound)
         }
 
@@ -204,13 +205,14 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
         test("removing a member from the team deletes their aliases") {
             create(LISA, LISA, """{"name":"Lisa B.","iban":"$NL_IBAN"}""")
 
-            call(MockMvcRequestBuilders.delete("/api/members/$LISA"), ADMIN).andExpect(MockMvcResultMatchers.status().isNoContent)
+            call(MockMvcRequestBuilders.delete("/api/members/${jdbcTemplate.memberIdOf(LISA)}"), ADMIN)
+                .andExpect(MockMvcResultMatchers.status().isNoContent)
 
             jdbcTemplate.queryForObject("SELECT count(*) FROM $TEAM_SCHEMA.member_payment_aliases", Long::class.java) shouldBe 0L
         }
 
         test("without a session the endpoints answer 401") {
-            mockMvc.perform(MockMvcRequestBuilders.get("/api/members/$LISA/payment-aliases"))
+            mockMvc.perform(MockMvcRequestBuilders.get("/api/members/${jdbcTemplate.memberIdOf(LISA)}/payment-aliases"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized)
         }
     }
@@ -218,14 +220,16 @@ class PaymentAliasControllerIT : TeamBalanceIT() {
     private fun storedIban(id: String): String? =
         jdbcTemplate.queryForObject("SELECT iban FROM $TEAM_SCHEMA.member_payment_aliases WHERE id = ?::uuid", String::class.java, id)
 
-    private fun get(owner: String) = MockMvcRequestBuilders.get("/api/members/$owner/payment-aliases")
+    private fun get(owner: String) = MockMvcRequestBuilders.get("/api/members/${jdbcTemplate.memberIdOf(owner)}/payment-aliases")
 
     private fun put(owner: String, id: String, json: String) =
-        MockMvcRequestBuilders.put("/api/members/$owner/payment-aliases/$id").contentType(MediaType.APPLICATION_JSON).content(json)
+        MockMvcRequestBuilders.put("/api/members/${jdbcTemplate.memberIdOf(owner)}/payment-aliases/$id")
+            .contentType(MediaType.APPLICATION_JSON).content(json)
 
     private fun create(caller: String, owner: String, json: String) =
         call(
-            MockMvcRequestBuilders.post("/api/members/$owner/payment-aliases").contentType(MediaType.APPLICATION_JSON).content(json),
+            MockMvcRequestBuilders.post("/api/members/${jdbcTemplate.memberIdOf(owner)}/payment-aliases")
+                .contentType(MediaType.APPLICATION_JSON).content(json),
             caller,
         )
 

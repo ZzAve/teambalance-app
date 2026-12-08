@@ -3,6 +3,7 @@ package com.github.zzave.teambalance.api.application
 import com.github.zzave.teambalance.api.domain.exception.BulletinPostNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.NotTeamAdminException
 import com.github.zzave.teambalance.api.domain.model.BulletinPost
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.BulletinPostId
 import com.github.zzave.teambalance.api.domain.model.NewPostContent
 import com.github.zzave.teambalance.api.domain.model.PostEdit
@@ -28,7 +29,7 @@ private class FakeBulletinPostRepository : BulletinPostRepository {
         store.filter { includeHidden || (it.deletedAt == null && it.showUntil?.isAfter(now) != false) }
             .sortedWith(compareByDescending<BulletinPost> { it.pinned }.thenByDescending { it.postedAt })
 
-    override fun create(post: NewPostContent, authorId: UserId, postedAt: Instant): BulletinPost =
+    override fun create(post: NewPostContent, authorId: MemberId, postedAt: Instant): BulletinPost =
         BulletinPost(
             BulletinPostId(UUID.randomUUID()),
             post.markdown,
@@ -38,7 +39,7 @@ private class FakeBulletinPostRepository : BulletinPostRepository {
             showUntil = post.showUntil,
         ).also { store += it }
 
-    override fun update(id: BulletinPostId, content: NewPostContent, editorId: UserId, editedAt: Instant): BulletinPost? {
+    override fun update(id: BulletinPostId, content: NewPostContent, editorId: MemberId, editedAt: Instant): BulletinPost? {
         val index = store.indexOfFirst { it.id == id && it.deletedAt == null }.takeIf { it >= 0 } ?: return null
         return store[index]
             .let {
@@ -95,7 +96,7 @@ class BulletinServiceTest : FunSpec() {
 
             val post = service.listPosts(memberId, teamId).single()
             post.markdown.value shouldBe "### Ball bag\n- Lisa"
-            post.authorId shouldBe adminId
+            post.authorId shouldBe directory.memberIdOf(adminId, teamId)
             post.postedAt shouldBe NOW
         }
 
@@ -140,8 +141,11 @@ class BulletinServiceTest : FunSpec() {
             val edited = service.updatePost(adminId, teamId, post.id, " Third ")
 
             edited.markdown.value shouldBe "Third"
-            edited.authorId shouldBe adminId
-            edited.edits shouldBe listOf(PostEdit(otherAdminId, NOW), PostEdit(adminId, NOW))
+            edited.authorId shouldBe directory.memberIdOf(adminId, teamId)
+            edited.edits shouldBe listOf(
+                PostEdit(directory.memberIdOf(otherAdminId, teamId), NOW),
+                PostEdit(directory.memberIdOf(adminId, teamId), NOW),
+            )
         }
 
         test("a member may not edit, and a missing post is not found") {

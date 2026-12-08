@@ -1,6 +1,7 @@
 -- Guest-login demo team (ADR-0043), applied by DemoTeamSeeder when teambalance.demo.enabled is on,
 -- AFTER Flyway and provisionTenant('team_de_smashers'). Pure INSERTs, idempotent.
--- The ids are the literals in DemoPersona.
+-- The ids are the literals in DemoPersona. A Member has its own id (team_members.id, ADR-0051): the tenant rows
+-- below name it, looked up from (team, Account) so a re-run on a database that already holds the Members keeps working.
 
 INSERT INTO public.teams (id, name, slug, schema_name)
 VALUES ('d0000000-0000-0000-0000-000000000001', 'VC De Smashers', 'de-smashers', 'team_de_smashers')
@@ -41,8 +42,8 @@ VALUES ('d0000000-0000-0000-0001-000000000001', 'lotte@demo.teambalance.nl', 'Lo
        ('d0000000-0000-0000-0001-000000000010', 'fleur@demo.teambalance.nl', 'Fleur Smeets')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.team_members (team_id, user_id, role, onboarded_at)
-SELECT 'd0000000-0000-0000-0000-000000000001', u.id, 'USER', now()
+INSERT INTO public.team_members (id, team_id, user_id, role, onboarded_at)
+SELECT ('d0000000-0000-0000-0004-' || right(u.id::text, 12))::uuid, 'd0000000-0000-0000-0000-000000000001', u.id, 'USER', now()
 FROM public.users u
 WHERE u.id::text LIKE 'd0000000-0000-0000-0001-%'
 ON CONFLICT (team_id, user_id) DO NOTHING;
@@ -56,8 +57,9 @@ VALUES ('d0000000-0000-0000-0002-000000000001', 'Spelverdeler'),
 ON CONFLICT DO NOTHING;
 
 -- The profile holds the name, position and shirt number a member has in this team. Kees (the coach) plays no position.
-INSERT INTO team_de_smashers.member_profiles (user_id, display_name, position_id, shirt_number)
-VALUES ('d0000000-0000-0000-0000-000000000011', 'Sanne Visser', 'd0000000-0000-0000-0002-000000000002', 7),
+INSERT INTO team_de_smashers.member_profiles (member_id, display_name, position_id, shirt_number)
+SELECT tm.id, v.display_name, v.position_id::uuid, v.shirt_number::smallint
+FROM (VALUES ('d0000000-0000-0000-0000-000000000011', 'Sanne Visser', 'd0000000-0000-0000-0002-000000000002', 7),
        ('d0000000-0000-0000-0000-000000000012', 'Kees de Vries', NULL, NULL),
        ('d0000000-0000-0000-0001-000000000001', 'Lotte Hendriks', 'd0000000-0000-0000-0002-000000000001', 1),
        ('d0000000-0000-0000-0001-000000000002', 'Daan Bosman', 'd0000000-0000-0000-0002-000000000001', 9),
@@ -68,20 +70,21 @@ VALUES ('d0000000-0000-0000-0000-000000000011', 'Sanne Visser', 'd0000000-0000-0
        ('d0000000-0000-0000-0001-000000000007', 'Anouk Meijer', 'd0000000-0000-0000-0002-000000000004', 10),
        ('d0000000-0000-0000-0001-000000000008', 'Thijs Vermeulen', 'd0000000-0000-0000-0002-000000000004', 14),
        ('d0000000-0000-0000-0001-000000000009', 'Julia Brouwer', 'd0000000-0000-0000-0002-000000000005', 2),
-       ('d0000000-0000-0000-0001-000000000010', 'Fleur Smeets', 'd0000000-0000-0000-0002-000000000005', 3)
-ON CONFLICT (user_id) DO NOTHING;
+       ('d0000000-0000-0000-0001-000000000010', 'Fleur Smeets', 'd0000000-0000-0000-0002-000000000005', 3)) AS v(user_id, display_name, position_id, shirt_number)
+JOIN public.team_members tm ON tm.user_id = v.user_id::uuid AND tm.team_id = 'd0000000-0000-0000-0000-000000000001'
+ON CONFLICT (member_id) DO NOTHING;
 
-INSERT INTO team_de_smashers.substitutes (id, name, position_id, created_by, shirt_number)
+INSERT INTO team_de_smashers.substitutes (id, name, position_id, created_by_member_id, shirt_number)
 VALUES ('d0000000-0000-0000-0003-000000000001', 'Joris Hoekstra', 'd0000000-0000-0000-0002-000000000002',
-        'd0000000-0000-0000-0000-000000000012', 15)
+        (SELECT tm.id FROM public.team_members tm WHERE tm.team_id = 'd0000000-0000-0000-0000-000000000001' AND tm.user_id = 'd0000000-0000-0000-0000-000000000012'), 15)
 ON CONFLICT DO NOTHING;
 
 -- Two past and four upcoming events at fixed hours of Amsterdam days counted from the seed day, so a reset at any hour
 -- gives the same plan: the training is tomorrow evening, so it is upcoming whatever the hour or weekday of the seed.
 -- A plain re-run moves the times of the events that already exist.
-INSERT INTO team_de_smashers.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by)
+INSERT INTO team_de_smashers.events (uuid, event_type_id, title, description, start_time, end_time, location, created_by_member_id)
 SELECT e.uuid::uuid, et.id, e.title, e.description, e.start_time, e.start_time + e.duration, e.location,
-       'd0000000-0000-0000-0000-000000000012'::uuid
+       (SELECT tm.id FROM public.team_members tm WHERE tm.team_id = 'd0000000-0000-0000-0000-000000000001' AND tm.user_id = 'd0000000-0000-0000-0000-000000000012')
 FROM (SELECT v.uuid, v.type_name, v.title, v.description,
        (date_trunc('day', now() AT TIME ZONE 'Europe/Amsterdam') + v.at) AT TIME ZONE 'Europe/Amsterdam' AS start_time,
        v.duration, v.location
@@ -103,18 +106,20 @@ JOIN team_de_smashers.event_types et ON et.name = e.type_name
 ON CONFLICT (uuid) DO UPDATE SET start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time;
 
 -- Past events: everyone has answered, a stable mix of states. NOT_RESPONDED is the absence of a row.
-INSERT INTO team_de_smashers.attendances (event_id, user_id, state, changed_by)
-SELECT e.id, p.user_id,
-       CASE abs(hashtext(p.user_id::text || e.uuid::text)) % 6 WHEN 0 THEN 'ABSENT' WHEN 1 THEN 'MAYBE' ELSE 'ATTENDING' END,
-       p.user_id
+-- The state mix hashes the Account id, as before Members had their own id, so the demo plan stays the same.
+INSERT INTO team_de_smashers.attendances (event_id, member_id, state, changed_by_member_id)
+SELECT e.id, p.member_id,
+       CASE abs(hashtext(tm.user_id::text || e.uuid::text)) % 6 WHEN 0 THEN 'ABSENT' WHEN 1 THEN 'MAYBE' ELSE 'ATTENDING' END,
+       p.member_id
 FROM team_de_smashers.events e
 CROSS JOIN team_de_smashers.member_profiles p
+JOIN public.team_members tm ON tm.id = p.member_id
 WHERE e.uuid IN ('d0000000-0000-0000-0000-000000000032', 'd0000000-0000-0000-0000-000000000033')
-ON CONFLICT (event_id, user_id) DO NOTHING;
+ON CONFLICT (event_id, member_id) DO NOTHING;
 
 -- The next event (the training) is half-answered, and not by Sanne, who is the one who answers it in the demo.
-INSERT INTO team_de_smashers.attendances (event_id, user_id, state, changed_by)
-SELECT e.id, a.user_id::uuid, a.state, a.user_id::uuid
+INSERT INTO team_de_smashers.attendances (event_id, member_id, state, changed_by_member_id)
+SELECT e.id, tm.id, a.state, tm.id
 FROM team_de_smashers.events e
 CROSS JOIN (VALUES
     ('d0000000-0000-0000-0001-000000000001', 'ATTENDING'),
@@ -124,11 +129,12 @@ CROSS JOIN (VALUES
     ('d0000000-0000-0000-0001-000000000006', 'ABSENT'),
     ('d0000000-0000-0000-0001-000000000009', 'ATTENDING')
 ) AS a(user_id, state)
+JOIN public.team_members tm ON tm.user_id = a.user_id::uuid AND tm.team_id = 'd0000000-0000-0000-0000-000000000001'
 WHERE e.uuid = 'd0000000-0000-0000-0000-000000000031'
-ON CONFLICT (event_id, user_id) DO NOTHING;
+ON CONFLICT (event_id, member_id) DO NOTHING;
 
-INSERT INTO team_de_smashers.substitute_attendances (event_id, substitute_id, state, changed_by)
-SELECT e.id, 'd0000000-0000-0000-0003-000000000001', 'ATTENDING', 'd0000000-0000-0000-0000-000000000012'
+INSERT INTO team_de_smashers.substitute_attendances (event_id, substitute_id, state, changed_by_member_id)
+SELECT e.id, 'd0000000-0000-0000-0003-000000000001', 'ATTENDING', (SELECT tm.id FROM public.team_members tm WHERE tm.team_id = 'd0000000-0000-0000-0000-000000000001' AND tm.user_id = 'd0000000-0000-0000-0000-000000000012')
 FROM team_de_smashers.events e
 WHERE e.uuid = 'd0000000-0000-0000-0000-000000000034'
 ON CONFLICT (event_id, substitute_id) DO NOTHING;

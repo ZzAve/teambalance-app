@@ -79,7 +79,7 @@ class EventControllerTest : TeamBalanceIT() {
 
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Test Match', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -98,9 +98,9 @@ class EventControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$JAN_USER_ID')].role").value("Setter"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(JAN_USER_ID)}')].role").value("Setter"))
                 .andExpect(
-                    MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$JAN_USER_ID')].displayName")
+                    MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(JAN_USER_ID)}')].displayName")
                         .value("Jan de Vries"),
                 )
         }
@@ -130,7 +130,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'List Breakdown Test', '2050-07-01 20:00:00+00', '2050-07-01 22:00:00+00',
@@ -187,7 +187,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Attribution Test', '2050-07-01 20:00:00+00', '2050-07-01 22:00:00+00',
@@ -206,15 +206,15 @@ class EventControllerTest : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(
                     MockMvcResultMatchers
-                        .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='$JAN_USER_ID')].changedBy")
-                        .value(LISA_USER_ID)
+                        .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='${mid(JAN_USER_ID)}')].changedBy")
+                        .value(mid(LISA_USER_ID))
                 )
                 // Raw, not filtered: a self-set row reports its own member, and the "only when it
                 // wasn't you" rule stays with the client that renders it.
                 .andExpect(
                     MockMvcResultMatchers
-                        .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='$LISA_USER_ID')].changedBy")
-                        .value(LISA_USER_ID)
+                        .jsonPath("$.events[?(@.id=='$eventId')].attendances[?(@.userId=='${mid(LISA_USER_ID)}')].changedBy")
+                        .value(mid(LISA_USER_ID))
                 )
         }
 
@@ -263,7 +263,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = java.util.UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Role Breakdown Test', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -332,7 +332,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Shared Role Test', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -384,7 +384,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'No Responses Test', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -692,7 +692,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Original Title', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -751,7 +751,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'To Be Deleted', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -802,7 +802,7 @@ class EventControllerTest : TeamBalanceIT() {
             val eventId = UUID.randomUUID()
             jdbcTemplate.execute(
                 """
-                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                 VALUES ('$eventId'::uuid,
                     (SELECT id FROM public.event_types WHERE name = 'Training'),
                     'Unassigned Bucket Test', '2026-07-01 20:00:00+00', '2026-07-01 22:00:00+00',
@@ -820,7 +820,9 @@ class EventControllerTest : TeamBalanceIT() {
 
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(mvcResult))
                 .andExpect(MockMvcResultMatchers.status().isOk)
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$noPositionUserId')].role").value("Unassigned"))
+                .andExpect(
+                    MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(noPositionUserId)}')].role").value("Unassigned"),
+                )
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[0].role").value("Unassigned"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.roleBreakdown[0].attending").value(1))
         }
@@ -975,7 +977,7 @@ class EventControllerTest : TeamBalanceIT() {
                 val eventId = UUID.randomUUID()
                 jdbcTemplate.execute(
                     """
-                    INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+                    INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
                     VALUES ('$eventId'::uuid,
                         (SELECT id FROM public.event_types WHERE name = 'Training'),
                         'N+1 Guard $i', '2050-07-0${i + 1} 20:00:00+00', '2050-07-0${i + 1} 22:00:00+00',
@@ -1000,9 +1002,9 @@ class EventControllerTest : TeamBalanceIT() {
 
             val guarded = ObjectMapper().readTree(body)["events"].first { it["title"].asText() == "N+1 Guard 0" }
             val entries = guarded["attendances"].associateBy { it["userId"].asText() }
-            entries.getValue(JAN_USER_ID)["state"].asText() shouldBe "ATTENDING"
+            entries.getValue(mid(JAN_USER_ID))["state"].asText() shouldBe "ATTENDING"
 
-            val lisa = entries.getValue(LISA_USER_ID)
+            val lisa = entries.getValue(mid(LISA_USER_ID))
             lisa["displayName"].asText() shouldBe "Lisa Bakker"
             lisa["state"].asText() shouldBe "NOT_RESPONDED"
             lisa.has("changedBy") shouldBe true
@@ -1025,11 +1027,13 @@ class EventControllerTest : TeamBalanceIT() {
     ) {
         jdbcTemplate.execute(
             """
-            INSERT INTO public.attendances (uuid, event_id, user_id, state, updated_at, changed_by)
+            INSERT INTO public.attendances (uuid, event_id, member_id, state, updated_at, changed_by_member_id)
             VALUES (gen_random_uuid(),
                 (SELECT id FROM public.events WHERE uuid = '$eventId'::uuid),
-                '$userId'::uuid, '$state', now(), '$changedBy'::uuid)
+                '${mid(userId)}'::uuid, '$state', now(), '${mid(changedBy)}'::uuid)
         """
         )
     }
+
+    private fun mid(userId: String) = jdbcTemplate.memberIdOf(userId)
 }

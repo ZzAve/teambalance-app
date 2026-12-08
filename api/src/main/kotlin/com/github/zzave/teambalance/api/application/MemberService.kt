@@ -7,6 +7,7 @@ import com.github.zzave.teambalance.api.domain.exception.NameTakenException
 import com.github.zzave.teambalance.api.domain.exception.PositionNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.ShirtNumberTakenException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.ShirtNumber
@@ -21,6 +22,7 @@ import java.time.Instant
 
 private const val MAX_DISPLAY_NAME_LENGTH = 100
 
+@Suppress("TooManyFunctions")
 class MemberService(
     private val userRepository: UserRepository,
     private val teamMemberRepository: TeamMemberRepository,
@@ -29,9 +31,13 @@ class MemberService(
     private val clock: Clock,
     private val demoProtection: DemoProtection? = null,
 ) {
-    fun getMember(teamId: TeamId, userId: UserId): TeamMember =
-        teamMemberRepository.findByTeamId(teamId).firstOrNull { it.userId == userId }
-            ?: throw MemberNotFoundException(userId)
+    fun getMember(teamId: TeamId, memberId: MemberId): TeamMember =
+        teamMemberRepository.findByTeamId(teamId).firstOrNull { it.memberId == memberId }
+            ?: throw MemberNotFoundException(memberId)
+
+    /** The caller's own Member, resolved from the Account in this Team. */
+    fun getOwnMember(teamId: TeamId, userId: UserId): TeamMember =
+        getMember(teamId, authorizationService.requireOwnMember(userId, teamId))
 
     fun listMembers(teamId: TeamId): List<TeamMember> = teamMemberRepository.findByTeamId(teamId)
 
@@ -41,8 +47,9 @@ class MemberService(
      * (case-insensitive), ignoring the caller's own current name so a no-op rename is allowed.
      */
     fun updateOwnDisplayName(teamId: TeamId, userId: UserId, rawName: String): TeamMember {
-        applyDisplayName(teamId, userId, rawName)
-        return getMember(teamId, userId)
+        val memberId = authorizationService.requireOwnMember(userId, teamId)
+        applyDisplayName(teamId, memberId, userId, rawName)
+        return getMember(teamId, memberId)
     }
 
     /**
@@ -57,37 +64,40 @@ class MemberService(
     fun updateMember(
         callerId: UserId,
         teamId: TeamId,
-        targetUserId: UserId,
+        targetId: MemberId,
         rawName: String,
         role: Role,
         positionId: PositionId? = null,
         shirtNumber: Int? = null,
     ): TeamMember {
-        if (callerId != targetUserId) authorizationService.requireAdmin(callerId, teamId)
+        // Self is the caller's Member id in this Team, never the Account id: the two are different values.
+        val callerMemberId = authorizationService.memberIdOf(callerId, teamId)
+        if (callerMemberId != targetId) authorizationService.requireAdmin(callerId, teamId)
 
-        val currentRole = teamMemberRepository.findRole(teamId, targetUserId)
-            ?: throw MemberNotFoundException(targetUserId)
+        val target = getMember(teamId, targetId)
+        val currentRole = target.permission
         val roleChanged = role != currentRole
-        if (roleChanged) demoProtection?.requireNotProtected(teamId, targetUserId)
-        guardRoleChange(callerId, targetUserId, teamId, currentRole, role, roleChanged)
+        // The demo personas are Accounts, so the protection looks at the Account behind the target Member.
+        if (roleChanged) demoProtection?.requireNotProtected(teamId, target.accountId)
+        guardRoleChange(callerMemberId, targetId, teamId, currentRole, role, roleChanged)
         requirePositionInThisTeam(positionId)
-        val name = normalizeAndValidateName(teamId, targetUserId, rawName)
-        val number = validateShirtNumber(teamId, targetUserId, shirtNumber)
+        val name = normalizeAndValidateName(teamId, targetId, rawName)
+        val number = validateShirtNumber(teamId, targetId, shirtNumber)
 
-        teamMemberRepository.applyMemberEdit(teamId, targetUserId, name, role, positionId, number)
-        return getMember(teamId, targetUserId)
+        teamMemberRepository.applyMemberEdit(teamId, targetId, name, role, positionId, number)
+        return getMember(teamId, targetId)
     }
 
     private fun guardRoleChange(
-        callerId: UserId,
-        targetUserId: UserId,
+        callerMemberId: MemberId?,
+        targetId: MemberId,
         teamId: TeamId,
         currentRole: Role,
         newRole: Role,
         roleChanged: Boolean,
     ) {
         if (!roleChanged) return
-        if (callerId == targetUserId && newRole == Role.ADMIN) throw CannotChangeOwnRoleException(callerId)
+        if (callerMemberId == targetId && newRole == Role.ADMIN) throw CannotChangeOwnRoleException(targetId)
         if (currentRole == Role.ADMIN && newRole == Role.USER && teamMemberRepository.countAdmins(teamId) <= 1) {
             throw LastAdminException(teamId)
         }
@@ -117,49 +127,49 @@ class MemberService(
         positionId: PositionId?,
         shirtNumber: Int? = null,
     ): TeamMember {
-        teamMemberRepository.findRole(teamId, userId) ?: throw MemberNotFoundException(userId)
+        val memberId = authorizationService.requireOwnMember(userId, teamId)
         requirePositionInThisTeam(positionId)
-        val name = normalizeAndValidateName(teamId, userId, rawName)
-        val number = validateShirtNumber(teamId, userId, shirtNumber) ?: getMember(teamId, userId).shirtNumber
+        val name = normalizeAndValidateName(teamId, memberId, rawName)
+        val number = validateShirtNumber(teamId, memberId, shirtNumber) ?: getMember(teamId, memberId).shirtNumber
 
-        teamMemberRepository.applyMemberEdit(teamId, userId, name, null, positionId, number, Instant.now(clock))
-        return getMember(teamId, userId)
+        teamMemberRepository.applyMemberEdit(teamId, memberId, name, null, positionId, number, Instant.now(clock))
+        return getMember(teamId, memberId)
     }
 
-    fun removeMember(callerId: UserId, teamId: TeamId, targetUserId: UserId) {
+    fun removeMember(callerId: UserId, teamId: TeamId, targetId: MemberId) {
         authorizationService.requireAdmin(callerId, teamId)
-        demoProtection?.requireNotProtected(teamId, targetUserId)
-        val targetRole = teamMemberRepository.findRole(teamId, targetUserId)
-            ?: throw MemberNotFoundException(targetUserId)
+        val target = getMember(teamId, targetId)
+        demoProtection?.requireNotProtected(teamId, target.accountId)
+        val targetRole = target.permission
         if (targetRole == Role.ADMIN && teamMemberRepository.countAdmins(teamId) <= 1) {
             throw LastAdminException(teamId)
         }
-        teamMemberRepository.deactivate(teamId, targetUserId)
+        teamMemberRepository.deactivate(teamId, targetId)
     }
 
-    private fun normalizeAndValidateName(teamId: TeamId, targetUserId: UserId, rawName: String): DisplayName {
+    private fun normalizeAndValidateName(teamId: TeamId, targetId: MemberId, rawName: String): DisplayName {
         val name = rawName.trim()
         require(name.isNotBlank() && name.length <= MAX_DISPLAY_NAME_LENGTH) {
             "Display name must be 1..$MAX_DISPLAY_NAME_LENGTH characters"
         }
         val taken = teamMemberRepository.findByTeamId(teamId)
-            .any { it.userId != targetUserId && it.displayName.value.equals(name, ignoreCase = true) }
+            .any { it.memberId != targetId && it.displayName.value.equals(name, ignoreCase = true) }
         if (taken) throw NameTakenException(name)
         return DisplayName(name)
     }
 
     // Unique among the team's current members only: a removed member no longer holds one (ADR-0038).
-    private fun validateShirtNumber(teamId: TeamId, targetUserId: UserId, rawNumber: Int?): ShirtNumber? {
+    private fun validateShirtNumber(teamId: TeamId, targetId: MemberId, rawNumber: Int?): ShirtNumber? {
         val number = rawNumber?.let(::ShirtNumber) ?: return null
         val taken = teamMemberRepository.findByTeamId(teamId)
-            .any { it.userId != targetUserId && it.shirtNumber == number }
+            .any { it.memberId != targetId && it.shirtNumber == number }
         if (taken) throw ShirtNumberTakenException(number)
         return number
     }
 
-    private fun applyDisplayName(teamId: TeamId, targetUserId: UserId, rawName: String) {
-        val name = normalizeAndValidateName(teamId, targetUserId, rawName)
-        val user = userRepository.findById(targetUserId) ?: throw MemberNotFoundException(targetUserId)
+    private fun applyDisplayName(teamId: TeamId, memberId: MemberId, userId: UserId, rawName: String) {
+        val name = normalizeAndValidateName(teamId, memberId, rawName)
+        val user = userRepository.findById(userId) ?: throw MemberNotFoundException(userId)
         userRepository.save(user.copy(displayName = name))
     }
 }

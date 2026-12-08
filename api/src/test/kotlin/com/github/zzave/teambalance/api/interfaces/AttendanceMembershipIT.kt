@@ -50,7 +50,7 @@ class AttendanceMembershipIT : TeamBalanceIT() {
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.notResponded").value(expectedNotResponded))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$latecomer')].state").value("NOT_RESPONDED"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(latecomer)}')].state").value("NOT_RESPONDED"))
         }
 
         test("a removed member no longer counts toward attendance even if they had responded") {
@@ -73,7 +73,7 @@ class AttendanceMembershipIT : TeamBalanceIT() {
             mockMvc.perform(MockMvcRequestBuilders.asyncDispatch(result))
                 .andExpect(MockMvcResultMatchers.status().isOk)
                 .andExpect(MockMvcResultMatchers.jsonPath("$.attendanceSummary.attending").value(0))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='$leaver')]").doesNotExist())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.attendances[?(@.userId=='${mid(leaver)}')]").doesNotExist())
         }
     }
 
@@ -100,7 +100,7 @@ class AttendanceMembershipIT : TeamBalanceIT() {
         val eventId = UUID.randomUUID()
         jdbcTemplate.execute(
             """
-            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by, created_at, updated_at)
+            INSERT INTO public.events (uuid, event_type_id, title, start_time, end_time, created_by_member_id, created_at, updated_at)
             VALUES ('$eventId'::uuid,
                 (SELECT id FROM public.event_types WHERE name = 'Training'),
                 'Membership Test', '2050-07-01 20:00:00+00', '2050-07-01 22:00:00+00',
@@ -113,10 +113,10 @@ class AttendanceMembershipIT : TeamBalanceIT() {
     private fun insertAttendance(eventId: UUID, userId: String, state: String) {
         jdbcTemplate.execute(
             """
-            INSERT INTO public.attendances (uuid, event_id, user_id, state, updated_at, changed_by)
+            INSERT INTO public.attendances (uuid, event_id, member_id, state, updated_at, changed_by_member_id)
             VALUES (gen_random_uuid(),
                 (SELECT id FROM public.events WHERE uuid = '$eventId'::uuid),
-                '$userId'::uuid, '$state', now(), '$userId'::uuid)
+                '${mid(userId)}'::uuid, '$state', now(), '${mid(userId)}'::uuid)
             """,
         )
     }
@@ -126,4 +126,6 @@ class AttendanceMembershipIT : TeamBalanceIT() {
             "SELECT count(*) FROM public.team_members WHERE team_id = '$teamId'::uuid AND active = true",
             Long::class.java,
         )!!.toInt()
+
+    private fun mid(userId: String) = jdbcTemplate.memberIdOf(userId)
 }

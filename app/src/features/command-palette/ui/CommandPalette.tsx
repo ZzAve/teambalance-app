@@ -58,10 +58,10 @@ export function CommandPalette() {
     const { action } = item
     if (action.kind === 'navigate') {
       navigate({ to: action.to })
-    } else if (user) {
+    } else if (user?.memberId) {
       const answer = t(`attendance.word.${action.state}`)
       setAttendance(
-        { eventId: action.eventId, userId: user.id, state: action.state },
+        { eventId: action.eventId, userId: user.memberId, state: action.state },
         { onSuccess: () => toast.success(t('palette.answered', { answer })) },
       )
     }

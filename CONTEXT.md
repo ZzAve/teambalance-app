@@ -26,7 +26,16 @@ any-team, self-service (see [ADR-0001](docs/adr/0001-product-ambition-hobby-tool
   ([ADR-0023](docs/adr/0023-active-team-explicit-tenant-resolution.md)).
   _Avoid_: current team, selected tenant, team context.
 - **Member** — A person belonging to a Team. Has exactly one **Role** and at most one
-  **Position**.
+  **Position**. Linked to at most one **Account**; one Account can be linked to Members of
+  several Teams, at most one per Team.
+- **Accountless Member** — A Member with no linked **Account**, added by an Admin so a Team can
+  be set up before everyone has joined, or left behind when an Admin unlinks a Member's Account
+  (any Member's, to correct a wrong link; the Member keeps its history, the Account loses the Team).
+  An Account that already has a Member in the Team cannot be linked to a second one there. A full Member in every rule (Roster, Audience, Attendance,
+  Money Pool); only what needs a login is missing. Any Member may set their Attendance; only Admins
+  add, edit or remove them. Their **Role** is always **User** until an Account is linked.
+  A state of a Member, not a separate kind of person — contrast **Substitute**, who never gets an Account.
+  _Avoid_: placeholder, ghost member, dummy member.
 - **Roster** — A Team's current **Members**. Unqualified "roster" always means this; an Event's fill
   picture is the **Event Roster**. _Avoid_: squad, member list.
 - **Role** — A Member's permission tier within a Team: **Admin** or **User**. Every
@@ -63,7 +72,7 @@ any-team, self-service (see [ADR-0001](docs/adr/0001-product-ambition-hobby-tool
   positions, promote/demote other members, configure integrations. Contrast with a plain
   **User**.
 - **User** — A Member with baseline permissions: view events, manage attendance, view
-  the money pool, top up. (Also: a platform-level account in the Identity context.)
+  the money pool, top up. Means the **Role** only; the login identity is an **Account**.
 
 ### Events & attendance — *the heart of the app* ([ADR-0002](docs/adr/0002-attendance-is-the-core-pillar.md))
 
@@ -224,6 +233,9 @@ any-team, self-service (see [ADR-0001](docs/adr/0001-product-ambition-hobby-tool
 
 ### Identity & onboarding ([ADR-0008](docs/adr/0008-auth-magic-link-and-shareable-invite.md), [ADR-0011](docs/adr/0011-add-google-signin-verified-email-linking.md))
 
+- **Account** — A person's login identity: an email they prove with a **Magic Link** (or a passkey).
+  Belongs to no Team; it is linked to the **Members** that person is in each Team.
+  _Avoid_: user (that is a **Role**), login, profile.
 - **Magic Link** — A one-time, passwordless login link sent to a member's email, and **the sole
   authentication method**: it proves control of an email, which is the only proof v1 accepts —
   deliberately no passwords and no third-party OAuth ([ADR-0008](docs/adr/0008-auth-magic-link-and-shareable-invite.md);
@@ -239,6 +251,14 @@ any-team, self-service (see [ADR-0001](docs/adr/0001-product-ambition-hobby-tool
   ([ADR-0024](docs/adr/0024-platform-admin-act-as.md)). Joining completes when the **Magic
   Link** is verified, not when the invite page is submitted, so it does not matter where the
   email is opened ([ADR-0031](docs/adr/0031-invite-travels-with-the-magic-link-request.md)).
+- **Member Claim Link** — A one-time link an **Admin** makes for one **Accountless Member**. The
+  Account that uses it, new or existing, becomes linked to that Member and joins the Team as them.
+  At most one live link per Member; making a new one revokes the old one; it expires. Refused for an
+  Account that already has a Member in the Team. Contrast **Invite Link**, which makes a new Member.
+  _Avoid_: personal invite, claim code.
+- **Unlink** — An Admin removing the link between a Member and its Account. The Member stays, with
+  its history, as an **Accountless Member** with the **Role** User; the Account is no longer in the
+  Team. Allowed on any other Member, never on the Admin's own and never on the last Admin.
 - **Team creation** — Provisioning a new Team. Self-service: a logged-in, teamless user
   creates their Team from a name + slug + one-time **creation code**, which provisions the
   tenant schema inline (see [ADR-0019](docs/adr/0019-self-service-team-onboarding.md)).

@@ -4,7 +4,7 @@ import { apiErrorOf } from './api-error'
 import { api } from './wirespec-client'
 import { applyOptimisticAttendanceToCache } from './attendance-cache'
 import { patchCachedEvents, rollBack } from './event-cache'
-import { useCurrentUser } from './auth'
+import { useCurrentMemberId } from './auth'
 import type { AttendanceEntry } from './events'
 import { i18n } from '@shared/i18n/i18n'
 import { hapticTap } from '@shared/lib/haptic-tap'
@@ -33,7 +33,7 @@ export function useSetAttendance() {
   const queryClient = useQueryClient()
   // Who is writing, which is not always whose row is written (ADR-0003): the optimistic patch stamps
   // this as the row's `changedBy` so attribution does not lag the answer it belongs to.
-  const actorId = useCurrentUser()?.id ?? null
+  const actorId = useCurrentMemberId()
   return useMutation({
     mutationKey: SET_ATTENDANCE,
     mutationFn: async ({ eventId, userId, state }: SetAttendanceVars) => {

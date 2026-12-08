@@ -218,7 +218,7 @@ class BunqConnectionService(
                 val next = BunqConnection(
                     accountId = kept,
                     grant = config.grantSeal.seal(grant, pending.teamId),
-                    connectedBy = pending.adminUserId,
+                    connectedBy = authorizationService.actorId(pending.adminUserId, pending.teamId),
                     connectedAt = now,
                 )
                 // A pick, disconnect or other connect since the read wins, so a disconnect is never undone; no retry,

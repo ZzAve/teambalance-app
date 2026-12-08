@@ -6,6 +6,7 @@ import com.github.zzave.teambalance.api.domain.exception.NoTeamMembershipExcepti
 import com.github.zzave.teambalance.api.domain.exception.NotTeamAdminException
 import com.github.zzave.teambalance.api.domain.exception.NotUnderActAsException
 import com.github.zzave.teambalance.api.domain.model.ActAs
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.PositionId
 import com.github.zzave.teambalance.api.domain.model.Role
@@ -26,31 +27,39 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
     val writes = mutableListOf<String>()
 
     override fun findByTeamId(teamId: TeamId) = emptyList<TeamMember>()
-    override fun findDisplayName(userId: UserId): DisplayName? = null
-    override fun findMembersByUserIds(teamId: TeamId, userIds: Set<UserId>) = emptyMap<UserId, TeamMember>()
+    override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
+    override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>) = emptyMap<MemberId, TeamMember>()
     override fun findRole(teamId: TeamId, userId: UserId): Role? = roles[teamId to userId]
+    // A Member id that is not the Account id, one per Account.
+    private val memberIds = mutableMapOf<UserId, MemberId>()
+    fun memberOf(userId: UserId): MemberId = memberIds.getOrPut(userId) { MemberId.random() }
+
+    override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
+        memberIds.entries.firstOrNull { it.value == memberId }?.let { roles[teamId to it.key] }
+    override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? =
+        roles[teamId to userId]?.let { memberOf(userId) }
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) {
         writes += "addMember"
     }
-    override fun updateRole(teamId: TeamId, userId: UserId, role: Role) {
+    override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
         writes += "updateRole"
     }
-    override fun deactivate(teamId: TeamId, userId: UserId) {
+    override fun deactivate(teamId: TeamId, memberId: MemberId) {
         writes += "deactivate"
     }
-    override fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?) = Unit
+    override fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?) = Unit
     override fun applyMemberEdit(
         teamId: TeamId,
-        userId: UserId,
+        memberId: MemberId,
         displayName: DisplayName,
         role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: java.time.Instant?,
     ) = Unit
-    override fun markOnboarded(teamId: TeamId, userId: UserId, at: java.time.Instant) = Unit
+    override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: java.time.Instant) = Unit
     override fun countAdmins(teamId: TeamId): Int = 0
     override fun countByPosition(teamId: TeamId, positionId: PositionId): Int = 0
 }
@@ -168,17 +177,36 @@ class AuthorizationServiceTest : FunSpec() {
         }
 
         context("requireRealMember") {
-            test("passes for a user with a team_members row, whatever the role") {
-                service.requireRealMember(memberId, teamId)
-                service.requireRealMember(adminId, teamId)
+            test("passes for a Member id with a team_members row, whatever the role") {
+                service.requireRealMember(roster.memberOf(memberId), teamId)
+                service.requireRealMember(roster.memberOf(adminId), teamId)
             }
 
-            test("throws MemberNotFoundException for a user with no team_members row") {
-                shouldThrow<MemberNotFoundException> { service.requireRealMember(strangerId, teamId) }
+            test("throws MemberNotFoundException for a Member id with no team_members row") {
+                shouldThrow<MemberNotFoundException> { service.requireRealMember(roster.memberOf(strangerId), teamId) }
+            }
+
+            test("an Account id is no Member id: passing it where a Member id is expected finds nobody") {
+                shouldThrow<MemberNotFoundException> { service.requireRealMember(MemberId(memberId.value), teamId) }
+            }
+
+            test("a Member id of another team is no Member here") {
+                shouldThrow<MemberNotFoundException> { service.requireRealMember(roster.memberOf(memberId), otherTeamId) }
             }
 
             test("is not satisfied by the Virtual Member of an Act-as grant for this user and team") {
-                shouldThrow<MemberNotFoundException> { actingAs(teamId).requireRealMember(operator, teamId) }
+                shouldThrow<MemberNotFoundException> { actingAs(teamId).requireRealMember(roster.memberOf(operator), teamId) }
+                shouldThrow<MemberNotFoundException> { actingAs(teamId).requireRealMember(MemberId(operator.value), teamId) }
+            }
+
+            test("memberIdOf resolves the caller's own Member, and is null for an Act-as operator") {
+                service.memberIdOf(memberId, teamId) shouldBe roster.memberOf(memberId)
+                actingAs(teamId).memberIdOf(operator, teamId) shouldBe null
+            }
+
+            test("actorId is the Member id, and falls back to the Account id for an Act-as operator") {
+                service.actorId(memberId, teamId) shouldBe roster.memberOf(memberId)
+                actingAs(teamId).actorId(operator, teamId) shouldBe MemberId(operator.value)
             }
         }
 

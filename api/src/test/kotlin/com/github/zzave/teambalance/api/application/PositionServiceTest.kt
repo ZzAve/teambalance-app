@@ -4,6 +4,7 @@ import com.github.zzave.teambalance.api.domain.exception.NotTeamAdminException
 import com.github.zzave.teambalance.api.domain.exception.PositionLabelTakenException
 import com.github.zzave.teambalance.api.domain.exception.PositionNotFoundException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Event
 import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.EventType
@@ -95,24 +96,26 @@ private class CountingEventRepo : EventRepository {
 private class FakeAdminRepo(private val admins: Set<UserId>) : TeamMemberRepository {
     override fun findRole(teamId: TeamId, userId: UserId): Role? = if (userId in admins) Role.ADMIN else Role.USER
     override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
-    override fun findDisplayName(userId: UserId): DisplayName? = null
-    override fun findMembersByUserIds(teamId: TeamId, userIds: Set<UserId>): Map<UserId, TeamMember> = emptyMap()
+    override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
+    override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> = emptyMap()
+    override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? = null
+    override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? = null
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
-    override fun updateRole(teamId: TeamId, userId: UserId, role: Role) = Unit
-    override fun deactivate(teamId: TeamId, userId: UserId) = Unit
-    override fun assignPosition(teamId: TeamId, userId: UserId, positionId: PositionId?) = Unit
+    override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) = Unit
+    override fun deactivate(teamId: TeamId, memberId: MemberId) = Unit
+    override fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?) = Unit
     override fun applyMemberEdit(
         teamId: TeamId,
-        userId: UserId,
+        memberId: MemberId,
         displayName: DisplayName,
         role: Role?,
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,
     ) = Unit
-    override fun markOnboarded(teamId: TeamId, userId: UserId, at: Instant) = Unit
+    override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: Instant) = Unit
     override fun countAdmins(teamId: TeamId): Int = admins.size
     override fun countByPosition(teamId: TeamId, positionId: PositionId): Int = MEMBERS_ON_POSITION
 }

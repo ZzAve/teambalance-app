@@ -116,6 +116,7 @@ Four honest layers — place each new test at the **lowest layer that proves it*
 > - **Container/View split**: the `*View` (prop-only) gets the story with loading/error shells as props-driven states; the container is thin wiring covered by e2e. See ADR-0017 and `features/manage-positions` (exemplar).
 > - Visual appearance → covered by Chromatic; the pixels are owned by the page composites (`pages/*View` under `withAppShell`) and by one gallery per primitive. Every story is captured at phone width (`xs`); add `pageModes` only where the layout changes with width.
 > - A visible change to the events overview or the app shell (header, bottom nav) → rerun `npm run generate-pwa-screenshots` (in `app/`) and commit the PNGs. They are the install-dialog previews in the web manifest; nothing regenerates them automatically, and the manifest unit test only proves their pixel size still matches.
+> - A visible change to the events list, the lineup and substitutes sheet, or the Money page and its top-up sheet → rerun `make www-clips` and commit `www/clips/`. They are the app clips on the landing page (teambalance.nl); nothing regenerates them automatically.
 > - Pure logic (mappers, adapters, stores) → a Vitest unit.
 > - Backend behaviour → a Kotest unit or Testcontainers IT.
 > - **A new e2e is justified *only* if the change introduces a seam not already exercised by the login or attendance flows** (new auth path, new cross-tenant write, new external integration). If it does, add one flow. If it doesn't, say so in the PR.

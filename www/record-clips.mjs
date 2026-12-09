@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Records the landing-page clips in www/clips/ (attend, substitute, pot-topup; Dutch and English) from
-// the running app, with Playwright from app/node_modules. Run by hand after a visible app change and
-// commit the files, like www/make-og.mjs. Needs the stack of app/scripts/capture-pwa-screenshots.mjs:
-//   ./gradlew :api:bootRun --args='--spring.profiles.active=dev,e2e'   # demo team + token endpoint
-//   cd app && VITE_API_URL= npx vite build && npx vite preview --port 5173 --strictPort
+// the running app, with Playwright from app/node_modules. Re-record after a visible app change and commit
+// the files. `make www-clips` starts everything this needs and runs it; to run it against a stack you
+// started yourself (API with dev,e2e on 8080, a VITE_API_URL= production build previewed on 5173):
 //   node www/record-clips.mjs [attend|substitute|pot-topup ...]
 // The team's data is renamed per language before each language's takes, so run it on a throwaway DB.
 import { execFileSync } from 'node:child_process'

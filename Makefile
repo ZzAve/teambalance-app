@@ -77,6 +77,9 @@ www: ## Build the landing page (Dutch at /, English at /en/) into www/dist
 www-serve: www ## Build the landing page and serve www/dist on http://localhost:3173
 	python3 -m http.server 3173 -d www/dist
 
+www-clips: ## Re-record the landing-page clips from the current app (own Postgres, API, SPA build)
+	./scripts/www-clips.sh
+
 wirespec: ## Generate code from Wirespec definitions
 	./gradlew :api:wirespec-kotlin
 	./gradlew :api:wirespec-typescript

@@ -12,7 +12,7 @@ import {
 import { ManagePositionsView } from './ManagePositionsView'
 
 export function ManagePositions() {
-  const { data: positions, isLoading, error } = usePositions()
+  const { data: positions, isLoading, error, refetch } = usePositions()
   const createPosition = useCreatePosition()
   const renamePosition = useRenamePosition()
   const setPositionKind = useSetPositionKind()
@@ -44,6 +44,7 @@ export function ManagePositions() {
       onConfirmTargetChange={setUsageTarget}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       isSaving={isSaving}
       errorCode={activeError?.code ?? null}
       onCreate={(label) => createPosition.mutate({ label })}

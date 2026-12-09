@@ -6,19 +6,22 @@ import { TeamSettingsView } from './TeamSettingsView'
 const meta = {
   title: 'features/team-settings/TeamSettingsView',
   component: TeamSettingsView,
-  args: { season: { start: '2026-09-01', end: '2027-04-30' }, onSave: fn() },
+  args: { season: { start: '2026-09-01', end: '2027-04-30' }, onSave: fn(), onRetry: fn() },
 } satisfies Meta<typeof TeamSettingsView>
 
 export default meta
 
 type Story = StoryObj<typeof meta>
 
+// Just saved: the stored season matches the draft, so the inline status reads "Saved".
 export const Data: Story = {
+  args: { saved: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText('Start date')).toHaveValue('2026-09-01')
     await expect(canvas.getByLabelText('End date')).toHaveValue('2027-04-30')
     await expect(canvas.getByRole('button', { name: 'Save season' })).toBeDisabled()
     await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
+    await expect(canvas.getByRole('status')).toHaveTextContent('Saved')
   },
 }
 
@@ -32,16 +35,18 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Loading').queryByRole('button', { name: 'Save season' })).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load team settings. Please try again."),
+      region('Error').getByText("Couldn't load team settings."),
     ).toBeInTheDocument()
     await expect(region('Error').queryByRole('button', { name: 'Save season' })).not.toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(
       region('Unset').getByText('No season set — events can be scheduled on any date.'),

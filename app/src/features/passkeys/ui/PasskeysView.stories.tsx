@@ -11,7 +11,7 @@ const PASSKEYS = [
 const meta = {
   title: 'features/passkeys/PasskeysView',
   component: PasskeysView,
-  args: { passkeys: PASSKEYS, supported: true, onAdd: fn(), onDelete: fn() },
+  args: { passkeys: PASSKEYS, supported: true, onAdd: fn(), onDelete: fn(), onRetry: fn() },
 } satisfies Meta<typeof PasskeysView>
 
 export default meta
@@ -39,11 +39,15 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
+    const region = (name: string) => within(canvas.getByRole('region', { name }))
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(canvas.getAllByText('No passkeys yet.')[0]).toBeInTheDocument()
     await expect(canvas.getByText('This browser does not support passkeys.')).toBeInTheDocument()
     await expect(within(canvas.getByRole('region', { name: 'Removing' })).getByRole('button', { name: 'Add a passkey' })).toBeDisabled()
-    await expect(canvas.getByRole('alert')).toHaveTextContent('That did not work. Try again.')
+    await expect(region('Failed').getByRole('alert')).toHaveTextContent('That did not work. Try again.')
   },
 }
 

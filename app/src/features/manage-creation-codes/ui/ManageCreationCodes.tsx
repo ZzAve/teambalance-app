@@ -7,7 +7,7 @@ import {
 import { ManageCreationCodesView } from './ManageCreationCodesView'
 
 export function ManageCreationCodes() {
-  const { data: codes, isLoading, error } = useCreationCodes()
+  const { data: codes, isLoading, error, refetch } = useCreationCodes()
   const createCode = useCreateCreationCode()
   const revokeCode = useRevokeCreationCode()
 
@@ -24,6 +24,7 @@ export function ManageCreationCodes() {
       codes={codes}
       isLoading={isLoading}
       isError={isError}
+      onRetry={() => void refetch()}
       isForbidden={isForbidden}
       isSaving={isSaving}
       errorCode={activeError?.code ?? null}

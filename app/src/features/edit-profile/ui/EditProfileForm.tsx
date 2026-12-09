@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Position } from '@shared/api/positions'
 import { PositionPicker } from '@entities/position/ui/PositionPicker'
 import { Button } from '@shared/ui/button'
@@ -39,7 +39,17 @@ export function EditProfileForm({
   const [name, setName] = useState(currentName)
   const [positionId, setPositionId] = useState<string | null>(currentPositionId)
   const [shirtNumberText, setShirtNumberText] = useState(currentShirtNumber?.toString() ?? '')
-  const [touched, setTouched] = useState(false)
+  // Field errors wait for the first blur or submit, then follow every keystroke.
+  const [touched, setTouched] = useState({ name: false, position: false, shirt: false })
+  // A server refusal stays until the user edits the field it is about. React Query clears the error
+  // on the next submit, so a repeat refusal shows again.
+  const [dismissedCode, setDismissedCode] = useState<string>()
+  const [lastCode, setLastCode] = useState(errorCode)
+  if (errorCode !== lastCode) {
+    setLastCode(errorCode)
+    setDismissedCode(undefined)
+  }
+  const serverError = errorCode === dismissedCode ? undefined : errorCode
 
   const nameError = validateDisplayName(name)
   const { t } = useTranslation()
@@ -47,10 +57,28 @@ export function EditProfileForm({
   const shirtNumber = parseShirtNumber(shirtNumberText)
   const validationError = nameError ?? positionError ?? shirtNumber.error
 
+  const id = useId()
+  const nameErrorId = `${id}-name-error`
+  const positionErrorId = `${id}-position-error`
+  const shirtErrorId = `${id}-shirt-error`
+  const nameInput = useRef<HTMLInputElement>(null)
+  const shirtInput = useRef<HTMLInputElement>(null)
+  const showNameError = (touched.name && !!nameError) || serverError === 'NAME_TAKEN'
+  const showPositionError = touched.position && !!positionError
+  const showShirtError = (touched.shirt && !!shirtNumber.error) || serverError === 'NUMBER_TAKEN'
+
+  // A refusal from the server lands on its field, so the user is already where the fix goes.
+  useEffect(() => {
+    if (errorCode === 'NAME_TAKEN') nameInput.current?.focus()
+    if (errorCode === 'NUMBER_TAKEN') shirtInput.current?.focus()
+  }, [errorCode])
+
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (validationError) {
-      setTouched(true)
+      setTouched({ name: true, position: true, shirt: true })
+      if (nameError) nameInput.current?.focus()
+      else if (shirtNumber.error) shirtInput.current?.focus()
       return
     }
     onSubmit(name.trim(), positionId, withShirtNumber ? shirtNumber.value : currentShirtNumber)
@@ -63,17 +91,21 @@ export function EditProfileForm({
         <Input
           id="displayName"
           name="displayName"
+          ref={nameInput}
           value={name}
           onChange={(e) => {
             setName(e.target.value)
-            setTouched(true)
+            if (serverError === 'NAME_TAKEN') setDismissedCode(serverError)
           }}
-          aria-invalid={touched && nameError ? true : undefined}
+          onBlur={() => setTouched((was) => ({ ...was, name: true }))}
+          aria-invalid={showNameError || undefined}
+          aria-describedby={showNameError ? nameErrorId : undefined}
           placeholder={t('profileForm.namePlaceholder')}
         />
-        {touched && nameError && <p className="mt-1 text-small text-red-ink">{nameError}</p>}
-        {errorCode === 'NAME_TAKEN' && (
-          <p className="mt-1 text-small text-red-ink">{t('profileForm.nameTaken')}</p>
+        {showNameError && (
+          <p id={nameErrorId} className="mt-1 text-small text-red-ink">
+            {touched.name && nameError ? nameError : t('profileForm.nameTaken')}
+          </p>
         )}
       </div>
 
@@ -82,14 +114,19 @@ export function EditProfileForm({
           <Label htmlFor="position">{t('profileForm.position')}</Label>
           <PositionPicker
             aria-label={t('profileForm.position')}
+            aria-describedby={showPositionError ? positionErrorId : undefined}
             positions={positions}
             value={positionId}
             onChange={(id) => {
               setPositionId(id)
-              setTouched(true)
+              setTouched((was) => ({ ...was, position: true }))
             }}
           />
-          {touched && positionError && <p className="mt-1 text-small text-red-ink">{positionError}</p>}
+          {showPositionError && (
+            <p id={positionErrorId} className="mt-1 text-small text-red-ink">
+              {positionError}
+            </p>
+          )}
         </div>
       )}
 
@@ -99,19 +136,23 @@ export function EditProfileForm({
           <Input
             id="shirtNumber"
             name="shirtNumber"
+            ref={shirtInput}
             inputMode="numeric"
             value={shirtNumberText}
             onChange={(e) => {
               setShirtNumberText(e.target.value)
-              setTouched(true)
+              if (serverError === 'NUMBER_TAKEN') setDismissedCode(serverError)
             }}
-            aria-invalid={touched && shirtNumber.error ? true : undefined}
+            onBlur={() => setTouched((was) => ({ ...was, shirt: true }))}
+            aria-invalid={showShirtError || undefined}
+            aria-describedby={showShirtError ? shirtErrorId : undefined}
             placeholder={t('profileForm.shirtNone')}
             className="w-24"
           />
-          {touched && shirtNumber.error && <p className="mt-1 text-small text-red-ink">{shirtNumber.error}</p>}
-          {errorCode === 'NUMBER_TAKEN' && (
-            <p className="mt-1 text-small text-red-ink">{t('profileForm.numberTaken')}</p>
+          {showShirtError && (
+            <p id={shirtErrorId} className="mt-1 text-small text-red-ink">
+              {touched.shirt && shirtNumber.error ? shirtNumber.error : t('profileForm.numberTaken')}
+            </p>
           )}
         </div>
       )}

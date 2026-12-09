@@ -27,6 +27,7 @@ const meta = {
         state="Connected"
         isLoading={false}
         isError={false}
+        onRetry={() => {}}
         isAdmin={false}
         balance={18750}
         beerPrice={270}

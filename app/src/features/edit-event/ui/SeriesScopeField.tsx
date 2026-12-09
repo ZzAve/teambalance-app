@@ -57,7 +57,7 @@ export function SeriesScopeField({
                   'flex-1 rounded-lg border px-2 py-2 text-caption font-semibold transition-colors',
                   active
                     ? danger
-                      ? 'border-red bg-red text-white'
+                      ? 'border-red-dark bg-red-dark text-white'
                       : 'border-blue bg-blue text-white'
                     : 'border-border text-muted-foreground hover:bg-muted/60',
                 ].join(' ')}

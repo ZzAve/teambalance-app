@@ -9,7 +9,7 @@ import type { AttendanceState } from '@features/attendance-toggle/ui/AttendanceT
 import {
   findSomeone,
   lineupRows,
-  verdictWord,
+  lineupCount,
   UNASSIGNED,
   type LineupRow,
   type PositionRef,
@@ -54,9 +54,9 @@ const CHIP_TONE: Record<AttendanceState, string> = {
 
 // The answer as a shape too, so it never rests on colour alone (WCAG 1.4.1). No answer has no mark.
 const STATE_MARK: Record<AttendanceState, React.ReactNode> = {
-  ATTENDING: <Check size={16} className="text-green-dark" />,
+  ATTENDING: <Check size={16} className="text-green-ink" />,
   MAYBE: <HelpCircle size={16} className="text-gold-ink" />,
-  ABSENT: <X size={16} className="text-red" />,
+  ABSENT: <X size={16} className="text-red-ink" />,
   NOT_RESPONDED: null,
 }
 
@@ -66,7 +66,7 @@ const CHIP_CONTROL = 'hover:brightness-95 focus-visible:outline-none focus-visib
 
 /**
  * It is the unabridged half of what the event card shows. What the two share is the *model* and the
- * *words*: both build their rows with [lineupRows], both lead with [verdictWord] before the fraction,
+ * *words*: both build their rows with [lineupRows], both say the count with [lineupCount],
  * and both open the one [AnswerSheet].
  *
  * One deliberate difference from the card: **no cap.** Crowding collapses on a card because a card
@@ -174,21 +174,14 @@ function PositionGroup({
   onFind?: () => void
 }) {
   const { t } = useTranslation()
-  const verdict = verdictWord(row)
+  const count = lineupCount(row)
   const nudge = row.openSlots > 0 ? onFind : undefined
 
   return (
     <section aria-label={row.label} className="rounded-md bg-muted/40">
       <div className="flex items-baseline justify-between gap-3 px-3 pb-1 pt-2.5">
         <SectionLabel as="h3">{row.label}</SectionLabel>
-        <span className="flex items-baseline gap-1.5">
-          {verdict && <span className={`text-caption font-semibold ${VERDICT_TONE[row.tone ?? 'short']}`}>{verdict}</span>}
-          {row.required != null && (
-            <span className="text-caption font-bold tabular-nums text-foreground/70">
-              {`${row.attending}/${row.required}`}
-            </span>
-          )}
-        </span>
+        {count && <span className={`text-caption font-semibold tabular-nums ${VERDICT_TONE[row.tone ?? 'short']}`}>{count}</span>}
       </div>
       {/* A targeted position nobody plays still gets its row — that gap is the point (#320 §3). The
           open slots sit in the run, after the people, as on the event card; only an untargeted empty

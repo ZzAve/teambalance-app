@@ -41,6 +41,7 @@ const meta = {
   args: {
     isLoading: false,
     isError: false,
+    onRetry: fn(),
     link: null,
     copied: false,
     justRevoked: false,
@@ -90,17 +91,19 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(
       region('Loading').queryByRole('button', { name: 'Create admin handover link' }),
     ).not.toBeInTheDocument()
 
     await expect(
-      region('Load error').getByText('Failed to load the admin link.'),
+      region('Load error').getByText("Couldn't load the admin link."),
     ).toBeInTheDocument()
+    await userEvent.click(region('Load error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(
       region('No link yet').getByRole('button', { name: 'Create admin handover link' }),

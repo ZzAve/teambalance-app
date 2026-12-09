@@ -234,6 +234,7 @@ function EventsPageHarness(args: HarnessArgs) {
       list={{
         events: listEvents,
         now: NOW,
+        onRetry: noop,
         currentUserId: 'u-me',
         defaultRosterOpen: defaultExpanded,
         onRespond: (eventId, state) => {
@@ -296,7 +297,7 @@ export const Data: Story = {
       const dutchHero = within(canvas.getByRole('region', { name: 'Volgende' }))
       await expect(dutchHero.getByRole('button', { name: 'Aanwezig' })).toHaveAttribute('aria-pressed', 'false')
       await expect(dutchHero.getByRole('button', { name: /Toon opstelling/ })).toBeInTheDocument()
-      await expect(canvas.getAllByRole('button', { name: /Toon opstelling/ })).toHaveLength(4)
+      await expect(canvas.getAllByRole('button', { name: /toon opstelling/i })).toHaveLength(4)
       await expect(canvas.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false')
       await expect(canvas.getByRole('link', { name: 'Agendalinks' })).toBeInTheDocument()
       await expect(canvas.getByRole('link', { name: 'Profiel' })).toBeInTheDocument()
@@ -311,11 +312,11 @@ export const Data: Story = {
     await expect(canvas.getByText('Next up')).toBeInTheDocument()
     await expect(canvas.getAllByText('Training — Court 2')).toHaveLength(1)
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'false')
-    await expect(canvas.getAllByRole('button', { name: /Show lineup/ })).toHaveLength(4)
+    await expect(canvas.getAllByRole('button', { name: /show lineup/i })).toHaveLength(4)
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
-    await expect(canvas.queryByRole('button', { name: 'Attend 2 trainings' })).not.toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Attend 1 social' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Mark me going for 2 trainings' })).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 social' })).toBeInTheDocument()
     for (const title of [
       'League Match vs Smash United',
       'Training — Court 1',
@@ -358,21 +359,21 @@ export const Shells: Story = {
   render: () => (
     <Stack
       items={{
-        Loading: <EventsPageView {...STATIC} list={{ events: [], isLoading: true, now: NOW }} />,
-        Error: <EventsPageView {...STATIC} list={{ events: [], error: new Error('boom'), now: NOW }} />,
-        Empty: <EventsPageView {...STATIC} list={{ events: [], now: NOW }} />,
+        Loading: <EventsPageView {...STATIC} list={{ events: [], isLoading: true, now: NOW, onRetry: noop }} />,
+        Error: <EventsPageView {...STATIC} list={{ events: [], error: new Error('boom'), now: NOW, onRetry: noop }} />,
+        Empty: <EventsPageView {...STATIC} list={{ events: [], now: NOW, onRetry: noop }} />,
         'Filtered to nothing': (
           <EventsPageView
             {...STATIC}
             filters={{ ...STATIC.filters, activeTypeIds: new Set([SOCIAL.id]) }}
-            list={{ events: [], now: NOW, emptyMessage: 'No events for this type.' }}
+            list={{ events: [], now: NOW, emptyMessage: 'No events of the chosen type. Use Clear filters to see everything.', onRetry: noop }}
           />
         ),
         'Nothing within the week': (
           <EventsPageView
             {...STATIC}
             bulkBar={<BulkAttendBarView groups={groupByType([EVENTS[4]])} onAttend={noop} />}
-            list={{ events: [EVENTS[4]], now: NOW, currentUserId: 'u-me' }}
+            list={{ events: [EVENTS[4]], now: NOW, currentUserId: 'u-me', onRetry: noop }}
           />
         ),
       }}
@@ -383,7 +384,7 @@ export const Shells: Story = {
     await expect(region('Loading').getByRole('status', { name: /loading events/i })).toBeInTheDocument()
     await expect(region('Error').getByText(/couldn't load events/i)).toBeInTheDocument()
     await expect(region('Empty').getByText('No upcoming events.')).toBeInTheDocument()
-    await expect(region('Filtered to nothing').getByText('No events for this type.')).toBeInTheDocument()
+    await expect(region('Filtered to nothing').getByText('No events of the chosen type. Use Clear filters to see everything.')).toBeInTheDocument()
     await expect(
       region('Filtered to nothing').getByRole('button', { name: 'Clear filters' }),
     ).toBeInTheDocument()
@@ -437,11 +438,11 @@ async function interactions(
   { canvas, userEvent, args }: Pick<Parameters<NonNullable<Story['play']>>[0], 'canvas' | 'userEvent' | 'args'>,
   transitions: ReturnType<typeof fn>,
 ) {
-    await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
     await userEvent.click(hero(canvas).getByRole('button', { name: 'Going' }))
     await expect(args.onHeroRespond).toHaveBeenCalledWith('ATTENDING')
     await expect(hero(canvas).getByRole('button', { name: 'Going' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(canvas.getByRole('button', { name: 'Attend 1 training' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 1 training' })).toBeInTheDocument()
     await expect(transitions).not.toHaveBeenCalled()
 
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
@@ -460,7 +461,7 @@ async function interactions(
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
     await userEvent.click(within(canvas.getByRole('region', { name: 'Filters' })).getByRole('switch', { name: 'Keep panels open' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
-    await expect(canvas.getAllByRole('button', { name: /Hide lineup/ })).toHaveLength(4)
+    await expect(canvas.getAllByRole('button', { name: /Hide (answer options and )?lineup/ })).toHaveLength(4)
     await expect(within(canvas.getByRole('region', { name: 'Next up' })).getByText('Lineup')).toBeInTheDocument()
 
     // The hero's lineup comes first in the DOM, so the match card's chip is the second.
@@ -470,14 +471,14 @@ async function interactions(
     await userEvent.click(sheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespondFor).toHaveBeenCalledWith('evt-match', 'u-4', 'ABSENT')
 
-    const change = canvas.getAllByRole('button', { name: /Change your answer/ })[0]
-    await userEvent.click(change)
+    // `Keep panels open` is on, so the first card's panel already shows its answer options.
+    const change = canvas.getAllByRole('button', { name: /Hide answer options and lineup/ })[0]
     // The hero offers Maybe too, so the pick is scoped to the panel this trigger controls.
     const options = within(document.getElementById(change.getAttribute('aria-controls')!)!)
     await userEvent.click(options.getByRole('button', { name: 'Maybe' }))
     await expect(args.onRespond).toHaveBeenCalledWith('evt-match', 'MAYBE')
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Attend 1 social' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Mark me going for 1 social' }))
     await expect(args.onAttend).toHaveBeenCalledWith(SOCIAL.id)
 
     await userEvent.click(canvas.getByRole('button', { name: 'Filters' }))
@@ -499,8 +500,10 @@ async function interactions(
 
     const card = (title: string) => within(canvas.getByText(title).closest<HTMLElement>('[data-event-card]')!)
     const answerGoing = async (title: string) => {
-      await userEvent.click(card(title).getByRole('button', { name: /Change your answer/ }))
-      const controls = card(title).getByRole('button', { name: /^Respond/ }).getAttribute('aria-controls')!
+      const trigger = card(title).getByRole('button', { name: /^Respond/ })
+      // `Keep panels open` may already hold this card open; a click would close it.
+      if (trigger.getAttribute('aria-expanded') !== 'true') await userEvent.click(trigger)
+      const controls = trigger.getAttribute('aria-controls')!
       await userEvent.click(within(document.getElementById(controls)!).getByRole('button', { name: 'Going' }))
     }
     const filters = () => within(canvas.getByRole('region', { name: 'Filters' }))

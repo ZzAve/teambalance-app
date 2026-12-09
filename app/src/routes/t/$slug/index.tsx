@@ -22,6 +22,7 @@ import { eventsPageContent } from '@pages/events/lib/events-page-content'
 import { reconcileTypeIds } from '@features/filter-event-types/model/filter-preferences'
 import { BulkAttendBar } from '@features/bulk-attend/ui/BulkAttendBar'
 import { SubstitutePicker } from '@features/call-in-substitutes/ui/SubstitutePicker'
+import { useTranslation } from 'react-i18next'
 
 export const Route = createFileRoute('/t/$slug/')({
     component: EventListPage,
@@ -40,9 +41,10 @@ function EventListPage() {
     // member was and must leave how they like to look at it alone (ADR-0030 §3). No team binding —
     // a taste follows the member across their teams, so there is nothing to restore on entry.
     const {defaultExpanded, setDefaultExpanded} = useEventPanelStore()
-    const {data: events, isLoading, error} = useEvents(showPast)
+    const {data: events, isLoading, error, refetch} = useEvents(showPast)
     const {data: eventTypes} = useEventTypes()
     const isAdmin = useCurrentUser()?.role === 'ADMIN'
+    const { t } = useTranslation()
     const isActingAs = !!useCurrentUser()?.actAs
 
     // Per team, so a member of two teams does not carry one team's type filter into the other. The
@@ -111,7 +113,7 @@ function EventListPage() {
     )
 
     const {
-        heroEvent, listEvents, bulkAttendEvents, showTurnout, resultCount, emptyMessage,
+        heroEvent, listEvents, bulkAttendEvents, showTurnout, resultCount, emptyMessage, nothingPlanned,
         isLoading: listLoading, error: listError,
     } = eventsPageContent({
         events,
@@ -170,8 +172,11 @@ function EventListPage() {
                 rosterPanel: lineupPanel,
                 isLoading: listLoading,
                 error: listError,
+                onRetry: () => void refetch(),
                 now,
                 emptyMessage,
+                emptyHint: nothingPlanned && !isAdmin ? t('events.empty.memberHint') : undefined,
+                emptyAction: nothingPlanned && isAdmin && <CreateEventSheet label={t('events.empty.createFirst')}/>,
             }}
         />
         <SubstitutePicker

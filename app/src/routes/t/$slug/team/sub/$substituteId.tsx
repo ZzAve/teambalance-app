@@ -32,7 +32,7 @@ function SubstituteDetailPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isAdmin = useCurrentUser()?.role === 'ADMIN'
-  const { data: substitutes, isLoading, error } = useSubstitutes()
+  const { data: substitutes, isLoading, error, refetch } = useSubstitutes()
   const { data: positions } = usePositions()
   const updateSubstitute = useUpdateSubstitute()
   const deleteSubstitute = useDeleteSubstitute()
@@ -58,9 +58,11 @@ function SubstituteDetailPage() {
       positions={positions ?? []}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       canManage={isAdmin}
       isSaving={updateSubstitute.isPending || deleteSubstitute.isPending}
       errorMessage={errorMessage}
+      saved={updateSubstitute.isSuccess}
       eventCount={countWanted ? eventCount : undefined}
       eventCountFailed={eventCountFailed}
       onRemoveDialogChange={setCountWanted}

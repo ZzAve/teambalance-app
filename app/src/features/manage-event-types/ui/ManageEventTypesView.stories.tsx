@@ -37,6 +37,7 @@ const meta = {
     eventTypes: TYPES,
     positions: POSITIONS,
     onCreate: fn(),
+    onRetry: fn(),
     onUpdate: fn(),
     onArchive: fn(),
     onUnarchive: fn(),
@@ -70,7 +71,7 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
@@ -79,8 +80,10 @@ export const Shells: Story = {
     ).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load event types. Please try again."),
+      region('Error').getByText("Couldn't load event types."),
     ).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(region('Empty').getByText('No event types yet. Add one below.')).toBeInTheDocument()
 

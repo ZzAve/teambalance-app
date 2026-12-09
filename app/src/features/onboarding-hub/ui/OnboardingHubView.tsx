@@ -30,9 +30,9 @@ export function OnboardingHubView({ onChooseJoin, requestTeam, inviteUnavailable
         <button
           type="button"
           onClick={onChooseJoin}
-          className="rounded-lg border border-border bg-blue/5 p-4 text-left transition-colors hover:border-blue"
+          className="rounded-lg border border-border bg-blue/5 p-4 text-left transition-colors hover:border-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <span className="block font-display text-lead font-bold">{t('onboarding.haveInvite')}</span>
+          <span className="block text-lead font-semibold">{t('onboarding.haveInvite')}</span>
           <span className="mt-1 block text-small text-muted-foreground">{t('onboarding.sharedLink')}</span>
         </button>
 

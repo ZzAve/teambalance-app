@@ -29,10 +29,11 @@ const MEMBERS: Member[] = [
 const noop = () => {}
 const onInvite = fn()
 
-const roster = (state: Partial<Parameters<typeof MemberRosterView>[0]> = {}) => <MemberRosterView members={MEMBERS} {...state} />
+const roster = (state: Partial<Parameters<typeof MemberRosterView>[0]> = {}) => <MemberRosterView members={MEMBERS} onRetry={noop} {...state} />
 
 const substitutes = (
   <SubstituteRosterView
+    onRetry={noop}
     substitutes={[
       { id: 's1', name: 'Jan de Vries', position: { id: 'p2', label: 'Libero' }, shirtNumber: 14 },
       { id: 's2', name: 'Sam Bakker', position: undefined, shirtNumber: undefined },
@@ -49,6 +50,7 @@ const bulletin = (isAdmin: boolean) => (
     onUpdate={noop}
     onDelete={noop}
     onRestore={noop}
+    onRetry={noop}
     now={new Date('2026-11-14T12:00:00Z')}
     posts={[
       {
@@ -131,6 +133,8 @@ export const Shells: Story = {
     await expect(region('Member').queryByRole('link', { name: /^Team settings/ })).not.toBeInTheDocument()
     await expect(region('Member').getByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument()
     await expect(region('Member').getByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    // Every member reaches the Season from here on a phone (the row hides from `lg`, where the side nav has it).
+    await expect(region('Member').getByRole('link', { name: /^Season/, hidden: true })).toHaveAttribute('href', '/t/setpoint-vt/season')
     await expect(region('Member').queryByRole('button', { name: 'New post' })).not.toBeInTheDocument()
     await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
     await expect(region('Error').getByText(/couldn't load/i)).toBeInTheDocument()

@@ -4,6 +4,9 @@ import { ArchiveRestore } from 'lucide-react'
 import type { EventTypeItem, RosterRequirement } from '@shared/api/event-types'
 import type { Position } from '@shared/api/positions'
 import { Button } from '@shared/ui/button'
+import { NativeSelect } from '@shared/ui/native-select'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { Input } from '@shared/ui/input'
 import {
   Dialog,
@@ -36,6 +39,7 @@ interface ManageEventTypesViewProps {
   positions?: Position[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isSaving?: boolean
   errorCode?: string | null
   onCreate: (draft: EventTypeDraft) => void
@@ -65,6 +69,7 @@ export function ManageEventTypesView({
   positions = [],
   isLoading,
   isError,
+  onRetry,
   isSaving,
   errorCode,
   onCreate,
@@ -115,16 +120,14 @@ export function ManageEventTypesView({
         {t('eventTypes.intro')}
       </p>
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && (
-        <p className="mt-4 text-small text-red-ink">{t('eventTypes.loadFailed')}</p>
-      )}
+      {isLoading && <LoadingRows />}
+      {isError && <QueryErrorState inline title={t('eventTypes.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         <div className="mt-4 flex flex-col gap-3">
           {/* Every code the container can hand down renders something. A save that failed and said
               nothing is indistinguishable from one that worked. */}
-          {errorCode && <p className="text-small text-red-ink">{t(errorKey(errorCode))}</p>}
+          {errorCode && <p role="alert" className="text-small text-red-ink">{t(errorKey(errorCode))}</p>}
 
           {active.length === 0 ? (
             <p className="text-small text-muted-foreground">{t('eventTypes.empty')}</p>
@@ -188,7 +191,7 @@ export function ManageEventTypesView({
                   placeholder={t('eventTypes.namePlaceholder')}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 />
-                <div className="flex gap-1.5" role="radiogroup" aria-label={t('eventTypes.colour')}>
+                <div className="flex flex-wrap gap-0.5" role="radiogroup" aria-label={t('eventTypes.colour')}>
                   {PALETTE.map((color) => (
                     <button
                       key={color}
@@ -197,11 +200,14 @@ export function ManageEventTypesView({
                       aria-checked={draft.color === color}
                       aria-label={t('eventTypes.colourOption', { color })}
                       onClick={() => setDraft({ ...draft, color })}
-                      style={{ background: color }}
-                      className={`size-6 rounded-full ring-offset-background transition-transform ${
-                        draft.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''
-                      }`}
-                    />
+                      className="flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {/* The swatch stays 24px; the button around it is the 44px target. */}
+                      <span
+                        style={{ background: color }}
+                        className={`size-6 rounded-full ring-offset-background ${draft.color === color ? 'ring-2 ring-foreground ring-offset-2' : ''}`}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
@@ -305,9 +311,8 @@ function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: 
             <label htmlFor="migrate-to" className="text-small font-semibold">
               {t('eventTypes.migrateLabel')}
             </label>
-            <select
+            <NativeSelect
               id="migrate-to"
-              className="rounded-md border border-input bg-transparent px-3 py-2 text-small"
               value={migrateTo}
               onChange={(e) => setMigrateTo(e.target.value)}
             >
@@ -317,7 +322,7 @@ function ArchiveDialog({ target, alternatives, isSaving, onCancel, onConfirm }: 
                   {t('eventTypes.moveTo', { name: eventTypeName(alternative) })}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
 

@@ -4,10 +4,13 @@ import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { FormError } from '@shared/ui/FormError'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { Skeleton } from '@shared/ui/skeleton'
 
 interface GenerateInviteContentProps {
   isLoading: boolean
   isError: boolean
+  onRetry: () => void
   /** The team's current invite link, or null if it has none. */
   link: string | null
   copied: boolean
@@ -37,6 +40,7 @@ interface GenerateInviteContentProps {
 export function GenerateInviteContent({
   isLoading,
   isError,
+  onRetry,
   link,
   copied,
   copyFailed,
@@ -53,8 +57,16 @@ export function GenerateInviteContent({
 }: GenerateInviteContentProps) {
   const { t } = useTranslation()
   const [confirmRevokeOpen, setConfirmRevokeOpen] = useState(false)
-  if (isLoading) return <p className="text-muted-foreground">{t('generateInvite.loading')}</p>
-  if (isError) return <p className="text-red-ink">{t('generateInvite.loadFailed')}</p>
+  if (isLoading) {
+    return (
+      <div role="status" aria-busy="true" className="flex flex-col gap-3">
+        <span className="sr-only">{t('generateInvite.loading')}</span>
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    )
+  }
+  if (isError) return <QueryErrorState inline className="mt-0" title={t('generateInvite.loadFailed')} onRetry={onRetry} />
 
   if (justExpired || !link) {
     return (
@@ -72,7 +84,7 @@ export function GenerateInviteContent({
               : t('generateInvite.generate')}
         </Button>
         {actionError && (
-          <p className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
+          <p role="alert" className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
         )}
       </div>
     )
@@ -109,7 +121,7 @@ export function GenerateInviteContent({
         {t('generateInvite.hint')}
       </p>
       {actionError && (
-        <p className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
+        <p role="alert" className="text-small text-red-ink">{t('generateInvite.actionFailed')}</p>
       )}
 
       <ConfirmDialog

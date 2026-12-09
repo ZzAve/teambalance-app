@@ -6,6 +6,7 @@ import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormError } from '@shared/ui/FormError'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { formatDate, linkDisplayLabel, toGoogleCalendarUrl, toWebcalUrl } from '../lib/calendar-urls'
 import { optionsSummary } from '../model/options-summary'
@@ -77,7 +78,7 @@ export function CalendarLinksView({
         {t('calendarLinks.intro')}
       </p>
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
+      {isLoading && <LoadingRows className="mt-0" count={2} />}
       {isError && (
         <QueryErrorState
           title={t('calendarLinks.loadFailed')}

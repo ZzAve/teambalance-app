@@ -5,6 +5,9 @@ import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
 import { i18n } from '@shared/i18n/i18n'
+import { SectionHeading } from '@shared/ui/SectionHeading'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 
 export const REASON_MAX = 500
 
@@ -12,6 +15,7 @@ interface TeamRequestsViewProps {
   requests?: TeamRequest[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isSaving?: boolean
   errorCode?: TeamRequestErrorCode | null
   onApprove: (request: TeamRequest) => void
@@ -19,7 +23,7 @@ interface TeamRequestsViewProps {
 }
 
 const STATUS_STYLES = {
-  APPROVED: 'bg-green/12 text-green',
+  APPROVED: 'bg-green/12 text-green-ink',
   REJECTED: 'bg-muted text-muted-foreground',
   PENDING: 'bg-blue/10 text-blue',
 }
@@ -30,6 +34,7 @@ export function TeamRequestsView({
   requests = [],
   isLoading,
   isError,
+  onRetry,
   isSaving,
   errorCode,
   onApprove,
@@ -41,10 +46,10 @@ export function TeamRequestsView({
 
   return (
     <section>
-      <h2 className="font-display text-title font-bold">{t('teamRequests.title')}</h2>
+      <SectionHeading>{t('teamRequests.title')}</SectionHeading>
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="mt-4 text-small text-red-ink">{t('teamRequests.loadFailed')}</p>}
+      {isLoading && <LoadingRows count={2} />}
+      {isError && <QueryErrorState inline title={t('teamRequests.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         <div className="mt-4 flex flex-col gap-4">

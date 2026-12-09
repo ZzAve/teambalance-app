@@ -6,8 +6,8 @@ import { ATTENDANCE_WORDS } from '../lib/attendance-words'
 import { useTranslation } from 'react-i18next'
 
 const PILL: Record<LineupState, string> = {
-  ATTENDING: 'bg-green/12 border-green/45 text-green-dark',
-  MAYBE: 'bg-gold/20 border-gold/55 text-gold-dark',
+  ATTENDING: 'bg-green/12 border-green/45 text-green-ink',
+  MAYBE: 'bg-gold/20 border-gold/55 text-gold-ink',
   NOT_RESPONDED: 'bg-muted border-border text-muted-foreground',
   ABSENT: 'bg-red/10 border-red/35 text-red-ink',
 }

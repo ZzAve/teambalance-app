@@ -77,11 +77,51 @@ describe('global.css ink tokens', () => {
   }
 
   it.each(
-    ['--color-red-ink', '--color-green-ink', '--color-orange-ink'].flatMap((ink) =>
+    ['--color-red-ink', '--color-green-ink', '--color-gold-ink', '--color-orange-ink'].flatMap((ink) =>
       (['light', 'dark'] as const).flatMap((mode) => (['background', 'card'] as const).map((surface) => [ink, mode, surface] as const)),
     ),
   )('%s, %s: clears 4.5:1 on --color-%s', (ink, mode, surface) => {
     const ratio = contrast(resolve(mode, ink), resolve(mode, `--color-${surface}`))
     expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // Status chips paint the ink on a tint of its own hue over the card (e.g. bg-green/15 text-green-ink).
+  function over(fg: string, bg: string, alpha: number): string {
+    const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
+    return '#' + [1, 3, 5].map((i) => Math.round(channel(fg, i) * alpha + channel(bg, i) * (1 - alpha)).toString(16).padStart(2, '0')).join('')
+  }
+
+  it.each(
+    ([['--color-green-ink', '--color-green', 0.15], ['--color-gold-ink', '--color-gold', 0.2], ['--color-red-ink', '--color-red', 0.15]] as const).flatMap(
+      ([ink, hue, alpha]) => (['light', 'dark'] as const).map((mode) => [ink, mode, hue, alpha] as const),
+    ),
+  )('%s, %s: clears 4.5:1 on its %s tint chip', (ink, mode, hue, alpha) => {
+    const ground = over(resolve(mode, hue), resolve(mode, '--color-card'), alpha)
+    expect(contrast(resolve(mode, ink), ground)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // A field's outline is the only thing that marks it as a field (WCAG 1.4.11: 3:1).
+  it.each((['light', 'dark'] as const).flatMap((mode) => (['background', 'card'] as const).map((surface) => [mode, surface] as const)))(
+    '--color-input, %s: clears 3:1 on --color-%s',
+    (mode, surface) => {
+      expect(contrast(resolve(mode, '--color-input'), resolve(mode, `--color-${surface}`))).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  // The active Going / Maybe / Can't buttons: label on a solid fill.
+  it.each(
+    ([['#FFFFFF', '--color-green-dark'], ['--color-gold-foreground', '--color-gold'], ['#FFFFFF', '--color-red-dark']] as const).flatMap(
+      ([ink, fill]) => (['light', 'dark'] as const).map((mode) => [ink, fill, mode] as const),
+    ),
+  )('active attendance: %s on %s, %s, clears 4.5:1', (ink, fill, mode) => {
+    const fg = ink.startsWith('#') ? ink : resolve(mode, ink)
+    expect(contrast(fg, resolve(mode, fill))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('global.css focus fallback', () => {
+  it('gives raw buttons and links a focus-visible outline in the base layer', () => {
+    const match = css.match(/@layer base \{[\s\S]*?\n\}/)
+    expect(match![0]).toMatch(/button[\s\S]*:focus-visible \{\s*outline: 2px solid var\(--color-ring\)/)
   })
 })

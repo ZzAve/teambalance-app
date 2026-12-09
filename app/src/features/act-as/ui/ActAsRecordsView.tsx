@@ -2,11 +2,14 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ActAsRecord } from '@shared/api/act-as'
 import { formatLocale, i18n } from '@shared/i18n/i18n'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 
 interface ActAsRecordsViewProps {
   records?: ActAsRecord[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
 }
 
 /**
@@ -24,7 +27,7 @@ interface ActAsRecordsViewProps {
  * The actor is rendered generically ("the TeamBalance owner"), never as a person: no name lookup,
  * and no operator email on a surface the team's Admins read.
  */
-export function ActAsRecordsView({ records = [], isLoading, isError }: ActAsRecordsViewProps) {
+export function ActAsRecordsView({ records = [], isLoading, isError, onRetry }: ActAsRecordsViewProps) {
   const { t } = useTranslation()
   return (
     <section>
@@ -32,8 +35,8 @@ export function ActAsRecordsView({ records = [], isLoading, isError }: ActAsReco
         {t('actAs.records.intro')}
       </p>
 
-      {isLoading && <p className="mt-3 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="mt-3 text-small text-red-ink">{t('actAs.records.loadFailed')}</p>}
+      {isLoading && <LoadingRows className="mt-3" count={1} />}
+      {isError && <QueryErrorState inline className="mt-3" title={t('actAs.records.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         records.length === 0 ? (

@@ -4,12 +4,15 @@ import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { FormError } from '@shared/ui/FormError'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { Skeleton } from '@shared/ui/skeleton'
 
 interface HandoverAdminViewProps {
   /** The active-admin-link read is in flight. */
   isLoading: boolean
   /** The active-admin-link read failed. */
   isError: boolean
+  onRetry: () => void
   /** The team's current single-use admin handover link, or null if it has none. */
   link: string | null
   copied: boolean
@@ -40,6 +43,7 @@ interface HandoverAdminViewProps {
 export function HandoverAdminView({
   isLoading,
   isError,
+  onRetry,
   link,
   copied,
   copyFailed,
@@ -70,8 +74,14 @@ export function HandoverAdminView({
     <div className="flex flex-col gap-3">
       {heading}
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="text-small text-red-ink">{t('handover.loadFailed')}</p>}
+      {isLoading && (
+        <div role="status" aria-busy="true" className="flex flex-col gap-2">
+          <span className="sr-only">{t('account.loading')}</span>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-40" />
+        </div>
+      )}
+      {isError && <QueryErrorState inline className="mt-0" title={t('handover.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && justRevoked && (
         <div className="flex flex-col gap-2">

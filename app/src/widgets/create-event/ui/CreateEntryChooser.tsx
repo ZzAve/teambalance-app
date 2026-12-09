@@ -13,7 +13,7 @@ export function CreateEntryChooser({ onSingle, onRecurring }: CreateEntryChooser
       <button
         type="button"
         onClick={onSingle}
-        className="flex flex-col items-center gap-2.5 rounded-md border border-border bg-card p-5 text-center transition-all hover:-translate-y-0.5 hover:border-blue hover:shadow-md active:scale-[0.97]"
+        className="flex flex-col items-center gap-2.5 rounded-md border border-border bg-card p-5 text-center transition-[border-color,box-shadow,transform] hover:border-blue hover:shadow-md active:scale-[0.97]"
       >
         <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue/10 text-blue">
           <CalendarDays size={22} />
@@ -25,9 +25,9 @@ export function CreateEntryChooser({ onSingle, onRecurring }: CreateEntryChooser
       <button
         type="button"
         onClick={onRecurring}
-        className="flex flex-col items-center gap-2.5 rounded-md border border-border bg-card p-5 text-center transition-all hover:-translate-y-0.5 hover:border-green hover:shadow-md active:scale-[0.97]"
+        className="flex flex-col items-center gap-2.5 rounded-md border border-border bg-card p-5 text-center transition-[border-color,box-shadow,transform] hover:border-green hover:shadow-md active:scale-[0.97]"
       >
-        <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-green/10 text-green">
+        <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-green/10 text-green-ink">
           <Repeat size={22} />
         </span>
         <span className="text-small font-semibold">{t('createEntry.recurring')}</span>

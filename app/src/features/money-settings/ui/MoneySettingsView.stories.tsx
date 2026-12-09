@@ -10,6 +10,7 @@ const meta = {
   args: {
     settings: { enabled: true, beerPrice: 270, bunqMeLink: 'https://bunq.me/setpointvt' },
     onSave: fn(),
+    onRetry: fn(),
   },
 } satisfies Meta<typeof MoneySettingsView>
 
@@ -55,14 +56,16 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Loading').queryByRole('button', { name: 'Save money pool' })).not.toBeInTheDocument()
 
-    await expect(region('Error').getByRole('alert')).toHaveTextContent("Couldn't load the money pool settings. Please try again.")
+    await expect(region('Error').getByRole('alert')).toHaveTextContent("Couldn't load the money pool settings.")
     await expect(region('Error').queryByRole('button', { name: 'Save money pool' })).not.toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(region('Off without price').getByRole('switch')).not.toBeChecked()
     await expect(region('Off without price').getByLabelText('Beer price (€)')).toHaveValue('')

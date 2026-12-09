@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CreationCode } from '@shared/api/creation-codes'
 import { Button } from '@shared/ui/button'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { creationCodeStatusLabel, deriveCreationCodeStatus, type CreationCodeStatus } from '../lib/creation-code-status'
+import { SectionHeading } from '@shared/ui/SectionHeading'
 
 interface ManageCreationCodesViewProps {
   codes?: CreationCode[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isForbidden?: boolean
   isSaving?: boolean
   errorCode?: string | null
@@ -18,7 +22,7 @@ interface ManageCreationCodesViewProps {
 }
 
 const STATUS_STYLES: Record<CreationCodeStatus, string> = {
-  active: 'bg-green/12 text-green',
+  active: 'bg-green/12 text-green-ink',
   expired: 'bg-muted text-muted-foreground',
   consumed: 'bg-blue/10 text-blue',
 }
@@ -27,6 +31,7 @@ export function ManageCreationCodesView({
   codes = [],
   isLoading,
   isError,
+  onRetry,
   isForbidden,
   isSaving,
   errorCode,
@@ -39,17 +44,17 @@ export function ManageCreationCodesView({
 
   return (
     <div>
-      <h2 className="font-display text-title font-bold">{t('account.creationCodes')}</h2>
+      <SectionHeading>{t('account.creationCodes')}</SectionHeading>
       <p className="mt-1 text-small text-muted-foreground">
         {t('creationCodes.intro')}
       </p>
 
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
+      {isLoading && <LoadingRows />}
       {isForbidden && (
         <p className="mt-4 text-small text-muted-foreground">{t('creationCodes.forbidden')}</p>
       )}
       {isError && !isForbidden && (
-        <p className="mt-4 text-small text-red-ink">{t('creationCodes.loadFailed')}</p>
+        <QueryErrorState inline title={t('creationCodes.loadFailed')} onRetry={onRetry} />
       )}
 
       {!isLoading && !isError && !isForbidden && (

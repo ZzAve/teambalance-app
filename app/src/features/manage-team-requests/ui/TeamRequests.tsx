@@ -7,7 +7,7 @@ import {
 import { TeamRequestsView } from './TeamRequestsView'
 
 export function TeamRequests() {
-  const { data, isLoading, error } = useTeamRequests()
+  const { data, isLoading, error, refetch } = useTeamRequests()
   const approve = useApproveTeamRequest()
   const reject = useRejectTeamRequest()
 
@@ -21,6 +21,7 @@ export function TeamRequests() {
       requests={data}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       isSaving={approve.isPending || reject.isPending}
       errorCode={failure?.code ?? null}
       // Clear the other action's old error so the alert always belongs to the latest decision.

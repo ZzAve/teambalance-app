@@ -149,6 +149,20 @@ describe('eventsPageContent', () => {
     })
   })
 
+  describe('nothing planned', () => {
+    it('is true only when nothing is scheduled and no filter is narrowing the list', () => {
+      expect(page([]).nothingPlanned).toBe(true)
+      expect(page([event('only', 11)]).nothingPlanned).toBe(false)
+      expect(page([event('a', 11)], { activeTypeIds: new Set([MATCH.id]) }).nothingPlanned).toBe(false)
+      expect(page([], { activeStates: new Set(['NOT_RESPONDED']) }).nothingPlanned).toBe(false)
+    })
+
+    it('is false while the list is still loading or has failed', () => {
+      expect(page([], { isLoading: true }).nothingPlanned).toBe(false)
+      expect(page([], { error: new Error('boom') }).nothingPlanned).toBe(false)
+    })
+  })
+
   describe('loading and error', () => {
     it('are passed on when there is no hero', () => {
       const failure = new Error('boom')

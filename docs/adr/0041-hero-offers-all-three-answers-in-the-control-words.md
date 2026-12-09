@@ -36,3 +36,11 @@ and gives the most used surface a sub-44px target.
 
 **"Asked" as the Substitute word everywhere.** Rejected. It needs a Substitute-aware branch in every
 row and chip, and a fifth word in a vocabulary that is meant to have four.
+
+## Amendment (2026-12-08)
+
+With no answer yet, the three buttons are now equal: only a given answer is drawn solid. A solid
+"Going" next to "you haven't responded" read as an answer already given, so the card contradicted
+its own status line, and a member could not tell at a glance whether they had answered. The
+invitation is the open question itself; the brighter unchosen tint still marks it as open. The words
+and the three-button layout are unchanged.

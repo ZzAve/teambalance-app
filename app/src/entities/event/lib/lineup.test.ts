@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { i18n } from '@shared/i18n/i18n'
 import { makeAttendee, makeRoster, makeSubstitute } from '@shared/testing/event-fixtures'
-import { comingLine, findSomeone, lineupRows, openLine, verdictWord } from './lineup'
+import { comingLine, findSomeone, lineupCount, lineupRows, openLine, verdictWord } from './lineup'
 
 const POSITIONS = [
   { id: 'p-setter', label: 'Setter', required: 2, attending: 0, kind: 'PLAYING' as const },
@@ -209,6 +209,25 @@ describe('verdictWord', () => {
   })
 })
 
+describe('lineupCount', () => {
+  const rowFor = (n: number) =>
+    lineupRows(
+      Array.from({ length: n }, (_, i) => makeAttendee(`u${i}`, `M${i}`, 'Setter')),
+      roster(),
+    )[0]
+
+  it('says the count and the news in one plain phrase', () => {
+    expect(lineupCount(rowFor(0))).toBe('0 of 2, nobody yet')
+    expect(lineupCount(rowFor(1))).toBe('1 of 2, needs 1 more')
+    expect(lineupCount(rowFor(2))).toBe('2 of 2')
+    expect(lineupCount(rowFor(4))).toBe('2 of 2, plus 2 extra')
+  })
+
+  it('has nothing to count against for an untargeted row', () => {
+    expect(lineupCount(lineupRows([], roster()).find((r) => r.label === 'Coach')!)).toBeNull()
+  })
+})
+
 describe('openLine', () => {
   it('names the targeted positions still short, ignoring untargeted rows', () => {
     const rows = lineupRows(
@@ -286,6 +305,7 @@ describe('lineup words in Dutch', () => {
     expect(verdictWord(rowFor(1))).toBe('nog 1 nodig')
     expect(verdictWord(rowFor(2))).toBe('compleet')
     expect(verdictWord(rowFor(4))).toBe('2 extra')
+    expect(lineupCount(rowFor(1))).toBe('1 van 2, nog 1 nodig')
     expect(openLine(lineupRows([], roster(POSITIONS.slice(1, 2))))).toBe('Nog open: Libero')
     const three = [...POSITIONS.slice(0, 2), { id: 'p-mid', label: 'Middle', required: 2, attending: 0, kind: 'PLAYING' as const }]
     expect(openLine(lineupRows([], roster(three)))).toBe('Nog 3 posities open')

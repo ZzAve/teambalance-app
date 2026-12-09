@@ -15,7 +15,7 @@ import { MatchFeedView } from './MatchFeedView'
 const codeOf = (error: Error | null) => (error ? (error instanceof MatchFeedError ? error.code : 'GENERIC') : null)
 
 export function MatchFeed() {
-  const { data: status, isLoading, error } = useMatchFeed()
+  const { data: status, isLoading, error, refetch } = useMatchFeed()
   const findTeams = useMatchFeedTeams()
   const configure = useConfigureMatchFeed()
   const remove = useRemoveMatchFeed()
@@ -28,6 +28,7 @@ export function MatchFeed() {
         status={status}
         isLoading={isLoading}
         isError={!!error}
+        onRetry={() => void refetch()}
         teams={findTeams.data}
         isFindingTeams={findTeams.isPending}
         isSaving={configure.isPending}

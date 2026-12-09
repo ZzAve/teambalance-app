@@ -12,6 +12,8 @@ import { useTeamRoutes } from '@shared/lib/team-routes'
 import { Button } from '@shared/ui/button'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { SectionLabel } from '@shared/ui/SectionLabel'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { ProfileSkeleton } from '@shared/ui/ProfileSkeleton'
 import { CARD, ICON, ROW, ROW_INTERACTIVE } from '@shared/ui/settings-list'
 
 interface MemberDetailViewProps {
@@ -20,6 +22,7 @@ interface MemberDetailViewProps {
   positions: Position[]
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   /** The member themselves, or an Admin (ADR-0038). */
   canEdit: boolean
   isEditing: boolean
@@ -65,6 +68,7 @@ export function MemberDetailView({
   positions,
   isLoading,
   isError,
+  onRetry,
   canEdit,
   isEditing,
   isSaving,
@@ -103,8 +107,8 @@ export function MemberDetailView({
         backLabel={t('memberDetail.back')}
       />
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="text-small text-red-ink">{t('memberDetail.loadFailed')}</p>}
+      {isLoading && <ProfileSkeleton />}
+      {isError && <QueryErrorState className="mt-0" title={t('memberDetail.loadFailed')} onRetry={onRetry} />}
       {!isLoading && !isError && !member && (
         <p className="text-small text-muted-foreground">{t('memberDetail.notOnTeam')}</p>
       )}
@@ -144,7 +148,7 @@ export function MemberDetailView({
                   </Button>
                 )}
               </div>
-              {photoErrorMessage && <p className="text-small text-red-ink">{photoErrorMessage}</p>}
+              {photoErrorMessage && <p role="alert" className="text-small text-red-ink">{photoErrorMessage}</p>}
               <ConfirmDialog
                 open={previewingPersonal}
                 title={t('memberDetail.usePersonalTitle')}
@@ -290,3 +294,4 @@ export function MemberDetailView({
     </div>
   )
 }
+

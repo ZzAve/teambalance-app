@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
-import { Settings, UserPlus } from 'lucide-react'
+import { CalendarRange, Settings, UserPlus } from 'lucide-react'
 import { useTeamRoutes } from '@shared/lib/team-routes'
 import { CARD, NavRow, NavRowContent, ROW_INTERACTIVE } from '@shared/ui/settings-list'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
@@ -40,6 +40,15 @@ export function TeamPageView({ isAdmin, invite, roster, substitutes, bulletin }:
       )}
       {roster}
       {substitutes}
+      {/* The side nav links the Season from `lg`; on a phone this row is its only way in. */}
+      <div className={`${CARD} lg:hidden`}>
+        <NavRow
+          to={routes.season}
+          icon={<CalendarRange size={18} strokeWidth={1.9} />}
+          title={t('season.title')}
+          hint={t('teamPage.seasonHint')}
+        />
+      </div>
       {isAdmin && (
         <div className={CARD}>
           <NavRow

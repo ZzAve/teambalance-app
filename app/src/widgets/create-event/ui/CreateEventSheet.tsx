@@ -18,7 +18,8 @@ import { useTranslation } from 'react-i18next'
 
 type Mode = 'closed' | CreateEventMode
 
-export function CreateEventSheet() {
+/** `label` gives the trigger a visible label at every width (the empty list's "Create the first event"). */
+export function CreateEventSheet({ label }: { label?: string } = {}) {
   const [mode, setMode] = useState<Mode>('closed')
   const { data: eventTypes } = useEventTypes()
   const { data: positions } = usePositions()
@@ -54,10 +55,17 @@ export function CreateEventSheet() {
     >
       <SheetTrigger asChild>
         {/* Icon-only below sm so the Events heading line fits on a phone; the label stays for screen readers. */}
-        <Button onClick={() => setMode('chooser')} className="max-sm:size-11 max-sm:px-0">
-          <Plus size={16} />
-          <span className="sr-only sm:not-sr-only">{t('events.newEvent')}</span>
-        </Button>
+        {label ? (
+          <Button onClick={() => setMode('chooser')}>
+            <Plus size={16} />
+            {label}
+          </Button>
+        ) : (
+          <Button onClick={() => setMode('chooser')} className="max-sm:size-11 max-sm:px-0">
+            <Plus size={16} />
+            <span className="sr-only sm:not-sr-only">{t('events.newEvent')}</span>
+          </Button>
+        )}
       </SheetTrigger>
       <SheetContent>
         {mode !== 'closed' && (

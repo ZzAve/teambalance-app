@@ -49,6 +49,7 @@ const meta = {
     onChangePosition: fn(),
     onToggleRole: fn(),
     onRemove: fn(),
+    onRetry: fn(),
   },
 } satisfies Meta<typeof MemberDetailView>
 
@@ -116,14 +117,14 @@ export const Shells: Story = {
           <MemberDetailView {...args} personalPhotoUrl={undefined} photoErrorMessage="That photo is too large. Please pick another one." />
         ),
         Editing: <MemberDetailView {...args} isEditing errorCode="NUMBER_TAKEN" />,
-        'Save failed': <MemberDetailView {...args} isEditing errorCode="NOT_FOUND" errorMessage="Member not found." />,
+        'Save failed': <MemberDetailView {...args} isEditing errorCode="NOT_FOUND" errorMessage="Couldn't save: this member is no longer in the team. Go back to Team to see who is." />,
         Loading: <MemberDetailView {...args} member={undefined} isLoading />,
         Error: <MemberDetailView {...args} member={undefined} isError />,
         'Not on the team': <MemberDetailView {...args} member={undefined} />,
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Read only').queryByRole('button', { name: 'Edit profile' })).not.toBeInTheDocument()
@@ -151,11 +152,13 @@ export const Shells: Story = {
     await expect(region('Editing').getByLabelText('Shirt number')).toHaveValue('12')
     await expect(region('Editing').getByText('That shirt number is already taken.')).toBeInTheDocument()
 
-    await expect(region('Save failed').getByRole('alert')).toHaveTextContent('Member not found.')
+    await expect(region('Save failed').getByRole('alert')).toHaveTextContent('no longer in the team')
     await expect(region('Editing').queryByRole('alert')).not.toBeInTheDocument()
 
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByText(/couldn't load this member/i)).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Not on the team').getByText('This person is not on the team.')).toBeInTheDocument()
   },
 }
@@ -206,6 +209,7 @@ export const Interactions: Story = {
     const number = editing.getByLabelText('Shirt number')
     await userEvent.clear(number)
     await userEvent.type(number, '1000')
+    await userEvent.tab()
     await expect(editing.getByText('Use a whole number from 0 to 999.')).toBeInTheDocument()
     await expect(editing.getByRole('button', { name: 'Save' })).toBeDisabled()
 

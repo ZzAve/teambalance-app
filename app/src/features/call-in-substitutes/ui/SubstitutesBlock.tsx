@@ -13,9 +13,9 @@ export type SubstituteState = SubstituteEntry['state']
 // sheet explains in a sentence rather than a word of its own (#335). Getters, so the words are read
 // in the current language at render.
 export const SUBSTITUTE_OPTIONS: { value: SubstituteState; readonly label: string; active: string }[] = [
-  { value: 'ATTENDING', get label() { return ATTENDANCE_WORDS.ATTENDING.word }, active: 'border-green bg-green text-white' },
-  { value: 'MAYBE', get label() { return ATTENDANCE_WORDS.MAYBE.word }, active: 'border-gold bg-gold text-white' },
-  { value: 'ABSENT', get label() { return ATTENDANCE_WORDS.ABSENT.word }, active: 'border-red bg-red text-white' },
+  { value: 'ATTENDING', get label() { return ATTENDANCE_WORDS.ATTENDING.word }, active: 'border-green-dark bg-green-dark text-white' },
+  { value: 'MAYBE', get label() { return ATTENDANCE_WORDS.MAYBE.word }, active: 'border-gold bg-gold text-gold-foreground' },
+  { value: 'ABSENT', get label() { return ATTENDANCE_WORDS.ABSENT.word }, active: 'border-red-dark bg-red-dark text-white' },
 ]
 
 // The pill stays small; `tap-band` stretches the tap target to 44px tall (F7). Shared by the block
@@ -24,7 +24,7 @@ export const SUBSTITUTE_PILL =
   'tap-band rounded-full border-[1.5px] px-2 py-1 text-caption font-semibold transition-colors disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 const TALLY: { state: SubstituteState; readonly word: string; tone: string }[] = [
-  { state: 'ATTENDING', get word() { return LOWER_WORD.ATTENDING }, tone: 'text-green-dark' },
+  { state: 'ATTENDING', get word() { return LOWER_WORD.ATTENDING }, tone: 'text-green-ink' },
   { state: 'MAYBE', get word() { return LOWER_WORD.MAYBE }, tone: 'text-gold-ink' },
   { state: 'ABSENT', get word() { return LOWER_WORD.ABSENT }, tone: 'text-red-ink' },
 ]

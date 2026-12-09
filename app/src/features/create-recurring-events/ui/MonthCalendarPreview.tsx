@@ -82,7 +82,7 @@ export function MonthCalendarPreview({ preview, accentColor }: MonthCalendarPrev
                 return (
                   <span
                     key={i}
-                    className={`${base} ${cell.inSeason ? 'bg-green/10 text-foreground' : 'text-muted-foreground/50'}`}
+                    className={`${base} ${cell.inSeason ? 'bg-green/10 text-foreground' : 'text-muted-foreground'}`}
                   >
                     {cell.day}
                   </span>

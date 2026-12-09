@@ -51,7 +51,7 @@ const NOW = new Date('2026-11-14T12:00:00Z')
 const meta = {
   title: 'features/bulletin-board/BulletinBoardView',
   component: BulletinBoardView,
-  args: { posts: POSTS, isAdmin: true, now: NOW, onCreate: fn(), onUpdate: fn(), onDelete: fn(), onRestore: fn() },
+  args: { posts: POSTS, isAdmin: true, now: NOW, onCreate: fn(), onUpdate: fn(), onDelete: fn(), onRestore: fn(), onRetry: fn() },
 } satisfies Meta<typeof BulletinBoardView>
 
 export default meta
@@ -92,10 +92,12 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByText(/couldn't load the bulletin board/i)).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Empty, admin').getByText(/no posts yet/i)).toBeInTheDocument()
     await expect(region('Empty, member').queryByRole('heading', { name: 'Bulletin board' })).not.toBeInTheDocument()
     await expect(region('Member').getByRole('button', { name: 'Edit history' })).toBeInTheDocument()

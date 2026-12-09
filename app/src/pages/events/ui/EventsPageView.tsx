@@ -8,6 +8,7 @@ import { EventListView } from '@entities/event/ui/EventListView'
 import { EventFiltersView } from '@features/filter-event-types/ui/EventFiltersView'
 import { KeepPanelsOpenRow } from '@features/event-panel-view/ui/KeepPanelsOpenRow'
 import { PageHeader } from '@widgets/page-header/ui/PageHeader'
+import { SectionHeading } from '@shared/ui/SectionHeading'
 import { eventsPageSignature } from '../lib/events-page-signature'
 
 interface EventsPageViewProps {
@@ -51,9 +52,10 @@ export function EventsPageView({
     <div>
       <PageHeader title={t('events.title')} />
       <div className="flex items-center justify-between gap-2">
-        <h2 className="shrink-0 font-display text-title font-bold">
+        {/* A section heading, not a second title: the page's one title is "Events" in the bar. */}
+        <SectionHeading className="shrink-0">
           {filters.showPast ? t('events.listAll') : t('events.listUpcoming')}
-        </h2>
+        </SectionHeading>
         {/* Wraps instead of overflowing: an admin with an active filter (Clear filters) is wider than a phone. */}
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {createAction}

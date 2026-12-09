@@ -5,6 +5,8 @@ import type { Position, PositionKind, PositionUsage } from '@shared/api/position
 import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +25,7 @@ interface ManagePositionsViewProps {
   onConfirmTargetChange?: (position: Position | null) => void
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isSaving?: boolean
   errorCode?: string | null
   onCreate: (label: string) => void
@@ -37,6 +40,7 @@ export function ManagePositionsView({
   onConfirmTargetChange,
   isLoading,
   isError,
+  onRetry,
   isSaving,
   errorCode,
   onCreate,
@@ -62,10 +66,8 @@ export function ManagePositionsView({
 
   return (
     <div>
-      {isLoading && <p className="mt-4 text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && (
-        <p className="mt-4 text-small text-red-ink">{t('positions.loadFailed')}</p>
-      )}
+      {isLoading && <LoadingRows />}
+      {isError && <QueryErrorState inline title={t('positions.loadFailed')} onRetry={onRetry} />}
 
       {!isLoading && !isError && (
         <div className="mt-4 flex flex-col gap-3">

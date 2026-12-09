@@ -12,7 +12,7 @@ const TEAMS: TeamRef[] = [
 const meta = {
   title: 'features/act-as/PlatformTeamsView',
   component: PlatformTeamsView,
-  args: { teams: TEAMS, onEnter: fn() },
+  args: { teams: TEAMS, onEnter: fn(), onRetry: fn() },
 } satisfies Meta<typeof PlatformTeamsView>
 
 export default meta
@@ -40,15 +40,17 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Loading').queryByRole('button', { name: 'Enter' })).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load teams. Please try again."),
+      region('Error').getByText("Couldn't load teams."),
     ).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(
       region('Forbidden').getByText("You don't have access to the platform console."),

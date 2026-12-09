@@ -43,7 +43,7 @@ export function ApplyMatchDialogView({ mismatch, teamName, isPending, isError, o
           />
         </div>
       )}
-      {isError && <p className="rounded-lg bg-card p-3 text-small text-red-ink">{t('matchFeed.apply.failed')}</p>}
+      {isError && <p role="alert" className="rounded-lg bg-card p-3 text-small text-red-ink">{t('matchFeed.apply.failed')}</p>}
       <DialogFooter>
         <Button variant="outline" onClick={onCancel} disabled={isPending}>
           {t('common.cancel')}

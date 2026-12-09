@@ -27,8 +27,8 @@ type Story = StoryObj<typeof meta>
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Attend 12 trainings' })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Attend 3 matches' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 12 trainings' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Mark me going for 3 matches' })).toBeInTheDocument()
   },
 }
 
@@ -51,7 +51,7 @@ export const Shells: Story = {
         ),
         // While any batch is in flight every button is disabled: a second batch would replace the
         // first one's callbacks, so the first tap's Undo toast would never appear.
-        Pending: <BulkAttendBarView {...args} pending />,
+        Pending: <BulkAttendBarView {...args} pending pendingTypeId="et-training" />,
       }}
     />
   ),
@@ -59,22 +59,23 @@ export const Shells: Story = {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Hidden').queryByRole('button')).not.toBeInTheDocument()
+    await expect(region('Single type').getByRole('status')).toBeEmptyDOMElement()
 
     await expect(
-      region('Single type').getByRole('button', { name: 'Attend 8 trainings' }),
+      region('Single type').getByRole('button', { name: 'Mark me going for 8 trainings' }),
     ).toBeInTheDocument()
     await expect(region('Single type').getAllByRole('button')).toHaveLength(1)
 
     await expect(region('Many types').getAllByRole('button')).toHaveLength(4)
     await expect(
-      region('Many types').getByRole('button', { name: 'Attend 1 tournament' }),
+      region('Many types').getByRole('button', { name: 'Mark me going for 1 tournament' }),
     ).toBeInTheDocument()
 
+    // The tapped type says it is saving, and the wait is announced.
+    await expect(region('Pending').getByRole('button', { name: 'Saving your answers…' })).toBeDisabled()
+    await expect(region('Pending').getByRole('status')).toHaveTextContent('Saving your answers…')
     await expect(
-      region('Pending').getByRole('button', { name: 'Attend 12 trainings' }),
-    ).toBeDisabled()
-    await expect(
-      region('Pending').getByRole('button', { name: 'Attend 3 matches' }),
+      region('Pending').getByRole('button', { name: 'Mark me going for 3 matches' }),
     ).toBeDisabled()
   },
 }
@@ -82,7 +83,7 @@ export const Shells: Story = {
 export const Interactions: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Attend 3 matches' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Mark me going for 3 matches' }))
     await expect(args.onAttend).toHaveBeenCalledWith('et-match')
   },
 }

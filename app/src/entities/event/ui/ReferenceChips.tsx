@@ -27,7 +27,7 @@ export function ReferenceChips({ references, max = 2 }: { references: EventRefer
         </a>
       ))}
       {overflow > 0 && (
-        <span className="rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground/70">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground">
           +{overflow}
         </span>
       )}

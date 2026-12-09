@@ -11,6 +11,7 @@ const meta = {
   args: {
     isLoading: false,
     isError: false,
+    onRetry: fn(),
     link: null,
     copied: false,
     justExpired: false,
@@ -54,11 +55,13 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
-    await expect(region('Loading').getByText('Loading...')).toBeInTheDocument()
-    await expect(region('Error').getByText('Failed to load the invite link.')).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status')).toHaveTextContent(/Loading/)
+    await expect(region('Error').getByText("Couldn't load the invite link.")).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(
       region('No link').getByText("This team doesn't have an invite link yet."),
@@ -66,7 +69,7 @@ export const Shells: Story = {
     await expect(region('No link').queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
 
     await expect(
-      region('Generating').getByRole('button', { name: 'Generating...' }),
+      region('Generating').getByRole('button', { name: 'Generating…' }),
     ).toBeDisabled()
     await expect(region('Share available').getByRole('button', { name: 'Share' })).toBeInTheDocument()
     await expect(region('Copied').getByRole('button', { name: 'Copied!' })).toBeInTheDocument()
@@ -74,8 +77,8 @@ export const Shells: Story = {
       "Couldn't copy automatically. Copy the link from the field above.",
     )
     await expect(region('Copied').queryByRole('alert')).not.toBeInTheDocument()
-    await expect(region('Rotating').getByRole('button', { name: 'Rotating...' })).toBeDisabled()
-    await expect(region('Revoking').getByRole('button', { name: 'Revoking...' })).toBeDisabled()
+    await expect(region('Rotating').getByRole('button', { name: 'Rotating…' })).toBeDisabled()
+    await expect(region('Revoking').getByRole('button', { name: 'Revoking…' })).toBeDisabled()
 
     await expect(
       region('Just expired').getByText(

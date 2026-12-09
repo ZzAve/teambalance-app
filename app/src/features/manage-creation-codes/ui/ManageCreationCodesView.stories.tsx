@@ -18,7 +18,7 @@ const CODES: CreationCode[] = [
 const meta = {
   title: 'features/manage-creation-codes/ManageCreationCodesView',
   component: ManageCreationCodesView,
-  args: { codes: CODES, now: NOW, onCreate: fn(), onRevoke: fn() },
+  args: { codes: CODES, now: NOW, onCreate: fn(), onRetry: fn(), onRevoke: fn() },
 } satisfies Meta<typeof ManageCreationCodesView>
 
 export default meta
@@ -61,7 +61,7 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
@@ -70,8 +70,10 @@ export const Shells: Story = {
     ).not.toBeInTheDocument()
 
     await expect(
-      region('Error').getByText("Couldn't load creation codes. Please try again."),
+      region('Error').getByText("Couldn't load creation codes."),
     ).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(
       region('Error').queryByRole('button', { name: 'Generate code' }),
     ).not.toBeInTheDocument()

@@ -105,8 +105,11 @@ export const Data: Story = {
     await expect(canvas.queryByText('Lineup')).not.toBeInTheDocument()
     await expect(canvas.getByText('2d')).toBeInTheDocument()
     await expect(canvas.getByText(/10 going · you haven't responded/)).toBeInTheDocument()
+    // Unanswered: three equal options, none drawn solid like a given answer (ADR-0041 amendment).
     for (const name of ['Going', 'Maybe', "Can't"]) {
-      await expect(canvas.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
+      const button = canvas.getByRole('button', { name })
+      await expect(button).toHaveAttribute('aria-pressed', 'false')
+      await expect(getComputedStyle(button).backgroundColor).not.toBe('rgb(255, 255, 255)')
     }
   },
 }
@@ -219,8 +222,10 @@ export const Shells: Story = {
 
     const heroGradient = (instance: string) =>
       getComputedStyle(canvas.getByRole('region', { name: instance }).querySelector('section')!).backgroundImage
-    await expect(heroGradient('Type colour')).toContain('rgb(34, 92, 156)')
-    await expect(heroGradient('Type without colour')).toContain('rgb(36, 158, 108)')
+    // Under white ink the type colour is darkened 20% so the text clears 4.5:1 (lib/hero-ink):
+    // blue #225C9C becomes #1B4A7D, the brand green becomes green-dark.
+    await expect(heroGradient('Type colour')).toContain('rgb(27, 74, 125)')
+    await expect(heroGradient('Type without colour')).toContain('rgb(29, 126, 86)')
 
     const heroOf = (instance: string) => canvas.getByRole('region', { name: instance }).querySelector('section')!
     await expect(getComputedStyle(heroOf('Type colour')).color).toBe('rgb(255, 255, 255)')

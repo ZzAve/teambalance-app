@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 import { Pencil, Receipt, UserCheck } from 'lucide-react'
 import type { Member } from '@shared/api/members'
 import type { Payment } from '@shared/api/money-pool'
@@ -45,6 +45,7 @@ const meta = {
     state: 'Connected',
     isLoading: false,
     isError: false,
+    onRetry: fn(),
     isAdmin: false,
     balance: 18750,
     payments: PAYMENTS,
@@ -176,10 +177,12 @@ export const Shells: Story = {
     />
     )
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading…')
     await expect(region('Error').getByRole('alert')).toHaveTextContent(/couldn't load/i)
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
     await expect(region('Off').getByText('The money pool is switched off for this team')).toBeInTheDocument()
     await expect(region('Not connected (member)').queryByRole('region', { name: 'No bank account connected' })).not.toBeInTheDocument()
     await expect(region('Not connected (member)').queryByText(/bunq/i)).not.toBeInTheDocument()

@@ -208,7 +208,7 @@ export function RecurringEventsWizard({
                   type="button"
                   onClick={() => setFrequency(f)}
                   className={[
-                    'rounded-full px-4 py-1 text-small font-medium transition-all',
+                    'min-h-11 rounded-full px-4 py-1 text-small font-medium transition-[color,background-color,box-shadow]',
                     frequency === f ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
                   ].join(' ')}
                 >
@@ -230,7 +230,7 @@ export function RecurringEventsWizard({
                     aria-pressed={selected}
                     onClick={() => toggleWeekday(value)}
                     className={[
-                      'rounded-full border px-3 py-1 text-caption font-medium transition-all',
+                      'min-h-11 min-w-11 rounded-full border px-3 py-1 text-caption font-medium transition-colors',
                       selected ? 'border-blue bg-blue text-white' : 'border-border text-muted-foreground hover:border-blue hover:text-blue',
                     ].join(' ')}
                   >
@@ -327,8 +327,8 @@ function Stepper({ step }: { step: number }) {
           <div className="flex items-center gap-1.5">
             <span
               className={[
-                'flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold transition-all',
-                i < step ? 'bg-green text-white' : i === step ? 'bg-blue text-white' : 'bg-muted text-muted-foreground',
+                'flex h-6 w-6 items-center justify-center rounded-full text-caption font-bold transition-colors',
+                i < step ? 'bg-green-dark text-white' : i === step ? 'bg-blue text-white' : 'bg-muted text-muted-foreground',
               ].join(' ')}
             >
               {i < step ? <Check size={13} /> : i + 1}

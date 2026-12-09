@@ -4,6 +4,8 @@ import { Plus } from 'lucide-react'
 import { formatLocale } from '@shared/i18n/i18n'
 import { BulletinPostView, type PostEditEntry } from '@entities/bulletin/ui/BulletinPostView'
 import { Button } from '@shared/ui/button'
+import { Input } from '@shared/ui/input'
+import { Textarea } from '@shared/ui/textarea'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/ui/dropdown-menu'
 import { Markdown } from '@shared/ui/Markdown'
 import { Switch } from '@shared/ui/switch'
@@ -13,6 +15,9 @@ import { useOpenFormHold } from '@shared/lib/open-forms'
 import { postTitle } from '@shared/lib/post-title'
 import { dateFromShowUntil, hasEnded, showUntilFromDate } from '@shared/lib/show-until'
 import type { PostContent } from '@shared/api/bulletin'
+import { SectionHeading } from '@shared/ui/SectionHeading'
+import { LoadingRows } from '@shared/ui/LoadingRows'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 
 export interface BoardPost {
   id: string
@@ -35,6 +40,7 @@ interface BulletinBoardViewProps {
   isAdmin: boolean
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   /** Resolves when the Post is saved; the sheet closes then, and stays open with an error on a reject. */
   onCreate: Save
   onUpdate: (id: string, content: PostContent) => Promise<unknown> | void
@@ -47,7 +53,7 @@ interface BulletinBoardViewProps {
 type Compose = { kind: 'new' } | { kind: 'edit'; post: BoardPost }
 
 export function BulletinBoardView({
-  posts, isAdmin, isLoading, isError, onCreate, onUpdate, onDelete, onRestore, now,
+  posts, isAdmin, isLoading, isError, onRetry, onCreate, onUpdate, onDelete, onRestore, now,
 }: BulletinBoardViewProps) {
   const { t } = useTranslation()
   const [compose, setCompose] = useState<Compose | null>(null)
@@ -72,7 +78,7 @@ export function BulletinBoardView({
   return (
     <section aria-labelledby="bulletin-board-heading" className="flex flex-col gap-3">
       <div className="flex min-h-11 items-center justify-between gap-2">
-        <h2 id="bulletin-board-heading" className="font-display text-title font-bold">{t('bulletin.heading')}</h2>
+        <SectionHeading id="bulletin-board-heading">{t('bulletin.heading')}</SectionHeading>
         {isAdmin && (
           <Button variant="outline" size="sm" onClick={() => start({ kind: 'new' })}>
             <Plus size={16} />
@@ -81,8 +87,8 @@ export function BulletinBoardView({
         )}
       </div>
 
-      {isLoading && <p className="text-small text-muted-foreground">{t('account.loading')}</p>}
-      {isError && <p className="text-small text-red-ink">{t('bulletin.loadFailed')}</p>}
+      {isLoading && <LoadingRows className="mt-0" count={2} />}
+      {isError && <QueryErrorState inline className="mt-0" title={t('bulletin.loadFailed')} onRetry={onRetry} />}
       {!isLoading && !isError && live.length === 0 && (
         <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-small text-muted-foreground">
           {t('bulletin.emptyAdmin')}
@@ -131,7 +137,7 @@ function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => vo
         <button
           type="button"
           aria-label={t('bulletin.postActions')}
-          className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg hover:bg-accent"
+          className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg hover:bg-foreground/5"
         >
           ⋯
         </button>
@@ -232,7 +238,7 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
               role="tab"
               aria-selected={preview === isPreview}
               onClick={() => setPreview(isPreview)}
-              className={cn('min-h-9 rounded px-3', preview === isPreview && 'bg-card font-semibold shadow-sm')}
+              className={cn('min-h-11 rounded px-3', preview === isPreview && 'bg-card font-semibold shadow-sm')}
             >
               {isPreview ? t('bulletin.preview') : t('bulletin.write')}
             </button>
@@ -243,13 +249,13 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
             <Markdown source={markdown} />
           </div>
         ) : (
-          <textarea
+          <Textarea
             aria-label={t('bulletin.markdownLabel')}
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
             rows={8}
             maxLength={5000}
-            className="min-h-40 w-full rounded-md border border-border/60 bg-card p-3 font-mono text-small"
+            className="min-h-40 bg-card p-3 font-mono"
           />
         )}
         <div className="mt-4 flex items-center justify-between gap-4 text-small">
@@ -269,11 +275,11 @@ function ComposeSheet({ open, onOpenChange, initialMarkdown, initialPinned, init
             {t('bulletin.showUntilLabel')}
             <span className="block text-caption text-muted-foreground">{t('bulletin.showUntilHint')}</span>
           </span>
-          <input
+          <Input
             type="date"
             value={untilDate}
             onChange={(e) => setUntilDate(e.target.value)}
-            className="min-h-11 rounded-md border border-border/60 bg-card px-2"
+            className="w-auto bg-card px-2"
           />
         </label>
         {failed && <p role="alert" className="mt-2 text-small text-red-ink">{t('bulletin.postFailed')}</p>}

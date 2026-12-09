@@ -19,7 +19,8 @@ export function Switch({ checked, onCheckedChange, disabled, 'aria-label': ariaL
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative h-6 w-11 shrink-0 rounded-full transition-colors',
+        // tap-band: the 24px track keeps its size, the hit area is 44px tall.
+        'tap-band h-6 w-11 shrink-0 rounded-full ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         // The pale off track is 1.5:1 on the page; the inset outline carries the 3:1 non-text contrast.
         checked ? 'bg-green' : 'bg-muted-foreground/30 ring-1 ring-inset ring-muted-foreground',
       )}

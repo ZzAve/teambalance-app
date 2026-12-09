@@ -31,10 +31,11 @@ export function Avatar({
       />
     )
   }
+  const { bg, ink } = avatarColor(userId)
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${SIZES[size]}`}
-      style={{ backgroundColor: avatarColor(userId) }}
+      className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${SIZES[size]}`}
+      style={{ backgroundColor: bg, color: ink }}
     >
       {avatarInitials(name)}
     </div>

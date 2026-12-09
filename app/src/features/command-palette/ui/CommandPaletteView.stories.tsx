@@ -17,7 +17,7 @@ const ITEMS: PaletteItem[] = [
 const meta = {
   title: 'features/command-palette/CommandPaletteView',
   component: CommandPaletteView,
-  args: { shortcut: '⌘K', open: true, items: ITEMS, onOpenChange: fn(), onRun: fn() },
+  args: { shortcut: '⌘K', open: true, items: ITEMS, onOpenChange: fn(), onRetry: fn(), onRun: fn() },
 } satisfies Meta<typeof CommandPaletteView>
 
 export default meta
@@ -36,10 +36,12 @@ export const Data: Story = {
 
 export const Shells: Story = {
   args: { isError: true, items: ITEMS.filter((i) => i.group === 'goto') },
-  play: async () => {
+  play: async ({ args }) => {
     const dialog = within(await screen.findByRole('dialog'))
-    await expect(dialog.getByRole('status')).toHaveTextContent('Events and members could not be loaded.')
+    await expect(dialog.getByRole('alert')).toHaveTextContent("Couldn't load events and members.")
     await expect(dialog.getAllByRole('option')).toHaveLength(2)
+    await userEvent.click(dialog.getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
   },
 }
 

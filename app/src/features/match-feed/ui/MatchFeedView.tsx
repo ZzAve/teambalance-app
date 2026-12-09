@@ -5,6 +5,8 @@ import { formatLocale } from '@shared/i18n/i18n'
 import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { LoadingRows } from '@shared/ui/LoadingRows'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/ui/select'
 import { MatchFeedFindings } from './MatchFeedFindings'
 
@@ -12,6 +14,7 @@ interface MatchFeedViewProps {
   status?: MatchFeedStatus | null
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   teams?: string[]
   isFindingTeams?: boolean
   isSaving?: boolean
@@ -28,6 +31,7 @@ export function MatchFeedView({
   status,
   isLoading,
   isError,
+  onRetry,
   teams,
   isFindingTeams,
   isSaving,
@@ -46,16 +50,8 @@ export function MatchFeedView({
         <p className="mt-1 text-small text-muted-foreground">{t('matchFeed.intro')}</p>
       </div>
 
-      {isLoading && (
-        <p role="status" className="text-small text-muted-foreground">
-          {t('account.loading')}
-        </p>
-      )}
-      {isError && (
-        <p role="alert" className={ERROR_CLASS}>
-          {t('matchFeed.loadFailed')}
-        </p>
-      )}
+      {isLoading && <LoadingRows className="mt-0" count={2} />}
+      {isError && <QueryErrorState inline className="mt-0" title={t('matchFeed.loadFailed')} onRetry={onRetry} />}
       {status === null && !isLoading && !isError && (
         <MatchFeedForm
           teams={teams}

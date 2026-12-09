@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { SubstituteEntry } from '@shared/api/events'
 import { SubstituteError, type Substitute } from '@shared/api/substitutes'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { Button } from '@shared/ui/button'
 import { Input } from '@shared/ui/input'
 import { Label } from '@shared/ui/label'
@@ -25,10 +26,10 @@ interface SubstitutePickerViewProps {
   isLoading?: boolean
   /** The list could not be loaded: say so, with a retry, rather than claiming nobody is on it. */
   isError?: boolean
-  onRetry?: () => void
+  onRetry: () => void
   /** The Positions could not be loaded: the form says so, with a retry, instead of offering only None. */
   positionsError?: boolean
-  onRetryPositions?: () => void
+  onRetryPositions: () => void
   /** A Substitute write is in flight; the state buttons are held. */
   pending?: boolean
   /** The Substitutes already on this event, with their state. */
@@ -154,7 +155,7 @@ export function SubstitutePickerView({
 
         {substitutes.length === 0 ? (
           isError ? (
-            <InlineError className="mb-3" message={t('substitutes.loadFailed')} onRetry={onRetry} />
+            <QueryErrorState inline className="mb-3 mt-0" title={t('substitutes.loadFailed')} onRetry={onRetry} />
           ) : (
             <p className="mb-3 rounded-lg border border-border/60 bg-card px-3 py-2.5 text-small text-muted-foreground">
               {isLoading ? t('substitutes.loading') : t('substitutes.empty')}
@@ -206,7 +207,7 @@ export function SubstitutePickerView({
                 </button>
               ))}
             </div>
-            {positionsError && <InlineError message={t('substitutes.positionsFailed')} onRetry={onRetryPositions} />}
+            {positionsError && <QueryErrorState inline className="mt-0" title={t('substitutes.positionsFailed')} onRetry={onRetryPositions} />}
             <Button type="button" disabled={!trimmed || alreadyListed !== undefined || creating} onClick={submit}>
               {creating ? t('substitutes.adding') : t('substitutes.addAsMaybe')}
             </Button>
@@ -241,22 +242,6 @@ export function SubstitutePickerView({
 }
 
 const LIST = 'mb-3 overflow-hidden rounded-lg border border-border/60 bg-card'
-
-/** A load failure, with its retry, where the data would have been — distinct from an empty state. */
-function InlineError({ message, onRetry, className }: { message: string; onRetry?: () => void; className?: string }) {
-  const { t } = useTranslation()
-  return (
-    <p
-      role="alert"
-      className={cn('flex items-center justify-between gap-3 rounded-lg bg-red/10 px-3 py-2 text-small text-red-ink', className)}
-    >
-      {message}
-      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        {t('substitutes.tryAgain')}
-      </Button>
-    </p>
-  )
-}
 
 function PositionGroups({
   position,

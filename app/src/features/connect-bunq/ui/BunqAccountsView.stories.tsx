@@ -73,7 +73,7 @@ export const Shells: Story = {
     await expect(region('Loading').getByRole('status')).toHaveTextContent('Loading the bunq accounts…')
     await expect(region('Loading').queryByRole('radio')).not.toBeInTheDocument()
 
-    await expect(region('Load failed').getByRole('alert')).toHaveTextContent('Couldn’t load the bunq accounts.')
+    await expect(region('Load failed').getByRole('alert')).toHaveTextContent("Couldn't load the bunq accounts.")
     await expect(region('Load failed').queryByRole('radio')).not.toBeInTheDocument()
     await expect(region('Load failed').getByRole('button', { name: 'Disconnect' })).toBeEnabled()
 

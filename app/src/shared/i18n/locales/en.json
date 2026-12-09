@@ -31,10 +31,12 @@
       "nothingElse": "Nothing else coming up.",
       "noneYet": "No events yet.",
       "noneUpcoming": "No upcoming events.",
-      "noneForType": "No events for this type.",
+      "noneForType": "No events of the chosen type. Use Clear filters to see everything.",
       "nothingToAnswer": "Nothing needs your answer.",
       "noneShort": "No events are short of players.",
-      "noneMatch": "No events match these filters."
+      "noneMatch": "No events match these filters.",
+      "memberHint": "When an admin plans a training or match, it shows up here and you can say if you're going.",
+      "createFirst": "Create the first event"
     },
     "loadingOne": "Loading event"
   },
@@ -119,8 +121,11 @@
     "keepOpenOff": "Off — tap to open a card"
   },
   "bulk": {
-    "attend_one": "Attend {{count}} {{type}}",
-    "attend_other": "Attend {{count}} {{types}}"
+    "attend_one": "Mark me going for {{count}} {{type}}",
+    "attend_other": "Mark me going for {{count}} {{types}}",
+    "lead": "Mark me going for",
+    "count_one": "{{count}} {{type}}",
+    "count_other": "{{count}} {{types}}"
   },
   "whoIsComing": {
     "heading": "Who's coming",
@@ -131,7 +136,9 @@
   },
   "answerRow": {
     "change": "Change your answer",
-    "hide": "Hide answer options"
+    "hide": "Hide answer options",
+    "changeOrShow": "Change your answer or show {{noun}}",
+    "hideWith": "Hide answer options and {{noun}}"
   },
   "myAnswer": {
     "setBy": "{{name}} said {{status}}",
@@ -149,6 +156,12 @@
       "needsMore": "needs {{count}} more",
       "spare": "{{count}} spare",
       "covered": "covered"
+    },
+    "count": {
+      "none": "0 of {{required}}, nobody yet",
+      "short": "{{attending}} of {{required}}, needs {{count}} more",
+      "full": "{{attending}} of {{required}}",
+      "extra": "{{required}} of {{required}}, plus {{count}} extra"
     },
     "stillOpen": "Still open: {{positions}}",
     "positionsOpen": "{{count}} positions still open",
@@ -184,7 +197,7 @@
     "copyConfirm": "Use in {{team}}",
     "notNow": "Not now",
     "loading": "Loading…",
-    "loadFailed": "Couldn't load your profile. Please try again.",
+    "loadFailed": "Couldn't load your profile.",
     "teams": "Teams",
     "active": "Active",
     "joinOrCreate": "Join or create a team",
@@ -230,8 +243,9 @@
     "shirtNone": "None",
     "shirtRange": "Use a whole number from 0 to {{max}}.",
     "numberTaken": "That shirt number is already taken.",
-    "saving": "Saving...",
-    "save": "Save"
+    "saving": "Saving…",
+    "save": "Save",
+    "saved": "Profile saved"
   },
   "theme": {
     "heading": "Appearance",
@@ -291,7 +305,7 @@
     },
     "locationOptional": "Location (optional)",
     "descriptionOptional": "Description (optional)",
-    "creating": "Creating...",
+    "creating": "Creating…",
     "create": "Create Event"
   },
   "recurring": {
@@ -384,7 +398,7 @@
   "matchFeed": {
     "title": "Match feed (Nevobo)",
     "intro": "Paste your poule's programme feed. Once a day the app compares your matches with it, and shows here where they differ.",
-    "loadFailed": "Could not load the match feed. Please try again.",
+    "loadFailed": "Couldn't load the match feed.",
     "feedUrl": "Programme feed (RSS)",
     "feedUrlHint": "For example https://api.nevobo.nl/export/poule/regio-west/regio-west-h2j-12/programma.rss",
     "findTeams": "Find teams",
@@ -475,7 +489,6 @@
     "new": "New substitute",
     "newHint": "Someone who isn't on the list yet",
     "done": "Done",
-    "tryAgain": "Try again",
     "plays": "Plays {{position}}",
     "nobodyPlays": "Nobody on the list plays this yet.",
     "others": "Others",
@@ -487,7 +500,7 @@
     }
   },
   "eventDetail": {
-    "loadFailed": "Couldn't load this event",
+    "loadFailed": "Couldn't load this event.",
     "loadFailedHint": "Something went wrong on our end. Give it another try.",
     "back": "Back to events",
     "notFound": "Event not found.",
@@ -537,10 +550,11 @@
     "all_other": "{{count}} {{types}} set to Attending",
     "partial_one": "{{count}} of {{requested}} {{type}} set to Attending — {{skipped}} already changed",
     "partial_other": "{{count}} of {{requested}} {{types}} set to Attending — {{skipped}} already changed",
-    "undo": "Undo"
+    "undo": "Undo",
+    "saving": "Saving your answers…"
   },
   "money": {
-    "loadFailed": "We couldn't load the money pool. Try again in a moment.",
+    "loadFailed": "Couldn't load the money pool.",
     "off": "The money pool is switched off for this team",
     "linkHint": "Add the team’s bunq.me link in the team settings to let members top up.",
     "unavailable": "The pool is unavailable right now",
@@ -587,6 +601,7 @@
       "empty": "No one has contributed yet.",
       "formerMember": "Former member",
       "play": "Play the ranking",
+      "replay": "Replay",
       "pause": "Pause",
       "reset": "Back to now",
       "nowSeason": "Now, this season",
@@ -617,7 +632,7 @@
   "moneySettings": {
     "title": "Money pool",
     "intro": "Show your team's shared pool, and what its balance buys in beers.",
-    "loadFailed": "Couldn't load the money pool settings. Please try again.",
+    "loadFailed": "Couldn't load the money pool settings.",
     "saveFailed": "Could not save the money pool settings. Please try again.",
     "priceInvalid": "Enter a price between €0,01 and €100,00.",
     "show": "Show the money pool to the team",
@@ -649,7 +664,7 @@
     "pickFailed": "Couldn’t save the account. Please try again.",
     "accountsLoading": "Loading the bunq accounts…",
     "rejected": "TeamBalance can’t use its stored bunq access any more. Use “Connect a different bunq login” below, or disconnect.",
-    "accountsLoadFailed": "Couldn’t load the bunq accounts. Please try again.",
+    "accountsLoadFailed": "Couldn't load the bunq accounts. Please try again.",
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect Bunq",
     "disconnectDescription": "This deletes the access TeamBalance stored. To withdraw the grant at bunq too, remove TeamBalance under connected apps in the bunq app.",
@@ -666,14 +681,14 @@
       "intro": "Enter a team to set it up. You stay off its roster, and the team can see that you were here.",
       "expired": "Your act-as ran out after 60 minutes. Enter a team again to continue.",
       "forbidden": "You don't have access to the platform console.",
-      "loadFailed": "Couldn't load teams. Please try again.",
+      "loadFailed": "Couldn't load teams.",
       "empty": "No teams yet.",
       "enter": "Enter"
     },
     "records": {
       "title": "Platform access",
       "intro": "When the people who run TeamBalance worked inside your team.",
-      "loadFailed": "Couldn't load platform access. Please try again.",
+      "loadFailed": "Couldn't load platform access.",
       "never": "The TeamBalance owner has never worked in your team.",
       "workedHere_one": "The TeamBalance owner worked here once",
       "workedHere_other": "The TeamBalance owner worked here {{count}} times",
@@ -693,7 +708,7 @@
   "creationCodes": {
     "intro": "Generate one-time codes that let a new owner create a team.",
     "forbidden": "You don't have access to creation codes.",
-    "loadFailed": "Couldn't load creation codes. Please try again.",
+    "loadFailed": "Couldn't load creation codes.",
     "generate": "Generate code",
     "consumed": "That code was already used and cannot be revoked.",
     "empty": "No creation codes yet. Generate one above.",
@@ -712,7 +727,7 @@
     "backToEvents": "Back to events",
     "yourTeam": "Your team",
     "intro": "Subscribe to your team's events once and your phone's calendar stays in sync. Changes can take up to a day to appear on Google Calendar.",
-    "loadFailed": "Couldn't load your calendar links",
+    "loadFailed": "Couldn't load your calendar links.",
     "loadFailedHint": "Check your connection and try again.",
     "empty": "No calendar links yet.",
     "generate": "Generate link",
@@ -805,7 +820,7 @@
       "backToLogin": "Back to login",
       "expired": "This link has expired or already been used. Request a new one.",
       "missingToken": "This link is missing a token. Request a new one.",
-      "signingIn": "Signing you in..."
+      "signingIn": "Signing you in…"
     },
     "login": {
       "checkEmail": "Check your email",
@@ -813,7 +828,7 @@
       "openEmailApp": "Open email app →",
       "intro": "Sign in or create an account with your email. You can add a passkey right after.",
       "emailPlaceholder": "you@example.com",
-      "sending": "Sending...",
+      "sending": "Sending…",
       "send": "Send magic link",
       "or": "or",
       "passkey": "Sign in with a passkey",
@@ -825,8 +840,8 @@
   "invite": {
     "invalid": "This invite link is invalid or has expired.",
     "invalidTitle": "Invite link invalid",
-    "joining": "Joining the team...",
-    "loading": "Loading...",
+    "joining": "Joining the team…",
+    "loading": "Loading…",
     "sent": "If <b>{{email}}</b> checks out, we've sent a magic link to sign in. Click it to join the team.",
     "title": "You're invited",
     "intro": "Enter your email to join the team — no password needed.",
@@ -884,7 +899,8 @@
   },
   "getStarted": {
     "welcome": "Welcome to TeamBalance",
-    "intro": "Let's set up your profile — tell us your name and where you play.",
+    "step": "Step {{step}} of {{total}}: your profile",
+    "intro": "Tell us your name and where you play. Your team sees it in every lineup, so they know who's coming.",
     "usePersonalPhoto": "Use my personal photo in this team"
   },
   "errors": {
@@ -908,7 +924,7 @@
     },
     "member": {
       "lastAdmin": "A team must keep at least one admin.",
-      "notFound": "Member not found.",
+      "notFound": "Couldn't save: this member is no longer in the team. Go back to Team to see who is.",
       "removeNotAllowed": "You are not allowed to remove this member."
     },
     "substitute": {
@@ -928,7 +944,7 @@
   },
   "members": {
     "heading": "Members",
-    "loadFailed": "Couldn't load members. Please try again.",
+    "loadFailed": "Couldn't load members.",
     "empty": "No members yet.",
     "removeTitle": "Remove member",
     "removeDescription": "Remove {{name}} from the team? They will lose access until re-invited.",
@@ -941,7 +957,7 @@
   },
   "positions": {
     "heading": "Positions",
-    "loadFailed": "Couldn't load positions. Please try again.",
+    "loadFailed": "Couldn't load positions.",
     "newLabel": "New position label",
     "placeholder": "e.g. Setter",
     "add": "Add",
@@ -968,7 +984,7 @@
   },
   "manageSubstitutes": {
     "heading": "Substitutes",
-    "loadFailed": "Couldn't load substitutes. Please try again.",
+    "loadFailed": "Couldn't load substitutes.",
     "empty": "No substitutes yet.",
     "removeTitle": "Remove substitute",
     "removeDescription": "{{name}} will disappear from every event they were added to, including past ones. This can't be undone.",
@@ -988,7 +1004,7 @@
   "eventTypes": {
     "heading": "Event types",
     "intro": "Each type carries the roster an event of that kind needs. Events follow their type unless you give one its own.",
-    "loadFailed": "Couldn't load event types. Please try again.",
+    "loadFailed": "Couldn't load event types.",
     "error": {
       "EVENT_TYPE_NAME_TAKEN": "That event type already exists.",
       "LAST_EVENT_TYPE": "A team must keep at least one active event type.",
@@ -1036,7 +1052,7 @@
   "handover": {
     "heading": "Hand over as admin",
     "intro": "Create a single-use link that makes the first person who opens it an admin of this team. Send it to one person — anyone who opens it becomes an admin, and it stops working once used.",
-    "loadFailed": "Failed to load the admin link.",
+    "loadFailed": "Couldn't load the admin link.",
     "revoked": "The link has been revoked. It can no longer make anyone an admin.",
     "creating": "Creating…",
     "createNew": "Create new admin link",
@@ -1049,11 +1065,11 @@
   },
   "generateInvite": {
     "title": "Team invite link",
-    "loading": "Loading...",
-    "loadFailed": "Failed to load the invite link.",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load the invite link.",
     "revoked": "The link has been revoked. New joiners can no longer use it.",
     "none": "This team doesn't have an invite link yet.",
-    "generating": "Generating...",
+    "generating": "Generating…",
     "generateNew": "Generate new link",
     "generate": "Generate link",
     "actionFailed": "Something went wrong. Please try again.",
@@ -1062,9 +1078,9 @@
     "copied": "Copied!",
     "shareButton": "Share",
     "copyFailed": "Couldn't copy automatically. Copy the link from the field above.",
-    "rotating": "Rotating...",
+    "rotating": "Rotating…",
     "rotate": "Rotate link",
-    "revoking": "Revoking...",
+    "revoking": "Revoking…",
     "revoke": "Revoke link",
     "hint": "Rotating replaces this link with a new one. Revoking removes it without a replacement. Either way the old link stops working.",
     "revokeTitle": "Revoke the invite link?",
@@ -1073,7 +1089,7 @@
   "teamSettings": {
     "heading": "Season",
     "intro": "Bound your team's events to a season. Once set, events cannot be scheduled outside this window.",
-    "loadFailed": "Couldn't load team settings. Please try again.",
+    "loadFailed": "Couldn't load team settings.",
     "noSeason": "No season set — events can be scheduled on any date.",
     "start": "Start date",
     "end": "End date",
@@ -1081,19 +1097,21 @@
     "warning": "Changing the season won't move or delete existing events — some may now fall outside the new window.",
     "saving": "Saving…",
     "save": "Save season",
-    "saveFailed": "Could not save the season. Please try again."
+    "saveFailed": "Could not save the season. Please try again.",
+    "saved": "Saved"
   },
   "teamPage": {
     "settings": "Team settings",
     "back": "Back to team",
     "invite": "Invite people",
     "inviteHint": "Share the team invite link",
-    "settingsHint": "Positions, event types, season, money, access"
+    "settingsHint": "Positions, event types, season, money, access",
+    "seasonHint": "Everyone's answers for every event this season"
   },
   "memberDetail": {
     "fallbackTitle": "Member",
     "back": "Back to team",
-    "loadFailed": "Couldn't load this member. Please try again.",
+    "loadFailed": "Couldn't load this member.",
     "notOnTeam": "This person is not on the team.",
     "usePersonal": "Use my personal photo",
     "uploadDifferent": "Upload a different photo",
@@ -1172,7 +1190,7 @@
     "title": "Passkeys",
     "hint": "Sign in with your face, fingerprint or device PIN instead of an email link.",
     "add": "Add a passkey",
-    "adding": "Waiting for your device...",
+    "adding": "Waiting for your device…",
     "empty": "No passkeys yet.",
     "labelDevice": "This device",
     "labelKey": "Security key",
@@ -1182,7 +1200,7 @@
     "remove": "Remove",
     "removeTitle": "Remove this passkey?",
     "removeHint": "You can no longer sign in with it. Your email link keeps working.",
-    "loadFailed": "Could not load your passkeys.",
+    "loadFailed": "Couldn't load your passkeys.",
     "unsupported": "This browser does not support passkeys.",
     "error": {
       "cancelled": "Cancelled.",
@@ -1194,12 +1212,12 @@
     "text": "Add a passkey and skip the email next time?",
     "add": "Add a passkey",
     "notNow": "Not now",
-    "adding": "Waiting for your device..."
+    "adding": "Waiting for your device…"
   },
   "paymentAliases": {
     "heading": "Payment matching",
     "loading": "Loading payment matching",
-    "loadFailed": "Couldn't load your payment matching",
+    "loadFailed": "Couldn't load your payment matching.",
     "loadFailedHint": "Your other profile details are fine.",
     "intro": "Top-ups with the Top up button already count for you. Paid another way, like a bank transfer or a shared account? Add how the payment shows up.",
     "nameLabel": "Name on the payment",
@@ -1223,6 +1241,8 @@
     "add": "Add a name or IBAN",
     "remove": "Remove",
     "removeLabel": "Remove {{label}}",
+    "confirmTitle": "Remove this payment match?",
+    "confirmBody": "Payments from {{label}} will no longer count as yours. You can add it again later.",
     "ibanOnly": "IBAN",
     "ibanEnding": "IBAN ending in {{last}}",
     "privacy": "Only you and the team admins see this.",
@@ -1268,7 +1288,7 @@
   "bulletin": {
     "heading": "Bulletin board",
     "newPost": "New post",
-    "loadFailed": "Couldn't load the bulletin board. Please try again.",
+    "loadFailed": "Couldn't load the bulletin board.",
     "emptyAdmin": "No posts yet. Post a rotation, a notice or team news for every member.",
     "composeHint": "Every member sees this on the Team page.",
     "write": "Write",
@@ -1355,7 +1375,8 @@
   "substituteDetail": {
     "fallbackTitle": "Substitute",
     "notOnList": "This substitute is not on the list.",
-    "subline": "{{position}} · Substitute"
+    "subline": "{{position}} · Substitute",
+    "saved": "Saved"
   },
   "teamSettingsHub": {
     "seasonSetup": "Season setup",
@@ -1392,11 +1413,11 @@
     "askAgain": "You can send a new request below.",
     "haveCode": "I already have a code",
     "alreadyPending": "You already have an open request: one waiting for approval, or an approved code you haven't used yet.",
-    "loadFailed": "Couldn't load your team request. Please try again."
+    "loadFailed": "Couldn't load your team request."
   },
   "teamRequests": {
     "title": "Team requests",
-    "loadFailed": "Couldn't load team requests. Please try again.",
+    "loadFailed": "Couldn't load team requests.",
     "nonePending": "No pending requests.",
     "decided": "Recently decided",
     "status": {
@@ -1435,7 +1456,7 @@
     },
     "empty": "Nothing matches “{{query}}”.",
     "loading": "Loading events and members…",
-    "loadFailed": "Events and members could not be loaded.",
+    "loadFailed": "Couldn't load events and members.",
     "teamSettings": "Team settings",
     "answer": "{{answer}}: {{event}}",
     "switchTeam": "Switch to {{team}}",

@@ -15,8 +15,8 @@ interface ReadinessBadgeProps {
 }
 
 const CHIP_TONE: Record<RosterTone, string> = {
-  covered: 'bg-green/15 text-green-dark',
-  short: 'bg-gold/20 text-gold-dark',
+  covered: 'bg-green/15 text-green-ink',
+  short: 'bg-gold/20 text-gold-ink',
   critical: 'bg-red/15 text-red-ink',
 }
 
@@ -30,7 +30,7 @@ export function ReadinessBadge({ roster, pending = false, variant = 'card' }: Re
   const { t } = useTranslation()
   const chip = rosterChip(roster)
   const hero = variant === 'hero'
-  const dim = pending ? 'animate-pulse opacity-60' : ''
+  const dim = pending ? 'animate-pulse opacity-60 motion-reduce:animate-none' : ''
 
   if (!chip) {
     // On the hero there is nothing to fall back to: its status line is already a headcount

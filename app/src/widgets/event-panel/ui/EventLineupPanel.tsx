@@ -12,7 +12,7 @@ import {
   comingLine,
   lineupRows,
   openLine,
-  verdictWord,
+  lineupCount,
   type LineupMember,
   type PositionRef,
   type LineupRow,
@@ -165,19 +165,15 @@ function PositionRow({
   onFind: () => void
 }) {
   const { t } = useTranslation()
-  const verdict = verdictWord(row)
+  const count = lineupCount(row)
 
   return (
     <section aria-label={row.label} className="rounded-md bg-muted/40 px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-display truncate text-small font-bold leading-none">{row.label}</span>
-        {/* The fraction carries the verdict's colour; the word is a tooltip, and read out (WCAG 1.4.1). */}
-        <span
-          title={verdict ?? undefined}
-          className={`shrink-0 text-caption font-bold tabular-nums ${verdict ? VERDICT_TONE[row.tone ?? 'short'] : 'text-muted-foreground'}`}
-        >
-          {row.required == null ? row.attending : `${row.attending}/${row.required}`}
-          {verdict && <span className="sr-only">{` ${verdict}`}</span>}
+        {/* The count says its news in words, so the verdict's colour is never the only signal (WCAG 1.4.1). */}
+        <span className={`shrink-0 text-caption font-bold tabular-nums ${count ? VERDICT_TONE[row.tone ?? 'short'] : 'text-muted-foreground'}`}>
+          {count ?? row.attending}
         </span>
       </div>
 

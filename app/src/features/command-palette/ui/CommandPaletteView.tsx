@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogTitle } from '@shared/ui/dialog'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { filterPaletteItems, moveIndex, PALETTE_GROUPS, type PaletteItem } from '../model/palette-items'
 
 interface CommandPaletteViewProps {
@@ -14,6 +15,8 @@ interface CommandPaletteViewProps {
   /** Events or members still loading; the Go to and Actions items show meanwhile. */
   isLoading?: boolean
   isError?: boolean
+  /** Refetches the events and members that failed to load. */
+  onRetry: () => void
   onRun: (item: PaletteItem) => void
 }
 
@@ -50,7 +53,13 @@ export function CommandPaletteView({ shortcut, open, onOpenChange, ...body }: Co
   )
 }
 
-function PaletteBody({ items, isLoading, isError, onRun }: Pick<CommandPaletteViewProps, 'items' | 'isLoading' | 'isError' | 'onRun'>) {
+function PaletteBody({
+  items,
+  isLoading,
+  isError,
+  onRetry,
+  onRun,
+}: Pick<CommandPaletteViewProps, 'items' | 'isLoading' | 'isError' | 'onRetry' | 'onRun'>) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -91,7 +100,7 @@ function PaletteBody({ items, isLoading, isError, onRun }: Pick<CommandPaletteVi
             setActive(0)
           }}
           onKeyDown={onKeyDown}
-          className="h-12 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground"
+          className="h-12 flex-1 bg-transparent text-field outline-none md:text-small placeholder:text-muted-foreground"
         />
       </div>
       <div ref={listRef} id={listId} role="listbox" aria-label={t('palette.title')} className="max-h-[60vh] overflow-y-auto p-2">
@@ -123,9 +132,10 @@ function PaletteBody({ items, isLoading, isError, onRun }: Pick<CommandPaletteVi
           )
         })}
       </div>
-      {(isLoading || isError || (results.length === 0 && query.trim() !== '')) && (
+      {!isLoading && isError && <QueryErrorState inline className="m-3" title={t('palette.loadFailed')} onRetry={onRetry} />}
+      {(isLoading || (!isError && results.length === 0 && query.trim() !== '')) && (
         <p role="status" className="border-t border-border px-4 py-3 text-small text-muted-foreground">
-          {isLoading ? t('palette.loading') : isError ? t('palette.loadFailed') : t('palette.empty', { query: query.trim() })}
+          {isLoading ? t('palette.loading') : t('palette.empty', { query: query.trim() })}
         </p>
       )}
     </>

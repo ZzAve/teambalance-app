@@ -37,7 +37,7 @@ export const Shells: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Waiting for your device...' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Waiting for your device…' })).toBeDisabled()
     await expect(canvas.getByText('That did not work. Try again.')).toBeInTheDocument()
   },
 }

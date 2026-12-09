@@ -34,7 +34,7 @@ export function BulletinPostView({
   const date = day(postedAt)
 
   return (
-    <article className={cn('rounded-lg border bg-card p-4 shadow-sm', pinned ? 'border-gold/50' : 'border-border/40', ended && 'opacity-60')}>
+    <article className={cn('rounded-lg border bg-card p-4 shadow-sm', pinned ? 'border-gold/50' : 'border-border/40', ended && 'bg-muted')}>
       <div className="mb-2 flex items-start justify-between gap-2">
         <p className="flex min-h-9 flex-wrap items-center gap-x-1 text-caption text-muted-foreground">
           {pinned && (
@@ -46,7 +46,7 @@ export function BulletinPostView({
           <span className="font-semibold text-foreground/80">{authorName}</span> · <time dateTime={postedAt}>{date}</time>
           {edits.length > 0 && <EditHistory authorName={authorName} postedAt={postedAt} edits={edits} />}
           {showUntil && (
-            <span className="ml-1 rounded-full bg-muted px-2 py-0.5">
+            <span className={cn('ml-1 rounded-full px-2 py-0.5', ended ? 'bg-card' : 'bg-muted')}>
               {ended ? t('bulletin.endedOn', { date: day(showUntil) }) : t('bulletin.until', { date: day(showUntil) })}
             </span>
           )}

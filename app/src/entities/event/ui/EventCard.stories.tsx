@@ -267,10 +267,10 @@ export const Interactions: Story = {
     await expect(region('Social event').getByRole('button', { name: 'Going' })).toBeInTheDocument()
 
     await expect(region('Roster verdict').queryByText(PANEL_TEXT)).not.toBeInTheDocument()
-    await userEvent.click(region('Roster verdict').getByRole('button', { name: /Show lineup/ }))
+    await userEvent.click(region('Roster verdict').getByRole('button', { name: /show lineup/ }))
     await expect(region('Roster verdict').getByText(PANEL_TEXT)).toBeInTheDocument()
 
-    await userEvent.click(region('Staff attending').getByRole('button', { name: /Show lineup/ }))
+    await userEvent.click(region('Staff attending').getByRole('button', { name: /show lineup/ }))
     await expect(region('Staff attending').getByText(PANEL_TEXT)).toBeInTheDocument()
 
     const answerTrigger = region('Answer trigger band').getByRole('button', { name: /Change your answer/ })
@@ -287,7 +287,7 @@ export const Interactions: Story = {
     await expect(region('Answer trigger band').getByRole('button', { name: /^Going$/ })).toBeInTheDocument()
     await expect(args.onRespond).not.toHaveBeenCalled()
 
-    const rosterTrigger = region('Roster trigger band').getByRole('button', { name: /Show lineup/ })
+    const rosterTrigger = region('Roster trigger band').getByRole('button', { name: /show lineup/ })
     const badgeEl = region('Roster trigger band').getByText('Missing a position')
     badgeEl.scrollIntoView({ block: 'center' })
     const badge = badgeEl.getBoundingClientRect()
@@ -297,10 +297,8 @@ export const Interactions: Story = {
     await userEvent.click(rosterHit as HTMLElement)
     await expect(region('Roster trigger band').getByText(PANEL_TEXT)).toBeInTheDocument()
 
-    for (const name of [/Change your answer/, /Show lineup/]) {
-      const box = region('Thumb sized').getByRole('button', { name }).getBoundingClientRect()
-      await expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_HEIGHT)
-    }
+    const box = region('Thumb sized').getByRole('button', { name: /Change your answer or show lineup/ }).getBoundingClientRect()
+    await expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_HEIGHT)
 
     const link = region('Card body still navigates').getByRole('link', { name: 'Match vs Nova' })
     link.scrollIntoView({ block: 'center' })

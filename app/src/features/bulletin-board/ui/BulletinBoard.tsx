@@ -13,7 +13,7 @@ import { BulletinBoardView } from './BulletinBoardView'
 
 export function BulletinBoard({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation()
-  const { data: posts, isLoading, error } = useBulletinPosts()
+  const { data: posts, isLoading, error, refetch } = useBulletinPosts()
   const { data: members } = useMembers()
   const createPost = useCreateBulletinPost()
   const updatePost = useUpdateBulletinPost()
@@ -34,6 +34,7 @@ export function BulletinBoard({ isAdmin }: { isAdmin: boolean }) {
       isAdmin={isAdmin}
       isLoading={isLoading}
       isError={!!error}
+      onRetry={() => void refetch()}
       onCreate={(content) => createPost.mutateAsync(content)}
       onUpdate={(id, content) => updatePost.mutateAsync({ id, ...content })}
       now={now}

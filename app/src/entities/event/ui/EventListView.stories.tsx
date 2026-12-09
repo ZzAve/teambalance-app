@@ -3,7 +3,10 @@ import { expect, fn, within } from 'storybook/test'
 import { withRouter } from '@shared/testing/router-decorator'
 import { Stack } from '@shared/testing/stack'
 import { makeAttendee, makeEvent, makeRoster } from '@shared/testing/event-fixtures'
+import { Button } from '@shared/ui/button'
 import { EventListView } from './EventListView'
+
+const onCreate = fn()
 
 const NOW = new Date(2026, 7, 10, 9, 0) // Monday 10 August 2026, 09:00 local
 const on = (day: number) => new Date(2026, 7, day, 20, 0).toISOString()
@@ -12,7 +15,7 @@ const meta = {
   title: 'entities/event/EventListView',
   component: EventListView,
   decorators: [withRouter],
-  args: { now: NOW, events: [] },
+  args: { now: NOW, events: [], onRetry: fn() },
 } satisfies Meta<typeof EventListView>
 
 export default meta
@@ -44,6 +47,12 @@ export const Shells: Story = {
         Loading: <EventListView {...args} events={[]} isLoading />,
         Error: <EventListView {...args} events={[]} error={new Error('boom')} />,
         Empty: <EventListView {...args} events={[]} />,
+        'Nothing planned, member': (
+          <EventListView {...args} events={[]} emptyHint="When an admin plans a training or match, it shows up here and you can say if you're going." />
+        ),
+        'Nothing planned, admin': (
+          <EventListView {...args} events={[]} emptyAction={<Button onClick={() => onCreate('first')}>Create the first event</Button>} />
+        ),
         'Filtered to nothing': (
           <EventListView {...args} events={[]} emptyMessage="No events for this type." />
         ),
@@ -92,14 +101,19 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args, userEvent }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
 
     await expect(region('Loading').getByRole('status', { name: /loading events/i })).toBeInTheDocument()
 
     await expect(region('Error').getByText(/couldn't load events/i)).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
 
     await expect(region('Empty').getByText('No upcoming events.')).toBeInTheDocument()
+    await expect(region('Nothing planned, member').getByText(/shows up here/)).toBeInTheDocument()
+    await userEvent.click(region('Nothing planned, admin').getByRole('button', { name: 'Create the first event' }))
+    await expect(onCreate).toHaveBeenCalledWith('first')
 
     await expect(region('Filtered to nothing').getByText('No events for this type.')).toBeInTheDocument()
 

@@ -75,6 +75,10 @@ export function CommandPalette() {
       items={items}
       isLoading={slug !== null && (events.isLoading || members.isLoading)}
       isError={events.isError || members.isError}
+      onRetry={() => {
+        if (events.isError) void events.refetch()
+        if (members.isError) void members.refetch()
+      }}
       onRun={run}
     />
   )

@@ -33,6 +33,7 @@ const meta = {
     isSaving: false,
     hasPersonalPhoto: true,
     onSubmit: fn(),
+    onRetry: fn(),
   },
 } satisfies Meta<typeof GetStartedView>
 
@@ -58,12 +59,15 @@ export const Shells: Story = {
       }}
     />
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args }) => {
     const region = (name: string) => within(canvas.getByRole('region', { name }))
+    await expect(region('No personal photo').getByText('Step 2 of 2: your profile')).toBeInTheDocument()
     await expect(region('No personal photo').queryByRole('checkbox')).not.toBeInTheDocument()
     await expect(region('Number taken').getByText('That shirt number is already taken.')).toBeInTheDocument()
-    await expect(region('Loading').getByText('Loading…')).toBeInTheDocument()
-    await expect(region('Error').getByText("Couldn't load your profile. Please try again.")).toBeInTheDocument()
+    await expect(region('Loading').getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
+    await expect(region('Error').getByText("Couldn't load your profile.")).toBeInTheDocument()
+    await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))
+    await expect(args.onRetry).toHaveBeenCalled()
   },
 }
 

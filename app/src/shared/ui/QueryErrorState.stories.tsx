@@ -37,6 +37,9 @@ export const Gallery: Story = {
             </Button>
           </QueryErrorState>
         ),
+        Inline: (
+          <QueryErrorState inline title="Couldn't load your passkeys." onRetry={fn()} />
+        ),
       }}
     />
   ),
@@ -49,6 +52,9 @@ export const Gallery: Story = {
     await expect(
       region('WithBackAction').getByRole('link', { name: /back to events/i }),
     ).toBeInTheDocument()
+
+    await expect(region('Inline').getByRole('alert')).toHaveTextContent("Couldn't load your passkeys.")
+    await expect(region('Inline').getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   },
 }
 

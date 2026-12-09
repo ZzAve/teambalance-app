@@ -4,12 +4,15 @@ import type { Passkey } from '@shared/api/passkeys'
 import { Button } from '@shared/ui/button'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { SectionLabel } from '@shared/ui/SectionLabel'
+import { QueryErrorState } from '@shared/ui/QueryErrorState'
+import { Skeleton } from '@shared/ui/skeleton'
 
 interface PasskeysViewProps {
   passkeys: Passkey[]
   supported: boolean
   isLoading?: boolean
   isError?: boolean
+  onRetry: () => void
   isAdding?: boolean
   isRemoving?: boolean
   errorMessage?: string
@@ -24,6 +27,7 @@ export function PasskeysView({
   supported,
   isLoading = false,
   isError = false,
+  onRetry,
   isAdding = false,
   isRemoving = false,
   errorMessage,
@@ -40,8 +44,14 @@ export function PasskeysView({
       <SectionLabel as="h3" className="mb-2 px-1 text-small">{t('passkeys.title')}</SectionLabel>
       <div className={`${CARD} p-4`}>
         <p className="text-small text-muted-foreground">{t('passkeys.hint')}</p>
-        {isLoading && <p className="mt-3 text-small text-muted-foreground">{t('account.loading')}</p>}
-        {isError && <p className="mt-3 text-small text-red-ink">{t('passkeys.loadFailed')}</p>}
+        {isLoading && (
+          <div role="status" aria-busy="true" className="mt-3 space-y-2 py-2">
+            <span className="sr-only">{t('account.loading')}</span>
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        )}
+        {isError && <QueryErrorState inline className="mt-3" title={t('passkeys.loadFailed')} onRetry={onRetry} />}
         {!isLoading && !isError && passkeys.length === 0 && (
           <p className="mt-3 text-small text-muted-foreground">{t('passkeys.empty')}</p>
         )}

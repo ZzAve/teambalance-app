@@ -63,15 +63,6 @@ private fun migrate(url: String, user: String, password: String, migrationsRoot:
         .migrate()
 }
 
-// The Account-id twins of the Member-id columns (V032). The app reads and writes the Member-id columns only; the old
-// ones stay for the previous revision until they are dropped, so generated code must not name them.
-private val ACCOUNT_ID_COLUMNS = listOf(
-    "attendances.user_id", "attendances.changed_by", "event_audience.user_id", "member_profiles.user_id",
-    "member_photos.user_id", "member_payment_aliases.user_id", "out_of_pocket_expenses.paid_by",
-    "substitute_attendances.changed_by", "events.created_by", "substitutes.created_by", "bulletin_posts.author_id",
-    "bulletin_post_edits.editor_id", "bunq_connection.connected_by",
-).joinToString("|") { "(.*\\.)?" + it.replace(".", "\\.") }
-
 private fun configuration(url: String, user: String, password: String, outputDirectory: String) = Configuration()
     .withJdbc(
         Jdbc().withDriver("org.postgresql.Driver").withUrl(url).withUser(user).withPassword(password),
@@ -81,8 +72,7 @@ private fun configuration(url: String, user: String, password: String, outputDir
             .withDatabase(
                 JooqDatabase()
                     .withName("org.jooq.meta.postgres.PostgresDatabase")
-                    .withExcludes("flyway_.*|spring_session.*|$ACCOUNT_ID_COLUMNS")
-                    .withIncludeExcludeColumns(true)
+                    .withExcludes("flyway_.*|spring_session.*")
                     .withSchemata(
                         SchemaMappingType().withInputSchema(PUBLIC_SCHEMA),
                         SchemaMappingType().withInputSchema(TENANT_TEMPLATE_SCHEMA).withOutputSchemaToDefault(true),

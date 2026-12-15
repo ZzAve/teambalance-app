@@ -32,6 +32,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jooq")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+    // OtlpTracesExportConfiguration builds the span exporter itself; the starter has it on the runtime classpath only.
+    implementation("io.opentelemetry:opentelemetry-exporter-otlp")
     val sentryVersion = project.property("sentryVersion") as String
     implementation("io.sentry:sentry-spring-boot-4-starter:$sentryVersion")
     implementation("io.sentry:sentry-logback:$sentryVersion")
@@ -134,6 +136,20 @@ tasks.withType<Test> {
 // profile is passed as an ordinary system property.
 tasks.named<ProcessAot>("processAot") {
     systemProperty("spring.profiles.active", "prod")
+    // Generates the OTLP meter registry. At runtime it pushes only when the container sets
+    // MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=true: Micrometer reads `enabled` again when it starts.
+    systemProperty("management.otlp.metrics.export.enabled", "true")
+    // The prod container runs the AOT bean set, so a bean left out here cannot come back at runtime.
+    // Fail the build when the OTLP push beans are missing (they were, from #549 to this check).
+    val registrations = sourcesOutput.file(
+        "com/github/zzave/teambalance/api/TeamBalanceApplicationKt__BeanFactoryRegistrations.java",
+    )
+    doLast {
+        val text = registrations.get().asFile.readText()
+        listOf("otlpMeterRegistry", "otlpTracesExporter").forEach { bean ->
+            check("registerBeanDefinition(\"$bean" in text) { "AOT bean set has no '$bean': Cockpit gets no data" }
+        }
+    }
 }
 
 // The ITs run without spring.aot.enabled, so the AOT code the plugin generates for every test context

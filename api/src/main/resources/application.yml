@@ -79,6 +79,11 @@ management:
       # Every request is traced: at this traffic the trace volume costs cents a month. The spans are
       # only pushed when the environment sets a traces endpoint (see docs/ops/deploy.md).
       probability: 1.0
+    export:
+      otlp:
+        # Boot's own OTLP span exporter is decided by processAot, at build time. OtlpTracesExportConfiguration
+        # makes the exporter instead and reads the endpoint when the app starts.
+        enabled: false
   info:
     # Surface the `info.*` properties below (the deployed image's build SHA) on /internal/actuator/info.
     # Off by default in Spring Boot, so the deploy-verify probe would otherwise see an empty payload.

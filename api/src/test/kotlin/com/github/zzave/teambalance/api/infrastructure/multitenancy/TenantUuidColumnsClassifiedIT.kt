@@ -14,8 +14,6 @@ private const val SCHEMA = "uuid_columns_guard"
  * to the right list in the same change.
  *
  * - [MEMBER]: holds a Member id (public.team_members.id). The migration test checks these 13 by name.
- * - [ACCOUNT_DROPPED]: the 13 Account-id twins of those, kept by the expand step for the previous revision (a
- *   trigger keeps each equal to its Member column) and dropped by the contract step.
  * - [ACCOUNT]: holds an Account id (public.users.id) on purpose.
  * - [OWN]: the row's own primary key.
  * - [OTHER]: a reference to another tenant row (a position, a substitute, a link, a post) or an opaque group id.
@@ -34,12 +32,6 @@ class TenantUuidColumnsClassifiedIT : TeamBalanceIT() {
         "out_of_pocket_expenses.paid_by_member_id", "substitute_attendances.changed_by_member_id",
         "events.created_by_member_id", "substitutes.created_by_member_id", "bulletin_posts.author_member_id",
         "bulletin_post_edits.editor_member_id", "bunq_connection.connected_by_member_id",
-    )
-    private val accountDropped = setOf(
-        "attendances.user_id", "attendances.changed_by", "event_audience.user_id", "member_profiles.user_id",
-        "member_photos.user_id", "member_payment_aliases.user_id", "out_of_pocket_expenses.paid_by",
-        "substitute_attendances.changed_by", "events.created_by", "substitutes.created_by", "bulletin_posts.author_id",
-        "bulletin_post_edits.editor_id", "bunq_connection.connected_by",
     )
     private val account = setOf("calendar_links.user_id")
     private val own = setOf(
@@ -65,7 +57,7 @@ class TenantUuidColumnsClassifiedIT : TeamBalanceIT() {
                 SCHEMA,
             ).filterNotNull().toSet()
 
-            val classified = member + accountDropped + account + own + other
+            val classified = member + account + own + other
             (found - classified).sorted() shouldBe emptyList()
             // A listed column that no longer exists is a stale entry: the lists must not drift from the schema.
             (classified - found).sorted() shouldBe emptyList()

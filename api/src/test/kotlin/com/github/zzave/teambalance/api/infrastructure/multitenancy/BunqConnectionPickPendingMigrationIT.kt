@@ -49,14 +49,15 @@ class BunqConnectionPickPendingMigrationIT : TeamBalanceIT() {
             rows(WITHOUT_CONNECTED_BY) shouldBe 0
             rows(WITH_GRANT) shouldBe 1
             jdbcTemplate.update(
-                "INSERT INTO $WITHOUT_GRANT.bunq_connection (id, bunq_account_id, connected_at, access_token_encrypted, connected_by) " +
+                "INSERT INTO $WITHOUT_GRANT.bunq_connection " +
+                    "(id, bunq_account_id, connected_at, access_token_encrypted, connected_by_member_id) " +
                     "VALUES (1, NULL, now(), 'sealed', gen_random_uuid())",
             )
             shouldThrow<DataIntegrityViolationException> {
                 jdbcTemplate.update("UPDATE $WITHOUT_GRANT.bunq_connection SET access_token_encrypted = NULL WHERE id = 1")
             }
             shouldThrow<DataIntegrityViolationException> {
-                jdbcTemplate.update("UPDATE $WITHOUT_GRANT.bunq_connection SET connected_by = NULL WHERE id = 1")
+                jdbcTemplate.update("UPDATE $WITHOUT_GRANT.bunq_connection SET connected_by_member_id = NULL WHERE id = 1")
             }
         }
     }

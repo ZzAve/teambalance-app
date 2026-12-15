@@ -325,6 +325,12 @@ without it the app makes no span exporter and pushes nothing. Use a separate tra
 a separate token: each token has only the push permission of its own signal, so one can be revoked
 without the other.
 
+**AOT:** the container runs the bean set that `processAot` makes at build time, so a Spring condition
+on these variables is decided at build time, not at startup. That is why `processAot` sees the metrics
+export switched on, and why `OtlpTracesExportConfiguration` (not Boot) makes the span exporter: both
+read the container's values at startup. `processAot` fails the build when either OTLP bean is
+missing. A local run with `bootRun` or the ITs does not use AOT, so it does not show this problem.
+
 | Variable | Value |
 |----------|-------|
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | The traces data source's push URL plus `/otlp/v1/traces`, e.g. `https://<data source id>.traces.cockpit.fr-par.scw.cloud/otlp/v1/traces`. Unset: no push. |

@@ -343,8 +343,23 @@ What to look for in Cockpit's Grafana (Explore → the traces data source):
 - **Request traces:** one root span per request, named `http <method> <route template>`, with the
   attributes `uri`, `method`, `status`, `outcome` and `exception`. Below it are the Spring Security
   spans (`security filterchain before`/`after`, `authorize request`, `secured request`).
-- **Log correlation:** each log line of a request shows `[<traceId>-<spanId>]` after the thread name.
-  Search Tempo for that trace ID to see the request, or copy a trace ID from Tempo into a log search.
+- **Log correlation:** the containers log one JSON object per line (`logging.structured.format.console:
+  logstash` in `application-prod.yml`), and each line of a request has the fields `traceId` and `spanId`.
+  Scaleway Logs stores each line as its own JSON object, with our JSON as a string in its `message`
+  field, so a query has to parse two times. This query makes every field of our JSON a Grafana field,
+  shows only our message as the line, and gives Grafana the level (Loki set `detected_level` to
+  `unknown` at ingestion, from the outer object):
+
+  ```text
+  {resource_type="serverless_container", resource_name=~"$container_name"} | json raw="message", resource_instance="resource_instance", stream="stream" | resource_instance=~"$container_instance" | line_format `{{.raw}}` | json | label_format detected_level=`{{ or .level "unknown" }}` | line_format `{{ or .message .raw }}`
+  ```
+
+  The first `| json` must name its fields: unnamed, the outer `message` takes the name and our
+  `message` is dropped. To find every line of one request, add `| traceId="<trace ID>"` after the
+  second `| json`, or use the plain filter `|= "<trace ID>"`. Search Tempo for that trace ID to see the
+  request, or copy a trace ID from Tempo into this log query. Scaleway's logs dashboard is
+  provisioned (read-only): use the query in Explore, or in a copy made with **Save as**. Local runs
+  keep the text pattern `[<traceId>-<spanId>]`.
   This also holds after a `suspend` handler switches thread (`withContext(Dispatchers.IO)`):
   `CoroutineContextPropagationConfiguration` switches on Reactor's automatic context propagation, so
   Spring copies the trace context into the coroutine. `OtlpTracesExportIT` checks both cases.

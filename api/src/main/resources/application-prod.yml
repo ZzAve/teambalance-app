@@ -77,3 +77,11 @@ sentry:
   logging:
     minimum-event-level: error
     minimum-breadcrumb-level: info
+
+# One JSON object per log line on stdout, so Scaleway Logs (Cockpit) can filter on fields: query with
+# `| json | traceId="..."` to find every line of one request. Every MDC key is a field, traceId and
+# spanId included. Local runs (other profiles) keep the plain-text pattern.
+logging:
+  structured:
+    format:
+      console: logstash

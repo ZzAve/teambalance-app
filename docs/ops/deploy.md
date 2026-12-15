@@ -365,6 +365,44 @@ Explore → Tempo shows the traces.
 To stop the push, remove `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` and redeploy or
 restart the container.
 
+### Dashboard and alerts
+
+The files live in `docs/ops/cockpit/`. Both match the metric name with and without the unit
+(`http_server_requests_milliseconds_count` locally, `http_server_requests_count` if Mimir drops it).
+
+**Dashboard (`api-dashboard.json`):** requests per minute, p95 latency per route, and the share of
+server errors (5xx), with a selector for the environment (`prod`, `stg`, `demo`).
+
+1. You need the IAM permission set `ObservabilityGrafanaEditor` to change dashboards in Cockpit's
+   Grafana.
+2. Cockpit → **Open dashboards** → **Dashboards** → **New** → **Import** → upload
+   `docs/ops/cockpit/api-dashboard.json`. Do not put it in the read-only "Scaleway" folder.
+3. At the top of the dashboard, set **Metrics data source** to `teambalance-metrics`.
+
+To change it, change the JSON in the repo and import it again (it has a fixed `uid`, so the import
+replaces the old one).
+
+**Alert (`api-alert-rules.yml`):** `TeamBalanceApiServerErrors` fires when, in 15 minutes, at least 3
+requests in prod had a server error **and** they were more than 5% of all requests. A share alone
+would fire on every single error at this traffic. Cockpit does not run Grafana-managed alert rules;
+these are Prometheus rules in the metrics data source.
+
+1. Cockpit → **Alerts**: switch on the alert manager in `fr-par`, and add your email address as a
+   contact point. Send a test alert from there.
+2. Cockpit → **Tokens**: make a token with the **Rules** permission (for example `alert-rules`).
+3. Push the rules:
+   ```bash
+   COCKPIT_METRICS_URL=https://<data source id>.metrics.cockpit.fr-par.scw.cloud \
+     scripts/cockpit-push-alert-rules.sh
+   ```
+   The script asks for the token, pushes the rule group to the namespace `teambalance`, and prints the
+   rules that Cockpit now holds. If Cockpit refuses the token, use a Scaleway IAM secret key with the
+   permission set `ObservabilityFullAccess` and `COCKPIT_AUTH_HEADER=X-Auth-Token`.
+4. Grafana → **Alerting** → **Alert rules** shows the rule under the metrics data source.
+
+To change a rule: change `api-alert-rules.yml` and its tests in `api-alert-rules.test.yml`, run
+`make test-alerts` (promtool in Docker), then run the script again. The script replaces the group.
+
 ## Errors to Bugsink
 
 Bugsink (hosted, EU) receives the error events of the API and the SPA through the official Sentry

@@ -53,6 +53,9 @@ test-api: ## Run backend tests only
 test-www: ## Landing page build tests (node:test)
 	node --test "www/*.test.mjs"
 
+test-alerts: ## Cockpit alert rule tests (promtool in Docker)
+	docker run --rm -v "$(CURDIR)/docs/ops/cockpit:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.5.0 test rules api-alert-rules.test.yml
+
 test-app: ## Run frontend tests only
 	./gradlew :api:wirespec-typescript
 	cd app && npm test

@@ -1,0 +1,80 @@
+# promtool unit tests for api-alert-rules.yml. Run: make test-alerts
+rule_files:
+  - api-alert-rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: an error burst in prod fires (3+ server errors and more than 5% of the requests)
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="prod",uri="/api/events",outcome="SERVER_ERROR"}'
+        values: '0+1x30'
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="prod",uri="/api/events",outcome="SUCCESS"}'
+        values: '0+9x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TeamBalanceApiServerErrors
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              deployment_environment_name: prod
+            exp_annotations:
+              summary: The TeamBalance API answers with server errors (5xx)
+              description: >-
+                At least 3 requests, and more than 5% of all requests, had a server error in the last 15
+                minutes. Look at Bugsink (teambalance-api) and at the 5xx panel of the TeamBalance API dashboard.
+
+  - name: a single server error does not fire, even when it is half of the traffic
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="prod",uri="/api/events",outcome="SERVER_ERROR"}'
+        values: '0x10 1x20'
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="prod",uri="/api/events",outcome="SUCCESS"}'
+        values: '0x10 1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: TeamBalanceApiServerErrors
+        exp_alerts: []
+
+  - name: many server errors at high traffic do not fire while they stay under 5%
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="prod",uri="/api/events",outcome="SERVER_ERROR"}'
+        values: '0+1x30'
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="prod",uri="/api/events",outcome="SUCCESS"}'
+        values: '0+99x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TeamBalanceApiServerErrors
+        exp_alerts: []
+
+  - name: errors on stg do not fire
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{deployment_environment_name="stg",uri="/api/events",outcome="SERVER_ERROR"}'
+        values: '0+5x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TeamBalanceApiServerErrors
+        exp_alerts: []
+
+  - name: the metric name without the unit suffix (as Mimir can store it) also fires
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_count{deployment_environment_name="prod",uri="/api/events",outcome="SERVER_ERROR"}'
+        values: '0+1x30'
+      - series: 'http_server_requests_count{deployment_environment_name="prod",uri="/api/events",outcome="SUCCESS"}'
+        values: '0+9x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TeamBalanceApiServerErrors
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              deployment_environment_name: prod
+            exp_annotations:
+              summary: The TeamBalance API answers with server errors (5xx)
+              description: >-
+                At least 3 requests, and more than 5% of all requests, had a server error in the last 15
+                minutes. Look at Bugsink (teambalance-api) and at the 5xx panel of the TeamBalance API dashboard.

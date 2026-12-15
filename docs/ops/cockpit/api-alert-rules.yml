@@ -1,0 +1,34 @@
+# Cockpit (Mimir) alert rules for the TeamBalance API. Pushed to the teambalance-metrics data source
+# with scripts/cockpit-push-alert-rules.sh; tested with `make test-alerts` (api-alert-rules.test.yml).
+#
+# The metric names match both forms: `http_server_requests_milliseconds_count` (as the local Grafana
+# stores the OTLP histogram) and `http_server_requests_count` (Mimir can leave out the unit).
+groups:
+  - name: teambalance-api
+    rules:
+      # Low traffic: one error in two requests is 50%, so a share alone would fire on every single
+      # error. The rule needs at least 3 server errors AND more than 5% of the requests in 15 minutes.
+      - alert: TeamBalanceApiServerErrors
+        expr: |
+          (
+            sum by (deployment_environment_name) (
+              increase({__name__=~"http_server_requests(_milliseconds)?_count", deployment_environment_name="prod", outcome="SERVER_ERROR"}[15m])
+            ) >= 3
+          )
+          and
+          (
+            sum by (deployment_environment_name) (
+              increase({__name__=~"http_server_requests(_milliseconds)?_count", deployment_environment_name="prod", outcome="SERVER_ERROR"}[15m])
+            )
+            /
+            sum by (deployment_environment_name) (
+              increase({__name__=~"http_server_requests(_milliseconds)?_count", deployment_environment_name="prod"}[15m])
+            ) > 0.05
+          )
+        labels:
+          severity: warning
+        annotations:
+          summary: The TeamBalance API answers with server errors (5xx)
+          description: >-
+            At least 3 requests, and more than 5% of all requests, had a server error in the last 15
+            minutes. Look at Bugsink (teambalance-api) and at the 5xx panel of the TeamBalance API dashboard.

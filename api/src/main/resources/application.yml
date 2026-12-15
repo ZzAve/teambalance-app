@@ -45,14 +45,14 @@ server:
   shutdown: graceful
   servlet:
     session:
-      # Sliding idle window: a session stays valid as long as it is used at least once every 4 weeks
+      # Sliding idle window: a session stays valid as long as it is used at least once every 2 weeks
       # (Spring Session refreshes the row's expiry on each request). Long by design — logging in is a
       # magic-link round-trip, so we favour staying logged in (ADR-0015).
-      timeout: 28d
+      timeout: 14d
       cookie:
         # Persist the cookie across browser restarts (default is a session cookie cleared on close),
         # up to the absolute lifetime cap so it never expires before the server-side session does.
-        max-age: 90d
+        max-age: 30d
 
 management:
   endpoints:
@@ -133,7 +133,7 @@ teambalance:
     # Absolute session lifetime, enforced by SessionUserContextFilter (Spring Session itself only does
     # the sliding idle timeout above). A single login — even one kept continuously active — must
     # re-authenticate after this, bounding how long a leaked cookie stays useful. See ADR-0015.
-    absolute-timeout: 90d
+    absolute-timeout: 30d
   rate-limit:
     # Defense-in-depth throttle (#200) on the pre-auth and token-accepting endpoints. In-memory
     # per-instance token bucket (RateLimitFilter) — no Redis, keeping cold start lean on the

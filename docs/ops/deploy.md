@@ -343,8 +343,12 @@ What to look for in Cockpit's Grafana (Explore → the traces data source):
 - **Request traces:** one root span per request, named `http <method> <route template>`, with the
   attributes `uri`, `method`, `status`, `outcome` and `exception`. Below it are the Spring Security
   spans (`security filterchain before`/`after`, `authorize request`, `secured request`).
-- **Log correlation:** each log line of a request shows `[<traceId>-<spanId>]` after the thread name.
-  Search Tempo for that trace ID to see the request, or copy a trace ID from Tempo into a log search.
+- **Log correlation:** the containers log one JSON object per line (`logging.structured.format.console:
+  logstash` in `application-prod.yml`), and each line of a request has the fields `traceId` and `spanId`.
+  In Grafana (data source Scaleway Logs) select the API container's logs, then add
+  `| json | traceId="<trace ID>"` to find every line of one request. Search Tempo for that trace ID to see the
+  request, or copy a trace ID from Tempo into this log query. Local runs keep the text pattern
+  `[<traceId>-<spanId>]`.
   This also holds after a `suspend` handler switches thread (`withContext(Dispatchers.IO)`):
   `CoroutineContextPropagationConfiguration` switches on Reactor's automatic context propagation, so
   Spring copies the trace context into the coroutine. `OtlpTracesExportIT` checks both cases.

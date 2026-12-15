@@ -1,62 +1,49 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { answer, initialState, showOldWay, statusText } from './landing-state.mjs'
+import { act, initialState, noise, showOldWay, shown, statusText } from './landing-state.mjs'
 
-const copy = {
-  idle: 'idle',
-  oldBack: 'old back',
-  training_going: 'training going',
-  match_cant: 'match cant',
-}
+const copy = { idle: 'idle', attend: 'attend', pay: 'pay', done: 'done', oldBack: 'old back' }
+const kinds = ['keep', 'attend', 'attend', 'pay', 'keep', 'attend', 'pay']
 
-test('first answer moves one count out of none', () => {
-  const s = answer(initialState(), 'training', 'going')
-  assert.deepEqual(s.counts.training, { going: 9, maybe: 2, cant: 1, none: 2 })
-  assert.equal(s.answers.training, 'going')
-  assert.equal(s.quiet, true)
+test('at the start the whole chat shows and every attend and pay message counts as noise', () => {
+  const s = initialState()
+  assert.equal(shown(s, kinds), 7)
+  assert.equal(noise(s, kinds), 5)
 })
 
-test('changing an answer moves the count from the previous answer, not from none', () => {
-  const s = answer(answer(initialState(), 'training', 'going'), 'training', 'cant')
-  assert.deepEqual(s.counts.training, { going: 8, maybe: 2, cant: 2, none: 2 })
+test('acting on attend hides only the attend messages', () => {
+  const s = act(initialState(), 'attend')
+  assert.equal(shown(s, kinds), 4)
+  assert.equal(noise(s, kinds), 2)
 })
 
-test('the same answer twice is a no-op', () => {
-  const once = answer(initialState(), 'match', 'maybe')
-  assert.equal(answer(once, 'match', 'maybe'), once)
+test('acting on both leaves only the messages to keep', () => {
+  const s = act(act(initialState(), 'pay'), 'attend')
+  assert.equal(shown(s, kinds), 2)
+  assert.equal(noise(s, kinds), 0)
 })
 
-test('the same answer after "show the old way" collapses the chat again, counts unchanged', () => {
-  const back = showOldWay(answer(initialState(), 'match', 'maybe'))
-  const s = answer(back, 'match', 'maybe')
-  assert.equal(s.quiet, true)
-  assert.deepEqual(s.counts, back.counts)
-  assert.deepEqual(s.last, { ev: 'match', a: 'maybe' })
+test('acting on the same kind twice changes nothing', () => {
+  const once = act(initialState(), 'pay')
+  assert.equal(act(once, 'pay'), once)
 })
 
-test('answering one event never changes the other', () => {
-  const s = answer(initialState(), 'training', 'maybe')
-  assert.deepEqual(s.counts.match, initialState().counts.match)
-  assert.equal(s.answers.match, null)
+test('showOldWay brings the whole chat back', () => {
+  const s = showOldWay(act(act(initialState(), 'pay'), 'attend'))
+  assert.equal(shown(s, kinds), 7)
 })
 
-test('showOldWay keeps counts and answers, only unquiets', () => {
-  const s = showOldWay(answer(initialState(), 'match', 'going'))
-  assert.equal(s.quiet, false)
-  assert.equal(s.answers.match, 'going')
-  assert.equal(s.counts.match.going, 6)
-})
-
-test('statusText picks idle, answer sentence, or old-way sentence', () => {
+test('statusText says what the last action did, and that only the nice part is left once both are done', () => {
   assert.equal(statusText(initialState(), copy), 'idle')
-  const s = answer(initialState(), 'training', 'going')
-  assert.equal(statusText(s, copy), 'training going')
-  assert.equal(statusText(showOldWay(s), copy), 'old back')
-  assert.equal(statusText(showOldWay(initialState()), copy), 'idle')
+  const attended = act(initialState(), 'attend')
+  assert.equal(statusText(attended, copy), 'attend')
+  assert.equal(statusText(act(initialState(), 'pay'), copy), 'pay')
+  assert.equal(statusText(act(attended, 'pay'), copy), 'done')
+  assert.equal(statusText(showOldWay(attended), copy), 'old back')
 })
 
 test('the state is never mutated', () => {
   const s0 = initialState()
-  answer(s0, 'training', 'going')
-  assert.equal(s0.counts.training.going, 8)
+  act(s0, 'attend')
+  assert.deepEqual(s0, initialState())
 })

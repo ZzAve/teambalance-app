@@ -1,33 +1,18 @@
-export const initialState = () => ({
-  counts: {
-    training: { going: 8, maybe: 2, cant: 1, none: 3 },
-    match: { going: 5, maybe: 3, cant: 2, none: 4 },
-  },
-  answers: { training: null, match: null },
-  last: null,
-  quiet: false,
-})
+// The hero chat. Every message has a kind: 'attend' (who is coming) and 'pay' (who still has to pay)
+// are what TeamBalance takes over; 'keep' (compliments, photos) stays in the chat.
+export const initialState = () => ({ attend: false, pay: false, last: null })
 
-export const answer = (state, ev, a) => {
-  const previous = state.answers[ev]
-  if (previous === a && state.quiet) return state
-  if (previous === a) return { ...state, last: { ev, a }, quiet: true }
-  const counts = { ...state.counts[ev] }
-  counts[previous ?? 'none']--
-  counts[a]++
-  return {
-    counts: { ...state.counts, [ev]: counts },
-    answers: { ...state.answers, [ev]: a },
-    last: { ev, a },
-    quiet: true,
-  }
-}
+export const act = (state, kind) => (state[kind] ? state : { ...state, [kind]: true, last: kind })
 
-export const showOldWay = (state) => ({ ...state, quiet: false })
+export const showOldWay = () => ({ ...initialState(), last: 'back' })
 
-// copy: { idle, oldBack, '<event>_<answer>': sentence }
+const visible = (state, k) => k === 'keep' || !state[k]
+export const shown = (state, kinds) => kinds.filter((k) => visible(state, k)).length
+export const noise = (state, kinds) => kinds.filter((k) => k !== 'keep' && visible(state, k)).length
+
+// copy: { idle, attend, pay, done, oldBack }
 export const statusText = (state, copy) => {
-  if (!state.last) return copy.idle
-  if (!state.quiet) return copy.oldBack
-  return copy[`${state.last.ev}_${state.last.a}`]
+  if (state.attend && state.pay) return copy.done
+  if (state.last === 'back') return copy.oldBack
+  return copy[state.last ?? 'idle']
 }

@@ -30,7 +30,7 @@ Any signed-in user can request a new team in the app; a platform admin approves 
 - **Teams**: team requests, invite links, magic-link and passkey sign-in, one tenant schema
   per team. Dutch and English.
 
-Domain terms are defined in [CONTEXT.md](CONTEXT.md). Decisions are recorded in [docs/adr/](docs/adr/).
+Domain terms are defined in [GLOSSARY.md](GLOSSARY.md). Decisions are recorded in [docs/adr/](docs/adr/).
 
 ## Repository layout
 

@@ -37,7 +37,7 @@ concrete v1 cut.
 - The frontend mock model and the API contract must **add a single `role` to each member
   / attendee** and group the summary by it. (Current mocks need updating — follow-up.)
 - "Not Responded" denominator = the whole team, unambiguously.
-- The audience concept stays in the long-term design (CONTEXT.md) but isn't built now;
+- The audience concept stays in the long-term design (GLOSSARY.md) but isn't built now;
   when added, the summary denominator switches from "team" to "audience".
 - Keeps the differentiating view while removing the most intricate attendance logic from
   v1.

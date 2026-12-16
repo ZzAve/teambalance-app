@@ -126,5 +126,5 @@ docker run --rm \
 - [ADR-0008](../adr/0008-auth-magic-link-and-shareable-invite.md) — magic-link auth, invite onboarding
 - [ADR-0013](../adr/0013-member-profile-position-role-management.md) — member profile, position
   vocabulary & role management (`/welcome`, `/members`)
-- [CONTEXT.md](../../CONTEXT.md) — vocabulary: Team, Member, Role, Admin, User, Position
+- [GLOSSARY.md](../../GLOSSARY.md) — vocabulary: Team, Member, Role, Admin, User, Position
 </content>

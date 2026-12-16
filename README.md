@@ -103,6 +103,20 @@ Before you open a pull request:
 [docs/testing.md](docs/testing.md) describes the test layers and how to run them. [CLAUDE.md](CLAUDE.md)
 lists the remaining conventions, including the PR checklist.
 
+### Agent skills
+
+`.agents/skills/` holds the skills that are specific to this repo or that its scripts call by path
+(`demo-video` for `feature-promo-video`). The repo docs also refer to these general skills, which
+are not committed here. Install them globally:
+
+```bash
+npx skills add mattpocock/skills -g \
+  --skill domain-modeling --skill grill-with-docs --skill grilling --skill grill-me --skill wayfinder --skill claude-handoff
+```
+
+`domain-modeling` keeps the glossary in [GLOSSARY.md](GLOSSARY.md) and the decisions in
+[docs/adr/](docs/adr/).
+
 ## Deployment
 
 CI builds and tests every pull request and every push to `main`. Deploys to production run from

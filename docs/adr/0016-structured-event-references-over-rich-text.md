@@ -16,7 +16,7 @@ frontend, and an open-ended "did we sanitise everything?" liability — all to s
 
 ## Decision
 
-Model links as **References** (see `CONTEXT.md`): a first-class, structured list on
+Model links as **References** (see `GLOSSARY.md`): a first-class, structured list on
 the Event rather than free text in the description.
 
 1. **Structured, not rich text.** A Reference is `{ title?, url }`. `description`

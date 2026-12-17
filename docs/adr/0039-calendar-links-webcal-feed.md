@@ -33,7 +33,7 @@ stored in plaintext in the subscriber's calendar account, and replayed automatic
 ### The domain term is **Calendar link**
 
 The credential, not the feed, is the thing a member creates, sees, and deletes. It belongs to one
-(user, team) membership. See the glossary entry in `CONTEXT.md`.
+(user, team) membership. See the glossary entry in `GLOSSARY.md`.
 
 ### It lives in the tenant schema
 

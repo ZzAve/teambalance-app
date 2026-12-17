@@ -17,7 +17,7 @@ read "Maybe" in their Position group and "Asked" in the Substitutes block direct
 ## Decision
 
 The hero offers the three answers every other control offers, as three equal buttons that say the
-control words from `CONTEXT.md`: Going / Maybe / Can't. With no answer yet, Going is still the solid
+control words from `GLOSSARY.md`: Going / Maybe / Can't. With no answer yet, Going is still the solid
 one — the invitation — and the status line says the answer in the pill's words, mid-sentence
 ("10 going · you said maybe").
 

@@ -6,7 +6,7 @@
 ## Context
 
 Teams need to schedule repeating events — overwhelmingly "weekly training on these
-weekdays for the season". The rebuild design and `CONTEXT.md` already call for recurring
+weekdays for the season". The rebuild design and `GLOSSARY.md` already call for recurring
 events "created in a batch", and the `events` table ships a stub `recurring_group UUID`
 column left for exactly this. We want UX familiar from Outlook/Google Calendar (pick a
 frequency + weekdays + a range, preview, then edit/delete with this / this-and-following /

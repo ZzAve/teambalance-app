@@ -41,7 +41,7 @@ interface EventFiltersViewProps {
   viewRow?: ReactNode
 }
 
-/** The answer chips, worded as the member's own answer control words them (#273, CONTEXT.md).
+/** The answer chips, worded as the member's own answer control words them (#273, GLOSSARY.md).
  *  Exported for `EventFiltersView.chips.test.ts` — a bare `text-gold` fails contrast as ink (#336),
  *  so `inactive` must always reach for `text-gold-ink` instead. */
 export const STATE_CHIPS: { state: AttendanceState; label: string; active: string; inactive: string }[] = [

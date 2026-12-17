@@ -2,7 +2,7 @@ import type { Event, RosterState } from '@shared/api/events'
 
 /**
  * Turnout — the member-facing banding of the seven Roster States into four legible chips
- * (CONTEXT.md, ADR-0029 §4), in the order the filter offers them: most short of people first.
+ * (GLOSSARY.md, ADR-0029 §4), in the order the filter offers them: most short of people first.
  */
 export type TurnoutBucket = 'missing-position' | 'spots-open' | 'covered' | 'no-target'
 

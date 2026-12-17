@@ -30,7 +30,7 @@ Any signed-in user can request a new team in the app; a platform admin approves 
 - **Teams**: team requests, invite links, magic-link and passkey sign-in, one tenant schema
   per team. Dutch and English.
 
-Domain terms are defined in [CONTEXT.md](CONTEXT.md). Decisions are recorded in [docs/adr/](docs/adr/).
+Domain terms are defined in [GLOSSARY.md](GLOSSARY.md). Decisions are recorded in [docs/adr/](docs/adr/).
 
 ## Repository layout
 
@@ -102,6 +102,21 @@ Before you open a pull request:
 
 [docs/testing.md](docs/testing.md) describes the test layers and how to run them. [CLAUDE.md](CLAUDE.md)
 lists the remaining conventions, including the PR checklist.
+
+### Agent skills
+
+`.agents/skills/` holds the skills that are specific to this repo or that its scripts call by path
+(`demo-video` for `feature-promo-video`). The repo docs also refer to these general skills, which
+are not committed here. Install them globally:
+
+```bash
+npx skills add mattpocock/skills -g \
+  --skill domain-modeling --skill grill-with-docs --skill grilling --skill grill-me --skill wayfinder --skill claude-handoff
+npx skills add flock-community/flock-skills -g --skill desktop-handoff --skill t3-handoff
+```
+
+`domain-modeling` keeps the glossary in [GLOSSARY.md](GLOSSARY.md) and the decisions in
+[docs/adr/](docs/adr/).
 
 ## Deployment
 

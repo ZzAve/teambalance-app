@@ -72,7 +72,7 @@ Applies from the email slice on; the tracer does not touch emails.
 
 ### 5. The Dutch UI words
 
-`CONTEXT.md` gets a per-language UI-words table. The domain names in code, payloads and docs stay
+`GLOSSARY.md` gets a per-language UI-words table. The domain names in code, payloads and docs stay
 English. The Dutch UI words:
 
 | Domain term | en (UI) | nl (UI) |
@@ -136,7 +136,7 @@ read at install time, before the app knows the user's language, and the main aud
 - Every new user-visible string goes into both catalogues. A missing Dutch key fails CI through the
   completeness test; a typo in a key fails `tsc`.
 - Stories and e2e specs keep querying English text. A test that needs Dutch sets it explicitly.
-- `CONTEXT.md` keeps the English domain names; the Dutch words on its "avoid" lists (rugnummer,
+- `GLOSSARY.md` keeps the English domain names; the Dutch words on its "avoid" lists (rugnummer,
   invaller) are about naming in code and docs, and are the right words in the Dutch UI column.
 - The API learns a user's language. It uses it only to pick an email language; responses stay
   language-free, and errors keep their stable `code` for the SPA to translate.

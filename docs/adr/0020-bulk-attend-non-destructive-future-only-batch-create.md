@@ -15,7 +15,7 @@ inventing a persistent attendance-default concept.
 We want the lowest-complexity, highest-convenience shortcut that serves this, re-tappable as
 new/edited events appear, without re-opening the "don't store the rule" decision and without
 the trust-based-editing footgun of clobbering deliberate answers. See **Bulk Attend** in
-`CONTEXT.md`.
+`GLOSSARY.md`.
 
 ## Decision
 

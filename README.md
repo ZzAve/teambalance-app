@@ -112,6 +112,7 @@ are not committed here. Install them globally:
 ```bash
 npx skills add mattpocock/skills -g \
   --skill domain-modeling --skill grill-with-docs --skill grilling --skill grill-me --skill wayfinder --skill claude-handoff
+npx skills add flock-community/flock-skills -g --skill desktop-handoff --skill t3-handoff
 ```
 
 `domain-modeling` keeps the glossary in [GLOSSARY.md](GLOSSARY.md) and the decisions in

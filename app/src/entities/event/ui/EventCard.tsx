@@ -64,8 +64,9 @@ export function EventCard({
     // sit above it as siblings rather than nested inside an <a>.
     <Card
       data-event-card=""
+      data-set-by-teammate={setBy ? '' : undefined}
       style={{ animationDelay: enter ? `${index * 60}ms` : undefined, '--transition-name': `event-${event.id}` } as CSSProperties}
-      className={`${enter ? 'card-enter ' : ''}card-shadow relative p-4 transition-[box-shadow] hover:card-shadow-hover motion-reduce:transition-none`}
+      className={`${enter ? 'card-enter ' : ''}card-shadow relative p-4 transition-[box-shadow] hover:card-shadow-hover motion-reduce:transition-none${setBy ? ' outline-2 outline-offset-2 outline-gold-ink' : ''}`}
     >
       <div className="flex gap-3.5">
         <EventDateChit date={date} type={event.eventType} />

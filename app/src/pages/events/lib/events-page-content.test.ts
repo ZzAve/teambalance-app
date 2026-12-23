@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { i18n } from '@shared/i18n/i18n'
-import { makeEvent, makeRoster } from '@shared/testing/event-fixtures'
+import { makeAttendee, makeEvent, makeRoster } from '@shared/testing/event-fixtures'
 import type { Event } from '@shared/api/events'
 import { ALL_ATTENDANCE_STATES } from '@entities/event/lib/attendance-states'
 import { ALL_TURNOUT_BUCKETS } from '@features/filter-event-types/model/turnout'
@@ -23,6 +23,8 @@ const page = (events: Event[], overrides: Partial<EventsPageInput> = {}) =>
     activeStates: new Set(ALL_ATTENDANCE_STATES),
     activeTurnouts: new Set(ALL_TURNOUT_BUCKETS),
     showPast: false,
+    setByOthersOnly: false,
+    currentMemberId: 'u-me',
     now: NOW,
     isLoading: false,
     error: undefined,
@@ -177,6 +179,60 @@ describe('eventsPageContent', () => {
 
       expect(content.isLoading).toBe(false)
       expect(content.error).toBeUndefined()
+    })
+  })
+
+  describe('set by someone else', () => {
+    const setBy = (changedBy: string) => [makeAttendee('u-me', 'Me', 'Setter', { changedBy })]
+    const theirs = setBy('u-lisa')
+    const mine = setBy('u-me')
+    const events = [
+      event('theirs-training', 11, { myState: 'ATTENDING', attendances: theirs }),
+      event('mine', 12, { attendances: mine }),
+      event('theirs-match', 13, { eventType: MATCH, myState: 'ATTENDING', attendances: theirs }),
+      event('unanswered', 14),
+    ]
+
+    it('narrows hero, list and Bulk Attend together', () => {
+      const content = page(events, { setByOthersOnly: true })
+
+      expect(content.heroEvent?.id).toBe('theirs-training')
+      expect(ids(content.listEvents)).toEqual(['theirs-match'])
+      expect(content.resultCount).toBe(2)
+      expect(content.bulkAttendEvents).toEqual([])
+      expect(content.nothingPlanned).toBe(false)
+      expect(content.setByOthersCount).toBe(2)
+    })
+
+    it('combines with the other dimensions, which the count ignores', () => {
+      const activeTypeIds = new Set([TRAINING.id])
+      const on = page(events, { setByOthersOnly: true, activeTypeIds })
+      const off = page(events, { activeTypeIds })
+
+      expect(on.resultCount).toBe(1)
+      expect(off.resultCount).toBe(3)
+      expect(on.setByOthersCount).toBe(2)
+      expect(off.setByOthersCount).toBe(2)
+    })
+
+    it('applies while the event types are still loading', () => {
+      const content = page(events, { setByOthersOnly: true, allTypeIds: undefined, activeTypeIds: new Set() })
+
+      expect(content.resultCount).toBe(2)
+    })
+
+    it('counts over the loaded list, so past events count only once they are loaded', () => {
+      const past = event('past', 3, { attendances: theirs })
+
+      expect(page([event('mine', 12, { attendances: mine })]).setByOthersCount).toBe(0)
+      expect(page([past, event('mine', 12, { attendances: mine })], { showPast: true }).setByOthersCount).toBe(1)
+    })
+
+    it('blames the filter, not the schedule, when it empties the list', () => {
+      const content = page([event('mine', 12, { attendances: mine })], { setByOthersOnly: true })
+
+      expect(content.emptyMessage).toBe(i18n.t('events.empty.noneMatch'))
+      expect(content.nothingPlanned).toBe(false)
     })
   })
 

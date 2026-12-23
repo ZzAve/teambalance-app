@@ -124,6 +124,8 @@ export const Shells: Story = {
 
     await expect(region('Attribution').getByText("Tim de Vries said you're out")).toBeInTheDocument()
     await expect(region('Attribution').getByText("You're in")).toBeInTheDocument()
+    const marked = [...canvas.getByRole('region', { name: 'Attribution' }).querySelectorAll('[data-event-card]')]
+    await expect(marked.map((card) => card.hasAttribute('data-set-by-teammate'))).toEqual([true, false])
 
     const busy = (name: string) => within(canvas.getByRole('region', { name })).getAllByText(/./, { selector: '[aria-busy]' })
     await expect(busy('Write in flight').map((el) => el.getAttribute('aria-busy'))).toEqual(['true', 'false'])

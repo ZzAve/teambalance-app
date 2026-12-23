@@ -11,6 +11,7 @@ interface EmptyMessageInput {
     allTypeIds: string[]
     activeStates: Set<AttendanceState>
     activeTurnouts: Set<TurnoutBucket>
+    setByOthersOnly: boolean
 }
 
 /** The two bands that mean "short of people". The other two must not borrow their wording. */
@@ -30,8 +31,10 @@ export function emptyEventsMessage({
     allTypeIds,
     activeStates,
     activeTurnouts,
+    setByOthersOnly,
 }: EmptyMessageInput): string {
     if (hasHero) return i18n.t('events.empty.nothingElse')
+    if (setByOthersOnly) return i18n.t('events.empty.noneMatch')
 
     const typeFiltered = activeTypeIds.size < allTypeIds.length
     const stateFiltered = activeStates.size < ALL_ATTENDANCE_STATES.length

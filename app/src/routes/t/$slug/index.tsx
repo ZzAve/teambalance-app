@@ -34,8 +34,8 @@ function EventListPage() {
     // (ADR-0030 §1, reversing ADR-0029 §8): members reach the detail page by mis-tapping a card, and
     // losing the filter as the penalty for that is worse than the misreporting §8 guarded against.
     const {
-        showPast, hiddenTypeIds, activeStates, activeTurnouts,
-        openTeam, setShowPast, toggleType, toggleState, toggleTurnout, clearFilters,
+        showPast, hiddenTypeIds, activeStates, activeTurnouts, setByOthersOnly,
+        openTeam, setShowPast, toggleType, toggleState, toggleTurnout, toggleSetByOthers, clearFilters,
     } = useEventFiltersStore()
     // The card panel's two display preferences, in their own store: `Clear filters` clears where the
     // member was and must leave how they like to look at it alone (ADR-0030 §3). No team binding —
@@ -113,13 +113,14 @@ function EventListPage() {
     )
 
     const {
-        heroEvent, listEvents, bulkAttendEvents, showTurnout, resultCount, emptyMessage, nothingPlanned,
+        heroEvent, listEvents, bulkAttendEvents, showTurnout, resultCount, setByOthersCount, emptyMessage, nothingPlanned,
         isLoading: listLoading, error: listError,
     } = eventsPageContent({
         events,
         allTypeIds: eventTypes ? allTypeIds : undefined,
         activeTypeIds, activeStates, activeTurnouts,
         showPast, now, isLoading, error,
+        setByOthersOnly, currentMemberId: currentUserId,
     })
 
     return (
@@ -135,6 +136,9 @@ function EventListPage() {
                 showTurnout,
                 showPast,
                 resultCount,
+                setByOthersOnly,
+                setByOthersCount,
+                onToggleSetByOthers: toggleSetByOthers,
                 onToggleType: (typeId) => toggleType(typeId, allTypeIds),
                 onToggleState: toggleState,
                 onToggleTurnout: toggleTurnout,

@@ -260,6 +260,19 @@
   "crossMember": {
     "set": "{{name}} staat nu op {{word}}"
   },
+  "history": {
+    "title": "Geschiedenis",
+    "show": "Toon geschiedenis",
+    "hide": "Verberg geschiedenis",
+    "byYou": "door jou",
+    "setBy": "ingesteld door {{name}}",
+    "confirmedBy": "bevestigd door {{name}}",
+    "confirmedByYou": "bevestigd door jou",
+    "platformAdmin": "Platform Admin",
+    "empty": "Nog geen antwoord gegeven.",
+    "loading": "Geschiedenis laden",
+    "loadFailed": "De geschiedenis kon niet worden geladen"
+  },
   "attribution": {
     "teammate": "een teamgenoot"
   },

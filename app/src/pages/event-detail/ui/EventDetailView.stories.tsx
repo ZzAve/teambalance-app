@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Pencil, Trash2 } from 'lucide-react'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import type { EventDetail } from '@shared/api/events'
 import { Button } from '@shared/ui/button'
 import { makeAttendee, makeEvent, makeRoster, makeSubstitute, NO_ROSTER } from '@shared/testing/event-fixtures'
 import { Stack } from '@shared/testing/stack'
 import { appColumn } from '@shared/testing/app-column-decorator'
 import { withRouter } from '@shared/testing/router-decorator'
+import { HISTORY } from '@shared/testing/history-fixtures'
+import { AttendanceHistoryView } from '@entities/event/ui/AttendanceHistoryView'
 import { buildSeriesPeek } from '@entities/event/lib/series-peek'
 import { appShell, SHELL_ROUTES } from '../../../../storybook-support/app-shell-decorator'
 import { dutchMode, pageModes } from '../../../../.storybook/modes'
@@ -102,6 +104,8 @@ const meta = {
     myAttribution: null,
     seriesPeek: buildSeriesPeek(SIBLINGS, EVENT.id),
     adminActions: ADMIN_ACTIONS,
+    myHistory: <AttendanceHistoryView changes={HISTORY} viewerId="u-me" />,
+    memberHistory: (userId: string) => <p>history of {userId}</p>,
     onRetry: fn(),
     onToggleMine: fn(),
     onRespond: fn(),
@@ -158,6 +162,8 @@ export const Data: Story = {
     await expect(canvas.getByRole('button', { name: 'Edit event' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
+    await expect(canvas.getByRole('button', { name: 'History' })).toBeInTheDocument()
+    await expect(canvas.queryByTestId('history-dot')).not.toBeInTheDocument()
   },
 }
 
@@ -196,6 +202,8 @@ export const Shells: Story = {
     const social = region('Member on a social')
     await expect(social.getByRole('heading', { level: 1, name: 'Season kick-off drinks' })).toBeInTheDocument()
     await expect(social.getByText('set by Tim de Vries')).toBeInTheDocument()
+    await expect(social.getByRole('button', { name: 'History' })).toHaveAccessibleDescription('set by Tim de Vries')
+    await expect(social.getByTestId('history-dot')).toBeInTheDocument()
     await expect(social.queryByRole('button', { name: 'Edit event' })).not.toBeInTheDocument()
     await expect(social.queryByText('Additional info')).not.toBeInTheDocument()
   },
@@ -207,7 +215,7 @@ export const Interactions: Story = {
   render: (args) => (
     <Stack
       items={{
-        Event: <EventDetailView {...args} />,
+        Event: <EventDetailView {...args} myAttribution="Lisa" />,
         Error: <EventDetailView {...args} event={null} isError />,
       }}
     />
@@ -219,9 +227,21 @@ export const Interactions: Story = {
     await userEvent.click(within(page.getByRole('group', { name: 'Your response' })).getByRole('button', { name: 'Maybe' }))
     await expect(args.onToggleMine).toHaveBeenCalledWith('MAYBE')
 
+    await expect(page.getByText('set by Lisa')).toBeInTheDocument()
+    await expect(page.getByTestId('history-dot')).toBeInTheDocument()
+    await expect(within(document.body).queryByText('confirmed by you')).not.toBeInTheDocument()
+    await userEvent.click(page.getByRole('button', { name: 'History' }))
+    const history = within(await within(document.body).findByRole('dialog', { name: 'History' }))
+    await expect(history.getAllByRole('listitem')).toHaveLength(3)
+    await userEvent.keyboard('{Escape}')
+    await expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(page.getByRole('button', { name: 'History' })).toHaveFocus())
+
     await userEvent.click(page.getByRole('button', { name: /Sofia — Maybe/ }))
     const sheet = within(await within(document.body).findByRole('dialog'))
     await expect(sheet.getByText(/Middle · currently maybe · you are answering for them/)).toBeInTheDocument()
+    await userEvent.click(sheet.getByRole('button', { name: 'Show history' }))
+    await expect(sheet.getByText('history of u-4')).toBeInTheDocument()
     await userEvent.click(sheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespond).toHaveBeenCalledWith('u-4', 'ABSENT')
 

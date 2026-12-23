@@ -1,14 +1,15 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { formatLocale } from '@shared/i18n/i18n'
-import { AlignLeft, CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Link2, MapPin } from 'lucide-react'
+import { AlignLeft, CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, History, Link2, MapPin } from 'lucide-react'
 import type { EventDetail } from '@shared/api/events'
 import { Button } from '@shared/ui/button'
 import { InfoRow } from '@shared/ui/InfoRow'
 import { MapsLink } from '@shared/ui/MapsLink'
 import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { SectionLabel } from '@shared/ui/SectionLabel'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@shared/ui/sheet'
 import { EventTypeBadge } from '@entities/event/ui/EventTypeBadge'
 import { EventTypeIcon } from '@entities/event/ui/EventTypeIcon'
 import { EventDetailSkeleton } from '@entities/event/ui/EventDetailSkeleton'
@@ -46,6 +47,10 @@ interface EventDetailViewProps {
   positions?: { id: string; label: string; kind: string }[]
   adminActions?: ReactNode
   adminNotice?: ReactNode
+  /** The viewer's Attendance History, mounted only while its sheet is open. */
+  myHistory?: ReactNode
+  /** A Member's Attendance History for the lineup's answer sheet. */
+  memberHistory?: (userId: string) => ReactNode
 }
 
 export function EventDetailView({
@@ -69,9 +74,12 @@ export function EventDetailView({
   positions,
   adminActions,
   adminNotice,
+  myHistory,
+  memberHistory,
 }: EventDetailViewProps) {
   const { t, i18n } = useTranslation()
   const [openSubstituteId, setOpenSubstituteId] = useState<string | null>(null)
+  const setById = useId()
 
   // The bar keeps its back link while the event loads, fails or is missing, so it doesn't jump
   // between the top-level and the nested shape on the way in.
@@ -180,16 +188,43 @@ export function EventDetailView({
 
       {currentUserId && (
         <div className="mt-6">
-          <SectionLabel as="p" className="mb-3">
-            {t('eventDetail.yourResponse')}
-          </SectionLabel>
+          <div className="mb-3 flex items-center gap-1.5">
+            <SectionLabel as="p">{t('eventDetail.yourResponse')}</SectionLabel>
+            {/* Always offered: after a reset the answer is Not Responded and the History is not empty. */}
+            {myHistory && (
+              <Sheet>
+                <SheetTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t('history.title')}
+                    aria-describedby={myAttribution ? setById : undefined}
+                    className={`relative -my-3.5 flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${myAttribution ? 'text-gold-ink' : 'text-muted-foreground'}`}
+                  >
+                    <span className="relative">
+                      <History size={16} aria-hidden />
+                      {myAttribution && (
+                        <span data-testid="history-dot" className="absolute -right-1 -top-1 size-2 rounded-full bg-gold-ink ring-2 ring-background" />
+                      )}
+                    </span>
+                  </button>
+                </SheetTrigger>
+                <SheetContent>
+                  <SheetHeader>
+                    <SheetTitle>{t('history.title')}</SheetTitle>
+                    <SheetDescription>{event.title}</SheetDescription>
+                  </SheetHeader>
+                  {myHistory}
+                </SheetContent>
+              </Sheet>
+            )}
+          </div>
           {/* Named group so this primary control is distinct from the per-row controls in the list
               below — the viewer now has a row of their own there too. */}
           <div role="group" aria-label={t('eventDetail.yourResponse')}>
             <AttendanceToggle value={myState} disabled={isPending} onToggle={onToggleMine} />
           </div>
           {/* You learn a teammate changed your answer right where you would change it back (⑪). */}
-          {myAttribution && <p className="mt-2 text-caption text-muted-foreground">{t('attendee.setBy', { name: myAttribution })}</p>}
+          {myAttribution && <p id={setById} className="mt-2 text-caption text-muted-foreground">{t('attendee.setBy', { name: myAttribution })}</p>}
         </div>
       )}
 
@@ -214,6 +249,7 @@ export function EventDetailView({
             onOpenSubstitute={setOpenSubstituteId}
             onFindSubstitute={onCallInSubstitutes}
             positionOrder={positions?.map((p) => p.label)}
+            history={memberHistory}
           />
         </div>
       </div>

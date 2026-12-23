@@ -260,6 +260,19 @@
   "crossMember": {
     "set": "Set {{name}} to {{word}}"
   },
+  "history": {
+    "title": "History",
+    "show": "Show history",
+    "hide": "Hide history",
+    "byYou": "by you",
+    "setBy": "set by {{name}}",
+    "confirmedBy": "confirmed by {{name}}",
+    "confirmedByYou": "confirmed by you",
+    "platformAdmin": "Platform Admin",
+    "empty": "No answer given yet.",
+    "loading": "Loading history",
+    "loadFailed": "Couldn't load the history"
+  },
   "attribution": {
     "teammate": "a teammate"
   },

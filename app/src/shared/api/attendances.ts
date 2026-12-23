@@ -1,4 +1,4 @@
-import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { apiErrorOf } from './api-error'
 import { api } from './wirespec-client'
@@ -6,10 +6,30 @@ import { applyOptimisticAttendanceToCache } from './attendance-cache'
 import { patchCachedEvents, rollBack } from './event-cache'
 import { useCurrentMemberId } from './auth'
 import type { AttendanceEntry } from './events'
+import type { AttendanceChange } from './generated/model'
 import { i18n } from '@shared/i18n/i18n'
 import { hapticTap } from '@shared/lib/haptic-tap'
 
+export type { AttendanceChange }
+
 type AttendanceState = AttendanceEntry['state']
+
+// Outside ['events']: patchCachedEvents rewrites every query under that key as an event.
+export const ATTENDANCE_HISTORY = ['attendance-history']
+
+/** One Member's Attendance History on one Event, newest first. */
+export function useAttendanceHistory(eventId: string, memberId: string) {
+  return useQuery({
+    queryKey: [...ATTENDANCE_HISTORY, eventId, memberId],
+    queryFn: async () => {
+      const res = await api.getAttendanceHistory({ eventId, userId: memberId })
+      if (res.status !== 200) throw apiErrorOf(res, `Couldn't load history (${res.status})`)
+      return res.body.changes
+    },
+    // A teammate's write from another device must show on the next open.
+    staleTime: 0,
+  })
+}
 
 interface SetAttendanceVars {
   eventId: string
@@ -54,7 +74,10 @@ export function useSetAttendance() {
     },
     // Returned, so the write stays pending until the refetch lands: the roster is not patched, and the
     // readiness badge dims (⑤) until the refetched list carries the server's verdict.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['events'] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ATTENDANCE_HISTORY })
+      return queryClient.invalidateQueries({ queryKey: ['events'] })
+    },
   })
 }
 
@@ -85,6 +108,7 @@ export function useBulkAttend() {
       toast.error(i18n.t('errors.attendance.setFailed'))
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ATTENDANCE_HISTORY })
       queryClient.invalidateQueries({ queryKey: ['events'] })
     },
   })
@@ -102,6 +126,7 @@ export function useBulkUndo() {
       toast.error(i18n.t('errors.attendance.undoFailed'))
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ATTENDANCE_HISTORY })
       queryClient.invalidateQueries({ queryKey: ['events'] })
     },
   })
@@ -116,6 +141,7 @@ export function useResetAttendance() {
       toast.error(i18n.t('errors.attendance.resetFailed'))
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ATTENDANCE_HISTORY })
       queryClient.invalidateQueries({ queryKey: ['events'] })
     },
   })

@@ -76,6 +76,21 @@ describe('event-filters-store', () => {
     expect(state()).toMatchObject(defaultEventFilters())
   })
 
+  it('remembers "set by someone else" per team, and Clear filters turns it off for good', () => {
+    state().openTeam('setpoint-vt')
+    state().toggleSetByOthers()
+    state().openTeam('vc-zaanstad')
+    expect(state().setByOthersOnly).toBe(false)
+    state().openTeam('setpoint-vt')
+    expect(state().setByOthersOnly).toBe(true)
+
+    state().clearFilters()
+    expect(state().setByOthersOnly).toBe(false)
+    useEventFiltersStore.setState({ teamSlug: null, ...defaultEventFilters() })
+    state().openTeam('setpoint-vt')
+    expect(state().setByOthersOnly).toBe(false)
+  })
+
   it('holds a change made before a team is open without persisting it', () => {
     state().setShowPast(true)
 

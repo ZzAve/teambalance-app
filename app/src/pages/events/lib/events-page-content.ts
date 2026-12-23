@@ -1,5 +1,6 @@
 import type { Event } from '@shared/api/events'
 import type { AttendanceState } from '@features/attendance-toggle/ui/AttendanceToggle'
+import { myAnswerSetBy } from '@entities/event/lib/attribution'
 import { selectHeroEvent } from '@entities/event/lib/next-event'
 import { filterEvents } from '@features/filter-event-types/model/filter-events'
 import { ALL_TURNOUT_BUCKETS, hasTurnoutTargets, type TurnoutBucket } from '@features/filter-event-types/model/turnout'
@@ -14,6 +15,8 @@ export interface EventsPageInput {
   activeStates: Set<AttendanceState>
   activeTurnouts: Set<TurnoutBucket>
   showPast: boolean
+  setByOthersOnly: boolean
+  currentMemberId: string | null | undefined
   now: Date
   isLoading: boolean
   error: unknown
@@ -25,6 +28,8 @@ export interface EventsPageContent {
   bulkAttendEvents: Event[]
   showTurnout: boolean
   resultCount: number
+  /** Loaded events where a teammate set the viewer's answer, whatever the filters hide. */
+  setByOthersCount: number
   emptyMessage: string
   /** Nothing at all to show and no filter to blame: the list is empty because nothing is planned. */
   nothingPlanned: boolean
@@ -44,17 +49,22 @@ export function eventsPageContent({
   activeStates,
   activeTurnouts,
   showPast,
+  setByOthersOnly,
+  currentMemberId,
   now,
   isLoading,
   error,
 }: EventsPageInput): EventsPageContent {
   const loaded = events ?? []
-  const filtered = allTypeIds ? filterEvents(loaded, activeTypeIds, activeStates, activeTurnouts) : loaded
+  const setByOthers = new Set(loaded.filter((e) => myAnswerSetBy(e, currentMemberId) !== null))
+  const byDimension = allTypeIds ? filterEvents(loaded, activeTypeIds, activeStates, activeTurnouts) : loaded
+  const filtered = setByOthersOnly ? byDimension.filter((e) => setByOthers.has(e)) : byDimension
   // The API returns upcoming ascending but "all" descending, and the list is flat, so sort here.
   const sorted = [...filtered].sort((a, b) => a.startTime.localeCompare(b.startTime))
 
   const heroEvent = showPast ? null : selectHeroEvent(sorted, now)
   const unfiltered =
+    !setByOthersOnly &&
     activeTypeIds.size >= (allTypeIds ?? []).length &&
     activeStates.size === ALL_ATTENDANCE_STATES.length &&
     activeTurnouts.size === ALL_TURNOUT_BUCKETS.length
@@ -68,6 +78,7 @@ export function eventsPageContent({
     // group vanish underneath a Turnout selection that is still in effect.
     showTurnout: hasTurnoutTargets(loaded),
     resultCount: sorted.length,
+    setByOthersCount: setByOthers.size,
     emptyMessage: emptyEventsMessage({
       hasHero: heroEvent !== null,
       showPast,
@@ -75,6 +86,7 @@ export function eventsPageContent({
       allTypeIds: allTypeIds ?? [],
       activeStates,
       activeTurnouts,
+      setByOthersOnly,
     }),
     nothingPlanned: sorted.length === 0 && unfiltered && !isLoading && !error,
     // A rendered hero IS loaded data — it was pulled out of this very list — so an empty list beneath

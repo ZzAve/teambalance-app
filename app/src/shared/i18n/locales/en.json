@@ -69,7 +69,8 @@
     "label": "Next up",
     "going": "{{count}} going · {{status}}",
     "show": "Show {{noun}}",
-    "hide": "Hide {{noun}}"
+    "hide": "Hide {{noun}}",
+    "setByTeammate": "A teammate set your answer"
   },
   "countdown": {
     "now": "Now",
@@ -118,7 +119,9 @@
     "showPastOff": "Off — upcoming only",
     "keepOpen": "Keep panels open",
     "keepOpenOn": "On — every card starts open",
-    "keepOpenOff": "Off — tap to open a card"
+    "keepOpenOff": "Off — tap to open a card",
+    "setByOthers": "Set by someone else ({{count}})",
+    "setByOthersDot": "A teammate set one of your answers"
   },
   "bulk": {
     "attend_one": "Mark me going for {{count}} {{type}}",

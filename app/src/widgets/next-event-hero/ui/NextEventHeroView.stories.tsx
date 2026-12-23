@@ -119,6 +119,7 @@ export const Shells: Story = {
     <Stack
       items={{
         Going: <NextEventHeroView {...args} myState="ATTENDING" />,
+        'Set by a teammate': <NextEventHeroView {...args} myState="ABSENT" setByTeammate />,
         'Not going': <NextEventHeroView {...args} myState="ABSENT" />,
         Maybe: <NextEventHeroView {...args} myState="MAYBE" />,
         Saving: <NextEventHeroView {...args} isSaving />,
@@ -205,6 +206,12 @@ export const Shells: Story = {
         )
       }
     }
+    const heroSection = (name: string) => canvas.getByRole('region', { name }).querySelector('section')!
+    await expect(heroSection('Set by a teammate')).toHaveAttribute('data-set-by-teammate')
+    await expect(region('Set by a teammate').getByText('A teammate set your answer')).toBeInTheDocument()
+    await expect(heroSection('Going')).not.toHaveAttribute('data-set-by-teammate')
+    await expect(region('Going').queryByText('A teammate set your answer')).not.toBeInTheDocument()
+
     await expect(region('Going').getByText(/10 going · you're in/)).toBeInTheDocument()
     await pressed('Going', 'Going')
 

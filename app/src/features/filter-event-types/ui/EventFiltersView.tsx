@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SlidersHorizontal } from 'lucide-react'
 import type { EventTypeItem } from '@shared/api/event-types'
@@ -26,6 +26,10 @@ interface EventFiltersViewProps {
   showPast: boolean
   /** How many events survive the current filter — announced, never shown (ADR-0029). */
   resultCount: number
+  setByOthersOnly: boolean
+  /** Events in scope where a teammate set the viewer's answer: the chip's count and the gold dot. */
+  setByOthersCount: number
+  onToggleSetByOthers: () => void
   onToggleType: (typeId: string) => void
   onToggleState: (state: AttendanceState) => void
   onToggleTurnout: (bucket: TurnoutBucket) => void
@@ -117,6 +121,9 @@ export function EventFiltersView({
   showTurnout,
   showPast,
   resultCount,
+  setByOthersOnly,
+  setByOthersCount,
+  onToggleSetByOthers,
   onToggleType,
   onToggleState,
   onToggleTurnout,
@@ -126,11 +133,13 @@ export function EventFiltersView({
   viewRow,
 }: EventFiltersViewProps) {
   const [open, setOpen] = useState(false)
+  const setByOthersDotId = useId()
   // A dot on the trigger so an active filter is visible with the section closed — otherwise a
   // filtered list looks like an empty one. Every dimension counts, or the answer chips would narrow
   // the list invisibly.
   const hasActiveFilter =
     showPast ||
+    setByOthersOnly ||
     activeTypeIds.size < eventTypes.length ||
     activeStates.size < ALL_ATTENDANCE_STATES.length ||
     activeTurnouts.size < ALL_TURNOUT_BUCKETS.length
@@ -180,6 +189,18 @@ export function EventFiltersView({
               {label}
             </Chip>
           ))}
+          {/* Kept while on with nothing left, so the Member can switch it off again. */}
+          {(setByOthersCount > 0 || setByOthersOnly) && (
+            <Chip
+              pressed={setByOthersOnly}
+              onToggle={onToggleSetByOthers}
+              // text-card reads on gold-ink in both themes: light on the dark gold, dark on the plain gold.
+              activeClassName="bg-gold-ink border-gold-ink text-card"
+              inactiveClassName="border-gold-ink text-gold-ink"
+            >
+              {t('filters.setByOthers', { count: setByOthersCount })}
+            </Chip>
+          )}
         </div>
       </div>
 
@@ -242,10 +263,23 @@ export function EventFiltersView({
         <button
           aria-label={t('filters.button')}
           aria-expanded={open}
+          // The button's aria-label hides its content, so the dot's text is attached as a description.
+          aria-describedby={setByOthersCount > 0 ? setByOthersDotId : undefined}
           onClick={() => setOpen((wasOpen) => !wasOpen)}
           className="relative flex h-11 w-11 items-center justify-center rounded-md border border-border/60 bg-card text-muted-foreground transition-colors hover:text-foreground"
         >
           <SlidersHorizontal size={16} />
+          {setByOthersCount > 0 && (
+            <>
+              <span
+                data-testid="set-by-others-dot"
+                className="absolute left-1.5 top-1.5 h-2 w-2 rounded-full border-2 border-background bg-gold-ink"
+              />
+              <span id={setByOthersDotId} className="sr-only">
+                {t('filters.setByOthersDot')}
+              </span>
+            </>
+          )}
           {hasActiveFilter && (
             <span
               data-testid="active-filter-dot"

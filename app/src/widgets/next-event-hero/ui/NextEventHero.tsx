@@ -3,6 +3,7 @@ import { useSetAttendance } from '@shared/api/attendances'
 import { useCurrentMemberId } from '@shared/api/auth'
 import type { AttendanceState } from '@features/attendance-toggle/ui/AttendanceToggle'
 import type { ReactNode } from 'react'
+import { myAnswerSetBy } from '@entities/event/lib/attribution'
 import { NextEventHeroView } from './NextEventHeroView'
 
 /**
@@ -40,6 +41,7 @@ export function NextEventHero({
     <NextEventHeroView
       event={shown}
       myState={myState}
+      setByTeammate={myAnswerSetBy(shown, currentUserId) !== null}
       isSaving={isPending}
       now={now}
       onRespond={(state) => {

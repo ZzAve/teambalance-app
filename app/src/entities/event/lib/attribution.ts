@@ -18,6 +18,15 @@ export function attributionName(attendance: AttendanceEntry, all: AttendanceEntr
   return setByName(changedBy, all)
 }
 
+/** The teammate who set the viewer's current answer on this event, or null. */
+export function myAnswerSetBy(
+  event: { attendances: AttendanceEntry[] },
+  currentMemberId: string | null | undefined,
+): string | null {
+  const mine = currentMemberId ? event.attendances.find((a) => a.userId === currentMemberId) : undefined
+  return mine ? attributionName(mine, event.attendances) : null
+}
+
 /** The name of the Member behind [changedBy], resolved from the event's attendance list. */
 export function setByName(changedBy: string, all: AttendanceEntry[]): string {
   return all.find((a) => a.userId === changedBy)?.displayName ?? i18n.t('attribution.teammate')

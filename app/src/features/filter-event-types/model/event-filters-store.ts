@@ -33,6 +33,7 @@ interface EventFiltersState extends RestoredEventFilters {
   toggleType: (typeId: string, allTypeIds: readonly string[]) => void
   toggleState: (state: AttendanceState) => void
   toggleTurnout: (bucket: TurnoutBucket) => void
+  toggleSetByOthers: () => void
   clearFilters: () => void
 }
 
@@ -71,6 +72,8 @@ export const useEventFiltersStore = create<EventFiltersState>((set, get) => {
       update({
         activeTurnouts: toggleTypeSelection(get().activeTurnouts, ALL_TURNOUT_BUCKETS, bucket),
       }),
+
+    toggleSetByOthers: () => update({ setByOthersOnly: !get().setByOthersOnly }),
 
     clearFilters: () => update(defaultEventFilters()),
   }

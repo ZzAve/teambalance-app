@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-23
-- Amends: [ADR-0003](0003-trust-based-attendance-editing.md) (trust-based attendance editing)
+- Amends: [ADR-0003](0003-trust-based-attendance-editing.md) (trust-based attendance editing), [ADR-0029](0029-event-list-filters-partition-and-everything-follows-them.md) ("Set by someone else" is an on/off toggle, neither a group that splits all Events (§1) nor an isolate-first chip (§3); it combines with the other filters by AND)
 - Relates to: [ADR-0024](0024-platform-admin-act-as.md) (Act-as), [ADR-0009](0009-attendance-model-roles-in-audience-deferred.md) (Event Attendance follows the current roster), [ADR-0050](0050-bulletin-board-markdown-posts-with-an-edit-audit.md) (edit audit on Posts)
 
 ## Context

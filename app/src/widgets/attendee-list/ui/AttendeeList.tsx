@@ -121,7 +121,7 @@ export function AttendeeList({
   )
 
   const sheet = onRespond && (
-    <AnswerSheet target={target} onRespond={onRespond} onClose={() => setTarget(null)} pending={pending} />
+    <AnswerSheet target={target} onRespond={onRespond} onClose={() => setTarget(null)} pending={pending} attendances={attendees} />
   )
 
   const rows = lineupRows(attendees, roster, currentUserId, substitutes, positionOrder)

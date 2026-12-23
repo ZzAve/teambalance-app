@@ -3,6 +3,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import type { LineupState } from '@entities/event/lib/lineup'
 import { LOWER_WORD } from '@entities/event/lib/attendance-words'
 import { AttendanceToggle } from './AttendanceToggle'
+import type { AttendanceEntry } from '@shared/api/events'
+import { AnswerSheetBody } from '@entities/event/ui/SetByOthers.prototype' // PROTOTYPE
 
 /** Who the sheet is about. A caller passes null to close it. */
 export interface AnswerTarget {
@@ -24,12 +26,15 @@ export function AnswerSheet({
   onRespond,
   onClose,
   pending,
+  attendances = [],
 }: {
   target: AnswerTarget | null
   /** Fires with the *target* member's id, never the viewer's. */
   onRespond: (userId: string, state: LineupState) => void
   onClose: () => void
   pending?: boolean
+  /** PROTOTYPE: the event's attendances, for the history. */
+  attendances?: AttendanceEntry[]
 }) {
   const { t } = useTranslation()
   return (
@@ -44,13 +49,20 @@ export function AnswerSheet({
                 {t(target.isSelf ? 'answerSheet.currently' : 'answerSheet.currentlyForThem', { word: LOWER_WORD[target.state] })}
               </SheetDescription>
             </SheetHeader>
-            <AttendanceToggle
-              value={target.state}
-              disabled={pending}
-              onToggle={(state) => {
-                onRespond(target.userId, state)
-                onClose()
-              }}
+            <AnswerSheetBody
+              entry={attendances.find((a) => a.userId === target.userId)}
+              all={attendances}
+              isSelf={target.isSelf}
+              toggle={
+                <AttendanceToggle
+                  value={target.state}
+                  disabled={pending}
+                  onToggle={(state) => {
+                    onRespond(target.userId, state)
+                    onClose()
+                  }}
+                />
+              }
             />
           </>
         )}

@@ -13,6 +13,7 @@ import { ALL_ATTENDANCE_STATES } from '@entities/event/lib/attendance-states'
 import { ALL_TURNOUT_BUCKETS, type TurnoutBucket } from '../model/turnout'
 import { useTranslation } from 'react-i18next'
 import { i18n } from '@shared/i18n/i18n'
+import { SetByOthersChip, SetByOthersFilterDot, useSetByOthersFilter } from '@entities/event/ui/SetByOthers.prototype' // PROTOTYPE
 
 interface EventFiltersViewProps {
   eventTypes: EventTypeItem[]
@@ -126,6 +127,7 @@ export function EventFiltersView({
   viewRow,
 }: EventFiltersViewProps) {
   const [open, setOpen] = useState(false)
+  const proto = useSetByOthersFilter() // PROTOTYPE
   // A dot on the trigger so an active filter is visible with the section closed — otherwise a
   // filtered list looks like an empty one. Every dimension counts, or the answer chips would narrow
   // the list invisibly.
@@ -133,7 +135,8 @@ export function EventFiltersView({
     showPast ||
     activeTypeIds.size < eventTypes.length ||
     activeStates.size < ALL_ATTENDANCE_STATES.length ||
-    activeTurnouts.size < ALL_TURNOUT_BUCKETS.length
+    activeTurnouts.size < ALL_TURNOUT_BUCKETS.length ||
+    proto.only
 
   const { t } = useTranslation()
   useEscapeToClose(open, () => setOpen(false))
@@ -181,6 +184,7 @@ export function EventFiltersView({
             </Chip>
           ))}
         </div>
+        <SetByOthersChip />
       </div>
 
       {showTurnout && (
@@ -231,7 +235,7 @@ export function EventFiltersView({
           avoids (ADR-0029 §4). */}
       {hasActiveFilter && (
         <button
-          onClick={onClearFilters}
+          onClick={() => (proto.setOnly(false), onClearFilters())}
           className="flex h-11 shrink-0 items-center rounded-md border border-border/60 bg-card px-3 text-caption font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('filters.clear')}
@@ -246,6 +250,7 @@ export function EventFiltersView({
           className="relative flex h-11 w-11 items-center justify-center rounded-md border border-border/60 bg-card text-muted-foreground transition-colors hover:text-foreground"
         >
           <SlidersHorizontal size={16} />
+          <SetByOthersFilterDot />
           {hasActiveFilter && (
             <span
               data-testid="active-filter-dot"

@@ -24,6 +24,7 @@ import { AttendanceToggle, type AttendanceState } from '@features/attendance-tog
 import { SubstitutesBlock, type SubstituteState } from '@features/call-in-substitutes/ui/SubstitutesBlock'
 import { SubstituteSheet } from '@features/call-in-substitutes/ui/SubstituteSheet'
 import { setByName } from '@entities/event/lib/attribution'
+import { YourResponsePrototype } from '@entities/event/ui/SetByOthers.prototype' // PROTOTYPE
 
 interface EventDetailViewProps {
   isLoading?: boolean
@@ -57,7 +58,6 @@ export function EventDetailView({
   event,
   currentUserId,
   myState,
-  myAttribution,
   isPending = false,
   isSubstitutePending = false,
   onToggleMine,
@@ -178,19 +178,15 @@ export function EventDetailView({
 
       {adminNotice && <div className="mt-4">{adminNotice}</div>}
 
+      {/* PROTOTYPE: label, toggle and the history trigger, variants H/I/J */}
       {currentUserId && (
-        <div className="mt-6">
-          <SectionLabel as="p" className="mb-3">
-            {t('eventDetail.yourResponse')}
-          </SectionLabel>
-          {/* Named group so this primary control is distinct from the per-row controls in the list
-              below — the viewer now has a row of their own there too. */}
-          <div role="group" aria-label={t('eventDetail.yourResponse')}>
-            <AttendanceToggle value={myState} disabled={isPending} onToggle={onToggleMine} />
-          </div>
-          {/* You learn a teammate changed your answer right where you would change it back (⑪). */}
-          {myAttribution && <p className="mt-2 text-caption text-muted-foreground">{t('attendee.setBy', { name: myAttribution })}</p>}
-        </div>
+        <YourResponsePrototype
+          label={<SectionLabel as="p">{t('eventDetail.yourResponse')}</SectionLabel>}
+          toggle={<AttendanceToggle value={myState} disabled={isPending} onToggle={onToggleMine} />}
+          title={event.title}
+          attendances={event.attendances}
+          currentUserId={currentUserId}
+        />
       )}
 
       {/* One card for the people: who's coming (players, subs and staff role) on top, then the

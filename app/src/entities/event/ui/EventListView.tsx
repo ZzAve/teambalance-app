@@ -4,6 +4,7 @@ import { Skeleton } from '@shared/ui/skeleton'
 import { QueryErrorState } from '@shared/ui/QueryErrorState'
 import { attributionName } from '../lib/attribution'
 import { EventCard } from './EventCard'
+import { useSetByOthersList } from './SetByOthers.prototype' // PROTOTYPE
 import { useTranslation } from 'react-i18next'
 
 type AttendanceState = Event['myState']
@@ -53,6 +54,25 @@ export function EventListView({
   rosterPanel,
 }: EventListViewProps) {
   const { t } = useTranslation()
+  const renderCard = (event: Event, idx = 0) => {
+    const mine = currentUserId ? event.attendances.find((a) => a.userId === currentUserId) : undefined
+    const setBy = mine ? attributionName(mine, event.attendances) : null
+    return (
+      <EventCard
+        key={event.id}
+        event={event}
+        index={idx}
+        now={now}
+        myState={event.myState}
+        pending={pendingEventIds.includes(event.id)}
+        setBy={setBy}
+        onRespond={(state) => onRespond?.(event.id, state)}
+        defaultRosterOpen={defaultRosterOpen}
+        rosterPanel={rosterPanel?.(event)}
+      />
+    )
+  }
+  const proto = useSetByOthersList(events, currentUserId) // PROTOTYPE
   // Data wins: keep showing cached events even when a background refetch is loading or has errored,
   // so a transient failure never blanks a list the user is already looking at.
   if (events.length === 0) {
@@ -70,26 +90,14 @@ export function EventListView({
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
-      {events.map((event, idx) => {
-        const mine = currentUserId ? event.attendances.find((a) => a.userId === currentUserId) : undefined
-        const setBy = mine ? attributionName(mine, event.attendances) : null
-        return (
-          <EventCard
-            key={event.id}
-            event={event}
-            index={idx}
-            now={now}
-            myState={event.myState}
-            pending={pendingEventIds.includes(event.id)}
-            setBy={setBy}
-            onRespond={(state) => onRespond?.(event.id, state)}
-            defaultRosterOpen={defaultRosterOpen}
-            rosterPanel={rosterPanel?.(event)}
-          />
-        )
-      })}
-    </div>
+    <>
+      {proto.above}
+      <div className="mt-4 flex flex-col gap-3">
+        {proto.visible.map((event, idx) => (
+          <div key={event.id}>{proto.wrap(event, renderCard(event, idx))}</div>
+        ))}
+      </div>
+    </>
   )
 }
 

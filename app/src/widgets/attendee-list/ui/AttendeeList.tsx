@@ -43,6 +43,8 @@ interface AttendeeListProps {
   onFindSubstitute?: (position: PositionRef) => void
   /** The team's position labels in its own order, so the sections never reorder (see `lineupRows`). */
   positionOrder?: string[]
+  /** A Member's Attendance History for the answer sheet. Omit it and the sheet has no history row. */
+  history?: (userId: string) => React.ReactNode
 }
 
 const CHIP_TONE: Record<AttendanceState, string> = {
@@ -82,6 +84,7 @@ export function AttendeeList({
   onOpenSubstitute,
   onFindSubstitute,
   positionOrder,
+  history,
 }: AttendeeListProps) {
   const { t } = useTranslation()
   const [target, setTarget] = useState<AnswerTarget | null>(null)
@@ -121,7 +124,13 @@ export function AttendeeList({
   )
 
   const sheet = onRespond && (
-    <AnswerSheet target={target} onRespond={onRespond} onClose={() => setTarget(null)} pending={pending} />
+    <AnswerSheet
+      target={target}
+      onRespond={onRespond}
+      onClose={() => setTarget(null)}
+      pending={pending}
+      history={target && history?.(target.userId)}
+    />
   )
 
   const rows = lineupRows(attendees, roster, currentUserId, substitutes, positionOrder)

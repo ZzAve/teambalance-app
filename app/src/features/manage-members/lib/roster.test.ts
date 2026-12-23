@@ -14,7 +14,7 @@ describe('toggleRole', () => {
 
 describe('sortByShirtNumber', () => {
   const m = (userId: string, shirtNumber?: number): Member =>
-    ({ userId, displayName: userId, role: 'USER', position: undefined, onboarded: true, shirtNumber, photoVersion: undefined })
+    ({ userId, displayName: userId, role: 'USER', position: undefined, onboarded: true, shirtNumber, photoVersion: undefined, hasAccount: true })
 
   it('orders members by shirt number, members without one last in their original order', () => {
     const members = [m('none-a'), m('twelve', 12), m('one', 1), m('none-b'), m('hundred', 112)]

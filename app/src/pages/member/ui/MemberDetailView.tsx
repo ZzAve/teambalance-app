@@ -121,10 +121,12 @@ export function MemberDetailView({
               name={member.displayName}
               shirtNumber={member.shirtNumber}
               photoVersion={member.photoVersion}
+              hasAccount={member.hasAccount}
               size="lg"
             />
             <h1 className="font-display text-title font-bold">{member.displayName}</h1>
             <span className="text-small text-muted-foreground">{member.position?.label ?? t('position.unassigned')}</span>
+            {member.hasAccount === false && <span className="text-small text-muted-foreground">{t('member.noAccount')}</span>}
           </div>
 
           {(canChangePhoto || (canRemovePhoto && member.photoVersion)) && (
@@ -252,17 +254,20 @@ export function MemberDetailView({
                         />
                       </div>
                     </div>
-                    <button type="button" className={`${ROW_INTERACTIVE} disabled:opacity-50`} disabled={isAdminSaving} onClick={onToggleRole}>
-                      <Shield size={18} className={ICON} aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium">
-                          {member.role === 'ADMIN' ? t('members.makeMember') : t('members.makeAdmin')}
+                    {/* Without an Account nobody can sign in as them, so they cannot be Admin (ADR-0051). */}
+                    {member.hasAccount !== false && (
+                      <button type="button" className={`${ROW_INTERACTIVE} disabled:opacity-50`} disabled={isAdminSaving} onClick={onToggleRole}>
+                        <Shield size={18} className={ICON} aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">
+                            {member.role === 'ADMIN' ? t('members.makeMember') : t('members.makeAdmin')}
+                          </span>
+                          <span className="block text-caption text-muted-foreground">
+                            {member.role === 'ADMIN' ? t('memberDetail.makeMemberHint') : t('memberDetail.makeAdminHint')}
+                          </span>
                         </span>
-                        <span className="block text-caption text-muted-foreground">
-                          {member.role === 'ADMIN' ? t('memberDetail.makeMemberHint') : t('memberDetail.makeAdminHint')}
-                        </span>
-                      </span>
-                    </button>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`${ROW_INTERACTIVE} font-semibold text-red-ink hover:bg-red/5 disabled:opacity-50`}
@@ -276,7 +281,9 @@ export function MemberDetailView({
                   <ConfirmDialog
                     open={confirmingRemoveMember}
                     title={t('members.removeTitle')}
-                    description={t('members.removeDescription', { name: member.displayName })}
+                    description={t(member.hasAccount === false ? 'members.removeDescriptionNoAccount' : 'members.removeDescription', {
+                      name: member.displayName,
+                    })}
                     confirmLabel={t('account.remove')}
                     onConfirm={() => {
                       setConfirmingRemoveMember(false)

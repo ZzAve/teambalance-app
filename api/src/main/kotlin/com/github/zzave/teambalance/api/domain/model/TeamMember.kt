@@ -3,8 +3,9 @@ package com.github.zzave.teambalance.api.domain.model
 
 data class TeamMember(
     val memberId: MemberId,
-    // The Account behind the Member (a login). Kept so callers can tell who may act as this Member.
-    val accountId: UserId,
+    // The Account behind the Member (a login), so callers can tell who may act as this Member. Null for an
+    // Accountless Member (ADR-0051).
+    val accountId: UserId?,
     // The Account id this Member had before it got its own id. Set by migration V021 only; the id inside the
     // top-up descriptions of Bunq payments made before then (see PaymentAttribution).
     val legacyAccountId: UserId? = null,

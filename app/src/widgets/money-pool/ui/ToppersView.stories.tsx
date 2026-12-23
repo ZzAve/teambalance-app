@@ -19,6 +19,7 @@ const member = (userId: string, displayName: string): Member => ({
   onboarded: true,
   shirtNumber: undefined,
   photoVersion: undefined,
+  hasAccount: true,
 })
 const MEMBERS = [member('m-anna', 'Anna'), member('m-bram', 'Bram'), member('m-cleo', 'Cleo'), member('m-dirk', 'Dirk'), member('m-eva', 'Eva'), member('m-fien', 'Fien')]
 

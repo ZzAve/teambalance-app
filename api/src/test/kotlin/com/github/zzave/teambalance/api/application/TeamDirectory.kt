@@ -143,6 +143,14 @@ internal class TeamDirectory {
         override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
         override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
         override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> = emptyMap()
+        override fun addAccountlessMember(
+            teamId: TeamId,
+            memberId: MemberId,
+            displayName: DisplayName,
+            positionId: PositionId?,
+            shirtNumber: ShirtNumber?,
+        ) = error("not used")
+
         override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
             accountOf(teamId, memberId)?.let { join(it, teamId, role) }
         }

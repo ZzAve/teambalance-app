@@ -13,7 +13,7 @@ import { MoneyPageView } from './MoneyPageView'
 
 const shell = appShell('money')
 
-const member = (userId: string, displayName: string): Member => ({ userId, displayName, role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined })
+const member = (userId: string, displayName: string): Member => ({ userId, displayName, role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined, hasAccount: true })
 const MEMBERS = [member('u-lisa', 'Lisa'), member('u-tom', 'Tom'), member('u-mia', 'Mia')]
 
 const meta = {

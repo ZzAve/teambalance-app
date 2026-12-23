@@ -284,7 +284,10 @@
     "more": "+{{count}} meer"
   },
   "member": {
-    "shirtNumber": "Rugnummer {{number}}"
+    "shirtNumber": "Rugnummer {{number}}",
+    "noAccount": "Geen account",
+    "noAccountName": "{{name}}, geen account",
+    "noAccountHidden": "geen account"
   },
   "position": {
     "select": "Kies een positie",
@@ -925,7 +928,8 @@
     "member": {
       "lastAdmin": "Een team moet minstens één beheerder houden.",
       "notFound": "Opslaan mislukt: dit lid zit niet meer in het team. Ga terug naar Team om te zien wie er wel in zit.",
-      "removeNotAllowed": "Je mag dit lid niet verwijderen."
+      "removeNotAllowed": "Je mag dit lid niet verwijderen.",
+      "noAccount": "Dit lid heeft geen account en kan daarom geen admin zijn."
     },
     "substitute": {
       "nameTaken": "{{name}} staat al op de lijst.",
@@ -953,7 +957,12 @@
     "actionsFor": "Acties voor {{name}}",
     "rename": "Naam wijzigen",
     "makeMember": "Maak lid",
-    "makeAdmin": "Maak admin"
+    "makeAdmin": "Maak admin",
+    "add": "Toevoegen",
+    "addTitle": "Toevoegen aan het team",
+    "shareInvite": "Deel de uitnodigingslink van het team",
+    "addByName": "Lid toevoegen op naam",
+    "removeDescriptionNoAccount": "{{name}} uit het team verwijderen? Daarna staat deze persoon niet meer in het team en niet meer bij events."
   },
   "positions": {
     "heading": "Posities",
@@ -1461,5 +1470,12 @@
     "answer": "{{answer}}: {{event}}",
     "switchTeam": "Wissel naar {{team}}",
     "answered": "Antwoord opgeslagen: {{answer}}"
+  },
+  "addMember": {
+    "title": "Lid toevoegen",
+    "added": "{{name}} is toegevoegd aan het team.",
+    "namePlaceholder": "Naam",
+    "submit": "Toevoegen",
+    "submitting": "Toevoegen…"
   }
 }

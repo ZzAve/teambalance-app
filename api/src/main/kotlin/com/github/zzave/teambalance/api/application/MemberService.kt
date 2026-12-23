@@ -4,6 +4,7 @@ import com.github.zzave.teambalance.api.domain.exception.CannotChangeOwnRoleExce
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.exception.MemberNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.NameTakenException
+import com.github.zzave.teambalance.api.domain.exception.NoAccountException
 import com.github.zzave.teambalance.api.domain.exception.PositionNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.ShirtNumberTakenException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
@@ -41,6 +42,24 @@ class MemberService(
 
     fun listMembers(teamId: TeamId): List<TeamMember> = teamMemberRepository.findByTeamId(teamId)
 
+    /** An Admin adds a Member without an Account (ADR-0051). Name and Shirt Number follow the rules of an edit. */
+    fun addMember(
+        callerId: UserId,
+        teamId: TeamId,
+        rawName: String,
+        positionId: PositionId?,
+        shirtNumber: Int?,
+    ): TeamMember {
+        authorizationService.requireAdmin(callerId, teamId)
+        requirePositionInThisTeam(positionId)
+        // A new id matches no current Member, so every name and number on the Roster counts as taken.
+        val memberId = MemberId.random()
+        val name = normalizeAndValidateName(teamId, memberId, rawName)
+        val number = validateShirtNumber(teamId, memberId, shirtNumber)
+        teamMemberRepository.addAccountlessMember(teamId, memberId, name, positionId, number)
+        return getMember(teamId, memberId)
+    }
+
     /**
      * Renames the caller within their team. Self-only — the controller enforces that [userId] is the
      * authenticated principal. The name is trimmed and must stay unique within the team
@@ -75,10 +94,11 @@ class MemberService(
         if (callerMemberId != targetId) authorizationService.requireAdmin(callerId, teamId)
 
         val target = getMember(teamId, targetId)
+        if (role == Role.ADMIN && target.accountId == null) throw NoAccountException(targetId)
         val currentRole = target.permission
         val roleChanged = role != currentRole
         // The demo personas are Accounts, so the protection looks at the Account behind the target Member.
-        if (roleChanged) demoProtection?.requireNotProtected(teamId, target.accountId)
+        if (roleChanged) target.accountId?.let { demoProtection?.requireNotProtected(teamId, it) }
         guardRoleChange(callerMemberId, targetId, teamId, currentRole, role, roleChanged)
         requirePositionInThisTeam(positionId)
         val name = normalizeAndValidateName(teamId, targetId, rawName)
@@ -139,7 +159,7 @@ class MemberService(
     fun removeMember(callerId: UserId, teamId: TeamId, targetId: MemberId) {
         authorizationService.requireAdmin(callerId, teamId)
         val target = getMember(teamId, targetId)
-        demoProtection?.requireNotProtected(teamId, target.accountId)
+        target.accountId?.let { demoProtection?.requireNotProtected(teamId, it) }
         val targetRole = target.permission
         if (targetRole == Role.ADMIN && teamMemberRepository.countAdmins(teamId) <= 1) {
             throw LastAdminException(teamId)

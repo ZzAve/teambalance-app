@@ -47,6 +47,35 @@ endpoint BulkUndoAttend DELETE BulkAttendanceUndoRequest /api/attendances/batch 
     200 -> BulkAttendanceResult
 }
 
+enum AttendanceSetterKind {
+    MEMBER, FORMER_MEMBER, PLATFORM_ADMIN
+}
+
+// memberId and displayName are set for MEMBER only. FORMER_MEMBER is a Member who left ("a teammate"); PLATFORM_ADMIN is a write under Act-as.
+type AttendanceSetter {
+    kind: AttendanceSetterKind,
+    memberId: String?,
+    displayName: String?
+}
+
+// confirmation: same state as the change before it, by another setter.
+type AttendanceChange {
+    state: AttendanceState,
+    changedAt: DateTimestampWithTimezone,
+    setter: AttendanceSetter,
+    confirmation: Boolean
+}
+
+type AttendanceHistory {
+    changes: AttendanceChange[]
+}
+
+// Attendance History (ADR-0052): one Member's changes on one Event, newest first. Any Member of the Team may read it.
+endpoint GetAttendanceHistory GET /api/events/{eventId: String}/attendances/{userId: String}/history -> {
+    200 -> AttendanceHistory
+    404 -> Unit
+}
+
 // Admin-only. Deletes every member's response row on one event, so each member reads as NOT_RESPONDED again (for example after the date moved). Substitutes stay on the event.
 endpoint ResetAttendance DELETE /api/events/{eventId: String}/attendances -> {
     204 -> Unit

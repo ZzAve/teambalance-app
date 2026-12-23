@@ -32,6 +32,8 @@ class TenantUuidColumnsClassifiedIT : TeamBalanceIT() {
         "out_of_pocket_expenses.paid_by_member_id", "substitute_attendances.changed_by_member_id",
         "events.created_by_member_id", "substitutes.created_by_member_id", "bulletin_posts.author_member_id",
         "bulletin_post_edits.editor_member_id", "bunq_connection.connected_by_member_id",
+        // Added after ADR-0051, so without an Account-id twin.
+        "attendance_changes.member_id", "attendance_changes.changed_by_member_id",
     )
     private val account = setOf("calendar_links.user_id")
     private val own = setOf(

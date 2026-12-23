@@ -13,6 +13,8 @@ import io.kotest.matchers.string.shouldContain
 import jakarta.servlet.http.Cookie
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.core.io.ClassPathResource
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
@@ -80,6 +82,20 @@ class DemoResetIT : TeamBalanceIT() {
             resetNow()
 
             assertFullSeed()
+        }
+
+        test("every seeded answer has one change, also after the seed ran twice") {
+            resetNow()
+            ResourceDatabasePopulator(ClassPathResource("db/seed/demo_team.sql")).execute(dataSource)
+
+            val schema = DemoPersona.SCHEMA
+            val answers = count("SELECT count(*) FROM $schema.attendances")!!
+            count("SELECT count(*) FROM $schema.attendance_changes") shouldBe answers
+            count(
+                "SELECT count(*) FROM $schema.attendances a WHERE (SELECT count(*) FROM $schema.attendance_changes c " +
+                    "WHERE c.event_id = a.event_id AND c.member_id = a.member_id AND c.state = a.state " +
+                    "AND c.changed_by_member_id = a.changed_by_member_id AND c.changed_at = a.updated_at) = 1",
+            ) shouldBe answers
         }
 
         test("a reset removes an answered attendance and recreates the seed") {

@@ -256,8 +256,9 @@ class MemberIdMigrationIT : TeamBalanceIT() {
             platform(null)
             listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
 
-            // Same rows, table by table.
-            mapOf(SCHEMA_A to counts(SCHEMA_A), SCHEMA_B to counts(SCHEMA_B)) shouldBe before
+            // Same rows, table by table. V033 adds attendance_changes, which was not there before.
+            mapOf(SCHEMA_A to counts(SCHEMA_A), SCHEMA_B to counts(SCHEMA_B))
+                .mapValues { it.value - "attendance_changes" } shouldBe before
 
             val a = { account: String -> member(TEAM_A, account) }
             val b = { account: String -> member(TEAM_B, account) }

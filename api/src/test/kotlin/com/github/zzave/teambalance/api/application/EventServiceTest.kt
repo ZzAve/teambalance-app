@@ -102,6 +102,7 @@ private class EventFakeMemberRepo(private val admins: Set<UserId>) : TeamMemberR
     override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
     override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
     override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> = emptyMap()
+    override fun findFormerMemberIds(teamId: TeamId, memberIds: Set<MemberId>): Set<MemberId> = emptySet()
     override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? = null
     override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? = null
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null

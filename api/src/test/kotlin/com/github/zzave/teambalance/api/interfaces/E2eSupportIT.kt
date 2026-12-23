@@ -5,6 +5,8 @@ import com.github.zzave.teambalance.api.TeamBalanceIT
 import io.kotest.matchers.shouldBe
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.core.io.ClassPathResource
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
@@ -15,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import java.util.UUID
+import javax.sql.DataSource
 
 // Merged with the inherited "test" profile from TeamBalanceIT (inheritProfiles).
 @ActiveProfiles("e2e")
@@ -26,6 +29,9 @@ class E2eSupportIT : TeamBalanceIT() {
 
     @Autowired
     lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    lateinit var dataSource: DataSource
 
     init {
         test("e2e profile provisions the team_test schema and seeds team, user and membership") {
@@ -71,6 +77,42 @@ class E2eSupportIT : TeamBalanceIT() {
                 Int::class.java,
             )
             attendanceCount shouldBe 0
+        }
+
+        // The history of a pair without an answer is what an earlier e2e run left behind.
+        test("e2e seed removes history that has no answer and keeps the rest") {
+            val answered = UUID.randomUUID()
+            val stale = UUID.randomUUID()
+            jdbcTemplate.update(
+                """
+                INSERT INTO team_test.attendances (event_id, member_id, state, changed_by_member_id)
+                SELECT e.id, ?, 'ATTENDING', ? FROM team_test.events e WHERE e.title = 'E2E Training'
+                """,
+                answered, answered,
+            )
+            listOf(answered, stale).forEach { member ->
+                jdbcTemplate.update(
+                    """
+                    INSERT INTO team_test.attendance_changes (event_id, member_id, state, changed_by_member_id, changed_at)
+                    SELECT e.id, ?, 'ATTENDING', ?, now() FROM team_test.events e WHERE e.title = 'E2E Training'
+                    """,
+                    member, member,
+                )
+            }
+
+            ResourceDatabasePopulator(ClassPathResource("db/e2e/seed.sql")).execute(dataSource)
+
+            fun changesOf(member: UUID) = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM team_test.attendance_changes WHERE member_id = ?",
+                Int::class.java,
+                member,
+            )
+            changesOf(stale) shouldBe 0
+            changesOf(answered) shouldBe 1
+
+            // The database is shared between specs.
+            jdbcTemplate.update("DELETE FROM team_test.attendances WHERE member_id = ?", answered)
+            jdbcTemplate.update("DELETE FROM team_test.attendance_changes WHERE member_id = ?", answered)
         }
 
         test("plaintext magic-link token is retrievable via the e2e endpoint and verifies") {

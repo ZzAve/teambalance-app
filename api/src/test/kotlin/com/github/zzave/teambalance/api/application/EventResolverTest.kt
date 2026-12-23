@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.model.Attendance
+import com.github.zzave.teambalance.api.domain.model.AttendanceChange
 import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
@@ -51,9 +52,10 @@ private class RecordingAttendanceRepo(private val rows: List<Attendance>) : Atte
     override fun findByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>): List<Attendance> = error("unused")
     override fun save(attendance: Attendance): Attendance = error("unused")
     override fun saveAll(attendances: List<Attendance>): List<Attendance> = error("unused")
-    override fun deleteByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId): List<EventId> =
+    override fun deleteByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId, at: Instant): List<EventId> =
         error("unused")
-    override fun deleteByEventId(eventId: EventId) = error("unused")
+    override fun deleteByEventId(eventId: EventId, changedBy: MemberId, at: Instant) = error("unused")
+    override fun findChanges(eventId: EventId, memberId: MemberId): List<AttendanceChange> = error("unused")
 }
 
 private class SubstitutesOnEvents(private val byEvent: Map<EventId, List<SubstituteAttendance>>) : SubstituteRepository {

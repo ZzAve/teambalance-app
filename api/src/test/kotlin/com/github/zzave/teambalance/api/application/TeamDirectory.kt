@@ -126,6 +126,7 @@ internal class TeamDirectory {
     fun teamMemberRepository(): TeamMemberRepository = object : TeamMemberRepository {
         override fun findRole(teamId: TeamId, userId: UserId): Role? = memberships[userId to teamId]
 
+        override fun findFormerMemberIds(teamId: TeamId, memberIds: Set<MemberId>): Set<MemberId> = emptySet()
         override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
             accountOf(teamId, memberId)?.let { memberships[it to teamId] }
 

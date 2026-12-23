@@ -2,7 +2,9 @@ package com.github.zzave.teambalance.api.interfaces
 
 import com.github.zzave.teambalance.api.application.AttendanceService
 import com.github.zzave.teambalance.api.application.AuthorizationService
+import com.github.zzave.teambalance.api.domain.model.AttendanceHistoryEntry
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
+import com.github.zzave.teambalance.api.domain.model.AttendanceSetter
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.MemberAttendance
 import com.github.zzave.teambalance.api.domain.model.PositionLabel
@@ -11,11 +13,16 @@ import com.github.zzave.teambalance.api.domain.port.CurrentTeamGateway
 import com.github.zzave.teambalance.api.domain.port.CurrentUserGateway
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.BulkAttend
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.BulkUndoAttend
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetAttendanceHistory
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.ResetAttendance
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.SetAttendance
 import com.github.zzave.teambalance.api.interfaces.generated.model.Attendance
 import com.github.zzave.teambalance.api.interfaces.generated.model.BulkAttendanceResult
 import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceEntry
+import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceHistory
+import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceChange as GeneratedAttendanceChange
+import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceSetter as GeneratedAttendanceSetter
+import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceSetterKind as GeneratedAttendanceSetterKind
 import com.github.zzave.teambalance.api.interfaces.generated.model.DateTimestampWithTimezone
 import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceState as GeneratedAttendanceState
 import com.github.zzave.teambalance.api.interfaces.generated.model.AttendanceSummary
@@ -31,7 +38,18 @@ class AttendanceController(
 ) : SetAttendance.Handler,
     BulkAttend.Handler,
     BulkUndoAttend.Handler,
-    ResetAttendance.Handler {
+    ResetAttendance.Handler,
+    GetAttendanceHistory.Handler {
+
+    override suspend fun getAttendanceHistory(
+        request: GetAttendanceHistory.Request,
+    ): GetAttendanceHistory.Response<*> =
+        attendanceService.attendanceHistory(
+            teamId = currentTeamGateway.requireCurrentTeamId(),
+            eventId = request.path.eventId.consumeEventId(),
+            memberId = request.path.userId.consumeMemberId(),
+        )?.let { entries -> GetAttendanceHistory.Response200(AttendanceHistory(entries.map { it.produce() })) }
+            ?: GetAttendanceHistory.Response404
 
     override suspend fun setAttendance(request: SetAttendance.Request): SetAttendance.Response<*> {
         val teamId = currentTeamGateway.requireCurrentTeamId()
@@ -107,6 +125,20 @@ internal fun GeneratedAttendanceState.consume(): AttendanceState = when (this) {
 }
 
 internal fun AttendanceId.produce(): String = value.toString()
+
+internal fun AttendanceHistoryEntry.produce() = GeneratedAttendanceChange(
+    state = change.state.produce(),
+    changedAt = DateTimestampWithTimezone(change.changedAt.toString()),
+    setter = setter.produce(),
+    confirmation = confirmation,
+)
+
+internal fun AttendanceSetter.produce() = when (this) {
+    is AttendanceSetter.Member ->
+        GeneratedAttendanceSetter(GeneratedAttendanceSetterKind.MEMBER, id.produce(), name.value)
+    AttendanceSetter.FormerMember -> GeneratedAttendanceSetter(GeneratedAttendanceSetterKind.FORMER_MEMBER, null, null)
+    AttendanceSetter.PlatformAdmin -> GeneratedAttendanceSetter(GeneratedAttendanceSetterKind.PLATFORM_ADMIN, null, null)
+}
 
 internal fun MemberAttendance.produce() = AttendanceEntry(
     // A responded member keys off their real row; a not-responded member falls back to their user id.

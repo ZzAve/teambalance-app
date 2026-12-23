@@ -3,7 +3,7 @@ package com.github.zzave.teambalance.api.domain.model
 import java.net.URI
 
 /**
- * A labeled, outbound URL an admin curates on an Event (see CONTEXT.md: "Reference") — e.g. the
+ * A labeled, outbound URL an admin curates on an Event (see GLOSSARY.md: "Reference") — e.g. the
  * Nevobo match page or the digital match form. Stored structured, not as rich text in the
  * description, so rendering is always a plain anchor with no HTML-injection surface (ADR-0016).
  *

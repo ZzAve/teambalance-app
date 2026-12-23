@@ -20,7 +20,7 @@ class SessionUserContextFilter(
     // Absolute session lifetime: even a continuously-active session must re-authenticate after this.
     // Spring Session only enforces the *sliding* idle timeout (server.servlet.session.timeout); this
     // hard cap bounds how long a single login (and thus a stolen cookie) can live. See ADR-0015.
-    @param:Value("\${teambalance.session.absolute-timeout:90d}") private val absoluteTimeout: Duration,
+    @param:Value("\${teambalance.session.absolute-timeout:30d}") private val absoluteTimeout: Duration,
 ) : OncePerRequestFilter() {
 
     override fun doFilterInternal(

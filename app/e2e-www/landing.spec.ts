@@ -2,46 +2,49 @@ import { expect, test } from '@playwright/test'
 
 const MAGIC_LINK = '**/api/auth/magic-link/request'
 
-test('nl page: answering an event removes only the attendance messages, updates its tally, and can be undone', async ({
+test('nl page: the two buttons collapse the attendance and money messages, keep the rest, and can be undone', async ({
   page,
 }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aanwezigheid en teamgeld voor je sportteam')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Je groepsapp, zonder ‘wie komt er?’')
   const noHorizontalScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   expect(await noHorizontalScroll()).toBe(true)
 
   // A collapsed message has an empty box (opacity alone would still count as visible).
-  const attendance = page.locator('.msg.att')
-  const teamTalk = page.locator('.msg:not(.att)')
-  await expect(attendance.first()).toBeVisible()
+  const attend = page.locator('.msg[data-k="attend"]')
+  const pay = page.locator('.msg[data-k="pay"]')
+  const keep = page.locator('.msg[data-k="keep"]')
+  const scene = page.locator('#scene')
+  await expect(attend.last()).toBeVisible()
+  await expect(scene.locator('#sheetTitle')).toContainText('43 van 47')
 
-  const training = page.locator('.ev[data-ev="training"]')
-  const match = page.locator('.ev[data-ev="match"]')
-  await expect(training.locator('.tally')).toContainText('8 aanwezig')
+  await scene.getByRole('button', { name: 'Ik ben erbij' }).click()
+  await expect(attend.last()).toBeHidden()
+  await expect(pay.last()).toBeVisible()
+  await expect(scene.locator('#sheetTitle')).toContainText('18 van 47')
+  await expect(scene.locator('[data-pin="attend"]')).toBeVisible()
 
-  await training.getByRole('button', { name: 'Aanwezig' }).click()
-
-  await expect(attendance.first()).toBeHidden()
-  await expect(teamTalk.first()).toBeVisible()
-  await expect(training.locator('.tally')).toContainText('9 aanwezig')
-  await expect(training.locator('.tally')).toContainText('2 geen reactie')
-  await expect(match.locator('.tally')).toContainText('5 aanwezig')
-  await expect(match.locator('.tally')).toContainText('4 geen reactie')
+  await scene.getByRole('button', { name: '€5 in de pot' }).click()
+  await expect(pay.last()).toBeHidden()
+  await expect(keep).toHaveCount(4)
+  for (const msg of await keep.all()) await expect(msg).toBeVisible()
+  await expect(scene.locator('#unread')).toHaveText('4 berichten, alleen het leuke')
+  await expect(scene.locator('#sheetTitle')).toHaveText('Wat overblijft is het leuke.')
 
   await page.getByRole('button', { name: 'Toon de chat weer' }).click()
   await expect(page.locator('#status')).toBeFocused()
-  await expect(attendance.first()).toBeVisible()
-  await expect(training.locator('.tally')).toContainText('9 aanwezig')
+  await expect(attend.last()).toBeVisible()
+  await expect(scene.locator('#unread')).toHaveText('47 nieuwe berichten')
   expect(await noHorizontalScroll()).toBe(true)
 })
 
-test('en page: language, headline, event words', async ({ page }) => {
+test('en page: language, headline, scene words', async ({ page }) => {
   await page.goto('/en/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Attendance and team money for your sports team')
-  const training = page.locator('.ev[data-ev="training"]')
-  await training.getByRole('button', { name: 'Maybe' }).click()
-  await expect(training.locator('.tally')).toContainText('3 maybe')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your group chat, without ‘who’s coming?’')
+  await page.locator('#scene').getByRole('button', { name: '€5 in the pot' }).click()
+  await expect(page.locator('#sheetTitle')).toContainText('25 of 47')
+  await expect(page.locator('#status')).toHaveText('You put in €5. The messages about money are gone.')
   await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/en/privacy/')
 })
 

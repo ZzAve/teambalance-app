@@ -93,7 +93,15 @@ test('head metadata is present on the landing pages', () => {
 test('the #copy block of every landing page parses as JSON and has all its keys', () => {
   for (const f of ['index.html', 'en/index.html']) {
     const copy = JSON.parse(read(f).match(/id="copy">([\s\S]*?)<\/script>/)[1])
-    assert.ok(copy.formSent && copy.training_going && copy.unreadQuiet, `${f}: copy block incomplete`)
+    assert.ok(copy.formSent && copy.attend && copy.unreadN, `${f}: copy block incomplete`)
+  }
+})
+
+test('the hero chat holds as many messages as its unread badge says', () => {
+  for (const f of ['index.html', 'en/index.html']) {
+    const html = read(f)
+    const rows = html.match(/<div class="msg( me)?" data-k="(attend|pay|keep)"/g).length
+    assert.equal(rows, Number(html.match(/id="unread"[^>]*>(\d+)/)[1]), f)
   }
 })
 

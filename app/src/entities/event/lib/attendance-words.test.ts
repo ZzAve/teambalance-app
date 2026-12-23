@@ -5,7 +5,7 @@ import { ATTENDANCE_WORDS, LOWER_WORD } from './attendance-words'
 describe('ATTENDANCE_WORDS', () => {
   afterEach(() => i18n.changeLanguage('en'))
 
-  it('says the four states in the words CONTEXT.md fixes', () => {
+  it('says the four states in the words GLOSSARY.md fixes', () => {
     expect(ATTENDANCE_WORDS).toEqual({
       ATTENDING: { word: 'Going', pill: "You're in", status: "you're in" },
       MAYBE: { word: 'Maybe', pill: 'You said maybe', status: 'you said maybe' },

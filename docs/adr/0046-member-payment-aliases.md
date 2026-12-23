@@ -83,7 +83,7 @@ both; a Member may have several (another account, a partner's name).
 
 ## Consequences
 
-- CONTEXT.md no longer says "the app keeps none of [the payments]" without qualification: the app keeps
+- GLOSSARY.md no longer says "the app keeps none of [the payments]" without qualification: the app keeps
   no payments, and keeps how to recognise a payer. The glossary has "Payment Alias".
 - Name matching is weak. A joint account or a parent may show another name than the Member's, and two
   payers can share a name. Uniqueness within the team prevents two Members claiming one name, not a

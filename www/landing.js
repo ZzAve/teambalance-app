@@ -1,40 +1,72 @@
-import { answer, initialState, showOldWay, statusText } from './landing-state.mjs'
+import { act, initialState, noise, showOldWay, shown, statusText } from './landing-state.mjs'
 
 const copy = JSON.parse(document.getElementById('copy').textContent)
 const $ = (sel, root = document) => root.querySelector(sel)
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k])
 
 const scene = $('#scene')
+const msgs = $$('.msg', scene)
+const kinds = msgs.map((m) => m.dataset.k)
+const perKind = {}
+// --i staggers the collapse: one message after the other within its kind
+msgs.forEach((m) => m.style.setProperty('--i', (perKind[m.dataset.k] = (perKind[m.dataset.k] ?? -1) + 1)))
+const unread = $('#unread')
+const noiseCount = $('#noise')
+const title = $('#sheetTitle')
 let state = initialState()
+unread.n = shown(state, kinds)
+noiseCount.n = noise(state, kinds)
+
+// Counts el.n towards `to` one step at a time, so the numbers run down while the chat collapses.
+const countTo = (el, to, text) => {
+  clearInterval(el.timer)
+  const show = () => (el.textContent = text(el.n))
+  if (reduced.matches) {
+    el.n = to
+    return show()
+  }
+  el.timer = setInterval(() => {
+    el.n += Math.sign(to - el.n)
+    show()
+    if (el.n === to) clearInterval(el.timer)
+  }, 40)
+}
 
 const render = () => {
-  for (const [ev, counts] of Object.entries(state.counts)) {
-    const root = $(`.ev[data-ev="${ev}"]`)
-    for (const [k, n] of Object.entries(counts)) {
-      $(`[data-n="${k}"]`, root).textContent = n
-      $(`[data-b="${k}"]`, root).style.flexGrow = n
-    }
-    $$('.ans', root).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.a === state.answers[ev])))
+  const done = state.attend && state.pay
+  for (const [k, label] of [['attend', 'actAttend'], ['pay', 'actPay']]) {
+    scene.classList.toggle(`${k}-done`, state[k])
+    $(`[data-pin="${k}"]`, scene).hidden = !state[k]
+    const button = $(`[data-act="${k}"]`, scene)
+    button.setAttribute('aria-pressed', String(state[k]))
+    $('span', button).textContent = copy[state[k] ? `${label}Done` : label]
   }
-  scene.classList.toggle('quiet', state.quiet)
-  $('#unread').textContent = state.quiet ? copy.unreadQuiet : copy.unread
-  $('#sceneFoot').hidden = !state.quiet
+  scene.classList.toggle('all-done', done)
+  const left = shown(state, kinds)
+  countTo(unread, left, (n) => fill(done && n === left ? copy.unreadDone : copy.unreadN, { n }))
+  if (done) title.replaceChildren(copy.titleDone)
+  else {
+    title.replaceChildren(noiseCount, ` ${copy.sheetNoise}`)
+    countTo(noiseCount, noise(state, kinds), (n) => fill(copy.countOf, { n, total: kinds.length }))
+  }
+  $('#sceneFoot').hidden = !done
   $('#status').textContent = statusText(state, copy)
 }
 
-$$('.ans').forEach((btn) =>
+$$('[data-act]', scene).forEach((btn) =>
   btn.addEventListener('click', () => {
-    state = answer(state, btn.closest('.ev').dataset.ev, btn.dataset.a)
+    state = act(state, btn.dataset.act)
     render()
   }),
 )
 $('#bringBack').addEventListener('click', () => {
-  state = showOldWay(state)
+  state = showOldWay()
   render()
   $('#status').focus() // the button hides itself, so focus would otherwise fall back to the page
 })
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 for (const fig of $$('[data-clip]')) {
   const video = $('video', fig)
   const toggle = $('.clip-toggle', fig)

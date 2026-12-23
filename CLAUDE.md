@@ -1,25 +1,25 @@
 # TeamBalance
 
 Sports team management app — event attendance + shared money pool (Bunq integration).
-Serving volleyball teams. Currently rebuilding from scratch as a clean-slate rewrite.
+Serving volleyball teams. Runs in production at app.teambalance.nl, so database migrations must keep existing team data working.
 
 ## Architecture
 
-Gradle 9.4 monorepo with four modules:
+Monorepo. Gradle builds `api/` (and holds `design-tokens/` as a static module); npm builds `app/`; `make www` builds `www/` with a Node script. Versions live in `build.gradle.kts`, `gradle.properties` and `app/package.json`.
 
 | Module | Tech | Purpose |
 |--------|------|---------|
-| `api/` | Kotlin 2.3, Spring Boot 4, jOOQ, Flyway | Backend REST API (hexagonal DDD) |
-| `app/` | Vite 6, React 19, TypeScript 5, Tailwind 4, Shadcn | SPA at app.teambalance.nl |
+| `api/` | Kotlin, Spring Boot 4, jOOQ, Flyway | Backend REST API (hexagonal DDD) |
+| `app/` | Vite, React 19, TypeScript, Tailwind 4, Shadcn | SPA at app.teambalance.nl |
 | `www/` | Plain HTML + shared tokens | Landing page at teambalance.nl |
-| `design-tokens/` | CSS custom properties + Tailwind preset | Shared visual identity |
+| `design-tokens/` | CSS custom properties (`tokens.css`) | Shared visual identity |
 
 API contracts defined in Wirespec (`api/src/main/wirespec/`) — generates Kotlin + TypeScript.
 
 ## Backend structure (hexagonal DDD)
 
 ```
-api/src/main/kotlin/app/teambalance/
+api/src/main/kotlin/com/github/zzave/teambalance/api/
   domain/          # Entities, value objects, domain events — no framework deps
   application/     # Use cases (orchestration), port interfaces
   infrastructure/  # Adapters: jOOQ repos, Bunq client, external services
@@ -47,7 +47,7 @@ make infra          # Start all infra (Postgres)
 make api            # Run backend (port 8080)
 make app            # Run frontend dev server (port 5173)
 make run-local      # Start infra + backend + frontend
-make test           # Fast inner loop: test-api + test-app (no full-stack e2e)
+make test           # Fast inner loop: test-api + test-app + test-www (no full-stack e2e)
 make test-api       # Backend tests only
 make test-app       # Frontend tests only (Vitest: units + Storybook stories)
 make e2e            # Real full-stack Playwright suite (requires infra + port 8080 free)
@@ -64,7 +64,7 @@ make help           # Show all targets
 
 - `public` schema: users, teams, team_members, invitations (platform-wide)
 - Per-team tenant schemas: events, attendances, transactions, etc.
-- Tenant resolved from authenticated user's team context
+- The tenant is the session's Active Team: explicitly selected, never inferred (ADR-0023). jOOQ sets the tenant schema when a transaction starts (ADR-0043)
 
 ## Key conventions
 
@@ -86,18 +86,13 @@ Implementation plans live in `docs/plans/`. Each plan tracks its own status and 
 
 ## Feedback loops
 
-Changes should follow a TDD process.
-
-Manual verification should always be done after every change, ensuring that the intent is met, the system remains stable and
-free of regressions. Self-verification is encouraged by spinning up the application locally and interacting with it,
-either through its endpoint, or through the UI. In the T3 preview, check one element or text with
-`preview_evaluate` instead of calling `preview_snapshot`, which returns about 20 KB per call.
-
-Every change made must deliver proof that it delivers the intended value and does not introduce regression.
+Work test-first (TDD). For a change in behaviour, also run the app locally and check the result through the API or the
+UI, and report what you checked as the proof that it works and nothing regressed. In the T3 preview, check one element
+or text with `preview_evaluate` instead of calling `preview_snapshot`, which returns about 20 KB per call.
 
 ## Testing
 
-Four honest layers — place each new test at the **lowest layer that proves it**:
+Five layers — place each new test at the **lowest layer that proves it**:
 
 | Layer | Command | What it covers |
 |-------|---------|----------------|
@@ -107,7 +102,7 @@ Four honest layers — place each new test at the **lowest layer that proves it*
 | Visual regression | Chromatic (CI) | Pixel diff of every story vs. baseline — catches visual drift from dependency bumps (ADR-0017) |
 | Real e2e | `make e2e` | Full-stack Playwright: login flow + change-attendance flow |
 
-`make test` = `test-api` + `test-app` — the fast everyday inner loop. Full-stack e2e is excluded; run `make e2e` explicitly. Chromatic is a CI-only gate (no `make` target).
+`make test` = `test-api` + `test-app` + `test-www` — the fast everyday inner loop. Full-stack e2e is excluded; run `make e2e` explicitly. Chromatic is a CI-only gate (no `make` target).
 
 ### PR gate
 
@@ -125,9 +120,7 @@ Four honest layers — place each new test at the **lowest layer that proves it*
 
 Two render-gate Vitest tests (`app/src/app/providers/auth-gate.test.tsx`, `verify-flow.test.tsx`) use `msw/node` to render under controlled network conditions. They are the **only sanctioned exceptions** to the "Vitest owns only pure non-rendering logic" rule, and both guard the same thing: the **auth routing seam** (fail-closed on error, verify-vs-/me race) — a network seam that cannot be forced into a meaningful failure state against a real backend and is not story-able.
 
-There used to be a third, `invite-flow.test.tsx`, for the invite token's cross-mount carry through `localStorage`. [ADR-0031](docs/adr/0031-invite-travels-with-the-magic-link-request.md) moved that carry onto the magic-link record, so there is no client-side seam left to guard: the server applies the invite, and the property that matters ("it still works in a browser the invite page never touched") is one a shared-`localStorage` jsdom test could never express in the first place. It lives in `app/e2e-real/invite-cross-browser.spec.ts`, which uses two real browser contexts.
-
-Do not remove the remaining two, or use them as precedent for new RTL render tests. A third would need the same bar: a genuine network seam with no story or real-backend path — not merely "it was easier to render." **If a would-be exception is really about state crossing page loads, that is a sign the state is in the wrong place** — which is exactly what the removed one turned out to be.
+Do not remove these two, or use them as precedent for new RTL render tests. A third would need the same bar: a genuine network seam with no story or real-backend path — not merely "it was easier to render." **If a would-be exception is really about state crossing page loads, the state is in the wrong place**: move it to the server, as [ADR-0031](docs/adr/0031-invite-travels-with-the-magic-link-request.md) did for the invite token, and prove it with a real-browser e2e such as `app/e2e-real/invite-cross-browser.spec.ts`.
 
 See [`docs/testing.md`](docs/testing.md) for command mechanics, the Vitest/Storybook bright line, and real-e2e gotchas.
 
@@ -143,4 +136,4 @@ Default vocabulary — `needs-triage`, `needs-info`, `ready-for-agent`, `ready-f
 
 ### Domain docs
 
-Single-context — one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context — one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.

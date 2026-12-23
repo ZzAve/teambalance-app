@@ -28,7 +28,7 @@ endpoint and DTO would inherit that ambiguity.
 - **Role** = permission tier (`USER` | `ADMIN`), matching the existing `role` column.
 - **Position** = the team-defined playing position, formerly called "Role" / `team_role`.
 
-The API contract, UI, and glossary use these terms. See CONTEXT.md.
+The API contract, UI, and glossary use these terms. See GLOSSARY.md.
 
 **Position is a fixed per-team vocabulary with full admin CRUD (supersedes ADR-0009's
 deferral).**

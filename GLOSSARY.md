@@ -124,6 +124,17 @@ any-team, self-service (see [ADR-0001](docs/adr/0001-product-ambition-hobby-tool
   The summary counts, the roster, and the attending-**Position** breakdown are all views of
   this one picture. **Substitutes** added to the Event are part of it too, but never count toward
   the expected total and are never Not Responded. _Avoid_: attendance list, attendance snapshot.
+- **Attendance Change** — A write that changes a Member's **Attendance** on an Event — its
+  **Attendance State**, or who set it: the new state, who set it and when. Every such write counts — the
+  toggle, **Bulk Attend** and its Undo, an Admin's reset, and a **Platform Admin** under **Act-as**. A
+  Member taking over the state a teammate set is a *confirmation*; a write that changes neither is not
+  an Attendance Change.
+- **Attendance History** — The **Attendance Changes** of one Member on one Event, newest first. Shown
+  in the UI as "History" / "Geschiedenis". Contrast **Event Attendance**, which is only the current
+  picture. _Avoid_: audit log, log, timeline.
+- **Season Overview** — The current **Attendance State** of every Member on every Event in the
+  **Season**: many **Event Attendances** side by side, not how answers changed over time.
+  _Avoid_: history, record, attendance history.
 - **Event Roster** — Whether an Event has *enough* of the right people, as opposed to who answered
   what (**Event Attendance**). Computed server-side into one **Roster State** so the arithmetic has a
   single tested home. Distinct from a Team's **Roster** — this one is about a single Event's fill.

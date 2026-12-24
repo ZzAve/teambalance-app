@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import { appColumn } from '@shared/testing/app-column-decorator'
 import { withRouter } from '@shared/testing/router-decorator'
 import { Stack } from '@shared/testing/stack'
@@ -54,7 +54,8 @@ export const Shells: Story = {
     await expect(region('Error').getByText("Couldn't load positions.")).toBeInTheDocument()
     await expect(region('Error').queryByRole('button', { name: 'Add' })).not.toBeInTheDocument()
     await expect(region('Name taken').getByText('That display name is already taken.')).toBeInTheDocument()
-    await expect(region('Name taken').getByLabelText('Display name')).toHaveFocus()
+    // The router renders the story after play starts, so the form's focus effect can land just after this line.
+    await waitFor(() => expect(region('Name taken').getByLabelText('Display name')).toHaveFocus())
     await expect(region('Save failed').getByRole('alert')).toHaveTextContent('You are not allowed to do this.')
     // Last: the click moves focus off the name field, which then shows its own validation instead.
     await userEvent.click(region('Error').getByRole('button', { name: 'Retry' }))

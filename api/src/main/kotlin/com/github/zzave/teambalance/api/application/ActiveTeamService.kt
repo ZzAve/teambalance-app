@@ -34,6 +34,10 @@ class ActiveTeamService(
             ?.let { teamMemberRepository.findTenantRouting(it, userId) }
             ?: teamMemberRepository.findSoleTenantRouting(userId)
 
+    /** Whether the Team a session is pinned to is still one of the user's. */
+    fun stillRouted(userId: UserId, teamId: TeamId): Boolean =
+        teamMemberRepository.findTenantRouting(teamId, userId) != null
+
     fun activate(userId: UserId, teamId: TeamId): TenantRouting? =
         teamMemberRepository.findTenantRouting(teamId, userId)?.also { makeActive(userId, it) }
 
@@ -51,8 +55,8 @@ class ActiveTeamService(
     }
 
     /**
-     * Re-pinning is the session-memo invalidation, not a cache refresh — later requests read the memo
-     * without touching the database, so a switch that skipped this would keep serving the old tenant.
+     * Re-pinning is the session-memo invalidation, not a cache refresh — later requests follow the memo
+     * for as long as the membership holds, so a switch that skipped this would keep serving the old tenant.
      */
     private fun makeActive(userId: UserId, routing: TenantRouting) {
         userRepository.rememberActiveTeam(userId, routing.teamId)

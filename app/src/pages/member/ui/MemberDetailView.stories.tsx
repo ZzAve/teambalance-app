@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { Member } from '@shared/api/members'
 import type { Position } from '@shared/api/positions'
 import { appColumn } from '@shared/testing/app-column-decorator'
@@ -49,6 +49,8 @@ const meta = {
     onChangePosition: fn(),
     onToggleRole: fn(),
     onRemove: fn(),
+    teamName: 'Heren 3',
+    onUnlink: fn(),
     onRetry: fn(),
   },
 } satisfies Meta<typeof MemberDetailView>
@@ -102,7 +104,7 @@ export const Shells: Story = {
           />
         ),
         'Admin, their photo': (
-          <MemberDetailView {...args} canEdit canChangePhoto={false} canAdminister member={{ ...ADA, photoVersion: 'v1', hasAccount: true }} />
+          <MemberDetailView {...args} canEdit canChangePhoto={false} canAdminister canUnlink member={{ ...ADA, photoVersion: 'v1', hasAccount: true }} />
         ),
         Accountless: (
           <MemberDetailView
@@ -110,6 +112,7 @@ export const Shells: Story = {
             canEdit
             canChangePhoto={false}
             canAdminister
+            canUnlink
             member={{ ...ADA, userId: 'u5', displayName: 'Sanne de Vries', role: 'USER', hasAccount: false }}
           />
         ),
@@ -119,6 +122,7 @@ export const Shells: Story = {
             {...args}
             canChangePhoto={false}
             canAdminister
+            canUnlink
             member={{ ...ADA, userId: 'u3', role: 'USER', hasAccount: undefined as unknown as boolean }}
           />
         ),
@@ -129,6 +133,15 @@ export const Shells: Story = {
             canChangePhoto={false}
             canAdminister
             adminErrorMessage="The team must keep at least one admin."
+          />
+        ),
+        'Unlink blocked': (
+          <MemberDetailView
+            {...args}
+            canChangePhoto={false}
+            canAdminister
+            canUnlink
+            unlinkBlockedReason="A team must keep at least one admin."
           />
         ),
         'Photo upload failed': (
@@ -167,6 +180,12 @@ export const Shells: Story = {
     await expect(region('Admin, their photo').queryByText('No account')).not.toBeInTheDocument()
     await expect(region('Last admin refused').getByRole('alert')).toHaveTextContent('The team must keep at least one admin.')
     await expect(region('Read only').queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
+    await expect(region('Admin, their photo').getByRole('button', { name: /^Unlink account/ })).toBeEnabled()
+    const blocked = region('Unlink blocked').getByRole('button', { name: /^Unlink account/ })
+    await expect(blocked).toBeDisabled()
+    await expect(within(blocked).getByText('A team must keep at least one admin.')).toBeVisible()
+    await expect(region('Accountless').queryByRole('button', { name: /^Unlink account/ })).not.toBeInTheDocument()
+    await expect(region('Old API').queryByRole('button', { name: /^Unlink account/ })).not.toBeInTheDocument()
     await expect(region('Photo upload failed').queryByRole('button', { name: 'Remove from team' })).not.toBeInTheDocument()
 
     await expect(region('Photo upload failed').getByRole('button', { name: 'Upload photo' })).toBeInTheDocument()
@@ -210,6 +229,15 @@ export const Interactions: Story = {
             canChangePhoto={false}
             canAdminister
             member={{ ...ADA, userId: 'u5', displayName: 'Sanne de Vries', role: 'USER', hasAccount: false }}
+          />
+        ),
+        Unlinking: (
+          <MemberDetailView
+            {...args}
+            canChangePhoto={false}
+            canAdminister
+            canUnlink
+            member={{ ...ADA, userId: 'u6', displayName: 'Thijs', role: 'USER' }}
           />
         ),
       }}
@@ -280,5 +308,26 @@ export const Interactions: Story = {
       confirm.getByText('Remove Sanne de Vries from the team? They will no longer show on the team or its events.'),
     ).toBeInTheDocument()
     await userEvent.click(confirm.getByRole('button', { name: 'Cancel' }))
+
+    await expect(region('Unlinking').getByRole('region', { name: 'Admin' })).toBeInTheDocument()
+    const opener = region('Unlinking').getByRole('button', { name: /^Unlink account/ })
+    await userEvent.click(opener)
+    let unlink = within(await screen.findByRole('dialog', { name: "Unlink Thijs's account?" }))
+    // In the description, so a screen reader hears them when the dialog opens.
+    const dialog = screen.getByRole('dialog')
+    await expect(dialog).toHaveAccessibleDescription(/The account leaves the team right away/)
+    await expect(dialog).toHaveAccessibleDescription(/If Thijs was an admin, Thijs becomes a regular member/)
+    await expect(dialog).toHaveAccessibleDescription(/invite link can join again as a new member.*make a new invite link/)
+    // On a short screen the dialog scrolls instead of pushing its buttons off it.
+    await expect(getComputedStyle(dialog).overflowY).toBe('auto')
+    await expect(unlink.getByRole('list', { name: 'The member keeps' })).toHaveTextContent('Attendance, past and future')
+    await expect(unlink.getByRole('list', { name: 'The account loses' })).toHaveTextContent('Access to Heren 3')
+    await userEvent.click(unlink.getByRole('button', { name: 'Cancel' }))
+    await expect(args.onUnlink).not.toHaveBeenCalled()
+    await waitFor(() => expect(opener).toHaveFocus())
+    await userEvent.click(opener)
+    unlink = within(await screen.findByRole('dialog'))
+    await userEvent.click(unlink.getByRole('button', { name: 'Unlink' }))
+    await expect(args.onUnlink).toHaveBeenCalledTimes(1)
   },
 }

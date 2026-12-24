@@ -43,7 +43,8 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          {/* Keeps a long title clear of the close button; centred on phones, so padded on both sides there. */}
+          <DialogTitle className="px-4 sm:pl-0">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children}

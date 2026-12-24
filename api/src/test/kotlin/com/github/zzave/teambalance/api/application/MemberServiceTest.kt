@@ -1,5 +1,11 @@
 package com.github.zzave.teambalance.api.application
 
+import com.github.zzave.teambalance.api.domain.port.CalendarLinkRepository
+import com.github.zzave.teambalance.api.domain.model.TokenHash
+import com.github.zzave.teambalance.api.domain.model.CalendarLinkOptions
+import com.github.zzave.teambalance.api.domain.model.CalendarLinkLabel
+import com.github.zzave.teambalance.api.domain.model.CalendarLinkId
+import com.github.zzave.teambalance.api.domain.model.CalendarLink
 import com.github.zzave.teambalance.api.domain.exception.CannotChangeOwnRoleException
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.exception.MemberNotFoundException
@@ -30,6 +36,17 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.util.UUID
 
+// MemberService only deletes links on Unlink, which UnlinkMemberIT covers against the database.
+private fun noCalendarLinks() = object : CalendarLinkRepository {
+    override fun findByUser(userId: UserId): List<CalendarLink> = error("unused")
+    override fun findByTokenHash(hash: TokenHash): CalendarLink? = error("unused")
+    override fun saveWithinCap(link: CalendarLink, max: Int): Boolean = error("unused")
+    override fun updateOwned(id: CalendarLinkId, userId: UserId, label: CalendarLinkLabel?, options: CalendarLinkOptions) =
+        error("unused")
+    override fun deleteOwned(id: CalendarLinkId, userId: UserId): Boolean = error("unused")
+    override fun deleteAllOfUser(userId: UserId): Int = error("unused")
+}
+
 private class FakeMemberUserRepo(users: List<User>) : UserRepository {
     val store = users.associateBy { it.id }.toMutableMap()
     override fun findById(id: UserId): User? = store[id]
@@ -39,6 +56,7 @@ private class FakeMemberUserRepo(users: List<User>) : UserRepository {
         return user
     }
     override fun findLastActiveTeamId(userId: UserId): TeamId? = null
+    override fun forgetActiveTeam(userId: UserId, teamId: TeamId) = Unit
     override fun rememberActiveTeam(userId: UserId, teamId: TeamId) = Unit
     override fun findLanguage(userId: UserId): Language? = null
     override fun saveLanguage(userId: UserId, language: Language) = Unit
@@ -98,6 +116,7 @@ private class FakeMembershipRepo(
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
+    override fun unlinkAccount(teamId: TeamId, memberId: MemberId): UserId? = error("unused")
     override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
     override fun addAccountlessMember(
         teamId: TeamId,
@@ -130,8 +149,10 @@ private class FakeMembershipRepo(
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: java.time.Instant?,
+        ownAccount: UserId?,
     ) {
         editedRoles += role
+        editedAccounts += ownAccount
         val userId = accountOf(memberId)
         userRepo.findById(userId)?.let { userRepo.save(it.copy(displayName = displayName)) }
         store[teamId to userId]?.apply {
@@ -143,6 +164,8 @@ private class FakeMembershipRepo(
     }
     // The role each applyMemberEdit was given, null meaning "leave it".
     val editedRoles = mutableListOf<Role?>()
+    // Likewise the Account the write is tied to, null meaning an Admin's edit of someone else.
+    val editedAccounts = mutableListOf<UserId?>()
 
     override fun countAdmins(teamId: TeamId): Int =
         store.count { it.key.first == teamId && it.value.active && it.value.role == Role.ADMIN }
@@ -216,6 +239,7 @@ class MemberServiceTest : FunSpec() {
                     AuthorizationService(memberRepo, FakeActAsGateway()),
                     fixedClock,
                     InMemoryInvitationRepository(),
+                    noCalendarLinks(),
                 ),
                 userRepo,
                 memberRepo,
@@ -256,6 +280,15 @@ class MemberServiceTest : FunSpec() {
         test("updateOwnDisplayName allows keeping the user's own current name") {
             val (service, _, _) = newService()
             service.updateOwnDisplayName(teamId, janId, "Jan de Vries").displayName shouldBe DisplayName("Jan de Vries")
+        }
+
+        test("a write on the caller's own Member is tied to their Account, an edit of someone else is not") {
+            val (service, _, memberRepo) = newService()
+            service.completeOnboarding(janId, teamId, "Jan de Vries", null)
+            service.updateMember(janId, teamId, janMember, "Jan de Vries", Role.ADMIN)
+            service.updateMember(janId, teamId, lisaMember, "Lisa Bakker", Role.USER)
+
+            memberRepo.editedAccounts shouldBe listOf(janId, janId, null)
         }
 
         test("listMembers returns the full team roster") {

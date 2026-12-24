@@ -79,6 +79,14 @@ endpoint CompleteOnboarding PUT CompleteOnboardingRequest /api/members/me/onboar
     409 -> Unit
 }
 
+// An Admin unlinks a Member from its Account (ADR-0051): the Member keeps its team data at Role USER, the Account loses the Team at once. 403 for a non-Admin and for a protected demo persona; 404 for an unknown Member; 409 with `code` CANNOT_UNLINK_SELF, LAST_ADMIN or NO_ACCOUNT.
+endpoint UnlinkMember POST /api/members/{memberId: String}/unlink -> {
+    200 -> Member
+    403 -> Unit
+    404 -> Unit
+    409 -> Unit
+}
+
 endpoint RemoveMember DELETE /api/members/{userId: String} -> {
     204 -> Unit
     403 -> Unit

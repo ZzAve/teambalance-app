@@ -11,6 +11,7 @@ import com.github.zzave.teambalance.api.interfaces.generated.endpoint.CompleteOn
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetCurrentMember
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.ListMembers
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.RemoveMember
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.UnlinkMember
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.UpdateMember
 import com.github.zzave.teambalance.api.interfaces.generated.model.Member
 import com.github.zzave.teambalance.api.interfaces.generated.model.MemberList
@@ -29,7 +30,8 @@ class MemberController(
     AddMember.Handler,
     UpdateMember.Handler,
     CompleteOnboarding.Handler,
-    RemoveMember.Handler {
+    RemoveMember.Handler,
+    UnlinkMember.Handler {
 
     override suspend fun getCurrentMember(request: GetCurrentMember.Request): GetCurrentMember.Response<*> {
         val userId = currentUserGateway.requireCurrentUserId()
@@ -93,6 +95,13 @@ class MemberController(
         val teamId = currentTeamGateway.requireCurrentTeamId()
         memberService.removeMember(caller, teamId, request.path.userId.consumeMemberId())
         return RemoveMember.Response204
+    }
+
+    override suspend fun unlinkMember(request: UnlinkMember.Request): UnlinkMember.Response<*> {
+        val caller = currentUserGateway.requireCurrentUserId()
+        val teamId = currentTeamGateway.requireCurrentTeamId()
+        val unlinked = memberService.unlinkMember(caller, teamId, request.path.memberId.consumeMemberId())
+        return UnlinkMember.Response200(unlinked.toDto())
     }
 }
 

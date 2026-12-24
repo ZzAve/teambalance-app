@@ -8,6 +8,7 @@ import { toggleRole } from '@features/manage-members/lib/roster'
 import { PhotoError, personalPhotoUrl, useCopyPersonalPhotoToTeam, useRemoveTeamPhoto, useUploadTeamPhoto } from '@shared/api/photos'
 import { usePositions } from '@shared/api/positions'
 import { PaymentAliases } from '@features/edit-payment-aliases/ui/PaymentAliases'
+import { ClaimLinkCard } from '@features/share-claim-link/ui/ClaimLinkCard'
 import { MemberDetailView } from '@pages/member/ui/MemberDetailView'
 import { useTranslation } from 'react-i18next'
 
@@ -109,6 +110,12 @@ function MemberDetailPage() {
         resetPhotoErrors()
         removePhoto.mutate(userId)
       }}
+      claimLink={
+        // Only an explicit false: an API from before the field sends nothing.
+        currentUser?.role === 'ADMIN' && member?.hasAccount === false ? (
+          <ClaimLinkCard key={userId} memberId={userId} name={member.displayName} />
+        ) : undefined
+      }
       paymentAliases={currentUser?.moneyPoolEnabled !== false ? <PaymentAliases userId={userId} /> : undefined}
       canAdminister={!isSelf && currentUser?.role === 'ADMIN'}
       isAdminSaving={adminUpdate.isPending || removeMember.isPending}

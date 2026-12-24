@@ -25,4 +25,6 @@ data class Invitation(
     val createdBy: UserId,
     val expiresAt: Instant,
     val createdAt: Instant,
+    /** Set for a Member Claim Link (ADR-0051): the Accountless Member its accept hands to the Account. */
+    val memberId: MemberId? = null,
 )

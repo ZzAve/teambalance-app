@@ -25,7 +25,7 @@ import java.util.Base64
 import java.util.UUID
 
 /** What a pending Invite Link became on the sign-in that carried it (#342). */
-enum class InviteOutcome { JOINED, UNAVAILABLE }
+enum class InviteOutcome { JOINED, UNAVAILABLE, ALREADY_MEMBER }
 
 /**
  * A verified magic link: the signed-in user, and what became of the Invite Link the sign-in was
@@ -157,9 +157,11 @@ class AuthService(
             displayName = DisplayName(record.email.value.substringBefore("@")),
         )?.let { user ->
             val outcome = record.invitationId?.let { invitationId ->
-                invitationService.acceptPendingInvitation(invitationId, user.id)
-                    ?.let { InviteOutcome.JOINED }
-                    ?: InviteOutcome.UNAVAILABLE
+                when (invitationService.acceptPendingInvitation(invitationId, user.id)) {
+                    is AcceptOutcome.Joined -> InviteOutcome.JOINED
+                    AcceptOutcome.Unavailable -> InviteOutcome.UNAVAILABLE
+                    AcceptOutcome.AlreadyMember -> InviteOutcome.ALREADY_MEMBER
+                }
             }
             MagicLinkSignIn(user = user, inviteOutcome = outcome)
         }

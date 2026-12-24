@@ -4,8 +4,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useVerifyMagicLink } from '@shared/api/auth'
 import { clearSession, hasClearableSession } from '@shared/api/clear-session'
 import { startSignedInSession } from '@shared/api/sign-in'
+import { teamRoutes } from '@shared/lib/team-routes'
 import { VerifyErrorView } from '@shared/ui/VerifyErrorView'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 export const Route = createFileRoute('/auth/verify')({
   component: VerifyPage,
@@ -47,7 +49,12 @@ function VerifyPage() {
           return
         }
 
-        navigate({ to: '/', replace: true })
+        // A claim link for an account that is in the team already: signed in, nothing claimed.
+        if (session.inviteOutcome === 'ALREADY_MEMBER') toast(t('claimPage.alreadyMemberToast'))
+
+        // With an invite, the Team it was for, which the server made active.
+        const slug = session.inviteOutcome ? (session.user.activeTeam?.slug ?? null) : null
+        navigate({ to: teamRoutes(slug).events, replace: true })
       })
       .catch(() => setError(t('auth.verify.expired')))
     // eslint-disable-next-line react-hooks/exhaustive-deps

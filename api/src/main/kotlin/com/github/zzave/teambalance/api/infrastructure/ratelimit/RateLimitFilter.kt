@@ -89,6 +89,9 @@ class RateLimitFilter(
                 .let { (name, policy) -> listOf(Rule(name, policy, ipKey(request))) }
             post && pathMatcher.match(INVITATION_ACCEPT_PATTERN, path) ->
                 listOf(Rule("invitation-accept", properties.invitationAccept, userOrIpKey(request)))
+            // Answered without a session, so keyed on the client.
+            get && pathMatcher.match(CLAIM_PREVIEW_PATTERN, path) ->
+                listOf(Rule("claim-preview", properties.claimPreview, ipKey(request)))
             get && path == BunqConnectionService.CALLBACK_PATH ->
                 listOf(Rule("bunq-oauth-callback", properties.bunqOauthCallback, ipKey(request)))
             get && pathMatcher.match(CALENDAR_FEED_PATTERN, path) -> calendarFeedRules(request, path)
@@ -154,6 +157,7 @@ class RateLimitFilter(
         // Single `*` matches one path segment, so the token can't contain a slash that escapes onto
         // another handler — the token is a URL-safe Base64 string with no slashes anyway.
         const val INVITATION_ACCEPT_PATTERN = "/api/invitations/*/accept"
+        const val CLAIM_PREVIEW_PATTERN = "/api/invitations/*/claim-preview"
 
         // Same single-`*` reasoning; the token is base64url and the slug is [a-z0-9-], so neither
         // segment can carry a slash that would escape onto another handler.

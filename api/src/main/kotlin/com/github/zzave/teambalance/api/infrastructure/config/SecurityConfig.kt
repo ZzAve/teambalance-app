@@ -221,6 +221,7 @@ class SecurityConfig(
          * Every route that answers without a session. Checked against each controller: these are the
          * handlers that never call `CurrentUserGateway.requireCurrentUserId()`.
          * - under `/api/auth/`: magic-link request and verify, `/me` (answers 401 itself), logout.
+         * - `/api/invitations/{token}/claim-preview`: the claim page before sign-in; the token is the credential.
          * - under `/api/calendar/`: the webcal feed; the token in the path is the credential (ADR-0039).
          * - under `/internal/actuator/`: `InternalEndpointGuardFilter` is the boundary for these in prod.
          * - under `/internal/e2e/`: exists only under the dev and e2e profiles, never next to prod.
@@ -231,6 +232,7 @@ class SecurityConfig(
             "/api/auth/**",
             "/api/ping",
             "/api/calendar/**",
+            "/api/invitations/*/claim-preview",
             // Guest login; answers 404 unless the demo switch is on (ADR-0043).
             "/api/demo/**",
             // Bunq returns the browser here; the service demands the starting Admin's session and the single-use state (ADR-0042).

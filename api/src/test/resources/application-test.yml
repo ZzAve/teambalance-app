@@ -52,6 +52,8 @@ teambalance:
       capacity: 1000
     invitation-accept:
       capacity: 1000
+    claim-preview:
+      capacity: 1000
     bunq-oauth-callback:
       capacity: 1000
     # DemoSessionRateLimitIT proves the 429 in its own forked context.

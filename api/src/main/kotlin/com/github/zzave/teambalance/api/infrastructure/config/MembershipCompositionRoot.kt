@@ -8,6 +8,7 @@ import com.github.zzave.teambalance.api.application.PhotoService
 import com.github.zzave.teambalance.api.application.PositionService
 import com.github.zzave.teambalance.api.domain.port.EventRepository
 import com.github.zzave.teambalance.api.domain.port.EventTypeRepository
+import com.github.zzave.teambalance.api.domain.port.InvitationRepository
 import com.github.zzave.teambalance.api.domain.port.PaymentAliasRepository
 import com.github.zzave.teambalance.api.domain.port.PhotoRepository
 import com.github.zzave.teambalance.api.domain.port.PositionRepository
@@ -28,6 +29,7 @@ class MembershipCompositionRoot {
         positionRepository: PositionRepository,
         authorizationService: AuthorizationService,
         clock: Clock,
+        invitationRepository: InvitationRepository,
         @Value("\${teambalance.demo.enabled:false}") demoEnabled: Boolean,
     ) = MemberService(
         userRepository = userRepository,
@@ -35,6 +37,7 @@ class MembershipCompositionRoot {
         positionRepository = positionRepository,
         authorizationService = authorizationService,
         clock = clock,
+        invitationRepository = invitationRepository,
         demoProtection = DemoProtection.ofDemoTeam().takeIf { demoEnabled },
     )
 

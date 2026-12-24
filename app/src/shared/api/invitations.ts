@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiErrorOf } from './api-error'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ApiError, apiErrorOf } from './api-error'
 import { api } from './wirespec-client'
 import { resetCacheForNewTenant } from './session-cache'
 
 export type { Invitation } from './generated/model/Invitation'
 export type { AcceptedInvitation } from './generated/model/AcceptedInvitation'
+export type { ClaimPreview } from './generated/model/ClaimPreview'
 
 const ACTIVE_INVITATION_KEY = ['invitations', 'active']
 
@@ -116,16 +117,87 @@ export function useExpireInvitations() {
 }
 
 export const acceptInvitationMutationOptions = {
-  // Accepting makes the joined Team Active (ADR-0023 §4).
+  // Accepting makes the joined Team Active (ADR-0023 §4), and so does a refused claim for a member the account has.
   onSuccess: resetCacheForNewTenant,
+  onError: (error: Error) =>
+    error instanceof ApiError && error.code === 'ALREADY_MEMBER' ? resetCacheForNewTenant() : undefined,
   mutationFn: async (token: string) => {
     const res = await api.acceptInvitation({ token })
     if (res.status === 404 || res.status === 401) throw apiErrorOf(res, 'invite link invalid or expired')
     if (res.status === 403) throw apiErrorOf(res, 'You cannot accept this invitation.')
+    // A claim link, and this account already has a member in the team (`code: ALREADY_MEMBER`).
+    if (res.status === 409) throw apiErrorOf(res, 'This account already has a member in the team.')
     return res.body
   },
 }
 
 export function useAcceptInvitation() {
   return useMutation(acceptInvitationMutationOptions)
+}
+
+/**
+ * What a claim link shows before sign-in, null when the token is no live claim link, or 'throttled' when too many
+ * requests came from this address to tell.
+ */
+export function claimPreviewQueryOptions(token: string) {
+  return queryOptions({
+    queryKey: ['invitations', 'claim-preview', token],
+    staleTime: (query) => (query.state.data === 'throttled' ? 0 : Infinity),
+    queryFn: async () => {
+      try {
+        const res = await api.getClaimPreview({ token })
+        return res.status === 200 ? res.body : null
+      } catch (error) {
+        // An API from before the endpoint answers 401: a team invite must keep working against it.
+        if (error instanceof ApiError && error.status === 401) return null
+        if (error instanceof ApiError && error.status === 429) return 'throttled' as const
+        throw error
+      }
+    },
+  })
+}
+
+export function useClaimPreview(token: string) {
+  return useQuery(claimPreviewQueryOptions(token))
+}
+
+const claimLinkKey = (memberId: string) => ['invitations', 'claim', memberId]
+
+/** The Member's live claim link, or null. Admin-only. */
+export function useClaimLink(memberId: string) {
+  return useQuery({
+    queryKey: claimLinkKey(memberId),
+    queryFn: async () => {
+      const res = await api.getClaimLink({ memberId })
+      if (res.status === 204) return null
+      if (res.status !== 200) throw apiErrorOf(res)
+      return res.body
+    },
+  })
+}
+
+/** A new claim link for the Member; the live one stops working. */
+export function useCreateClaimLink(memberId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.createClaimLink({ memberId })
+      if (res.status !== 201) throw apiErrorOf(res)
+      return res.body
+    },
+    onSuccess: (invitation) => queryClient.setQueryData(claimLinkKey(memberId), invitation),
+    // Claimed or removed since the page loaded: read the Roster again.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
+  })
+}
+
+export function useRevokeClaimLink(memberId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.revokeClaimLink({ memberId })
+      if (res.status !== 204) throw apiErrorOf(res)
+    },
+    onSuccess: () => queryClient.setQueryData(claimLinkKey(memberId), null),
+  })
 }

@@ -31,6 +31,7 @@ private fun props(
         magicLinkRequest = policy,
         magicLinkVerify = policy,
         invitationAccept = policy,
+        claimPreview = policy,
         bunqOauthCallback = policy,
     )
 }
@@ -63,6 +64,23 @@ private fun RateLimitFilter.call(
 }
 
 class RateLimitFilterTest : FunSpec({
+
+    // Public and keyed on a token from the path, so it is bounded per client (ADR-0051), HEAD included.
+    test("throttles the claim preview per client IP, whatever the token") {
+        val f = filter(props(capacity = 2))
+        f.call(method = "GET", path = "/api/invitations/one/claim-preview").status shouldBe 200
+        f.call(method = "HEAD", path = "/api/invitations/two/claim-preview").status shouldBe 200
+        f.call(method = "GET", path = "/api/invitations/three/claim-preview").status shouldBe 429
+        f.call(method = "GET", path = "/api/invitations/three/claim-preview", forwardedFor = "10.0.0.9").status shouldBe 200
+    }
+
+    test("the claim preview has its own allowance, apart from accept") {
+        val policy = { capacity: Long -> RateLimitProperties.Policy(capacity, Duration.ofMinutes(1)) }
+        val f = filter(props(capacity = 1).copy(claimPreview = policy(2)))
+        f.call(path = "/api/invitations/one/accept").status shouldBe 200
+        repeat(2) { f.call(method = "GET", path = "/api/invitations/one/claim-preview").status shouldBe 200 }
+        f.call(method = "GET", path = "/api/invitations/one/claim-preview").status shouldBe 429
+    }
 
     test("lets an unmatched path straight through") {
         val response = filter(props()).call(path = "/api/events")

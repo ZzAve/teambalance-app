@@ -98,6 +98,7 @@ private class FakeMembershipRepo(
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
+    override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
     override fun addAccountlessMember(
         teamId: TeamId,
         memberId: MemberId,
@@ -208,7 +209,14 @@ class MemberServiceTest : FunSpec() {
             )
             val positionRepo = MemberFakePositionRepo(listOf(setterPositionId to "Setter"))
             return Triple(
-                MemberService(userRepo, memberRepo, positionRepo, AuthorizationService(memberRepo, FakeActAsGateway()), fixedClock),
+                MemberService(
+                    userRepo,
+                    memberRepo,
+                    positionRepo,
+                    AuthorizationService(memberRepo, FakeActAsGateway()),
+                    fixedClock,
+                    InMemoryInvitationRepository(),
+                ),
                 userRepo,
                 memberRepo,
             )

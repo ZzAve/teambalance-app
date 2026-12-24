@@ -19,9 +19,13 @@ export interface ErrorReportingEnv {
 
 const ENVIRONMENT = 'prod'
 const INVITE_TOKEN = /\/invite\/[^/?#]+/
+const INVITE_API_TOKEN = /\/invitations\/[^/?#]+(?=\/(accept|claim-preview))/
 
 export function withoutSecrets(url: string): string {
-  return url.replace(/[?#].*$/, '').replace(INVITE_TOKEN, '/invite/:token')
+  return url
+    .replace(/[?#].*$/, '')
+    .replace(INVITE_TOKEN, '/invite/:token')
+    .replace(INVITE_API_TOKEN, '/invitations/:token')
 }
 
 function scrubEvent(event: ErrorEvent): ErrorEvent {

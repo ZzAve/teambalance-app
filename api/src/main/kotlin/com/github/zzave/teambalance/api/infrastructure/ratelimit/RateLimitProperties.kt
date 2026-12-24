@@ -28,6 +28,11 @@ data class RateLimitProperties(
     val passkeyLogin: Policy = Policy(capacity = 10, refillPeriod = Duration.ofMinutes(1)),
     /** `POST /api/invitations/{token}/accept` — keyed per authenticated user, falling back to IP. */
     val invitationAccept: Policy = Policy(capacity = 10, refillPeriod = Duration.ofMinutes(1)),
+    /**
+     * `GET /api/invitations/{token}/claim-preview` — public, keyed per client IP. Looser than [invitationAccept]:
+     * every Invite Link visit asks for it, and a whole team can be behind one club wifi.
+     */
+    val claimPreview: Policy = Policy(capacity = 30, refillPeriod = Duration.ofMinutes(1)),
     /** `GET /api/bunq/oauth/callback` — public, keyed per client IP. */
     val bunqOauthCallback: Policy = Policy(capacity = 10, refillPeriod = Duration.ofMinutes(1)),
     /** `POST /api/demo/session` — the unauthenticated guest login of the demo container, keyed per client IP. */

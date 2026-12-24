@@ -7,6 +7,14 @@ type AcceptedInvitation {
     teamId: String
 }
 
+type ClaimPreview {
+    teamName: String,
+    memberId: String,
+    displayName: String,
+    shirtNumber: Integer?,
+    position: String?
+}
+
 endpoint CreateInvitation POST /api/invitations -> {
     201 -> Invitation
 }
@@ -47,6 +55,7 @@ endpoint AcceptInvitation POST /api/invitations/{token: String}/accept -> {
     401 -> Unit
     403 -> Unit
     404 -> Unit
+    409 -> Unit
 }
 
 endpoint ExpireInvitations POST /api/invitations/expire -> {
@@ -55,4 +64,31 @@ endpoint ExpireInvitations POST /api/invitations/expire -> {
 
 endpoint RotateInvitation POST /api/invitations/rotate -> {
     201 -> Invitation
+}
+
+// The Member Claim Link (ADR-0051): a single-use link, live for 7 days, that hands one Accountless Member to the Account that accepts it. Admin-only. Creating one revokes the live one. 409 code HAS_ACCOUNT when the Member has an Account.
+endpoint CreateClaimLink POST /api/members/{memberId: String}/claim-link -> {
+    201 -> Invitation
+    403 -> Unit
+    404 -> Unit
+    409 -> Unit
+}
+
+endpoint GetClaimLink GET /api/members/{memberId: String}/claim-link -> {
+    200 -> Invitation
+    204 -> Unit
+    403 -> Unit
+    404 -> Unit
+}
+
+endpoint RevokeClaimLink DELETE /api/members/{memberId: String}/claim-link -> {
+    204 -> Unit
+    403 -> Unit
+    404 -> Unit
+}
+
+// What the claim page shows before sign-in; no session needed. 200 only for a live claim link whose Member can still be claimed, 404 for every other token.
+endpoint GetClaimPreview GET /api/invitations/{token: String}/claim-preview -> {
+    200 -> ClaimPreview
+    404 -> Unit
 }

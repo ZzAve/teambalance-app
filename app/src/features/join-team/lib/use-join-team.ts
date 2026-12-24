@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ApiError } from '@shared/api/api-error'
-import { useAcceptInvitation } from '@shared/api/invitations'
+import { claimPreviewQueryOptions, useAcceptInvitation } from '@shared/api/invitations'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -12,10 +13,14 @@ import { useTranslation } from 'react-i18next'
  */
 export function useJoinTeam() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const acceptInvitation = useAcceptInvitation()
   const { t } = useTranslation()
 
-  const join = (token: string) => {
+  const join = async (token: string) => {
+    // A claim link is confirmed on its own page, which names the Member; so is one we could not tell apart.
+    const preview = await queryClient.fetchQuery(claimPreviewQueryOptions(token)).catch(() => undefined)
+    if (preview !== null) return navigate({ to: '/invite/$token', params: { token } })
     acceptInvitation.mutate(token, {
       onSuccess: () => navigate({ to: '/' }),
     })

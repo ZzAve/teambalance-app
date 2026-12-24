@@ -1,16 +1,24 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.application.TokenCipher.Purpose
+import com.github.zzave.teambalance.api.domain.exception.MemberNotClaimableException
+import com.github.zzave.teambalance.api.domain.exception.AlreadyMemberException
 import com.github.zzave.teambalance.api.domain.exception.DemoPersonaProtectedException
+import com.github.zzave.teambalance.api.domain.exception.MemberHasAccountException
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
 import com.github.zzave.teambalance.api.domain.model.Invitation
 import com.github.zzave.teambalance.api.domain.model.InviteToken
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.TeamId
+import com.github.zzave.teambalance.api.domain.model.TeamMember
+import com.github.zzave.teambalance.api.domain.model.TeamName
 import com.github.zzave.teambalance.api.domain.model.TokenHash
 import com.github.zzave.teambalance.api.domain.model.UserId
 import com.github.zzave.teambalance.api.domain.port.InvitationRepository
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
+import com.github.zzave.teambalance.api.domain.port.TeamRepository
+import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Clock
@@ -21,9 +29,21 @@ import java.util.UUID
 
 data class GeneratedInvitation(val token: InviteToken, val expiresAt: Instant)
 
-// One cohesive owner of every invite-link operation — generate / current / rotate / revoke for both
-// the shareable USER link and the single-use ADMIN handover link, plus accept. The two link kinds are
-// exact parallels sharing the same mint/reveal/hash machinery, so keeping them in one class is what
+/** What a claim link may tell someone who has not signed in. */
+data class ClaimPreview(val teamName: TeamName, val member: TeamMember)
+
+/** What accepting an invitation did. [Unavailable] does not say whether the link was unknown, expired or spent. */
+sealed interface AcceptOutcome {
+    data class Joined(val teamId: TeamId) : AcceptOutcome
+    data object Unavailable : AcceptOutcome
+
+    /** A Claim Link, and the Account already has a Member in the team. Nothing is spent. */
+    data object AlreadyMember : AcceptOutcome
+}
+
+// One cohesive owner of every invite-link operation — generate / current / rotate / revoke for the
+// shareable USER link, the single-use ADMIN handover link and the Member Claim Link, plus accept. The link kinds are
+// parallels sharing the same mint/reveal/hash machinery, so keeping them in one class is what
 // avoids duplicating that machinery; that pushes the method count just over detekt's default.
 @Suppress("TooManyFunctions")
 class InvitationService(
@@ -34,12 +54,15 @@ class InvitationService(
     private val clock: Clock,
     private val tokenSalt: String,
     private val tokenCipher: TokenCipher,
+    private val teamRepository: TeamRepository,
+    private val tenantScopeGateway: TenantScopeGateway,
     private val demoProtection: DemoProtection? = null,
 ) {
     companion object {
         // Invite links don't expire on a timer by default in v1 — an admin rotates/expires
         // them explicitly (#38). This TTL is a long-lived backstop, not the invalidation mechanism.
         val INVITE_TTL: Duration = Duration.ofDays(365)
+        val CLAIM_TTL: Duration = Duration.ofDays(7)
         private const val TOKEN_BYTE_LENGTH = 32
         private val secureRandom = SecureRandom()
     }
@@ -117,10 +140,60 @@ class InvitationService(
         invitationRepository.expireActive(teamId, Role.ADMIN, Instant.now(clock))
     }
 
+    /** A new Claim Link for one Accountless Member (ADR-0051). It replaces the live one. */
+    fun createClaimLink(callerId: UserId, teamId: TeamId, memberId: MemberId): GeneratedInvitation {
+        requireClaimAdmin(callerId, teamId, memberId)
+        accountlessMember(teamId, memberId) ?: throw MemberHasAccountException(memberId)
+        val now = clock.instant()
+        val token = generateToken()
+        invitationRepository.rotateClaim(memberId, mint(token, callerId, teamId, now, Role.USER, CLAIM_TTL, memberId), now)
+        return GeneratedInvitation(token = token, expiresAt = now.plus(CLAIM_TTL))
+    }
+
+    fun activeClaimLink(callerId: UserId, teamId: TeamId, memberId: MemberId): GeneratedInvitation? {
+        requireClaimAdmin(callerId, teamId, memberId)
+        return invitationRepository.findActiveClaimByMember(memberId, clock.instant())?.let(::reveal)
+    }
+
+    fun revokeClaimLink(callerId: UserId, teamId: TeamId, memberId: MemberId) {
+        requireClaimAdmin(callerId, teamId, memberId)
+        invitationRepository.expireClaims(memberId, clock.instant())
+    }
+
+    private fun requireClaimAdmin(callerId: UserId, teamId: TeamId, memberId: MemberId) {
+        authorizationService.requireAdmin(callerId, teamId)
+        authorizationService.requireRealMember(memberId, teamId)
+    }
+
     /**
-     * Returns null for an unknown or expired token — no distinction, to avoid leaking which it is.
+     * For the claim page, before anyone signs in. Null for every token that is not a live Claim Link for a Member
+     * that can still be claimed, with no difference between the reasons.
      */
-    fun acceptInvitation(token: String, userId: UserId): TeamId? =
+    fun claimPreview(token: String): ClaimPreview? =
+        invitationRepository.findByTokenHash(hashToken(token))
+            ?.takeIf { isLive(it) }
+            ?.let { invitation ->
+                val member = invitation.memberId?.let { accountlessMember(invitation.teamId, it) }
+                val team = teamRepository.findById(invitation.teamId)
+                if (member == null || team == null) null else ClaimPreview(teamName = team.name, member = member)
+            }
+
+    // Routed to the invitation's own team: the caller has no session, or one on another team. The token is the
+    // credential, as for the calendar feed.
+    private fun accountlessMember(teamId: TeamId, memberId: MemberId): TeamMember? {
+        val routing = teamRepository.findTenantRoutingUnchecked(teamId) ?: return null
+        return tenantScopeGateway.within(routing) {
+            teamMemberRepository.findMembersByIds(teamId, setOf(memberId))[memberId]
+        }?.takeIf { it.accountId == null }
+    }
+
+    private fun isLive(invitation: Invitation): Boolean =
+        invitation.expiresAt.isAfter(clock.instant()) && invitation.consumedAt == null
+
+    /**
+     * Unavailable for an unknown or expired token — no distinction, to avoid leaking which it is.
+     */
+    fun acceptInvitation(token: String, userId: UserId): AcceptOutcome =
         accept(invitationRepository.findByTokenHash(hashToken(token)), userId, refuseProtected = true)
 
     /**
@@ -128,17 +201,18 @@ class InvitationService(
      *
      * The plaintext token never reaches the magic-link record — it holds a reference, so that an
      * emailed login link carries no join credential of its own — which is why this path cannot go back
-     * through the hash. Same refusal semantics as [acceptInvitation]: null for an invitation that has
-     * since expired, been rotated away, or, for the single-use ADMIN handover link, already been spent.
+     * through the hash. Same refusal semantics as [acceptInvitation]: unavailable for an invitation that has
+     * since expired, been rotated away, or, for a single-use link, already been spent.
      */
-    fun acceptPendingInvitation(invitationId: UUID, userId: UserId): TeamId? =
+    fun acceptPendingInvitation(invitationId: UUID, userId: UserId): AcceptOutcome =
         accept(invitationRepository.findById(invitationId), userId, refuseProtected = false)
 
     /**
-     * The id of the live invitation [token] names, or null when it names none — what a magic-link
+     * The id of the live invitation [token] names, or null when it names none or a Claim Link for a Member that
+     * can no longer be claimed — what a magic-link
      * request resolves so a dead link is refused before any email is sent (#342).
      *
-     * "Live" has to mean both unexpired **and** unspent. A single-use ADMIN handover link that was
+     * "Live" has to mean both unexpired **and** unspent. A single-use link that was
      * already accepted is as dead as an expired one, and checking only the expiry sent an email for
      * it, then failed on verification and landed the joiner on `?invite=unavailable` — the round trip
      * this method exists to avoid. [acceptInvitation] already refuses it, via `claim`.
@@ -148,27 +222,65 @@ class InvitationService(
      * and a request never burns a link on someone's behalf.
      */
     fun findPendingInvitation(token: String): UUID? =
-        invitationRepository.findByTokenHash(hashToken(token))
-            ?.takeIf { it.expiresAt.isAfter(Instant.now(clock)) }
-            ?.takeIf { it.consumedAt == null }
-            ?.id
+        invitationRepository.findByTokenHash(hashToken(token))?.takeIf { isLive(it) && isClaimable(it) }?.id
+
+    // True for every Invite Link that claims no Member.
+    private fun isClaimable(invitation: Invitation): Boolean =
+        invitation.memberId?.let { accountlessMember(invitation.teamId, it) != null } ?: true
 
     // A demo persona never takes an ADMIN link, which would change its role (ADR-0043). The check follows the
-    // expiry and spent checks, so an unknown, expired or spent link is still null, and precedes the claim, so a refused
-    // persona leaves the single-use link unspent. By token the persona gets a 403; from a magic link the sign-in
+    // expiry and spent checks, so an unknown, expired or spent link is still unavailable, and precedes the claim, so a
+    // refused persona leaves the single-use link unspent. By token the persona gets a 403; from a magic link the sign-in
     // goes on with the invitation unavailable.
-    private fun accept(invitation: Invitation?, userId: UserId, refuseProtected: Boolean): TeamId? {
-        val now = Instant.now(clock)
-        val claimed = invitation
-            ?.takeIf { it.expiresAt.isAfter(now) && it.consumedAt == null }
-            ?.takeIf { mayTake(it, userId, refuseProtected) }
-            // A fresh clock read: a revoke that landed after `now` was taken must still stop the consume.
-            ?.takeIf { claim(it, Instant.now(clock)) }
-            ?: return null
+    private fun accept(invitation: Invitation?, userId: UserId, refuseProtected: Boolean): AcceptOutcome {
+        val live = invitation?.takeIf { isLive(it) }
+        val claimedMember = live?.memberId
+        return when {
+            live == null -> AcceptOutcome.Unavailable
+            claimedMember != null -> acceptClaim(live, claimedMember, userId)
+            // consume reads the clock again: a revoke that landed after the live check must still stop it.
+            !mayTake(live, userId, refuseProtected) || !claim(live, clock.instant()) -> AcceptOutcome.Unavailable
+            else -> {
+                teamMemberRepository.addMember(live.teamId, userId, live.role)
+                joined(userId, live.teamId)
+            }
+        }
+    }
 
-        teamMemberRepository.addMember(claimed.teamId, userId, claimed.role)
-        activeTeamService.activate(userId, claimed.teamId)
-        return claimed.teamId
+    // Everything that can be refused is refused before the link is spent, and spending it and linking the Account
+    // are one unit: an accept that does not end in a link leaves the link unspent.
+    private fun acceptClaim(invitation: Invitation, memberId: MemberId, userId: UserId): AcceptOutcome {
+        val teamId = invitation.teamId
+        return when {
+            teamMemberRepository.findMemberId(teamId, userId) != null -> alreadyMember(userId, teamId)
+            accountlessMember(teamId, memberId) == null -> AcceptOutcome.Unavailable
+            else -> redeemClaim(invitation, memberId, userId)
+        }
+    }
+
+    private fun redeemClaim(invitation: Invitation, memberId: MemberId, userId: UserId): AcceptOutcome {
+        val teamId = invitation.teamId
+        return try {
+            val spent = invitationRepository.consumeAndGrant(invitation.id, clock.instant()) {
+                teamMemberRepository.linkAccount(teamId, memberId, userId)
+            }
+            if (spent) joined(userId, teamId) else AcceptOutcome.Unavailable
+        } catch (_: AlreadyMemberException) {
+            alreadyMember(userId, teamId)
+        } catch (_: MemberNotClaimableException) {
+            AcceptOutcome.Unavailable
+        }
+    }
+
+    // The Team is made active as for a join, so the caller lands on the Team the link was for.
+    private fun alreadyMember(userId: UserId, teamId: TeamId): AcceptOutcome {
+        activeTeamService.activate(userId, teamId)
+        return AcceptOutcome.AlreadyMember
+    }
+
+    private fun joined(userId: UserId, teamId: TeamId): AcceptOutcome {
+        activeTeamService.activate(userId, teamId)
+        return AcceptOutcome.Joined(teamId)
     }
 
     private fun mayTake(invitation: Invitation, userId: UserId, refuse: Boolean): Boolean {
@@ -180,9 +292,9 @@ class InvitationService(
     /**
      * Claims the invitation for the caller who is about to accept it, returning whether it may proceed.
      *
-     * A single-use ADMIN link is consumed conditionally *before* it grants anything (ADR-0024 §5), so
+     * A single-use link (ADMIN handover) is consumed conditionally *before* it grants anything (ADR-0024 §5), so
      * at most one accept ever passes: consume-first is the fail-safe order — a lost race or an
-     * already-spent link returns false and joins nobody, rather than risking two admins from one link.
+     * already-spent link returns false and joins nobody, rather than risking two people from one link.
      * A USER link is reusable, always claimable, and never consumed.
      */
     private fun claim(invitation: Invitation, now: Instant): Boolean =
@@ -207,7 +319,15 @@ class InvitationService(
         return GeneratedInvitation(token = token, expiresAt = now.plus(INVITE_TTL))
     }
 
-    private fun mint(token: InviteToken, callerId: UserId, teamId: TeamId, now: Instant, role: Role) = Invitation(
+    private fun mint(
+        token: InviteToken,
+        callerId: UserId,
+        teamId: TeamId,
+        now: Instant,
+        role: Role,
+        ttl: Duration = INVITE_TTL,
+        memberId: MemberId? = null,
+    ) = Invitation(
         id = UUID.randomUUID(),
         teamId = teamId,
         role = role,
@@ -215,8 +335,9 @@ class InvitationService(
         tokenHash = hashToken(token.value),
         encryptedToken = tokenCipher.encrypt(token.value, TokenCipher.aadOf(teamId, Purpose.INVITE_LINK)),
         createdBy = callerId,
-        expiresAt = now.plus(INVITE_TTL),
+        expiresAt = now.plus(ttl),
         createdAt = now,
+        memberId = memberId,
     )
 
     /**

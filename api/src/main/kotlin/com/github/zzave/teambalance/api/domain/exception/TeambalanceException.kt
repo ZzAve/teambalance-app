@@ -201,6 +201,16 @@ class LastAdminException(teamId: TeamId) :
 class NoAccountException(memberId: MemberId) :
     ConflictException("Member $memberId has no account, so cannot be an admin", "NO_ACCOUNT")
 
+class MemberHasAccountException(memberId: MemberId) :
+    ConflictException("Member $memberId already has an account", "HAS_ACCOUNT")
+
+class AlreadyMemberException :
+    ConflictException("This account already has a member in the team", "ALREADY_MEMBER")
+
+/** The Member was removed or got an Account after the Claim Link was checked. */
+class MemberNotClaimableException(memberId: MemberId) :
+    ConflictException("Member ${memberId.value} can no longer be claimed", "NOT_CLAIMABLE")
+
 class CalendarLinkLimitReachedException(max: Int) :
     ConflictException("You already have $max calendar links for this team; delete one first", "CALENDAR_LINK_LIMIT")
 

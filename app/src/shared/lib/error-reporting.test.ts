@@ -1,5 +1,5 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/react'
-import { bugsinkOptions } from './error-reporting'
+import { bugsinkOptions, withoutSecrets } from './error-reporting'
 
 const DSN = 'https://publickey@bugsink.example/2'
 
@@ -51,6 +51,14 @@ describe('bugsinkOptions', () => {
 
     expect(sent.request).toEqual({ url: 'https://app.teambalance.nl/auth/verify' })
     expect(JSON.stringify(sent)).not.toContain('secret')
+  })
+
+  it('removes the token from the API paths that carry an invite token', () => {
+    expect(withoutSecrets('https://api.teambalance.nl/api/invitations/abc123/claim-preview')).toBe(
+      'https://api.teambalance.nl/api/invitations/:token/claim-preview',
+    )
+    expect(withoutSecrets('/api/invitations/abc123/accept')).toBe('/api/invitations/:token/accept')
+    expect(withoutSecrets('/api/invitations/admin/rotate')).toBe('/api/invitations/admin/rotate')
   })
 
   it('removes the token of an invite path from the request URL', () => {

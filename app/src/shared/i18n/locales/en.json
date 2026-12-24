@@ -841,7 +841,7 @@
     }
   },
   "invite": {
-    "invalid": "This invite link is invalid or has expired.",
+    "invalid": "This invite link is invalid or has expired. Ask your team admin for a new link.",
     "invalidTitle": "Invite link invalid",
     "joining": "Joining the team…",
     "loading": "Loading…",
@@ -1476,6 +1476,38 @@
     "added": "{{name}} has been added to the team.",
     "namePlaceholder": "Name",
     "submit": "Add",
-    "submitting": "Adding…"
+    "submitting": "Adding…",
+    "openMember": "Open member page"
+  },
+  "claimPage": {
+    "title": "Join {{team}} as {{name}}",
+    "intro": "Your admin made this link for you. Enter your email to sign in — no password needed.",
+    "joining": "Joining {{team}} as {{name}}…",
+    "sent": "If <b>{{email}}</b> checks out, we've sent a magic link to sign in. Click it to join {{team}} as {{name}}.",
+    "loadFailed": "Couldn't load this invite.",
+    "emailInvalid": "Enter a valid email address.",
+    "alreadyMemberTitle": "You already have a member in this team",
+    "alreadyMember": "One account can be only one member per team. Ask your admin for help.",
+    "alreadyMemberToast": "You already have a member in this team. Ask an admin for help.",
+    "goToTeam": "Go to the team",
+    "confirmIntro": "Your admin made this link for you. Check that this is you before you join.",
+    "confirm": "Join as {{name}}"
+  },
+  "claimLink": {
+    "loadFailed": "Couldn't load the claim link.",
+    "intro": "{{name}} hasn't signed in yet. Send them a link to sign in as themselves.",
+    "share": "Share claim link",
+    "shareAgain": "Share again",
+    "sharing": "Sharing…",
+    "remint": "Make new link",
+    "making": "Making…",
+    "revoke": "Revoke",
+    "revoking": "Revoking…",
+    "live": "Claim link is live · expires {{date}}",
+    "once": "Works once. The first person who signs in with it becomes {{name}}.",
+    "shareFailed": "Couldn't share the link. Tap “Share again” to retry.",
+    "revokeTitle": "Revoke the claim link?",
+    "revokeDescription": "The link stops working and no replacement is made. {{name}} can't sign in with it any more.",
+    "remade": "New link made. The old one no longer works."
   }
 }

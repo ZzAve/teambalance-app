@@ -15,6 +15,7 @@ import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamMember
 import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.port.InvitationRepository
 import com.github.zzave.teambalance.api.domain.port.PositionRepository
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 import com.github.zzave.teambalance.api.domain.port.UserRepository
@@ -30,6 +31,7 @@ class MemberService(
     private val positionRepository: PositionRepository,
     private val authorizationService: AuthorizationService,
     private val clock: Clock,
+    private val invitationRepository: InvitationRepository,
     private val demoProtection: DemoProtection? = null,
 ) {
     fun getMember(teamId: TeamId, memberId: MemberId): TeamMember =
@@ -164,6 +166,8 @@ class MemberService(
         if (targetRole == Role.ADMIN && teamMemberRepository.countAdmins(teamId) <= 1) {
             throw LastAdminException(teamId)
         }
+        // First, so a failed removal costs a link and not the other way round. Re-adding never revives an old link.
+        invitationRepository.expireClaims(targetId, clock.instant())
         teamMemberRepository.deactivate(teamId, targetId)
     }
 

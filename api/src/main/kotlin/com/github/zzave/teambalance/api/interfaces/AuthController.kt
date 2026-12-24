@@ -148,4 +148,5 @@ private fun Email.produce(): String = value
 private fun InviteOutcome.produce(): String = when (this) {
     InviteOutcome.JOINED -> "JOINED"
     InviteOutcome.UNAVAILABLE -> "UNAVAILABLE"
+    InviteOutcome.ALREADY_MEMBER -> "ALREADY_MEMBER"
 }

@@ -11,6 +11,8 @@ import com.github.zzave.teambalance.api.domain.port.InvitationRepository
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
@@ -18,6 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 private val TEAM = TeamId(UUID.fromString(CalendarLinkFixture.ALPHA_TEAM))
 private val ADMIN = UserId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER))
@@ -83,6 +88,38 @@ class JooqInvitationRepositoryAdapterIT : TeamBalanceIT() {
             invitations.expireActive(TEAM, Role.ADMIN, now())
 
             invitations.consume(link.id, now().plusSeconds(1)) shouldBe false
+        }
+
+        // A claim also has the unlinked-Member condition behind it, so this is the test that holds the consume condition.
+        test("two claims of one link at the same moment grant once") {
+            repeat(5) {
+                val link = invitation(Role.USER)
+                invitations.save(link)
+                val grants = AtomicInteger()
+                val start = CountDownLatch(1)
+                val pool = Executors.newFixedThreadPool(2)
+
+                val results = List(2) {
+                    pool.submit<Boolean> {
+                        start.await()
+                        invitations.consumeAndGrant(link.id, now()) { grants.incrementAndGet() }
+                    }
+                }
+                start.countDown()
+
+                results.map { it.get() } shouldContainExactlyInAnyOrder listOf(true, false)
+                grants.get() shouldBe 1
+                pool.shutdown()
+            }
+        }
+
+        test("a grant that fails leaves the link unspent") {
+            val link = invitation(Role.USER)
+            invitations.save(link)
+
+            shouldThrow<IllegalStateException> { invitations.consumeAndGrant(link.id, now()) { error("refused") } }
+
+            invitations.findById(link.id) shouldBe link
         }
 
         test("expiring one role leaves the other role's live link alone") {

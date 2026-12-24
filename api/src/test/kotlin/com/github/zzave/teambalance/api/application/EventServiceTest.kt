@@ -107,6 +107,14 @@ private class EventFakeMemberRepo(private val admins: Set<UserId>) : TeamMemberR
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
+    override fun addAccountlessMember(
+        teamId: TeamId,
+        memberId: MemberId,
+        displayName: DisplayName,
+        positionId: PositionId?,
+        shirtNumber: ShirtNumber?,
+    ) = error("not used")
+
     override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) = Unit
     override fun deactivate(teamId: TeamId, memberId: MemberId) = Unit
     override fun assignPosition(teamId: TeamId, memberId: MemberId, positionId: PositionId?) = Unit

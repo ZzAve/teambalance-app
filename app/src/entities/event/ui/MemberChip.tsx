@@ -13,7 +13,7 @@ const PILL: Record<LineupState, string> = {
 }
 
 const CHIP =
-  'relative flex shrink-0 max-w-full items-center gap-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-2.5 text-small font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  'relative flex shrink-0 max-w-full items-center gap-1 whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-2.5 text-small font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 interface MemberChipProps {
   member: LineupMember
@@ -23,11 +23,12 @@ interface MemberChipProps {
 
 export function MemberChip({ member, onSelect }: MemberChipProps) {
   const { t } = useTranslation()
-  const who = member.isSubstitute
+  const named = member.isSubstitute
     ? t('memberChip.substitute', { name: member.displayName })
     : member.isSelf
       ? t('memberChip.self', { name: member.displayName })
       : member.displayName
+  const who = member.hasAccount === false ? t('member.noAccountName', { name: named }) : named
   return (
     <button
       type="button"
@@ -45,6 +46,7 @@ export function MemberChip({ member, onSelect }: MemberChipProps) {
           userId={member.userId}
           name={member.displayName}
           size="xs"
+          noAccount={member.hasAccount === false}
           photoUrl={member.photoVersion ? teamPhotoUrl(member.userId, member.photoVersion) : undefined}
         />
       )}

@@ -46,6 +46,15 @@ interface TeamMemberRepository {
      */
     fun addMember(teamId: TeamId, userId: UserId, role: Role = Role.USER)
 
+    /** Adds a Member without an Account (ADR-0051), at Role USER and not onboarded, with its profile, as ONE unit. */
+    fun addAccountlessMember(
+        teamId: TeamId,
+        memberId: MemberId,
+        displayName: DisplayName,
+        positionId: PositionId?,
+        shirtNumber: ShirtNumber?,
+    )
+
     fun updateRole(teamId: TeamId, memberId: MemberId, role: Role)
 
     /**

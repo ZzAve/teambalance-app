@@ -8,17 +8,26 @@ export function MemberFace({
   shirtNumber,
   photoVersion,
   size,
+  hasAccount,
 }: {
   userId: string
   name: string
   shirtNumber?: number
   photoVersion?: string
   size: 'md' | 'lg'
+  /** Only an explicit `false` marks the face: an API from before the field sends nothing. */
+  hasAccount?: boolean
 }) {
   const { t } = useTranslation()
   return (
     <div className="relative">
-      <Avatar userId={userId} name={name} size={size} photoUrl={photoVersion ? teamPhotoUrl(userId, photoVersion) : undefined} />
+      <Avatar
+        userId={userId}
+        name={name}
+        size={size}
+        noAccount={hasAccount === false}
+        photoUrl={photoVersion ? teamPhotoUrl(userId, photoVersion) : undefined}
+      />
       {/* The API sends null for "no number" although the generated type says undefined. */}
       {typeof shirtNumber === 'number' && (
         <span

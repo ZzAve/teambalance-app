@@ -36,7 +36,7 @@ function member(userId: string, displayName: string, extra: Partial<Member> = {}
     position: undefined,
     onboarded: true,
     shirtNumber: undefined,
-    photoVersion: undefined,
+    photoVersion: undefined, hasAccount: true,
     ...extra,
   }
 }

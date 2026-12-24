@@ -18,7 +18,7 @@ const NEWCOMER: Member = {
   position: POSITIONS[0],
   onboarded: false,
   shirtNumber: 7,
-  photoVersion: undefined,
+  photoVersion: undefined, hasAccount: true,
 }
 
 const meta = {

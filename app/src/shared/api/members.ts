@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './wirespec-client'
 import { ApiError } from './api-error'
 import type { Role } from './generated/model/Role'
@@ -8,7 +8,7 @@ export type { Member } from './generated/model/Member'
 export type { Role } from './generated/model/Role'
 
 export class MemberUpdateError extends ApiError {
-  declare readonly code: 'NAME_TAKEN' | 'NUMBER_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND' | 'LAST_ADMIN'
+  declare readonly code: 'NAME_TAKEN' | 'NUMBER_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND' | 'LAST_ADMIN' | 'NO_ACCOUNT'
   constructor(code: MemberUpdateError['code'], message: string, status: number) {
     super(status, code, message)
     this.name = 'MemberUpdateError'
@@ -42,6 +42,34 @@ export function useMembers(enabled = true) {
   })
 }
 
+export function useAddMember() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      displayName,
+      positionId,
+      shirtNumber,
+    }: {
+      displayName: string
+      positionId: string | null
+      shirtNumber: number | null
+    }) => {
+      const res = await api.addMember({
+        body: { displayName, positionId: positionId ?? undefined, shirtNumber: shirtNumber ?? undefined },
+      })
+      if (res.status === 409) {
+        const code = (res.body as { code?: string } | undefined)?.code
+        if (code === 'NUMBER_TAKEN') throw new MemberUpdateError('NUMBER_TAKEN', i18n.t('profileForm.numberTaken'), res.status)
+        throw new MemberUpdateError('NAME_TAKEN', i18n.t('profileForm.nameTaken'), res.status)
+      }
+      if (res.status === 403) throw new MemberUpdateError('FORBIDDEN', i18n.t('errors.notAllowed'), res.status)
+      if (res.status !== 201) throw new ApiError(res.status, 'ADD_MEMBER_FAILED', i18n.t('errors.saveFailed'))
+      return res.body
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
+  })
+}
+
 interface UpdateMemberInput {
   userId: string
   displayName: string
@@ -53,9 +81,8 @@ interface UpdateMemberInput {
   shirtNumber: number | null
 }
 
-export function useUpdateMember() {
-  const queryClient = useQueryClient()
-  return useMutation({
+export function updateMemberMutationOptions(queryClient: QueryClient) {
+  return {
     mutationFn: async ({ userId, displayName, role, positionId, shirtNumber }: UpdateMemberInput) => {
       const res = await api.updateMember({
         userId,
@@ -67,6 +94,7 @@ export function useUpdateMember() {
       if (res.status === 409) {
         const code = (res.body as { code?: string } | undefined)?.code
         if (code === 'LAST_ADMIN') throw new MemberUpdateError('LAST_ADMIN', i18n.t('errors.member.lastAdmin'), res.status)
+        if (code === 'NO_ACCOUNT') throw new MemberUpdateError('NO_ACCOUNT', i18n.t('errors.member.noAccount'), res.status)
         if (code === 'NUMBER_TAKEN') throw new MemberUpdateError('NUMBER_TAKEN', i18n.t('profileForm.numberTaken'), res.status)
         throw new MemberUpdateError('NAME_TAKEN', i18n.t('profileForm.nameTaken'), res.status)
       }
@@ -75,7 +103,11 @@ export function useUpdateMember() {
       return res.body
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
-  })
+  }
+}
+
+export function useUpdateMember() {
+  return useMutation(updateMemberMutationOptions(useQueryClient()))
 }
 
 // The request carries a role, but the backend ignores it (onboarding never changes role); we send the

@@ -23,6 +23,7 @@ export interface TeamRoutes {
   event: (eventId: string) => string
   team: string
   member: (userId: string) => string
+  addMember: string
   substitute: (substituteId: string) => string
   teamSettings: string
   teamSetting: (section: TeamSettingsSection) => string
@@ -43,6 +44,7 @@ export function teamRoutes(slug: string | null): TeamRoutes {
       event: () => '/',
       team: '/',
       member: () => '/',
+      addMember: '/',
       substitute: () => '/',
       teamSettings: '/',
       teamSetting: () => '/',
@@ -58,6 +60,7 @@ export function teamRoutes(slug: string | null): TeamRoutes {
     event: (eventId) => `${base}/events/${encodeURIComponent(eventId)}`,
     team: `${base}/team`,
     member: (userId) => `${base}/team/${encodeURIComponent(userId)}`,
+    addMember: `${base}/team/add`,
     substitute: (substituteId) => `${base}/team/sub/${encodeURIComponent(substituteId)}`,
     teamSettings: `${base}/team/settings`,
     teamSetting: (section) => `${base}/team/settings/${section}`,

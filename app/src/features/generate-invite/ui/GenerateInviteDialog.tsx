@@ -17,10 +17,23 @@ import { GenerateInviteContent } from './GenerateInviteContent'
  *
  * The Dialog wrapper stays here: Radix unmounts the content on close, so no extra reset is needed.
  * `trigger` is the element that opens it (the Team page's "Invite people" row); it must take a ref.
+ * Without one, `open` / `onOpenChange` control it (the Roster's "+ Add" sheet).
  */
-export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
+export function GenerateInviteDialog({
+  trigger,
+  open: controlledOpen,
+  onOpenChange,
+  onCloseAutoFocus,
+}: {
+  trigger?: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** Where focus goes on close, for a controlled dialog that has no trigger to return it to. */
+  onCloseAutoFocus?: (event: Event) => void
+}) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = controlledOpen ?? ownOpen
   const clipboard = useCopyToClipboard()
   const [justExpired, setJustExpired] = useState(false)
   const activeInvitation = useActiveInvitation({ enabled: open })
@@ -32,7 +45,8 @@ export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
   const link = invitation ? `${window.location.origin}/invite/${invitation.token}` : null
 
   const handleOpenChange = (next: boolean) => {
-    setOpen(next)
+    setOwnOpen(next)
+    onOpenChange?.(next)
     if (!next) {
       clipboard.reset()
       setJustExpired(false)
@@ -59,8 +73,8 @@ export function GenerateInviteDialog({ trigger }: { trigger: ReactNode }) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('generateInvite.title')}</DialogTitle>
         </DialogHeader>

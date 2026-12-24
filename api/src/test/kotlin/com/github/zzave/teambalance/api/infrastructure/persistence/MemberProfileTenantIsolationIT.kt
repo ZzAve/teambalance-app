@@ -104,7 +104,7 @@ class MemberProfileTenantIsolationIT : TeamBalanceIT() {
 
     private fun nameIn(teamId: String): String? =
         teamMemberRepository.findByTeamId(TeamId(UUID.fromString(teamId)))
-            .firstOrNull { it.accountId.value.toString() == SHARED_USER }
+            .firstOrNull { it.accountId?.value.toString() == SHARED_USER }
             ?.displayName?.value
 
     private fun seedBothTeams() {

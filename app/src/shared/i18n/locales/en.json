@@ -284,7 +284,10 @@
     "more": "+{{count}} more"
   },
   "member": {
-    "shirtNumber": "Shirt number {{number}}"
+    "shirtNumber": "Shirt number {{number}}",
+    "noAccount": "No account",
+    "noAccountName": "{{name}}, no account",
+    "noAccountHidden": "no account"
   },
   "position": {
     "select": "Select a position",
@@ -925,7 +928,8 @@
     "member": {
       "lastAdmin": "A team must keep at least one admin.",
       "notFound": "Couldn't save: this member is no longer in the team. Go back to Team to see who is.",
-      "removeNotAllowed": "You are not allowed to remove this member."
+      "removeNotAllowed": "You are not allowed to remove this member.",
+      "noAccount": "This member has no account, so they can't be an admin."
     },
     "substitute": {
       "nameTaken": "{{name}} is already on the list.",
@@ -953,7 +957,12 @@
     "actionsFor": "Actions for {{name}}",
     "rename": "Rename",
     "makeMember": "Make member",
-    "makeAdmin": "Make admin"
+    "makeAdmin": "Make admin",
+    "add": "Add",
+    "addTitle": "Add to the team",
+    "shareInvite": "Share the team invite link",
+    "addByName": "Add a member by name",
+    "removeDescriptionNoAccount": "Remove {{name}} from the team? They will no longer show on the team or its events."
   },
   "positions": {
     "heading": "Positions",
@@ -1461,5 +1470,12 @@
     "answer": "{{answer}}: {{event}}",
     "switchTeam": "Switch to {{team}}",
     "answered": "Answer saved: {{answer}}"
+  },
+  "addMember": {
+    "title": "Add a member",
+    "added": "{{name}} has been added to the team.",
+    "namePlaceholder": "Name",
+    "submit": "Add",
+    "submitting": "Adding…"
   }
 }

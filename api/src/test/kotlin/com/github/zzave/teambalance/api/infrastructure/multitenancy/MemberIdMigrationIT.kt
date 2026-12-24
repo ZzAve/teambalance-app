@@ -1,10 +1,14 @@
 package com.github.zzave.teambalance.api.infrastructure.multitenancy
 
 import com.github.zzave.teambalance.api.TeamBalanceIT
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.FlywayException
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.ConnectionCallback
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
@@ -63,6 +67,14 @@ private val POST_COLUMNS = PAIRS.joinToString(",") { (t, _, new) -> "('$t','$new
 
 private val PRE_CHECK = rehearsalCheck("member_id_precheck", PRE_COLUMNS, "user_id")
 private val POST_CHECK = rehearsalCheck("member_id_postcheck", POST_COLUMNS, "id")
+
+// After V033 the tables whose key moved to the Member id hold exactly these constraints, sorted by table and name.
+private val KEYS = listOf(
+    Triple("attendances", "attendances_event_id_member_id_key", "u"),
+    Triple("event_audience", "event_audience_pkey", "p"),
+    Triple("member_photos", "member_photos_pkey", "p"),
+    Triple("member_profiles", "member_profiles_pkey", "p"),
+)
 
 /**
  * ADR-0051: the migration that gives every Member its own id rewrites 13 tenant columns. This runs the real
@@ -245,6 +257,49 @@ class MemberIdMigrationIT : TeamBalanceIT() {
         },
     )!!
 
+    /** Platform at V21, both tenants at V32: the state the AM-1a revision leaves. */
+    private fun migratedTo32() {
+        migratedToOld()
+        platform(null)
+        listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, "32") }
+    }
+
+    /** As if a write of the previous revision had slipped past the trigger: a new column that holds an Account id. */
+    private fun plantAccountId() {
+        db.update("ALTER TABLE $SCHEMA_A.events DISABLE TRIGGER USER")
+        db.update("UPDATE $SCHEMA_A.events SET created_by_member_id = ?::uuid WHERE title = 'E1'", SHARED)
+    }
+
+    private fun triggers(schema: String): List<String> =
+        db.queryForList(
+            "SELECT c.relname || '.' || g.tgname FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid " +
+                "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ? AND NOT g.tgisinternal ORDER BY 1",
+            String::class.java, schema,
+        ).filterNotNull()
+
+    private fun syncFunctions(schema: String): Long =
+        db.queryForObject(
+            "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace " +
+                "WHERE n.nspname = ? AND p.proname = 'member_id_sync'",
+            Long::class.java, schema,
+        )!!
+
+    private fun schemaColumns(schema: String): List<String> =
+        db.queryForList(
+            "SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema = ? ORDER BY 1",
+            String::class.java, schema,
+        ).filterNotNull()
+
+    /** The four constraints that V033 builds on the Member id, as (table, name, type). */
+    private fun keys(schema: String): List<Triple<String, String, String>> =
+        db.query(
+            "SELECT c.conrelid::regclass::text, c.conname, c.contype::text FROM pg_constraint c " +
+                "JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = ? AND c.conname IN " +
+                "('attendances_event_id_member_id_key', 'event_audience_pkey', 'member_photos_pkey', 'member_profiles_pkey') ORDER BY 1, 2",
+            { rs, _ -> Triple(rs.getString(1).substringAfter('.'), rs.getString(2), rs.getString(3)) },
+            schema,
+        )
+
     init {
         test("every Member-keyed column names the Member of that Team, rows are kept, calendar links keep the Account") {
             migratedToOld()
@@ -254,7 +309,7 @@ class MemberIdMigrationIT : TeamBalanceIT() {
             }
 
             platform(null)
-            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
+            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, "32") }
 
             // Same rows, table by table.
             mapOf(SCHEMA_A to counts(SCHEMA_A), SCHEMA_B to counts(SCHEMA_B)) shouldBe before
@@ -297,7 +352,7 @@ class MemberIdMigrationIT : TeamBalanceIT() {
             migratedToOld()
             val pre = rehearsal(PRE_CHECK)
             platform(null)
-            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
+            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, "32") }
             val post = rehearsal(POST_CHECK)
 
             // The pre-check names the old columns, the post-check their new twins: compare pair by pair.
@@ -310,6 +365,88 @@ class MemberIdMigrationIT : TeamBalanceIT() {
                     listOf("events.created_by", "attendances.changed_by", "bulletin_post_edits.editor_id").map { "$schema $it" to 1L }
                 }.toMap()
             pre.getValue("$SCHEMA_A attendances.user_id").let { it.total to it.matches } shouldBe (3L to 3L)
+        }
+
+        // V033, contract: the Account-id columns, the sync triggers and their function are gone; the new columns stay.
+        test("contract: rows and Member ids are unchanged, the old columns and triggers are gone, the keys are in place") {
+            migratedTo32()
+            val newValues = { schema: String -> PAIRS.map { (t, _, new) -> "$t.$new" to values(schema, t, new) } }
+            val before = listOf(SCHEMA_A, SCHEMA_B).associateWith { counts(it) to newValues(it) }
+
+            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
+
+            listOf(SCHEMA_A, SCHEMA_B).forEach { schema ->
+                (counts(schema) to newValues(schema)) shouldBe before.getValue(schema)
+                PAIRS.forEach { (t, old, _) ->
+                    db.queryForObject(
+                        "SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name = ? AND column_name = ?",
+                        Long::class.java, schema, t, old,
+                    ) shouldBe 0L
+                }
+                triggers(schema) shouldBe emptyList()
+                syncFunctions(schema) shouldBe 0L
+                // The keys, by name and type: skipping any ADD CONSTRAINT ... USING INDEX turns this red.
+                keys(schema) shouldBe KEYS
+                // A second row for the same Member is refused.
+                val e1 = db.queryForObject("SELECT id FROM $schema.events WHERE title = 'E1'", Long::class.java)!!
+                val member = member(if (schema == SCHEMA_A) TEAM_A else TEAM_B, OTHER)
+                listOf(
+                    "INSERT INTO $schema.attendances (event_id, member_id, state, changed_by_member_id) " +
+                        "VALUES ($e1, '$member', 'ABSENT', '$member')",
+                    "INSERT INTO $schema.event_audience (event_id, member_id) VALUES ($e1, '$member')",
+                    "INSERT INTO $schema.member_profiles (member_id, display_name) VALUES ('$member', 'Again')",
+                    "INSERT INTO $schema.member_photos (member_id, image, version) VALUES ('$member', '\\x01', 'v2')",
+                ).forEach { sql -> shouldThrow<DuplicateKeyException> { db.execute(sql) } }
+            }
+        }
+
+        test("contract: a new-column value that is still an Account id is repaired to the Member id") {
+            migratedTo32()
+            plantAccountId()
+
+            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
+
+            db.queryForObject("SELECT created_by_member_id::text FROM $SCHEMA_A.events WHERE title = 'E1'", String::class.java) shouldBe
+                member(TEAM_A, SHARED)
+        }
+
+        test("contract: a pair whose old column is not the Account of its new column stops the boot and leaves the schema as it was") {
+            migratedTo32()
+            // Planted by hand with the triggers off: the repair pass does not touch it (the new column is a Member id).
+            db.update("ALTER TABLE $SCHEMA_A.events DISABLE TRIGGER USER")
+            db.update("UPDATE $SCHEMA_A.events SET created_by = ?::uuid WHERE title = 'E1'", OTHER)
+            // A repairable value in another pair (old = new = an Account id): it must be unchanged after the failed V033.
+            db.update("ALTER TABLE $SCHEMA_A.substitutes DISABLE TRIGGER USER")
+            db.update("UPDATE $SCHEMA_A.substitutes SET created_by = ?::uuid, created_by_member_id = ?::uuid", SHARED, SHARED)
+            val shape = { schema: String -> Triple(schemaColumns(schema), triggers(schema), keys(schema)) to syncFunctions(schema) }
+            val newValues = { schema: String ->
+                PAIRS.map { (t, old, new) -> "$t.$old/$new" to (values(schema, t, old) to values(schema, t, new)) }
+            }
+            val before = shape(SCHEMA_A) to newValues(SCHEMA_A)
+
+            val failure = shouldThrow<FlywayException> { tenant(SCHEMA_A, null) }
+
+            failure.message!! shouldContain "events.created_by"
+            (shape(SCHEMA_A) to newValues(SCHEMA_A)) shouldBe before
+            db.queryForObject(
+                "SELECT max(version::int) FROM $SCHEMA_A.flyway_tenant_schema_history WHERE success",
+                Int::class.java,
+            ) shouldBe 32
+        }
+
+        test("contract: a mismatched pair whose new column is a repairable Account id also stops the boot (guard runs before the repair)") {
+            migratedTo32()
+            // Old = another Account, new = the Account id of SHARED (repairable). The repair would turn the new column
+            // into the Member id and the trigger would then rewrite the old column, hiding the mismatch from the guard.
+            db.update("ALTER TABLE $SCHEMA_A.events DISABLE TRIGGER USER")
+            db.update("UPDATE $SCHEMA_A.events SET created_by = ?::uuid, created_by_member_id = ?::uuid WHERE title = 'E1'", OTHER, SHARED)
+            db.update("ALTER TABLE $SCHEMA_A.events ENABLE TRIGGER USER") // active, as in production
+            val newValues = { PAIRS.map { (t, old, new) -> "$t.$old/$new" to (values(SCHEMA_A, t, old) to values(SCHEMA_A, t, new)) } }
+            val before = newValues()
+
+            shouldThrow<FlywayException> { tenant(SCHEMA_A, null) }.message!! shouldContain "events.created_by"
+
+            newValues() shouldBe before
         }
 
         test("legacy_account_id holds the Account id of every Member that existed, and nothing else") {

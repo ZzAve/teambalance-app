@@ -132,6 +132,7 @@ function EventsPageHarness(args: HarnessArgs) {
   const [activeStates, setActiveStates] = useState(new Set(ALL_ATTENDANCE_STATES))
   const [activeTurnouts, setActiveTurnouts] = useState(new Set<TurnoutBucket>(ALL_TURNOUT_BUCKETS))
   const [showPast, setShowPast] = useState(false)
+  const [setByOthersOnly, setSetByOthersOnly] = useState(false)
   const [defaultExpanded, setDefaultExpanded] = useState(false)
   const [answers, setAnswers] = useState<Record<string, Record<string, AttendanceState>>>({})
   const answer = (eventId: string, userId: string, state: AttendanceState) =>
@@ -146,13 +147,15 @@ function EventsPageHarness(args: HarnessArgs) {
       attendances: e.attendances.map((m) => (picked[m.userId] ? { ...m, state: picked[m.userId] } : m)),
     }
   })
-  const { heroEvent: hero, listEvents, bulkAttendEvents, resultCount, emptyMessage } = eventsPageContent({
+  const { heroEvent: hero, listEvents, bulkAttendEvents, resultCount, setByOthersCount, emptyMessage } = eventsPageContent({
     events,
     allTypeIds: ALL_TYPE_IDS,
     activeTypeIds,
     activeStates,
     activeTurnouts,
     showPast,
+    setByOthersOnly,
+    currentMemberId: 'u-me',
     now: NOW,
     isLoading: false,
     error: undefined,
@@ -178,6 +181,9 @@ function EventsPageHarness(args: HarnessArgs) {
         showTurnout: true,
         showPast,
         resultCount,
+        setByOthersOnly,
+        setByOthersCount,
+        onToggleSetByOthers: () => setSetByOthersOnly((on) => !on),
         onToggleType: (id) => {
           args.onToggleType(id)
           setActiveTypeIds((s) => toggleTypeSelection(s, ALL_TYPE_IDS, id))
@@ -196,6 +202,7 @@ function EventsPageHarness(args: HarnessArgs) {
           setActiveStates(new Set(ALL_ATTENDANCE_STATES))
           setActiveTurnouts(new Set(ALL_TURNOUT_BUCKETS))
           setShowPast(false)
+          setSetByOthersOnly(false)
         },
       }}
       panelMenu={{ defaultExpanded, onDefaultExpandedChange: setDefaultExpanded }}
@@ -341,6 +348,9 @@ const STATIC = {
     showTurnout: true,
     showPast: false,
     resultCount: 0,
+    setByOthersOnly: false,
+    setByOthersCount: 0,
+    onToggleSetByOthers: noop,
     onToggleType: noop,
     onToggleState: noop,
     onToggleTurnout: noop,

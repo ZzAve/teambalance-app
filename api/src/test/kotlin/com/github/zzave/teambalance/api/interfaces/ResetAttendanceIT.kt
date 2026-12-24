@@ -36,11 +36,16 @@ class ResetAttendanceIT : TeamBalanceIT() {
             insertAttendance(event, admin, "ATTENDING")
             insertAttendance(event, member, "ABSENT")
             insertAttendance(otherEvent, member, "MAYBE")
+            val silent = joinTeam(teamId, "reset-silent@test.com", "Sil Silent", role = "USER")
 
             reset(admin, event).andExpect(MockMvcResultMatchers.status().isNoContent)
 
             rowCount(event) shouldBe 0
             rowCount(otherEvent) shouldBe 1
+            changes(event, member) shouldBe listOf("NOT_RESPONDED" to mid(admin))
+            changes(event, admin) shouldBe listOf("NOT_RESPONDED" to mid(admin))
+            changes(event, silent) shouldBe emptyList()
+            changes(otherEvent, member) shouldBe emptyList()
         }
 
         test("a member who is not an admin is rejected with 403 and nothing is deleted") {
@@ -56,6 +61,7 @@ class ResetAttendanceIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("NOT_TEAM_ADMIN"))
 
             rowCount(event) shouldBe 1
+            changes(event, member) shouldBe emptyList()
         }
 
         test("an unknown event answers 404") {
@@ -130,6 +136,14 @@ class ResetAttendanceIT : TeamBalanceIT() {
                 "WHERE e.uuid = '$eventId'::uuid",
             Long::class.java,
         )!!.toInt()
+
+    private fun changes(eventId: UUID, userId: String): List<Pair<String, String>> = jdbcTemplate.query(
+        "SELECT c.state, c.changed_by_member_id::text FROM public.attendance_changes c " +
+            "JOIN public.events e ON e.id = c.event_id WHERE e.uuid = ?::uuid AND c.member_id = ?::uuid",
+        { rs, _ -> rs.getString(1) to rs.getString(2) },
+        eventId,
+        mid(userId),
+    )
 
     private companion object {
         const val FUTURE = "2050-07-01 20:00:00+00"

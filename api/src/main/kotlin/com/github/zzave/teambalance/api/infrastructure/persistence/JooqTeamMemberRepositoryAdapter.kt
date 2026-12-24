@@ -62,6 +62,17 @@ class JooqTeamMemberRepositoryAdapter(
         ).associateBy { it.memberId }
     }
 
+    override fun findFormerMemberIds(teamId: TeamId, memberIds: Set<MemberId>): Set<MemberId> {
+        if (memberIds.isEmpty()) return emptySet()
+        return dsl.select(TEAM_MEMBERS.ID)
+            .from(TEAM_MEMBERS)
+            .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+            .and(TEAM_MEMBERS.ID.`in`(memberIds.map { it.value }))
+            .and(TEAM_MEMBERS.ACTIVE.isFalse)
+            .fetch { MemberId(it[TEAM_MEMBERS.ID]) }
+            .toSet()
+    }
+
     // Unqualified tenant joins on purpose (ADR-0026): they resolve against the routed tenant schema, so
     // the summary reports the name and position this member carries *in this team* — which is what
     // multi-team membership (ADR-0023) made a distinction worth drawing.

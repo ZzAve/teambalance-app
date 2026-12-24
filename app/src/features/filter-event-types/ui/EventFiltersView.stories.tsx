@@ -45,6 +45,9 @@ const meta = {
     showTurnout: true,
     showPast: false,
     resultCount: 7,
+    setByOthersOnly: false,
+    setByOthersCount: 0,
+    onToggleSetByOthers: fn(),
     onToggleType: fn(),
     onToggleState: fn(),
     onToggleTurnout: fn(),
@@ -60,7 +63,14 @@ type Story = StoryObj<typeof meta>
 // Picture owned by the page composite (pages/EventsPageView) — behavioural only (ADR-0032 §3).
 export const Data: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
+  args: { setByOthersCount: 2 },
   play: async ({ canvas }) => {
+    // A teammate's answer is marked apart from "a filter is active".
+    await expect(canvas.getByTestId('set-by-others-dot')).toBeInTheDocument()
+    await expect(canvas.queryByTestId('active-filter-dot')).not.toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Filters' })).toHaveAccessibleDescription(
+      'A teammate set one of your answers',
+    )
     await expect(canvas.getByRole('button', { name: 'Filters' })).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -83,6 +93,7 @@ export const Shells: Story = {
         'Announces result count': <WithSlot {...args} resultCount={1} />,
         'Without event types': <WithSlot {...args} eventTypes={[]} activeTypeIds={new Set<string>()} />,
         'Without turnout': <WithSlot {...args} showTurnout={false} />,
+        'Set by others on, none left': <WithSlot {...args} setByOthersOnly />,
         // Opened by the play below: the page composite only ever shows the section closed.
         Open: (
           <WithSlot
@@ -126,6 +137,14 @@ export const Shells: Story = {
       await expect(open.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
     }
     await expect(region('Open').queryByTestId('active-filter-dot')).not.toBeInTheDocument()
+    await expect(open.queryByRole('button', { name: /Set by someone else/ })).not.toBeInTheDocument()
+    await expect(region('Open').queryByTestId('set-by-others-dot')).not.toBeInTheDocument()
+
+    const none = region('Set by others on, none left')
+    await expect(none.getByTestId('active-filter-dot')).toBeInTheDocument()
+    await expect(none.queryByTestId('set-by-others-dot')).not.toBeInTheDocument()
+    await userEvent.click(none.getByRole('button', { name: 'Filters' }))
+    await expect(none.getByRole('button', { name: 'Set by someone else (0)' })).toHaveAttribute('aria-pressed', 'true')
   },
 }
 
@@ -161,6 +180,8 @@ export const Interactions: Story = {
         'Without turnout': <WithSlot {...args} showTurnout={false} />,
         'Clear filters': <WithSlot {...args} activeTypeIds={new Set(['et-2'])} resultCount={2} />,
         'Clear filters, show past alone': <WithSlot {...args} showPast />,
+        'Set by others': <WithSlot {...args} setByOthersCount={2} />,
+        'Set by others on': <WithSlot {...args} setByOthersCount={2} setByOthersOnly />,
       }}
     />
   ),
@@ -273,5 +294,21 @@ export const Interactions: Story = {
       region('Clear filters, show past alone').getByRole('button', { name: 'Clear filters' }),
     )
     await expect(args.onClearFilters).toHaveBeenCalledTimes(2)
+
+    await openFilters('Set by others')
+    const answers = within(region('Set by others').getByRole('group', { name: 'Your answer' }))
+    const chip = answers.getByRole('button', { name: 'Set by someone else (2)' })
+    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(chip)
+    await expect(args.onToggleSetByOthers).toHaveBeenCalledOnce()
+    await closeFilters()
+
+    await openFilters('Set by others on')
+    await expect(
+      region('Set by others on').getByRole('button', { name: 'Set by someone else (2)' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(region('Set by others on').getByTestId('active-filter-dot')).toBeInTheDocument()
+    await userEvent.click(region('Set by others on').getByRole('button', { name: 'Clear filters' }))
+    await expect(args.onClearFilters).toHaveBeenCalledTimes(3)
   },
 }

@@ -33,6 +33,9 @@ export const Gallery: Story = {
           <EventCard {...args} event={makeEvent({ startTime: on(13, 14, 30), location: 'Sportcentrum Noord' })} />
         ),
         Answered: <EventCard {...args} event={makeEvent({ startTime: on(13) })} myState="ATTENDING" />,
+        'Set by a teammate': (
+          <EventCard {...args} event={makeEvent({ startTime: on(13) })} myState="ABSENT" setBy="Lisa" />
+        ),
         'Quiet relative label': <EventCard {...args} event={makeEvent({ startTime: on(13) })} />,
         'Solid relative label': <EventCard {...args} event={makeEvent({ startTime: on(11) })} />,
         'No relative label': <EventCard {...args} event={makeEvent({ startTime: on(31) })} />,
@@ -128,6 +131,12 @@ export const Gallery: Story = {
     await expect(region('Populated').queryByText(/pending/)).not.toBeInTheDocument()
 
     await expect(region('Answered').getByText("You're in")).toBeInTheDocument()
+
+    const card = (name: string) =>
+      canvas.getByRole('region', { name }).querySelector('[data-event-card]')!
+    await expect(card('Set by a teammate')).toHaveAttribute('data-set-by-teammate')
+    await expect(card('Answered')).not.toHaveAttribute('data-set-by-teammate')
+    await expect(region('Set by a teammate').getByText("Lisa said you're out")).toBeInTheDocument()
 
     await expect(region('Quiet relative label').getByText('in 3 days')).toBeInTheDocument()
 

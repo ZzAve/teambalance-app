@@ -15,6 +15,7 @@ const message = (overrides: Partial<Parameters<typeof emptyEventsMessage>[0]> = 
         allTypeIds: ALL_TYPE_IDS,
         activeStates: new Set(ALL_ATTENDANCE_STATES),
         activeTurnouts: new Set(ALL_TURNOUT_BUCKETS),
+        setByOthersOnly: false,
         ...overrides,
     })
 
@@ -29,6 +30,11 @@ describe('emptyEventsMessage', () => {
 
     it('reports an unfiltered list including past as having nothing at all', () => {
         expect(message({showPast: true})).toBe('No events yet.')
+    })
+
+    it('stays generic under "set by someone else", also with nothing else narrowed', () => {
+        expect(message({setByOthersOnly: true})).toBe('No events match these filters.')
+        expect(message({setByOthersOnly: true, activeTypeIds: new Set(['match'])})).toBe('No events match these filters.')
     })
 
     it('names the type dimension when only it is narrowed', () => {

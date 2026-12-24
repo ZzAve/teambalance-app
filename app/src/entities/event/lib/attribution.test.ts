@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { i18n } from '@shared/i18n/i18n'
 import type { AttendanceEntry } from '@shared/api/events'
-import { attributionName, setByName } from './attribution'
+import { attributionName, myAnswerSetBy, setByName } from './attribution'
 
 const attendee = (overrides: Partial<AttendanceEntry> = {}): AttendanceEntry => ({
   id: 'att',
@@ -37,6 +37,32 @@ describe('attributionName', () => {
     expect(attributionName(attendee({ state: 'NOT_RESPONDED', changedBy: 'user-tim' }), [tim])).toBeNull()
   })
 
+})
+
+describe('myAnswerSetBy', () => {
+  const lisa = attendee({ id: 'a-lisa', userId: 'user-lisa', displayName: 'Lisa' })
+  const event = (mine: Partial<AttendanceEntry>) => ({ attendances: [attendee(mine), lisa] })
+
+  it('is null when I set my answer myself', () => {
+    expect(myAnswerSetBy(event({ changedBy: 'user-self' }), 'user-self')).toBeNull()
+  })
+
+  it('names the teammate who set it', () => {
+    expect(myAnswerSetBy(event({ changedBy: 'user-lisa' }), 'user-self')).toBe('Lisa')
+  })
+
+  it('is null for NOT_RESPONDED, even with a setter', () => {
+    expect(myAnswerSetBy(event({ state: 'NOT_RESPONDED', changedBy: 'user-lisa' }), 'user-self')).toBeNull()
+  })
+
+  it('falls back to the neutral label for a setter no longer in the list', () => {
+    expect(myAnswerSetBy(event({ changedBy: 'user-gone' }), 'user-self')).toBe('a teammate')
+  })
+
+  it('is null without a viewer', () => {
+    expect(myAnswerSetBy(event({ changedBy: 'user-lisa' }), null)).toBeNull()
+    expect(myAnswerSetBy(event({ changedBy: 'user-lisa' }), undefined)).toBeNull()
+  })
 })
 
 describe('setByName', () => {

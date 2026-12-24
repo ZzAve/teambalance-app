@@ -12,6 +12,7 @@ import {
   usePendingSubstituteEvents,
 } from '@shared/api/substitutes'
 import { attributionName } from '@entities/event/lib/attribution'
+import { AttendanceHistory } from '@features/attendance-history/ui/AttendanceHistory'
 import type { PositionRef } from '@entities/event/lib/lineup'
 import { crossMemberToast } from '@entities/event/lib/cross-member-toast'
 import { buildSeriesPeek } from '@entities/event/lib/series-peek'
@@ -99,6 +100,8 @@ function EventDetailPage() {
         onTakeOffSubstitute={(substituteId) => removeSubstituteAttendance.mutate({ eventId, substituteId })}
         onCallInSubstitutes={(position) => setPicker({ open: true, position })}
         seriesPeek={seriesPeek}
+        myHistory={currentUserId && <AttendanceHistory eventId={eventId} memberId={currentUserId} />}
+        memberHistory={(userId) => <AttendanceHistory eventId={eventId} memberId={userId} />}
         positions={positions}
         adminNotice={isAdmin && event && <MatchMismatchNotice eventId={event.id} />}
         adminActions={

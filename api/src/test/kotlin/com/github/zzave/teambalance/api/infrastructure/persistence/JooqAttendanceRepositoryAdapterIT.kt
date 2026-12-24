@@ -3,6 +3,7 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 import com.github.zzave.teambalance.api.TeamBalanceIT
 import com.github.zzave.teambalance.api.domain.exception.EventNotFoundException
 import com.github.zzave.teambalance.api.domain.model.Attendance
+import com.github.zzave.teambalance.api.domain.model.AttendanceChange
 import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
@@ -14,6 +15,7 @@ import com.github.zzave.teambalance.api.domain.port.AttendanceRepository
 import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
 import com.github.zzave.teambalance.api.infrastructure.multitenancy.TenantSchemaAdapter
 import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture
+import com.github.zzave.teambalance.api.interfaces.CalendarLinkFixture.ALPHA_MEMBER_ID
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
@@ -31,7 +33,7 @@ private val ROUTING = TenantRouting(
     SchemaName(CalendarLinkFixture.ALPHA_SCHEMA),
 )
 private val TRAINING = EventId(UUID.fromString(CalendarLinkFixture.TRAINING_ID))
-private val MEMBER = MemberId(UUID.fromString(CalendarLinkFixture.ALPHA_MEMBER_ID))
+private val MEMBER = MemberId(UUID.fromString(ALPHA_MEMBER_ID))
 private val OTHER_MEMBER = MemberId(UUID.fromString(CalendarLinkFixture.LEAVER_MEMBER_ID))
 
 class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
@@ -81,6 +83,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             val stored = tenants.within(ROUTING) { attendances.findByEventId(TRAINING) }
             stored.size shouldBe 1
             saved.forEach { it.id shouldBe stored.single().id }
+            changeCount() shouldBe 1
         }
 
         test("saving for an unknown event fails and writes nothing") {
@@ -101,6 +104,78 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             }
 
             tenants.within(ROUTING) { attendances.findByEventId(TRAINING) } shouldBe emptyList()
+            changeCount() shouldBe 0
+        }
+
+        test("a first answer and a changed answer each write one change") {
+            val first = attendance(TRAINING, AttendanceState.ATTENDING)
+            val second = first.copy(state = AttendanceState.ABSENT, updatedAt = first.updatedAt.plusSeconds(60))
+
+            tenants.within(ROUTING) {
+                attendances.save(first)
+                attendances.save(second)
+            }
+
+            tenants.within(ROUTING) { attendances.findChanges(TRAINING, MEMBER) } shouldBe listOf(
+                AttendanceChange(AttendanceState.ATTENDING, MEMBER, first.updatedAt),
+                AttendanceChange(AttendanceState.ABSENT, MEMBER, second.updatedAt),
+            )
+        }
+
+        test("a write that changes neither state nor setter writes nothing") {
+            val first = attendance(TRAINING, AttendanceState.ATTENDING)
+            tenants.within(ROUTING) { attendances.save(first) }
+
+            val saved = tenants.within(ROUTING) {
+                attendances.save(first.copy(updatedAt = first.updatedAt.plusSeconds(60)))
+            }
+
+            saved shouldBe first
+            tenants.within(ROUTING) { attendances.findByEventId(TRAINING) } shouldBe listOf(first)
+            changeCount() shouldBe 1
+        }
+
+        // changed_at is the app clock from before the row lock, so it can disagree with the order of the writes.
+        test("the history is in the order the changes were written, not by their time") {
+            val first = attendance(TRAINING, AttendanceState.ATTENDING)
+            val second = first.copy(state = AttendanceState.ABSENT, updatedAt = first.updatedAt.minusSeconds(60))
+
+            tenants.within(ROUTING) {
+                attendances.save(first)
+                attendances.save(second)
+            }
+
+            tenants.within(ROUTING) { attendances.findChanges(TRAINING, MEMBER) }.map { it.state } shouldBe
+                listOf(AttendanceState.ATTENDING, AttendanceState.ABSENT)
+        }
+
+        test("a reset that deletes a stored NOT_RESPONDED row writes no change") {
+            CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "NOT_RESPONDED")
+
+            tenants.within(ROUTING) { attendances.deleteByEventId(TRAINING, MEMBER, Instant.now()) }
+
+            tenants.within(ROUTING) { attendances.findByEventId(TRAINING) } shouldBe emptyList()
+            changeCount() shouldBe 0
+        }
+
+        test("a bulk undo that deletes a stored NOT_RESPONDED row writes no change") {
+            CalendarLinkFixture.answer(jdbcTemplate, ALPHA_MEMBER_ID, "NOT_RESPONDED")
+
+            val deleted = tenants.within(ROUTING) {
+                attendances.deleteByMemberIdAndEventIds(MEMBER, listOf(TRAINING), MEMBER, Instant.now())
+            }
+
+            deleted shouldBe listOf(TRAINING)
+            changeCount() shouldBe 0
+        }
+
+        test("deleting an event deletes its history") {
+            tenants.within(ROUTING) { attendances.save(attendance(TRAINING, AttendanceState.ATTENDING)) }
+            changeCount() shouldBe 1
+
+            jdbcTemplate.update("DELETE FROM ${CalendarLinkFixture.ALPHA_SCHEMA}.events WHERE uuid = ?::uuid", TRAINING.value)
+
+            changeCount() shouldBe 0
         }
 
         test("deleting returns only the events whose rows existed") {
@@ -111,7 +186,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             tenants.within(ROUTING) { attendances.save(attendance(TRAINING, AttendanceState.ATTENDING)) }
 
             val deleted = tenants.within(ROUTING) {
-                attendances.deleteByMemberIdAndEventIds(MEMBER, listOf(TRAINING, otherEvent, EventId.random()), MEMBER)
+                attendances.deleteByMemberIdAndEventIds(MEMBER, listOf(TRAINING, otherEvent, EventId.random()), MEMBER, Instant.now())
             }
 
             deleted shouldContainExactlyInAnyOrder listOf(TRAINING)
@@ -126,7 +201,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
                 events.forEach { attendances.save(attendance(it, AttendanceState.MAYBE, OTHER_MEMBER)) }
             }
 
-            val deleted = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER) }
+            val deleted = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER, Instant.now()) }
 
             deleted shouldContainExactlyInAnyOrder events
             tenants.within(ROUTING) { attendances.findByMemberIdAndEventIds(MEMBER, events) } shouldBe emptyList()
@@ -143,7 +218,7 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             val answeredLater = attendance(second, AttendanceState.ABSENT)
             tenants.within(ROUTING) { attendances.save(answeredLater) }
 
-            val deleted = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, OTHER_MEMBER) }
+            val deleted = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, OTHER_MEMBER, Instant.now()) }
 
             deleted shouldBe listOf(TRAINING)
             tenants.within(ROUTING) { attendances.findByMemberIdAndEventIds(MEMBER, events) }
@@ -155,14 +230,20 @@ class JooqAttendanceRepositoryAdapterIT : TeamBalanceIT() {
             val events = listOf(TRAINING, second)
             tenants.within(ROUTING) {
                 events.forEach { attendances.save(attendance(it, AttendanceState.ATTENDING)) }
-                attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER)
+                attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER, Instant.now())
             }
 
-            val repeated = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER) }
+            val repeated = tenants.within(ROUTING) { attendances.deleteByMemberIdAndEventIds(MEMBER, events, MEMBER, Instant.now()) }
 
             repeated shouldBe emptyList()
         }
     }
+
+    // The fixture deletes every Alpha event before each test, which empties the history too.
+    private fun changeCount(): Int = jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM ${CalendarLinkFixture.ALPHA_SCHEMA}.attendance_changes",
+        Int::class.java,
+    )!!
 
     private fun addEvent(): EventId {
         val id = EventId.random()

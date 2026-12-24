@@ -34,6 +34,7 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
     private val memberIds = mutableMapOf<UserId, MemberId>()
     fun memberOf(userId: UserId): MemberId = memberIds.getOrPut(userId) { MemberId.random() }
 
+    override fun findFormerMemberIds(teamId: TeamId, memberIds: Set<MemberId>): Set<MemberId> = emptySet()
     override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
         memberIds.entries.firstOrNull { it.value == memberId }?.let { roles[teamId to it.key] }
     override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? =

@@ -20,6 +20,9 @@ interface TeamMemberRepository {
     fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName?
     fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember>
 
+    /** Which of [memberIds] are Members who left [teamId]. */
+    fun findFormerMemberIds(teamId: TeamId, memberIds: Set<MemberId>): Set<MemberId>
+
     /** The Account's role on the team, or null if it has no active membership there. Keyed by Account, never by Member. */
     fun findRole(teamId: TeamId, userId: UserId): Role?
 

@@ -25,6 +25,7 @@ const filters = (over: Partial<Parameters<typeof writeEventFilters>[2]> = {}) =>
   hiddenTypeIds: new Set<string>(),
   activeStates: new Set(ALL_ATTENDANCE_STATES),
   activeTurnouts: new Set(ALL_TURNOUT_BUCKETS),
+  setByOthersOnly: false,
   ...over,
 })
 
@@ -96,8 +97,9 @@ describe('parseStoredEventFilters', () => {
         hiddenTypeIds: ['a'],
         states: ['MAYBE'],
         turnouts: ['covered'],
+        setByOthers: true,
       }),
-    ).toEqual({ showPast: true, hiddenTypeIds: ['a'], states: ['MAYBE'], turnouts: ['covered'] })
+    ).toEqual({ showPast: true, hiddenTypeIds: ['a'], states: ['MAYBE'], turnouts: ['covered'], setByOthers: true })
   })
 
   it('rejects anything that is not an object', () => {
@@ -112,18 +114,20 @@ describe('parseStoredEventFilters', () => {
       hiddenTypeIds: ['a'],
       states: [],
       turnouts: [],
+      setByOthers: false,
     })
   })
 })
 
 describe('readEventFilters / writeEventFilters', () => {
-  it('round-trips all four dimensions', () => {
+  it('round-trips every dimension', () => {
     const storage = fakeStorage()
     const written = filters({
       showPast: true,
       hiddenTypeIds: new Set(['et-2']),
       activeStates: new Set<AttendanceState>(['NOT_RESPONDED']),
       activeTurnouts: new Set<TurnoutBucket>(['spots-open']),
+      setByOthersOnly: true,
     })
     writeEventFilters(storage, 'setpoint-vt', written)
 
@@ -136,6 +140,14 @@ describe('readEventFilters / writeEventFilters', () => {
 
     expect(readEventFilters(storage, 'vc-zaanstad')).toEqual(filters())
     expect(readEventFilters(storage, 'setpoint-vt').showPast).toBe(true)
+  })
+
+  it('restores a preference written before "set by someone else" existed, keeping its other fields', () => {
+    const storage = fakeStorage({
+      'tb.pref.setpoint-vt.event-filters': JSON.stringify({ showPast: true, hiddenTypeIds: ['et-2'], states: [], turnouts: [] }),
+    })
+
+    expect(readEventFilters(storage, 'setpoint-vt')).toEqual(filters({ showPast: true, hiddenTypeIds: new Set(['et-2']) }))
   })
 
   it('gives the unfiltered defaults when the team has nothing stored', () => {

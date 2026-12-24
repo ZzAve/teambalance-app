@@ -91,6 +91,7 @@ private class FakeMembershipRepo(
     override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>) = emptyMap<MemberId, TeamMember>()
     override fun findRole(teamId: TeamId, userId: UserId): Role? =
         store[teamId to userId]?.takeIf { it.active }?.role
+    override fun findFormerMemberIds(teamId: TeamId, memberIds: Set<MemberId>): Set<MemberId> = emptySet()
     override fun findRoleOfMember(teamId: TeamId, memberId: MemberId): Role? =
         memberIds.entries.firstOrNull { it.value == memberId }?.let { findRole(teamId, it.key) }
     override fun findMemberId(teamId: TeamId, userId: UserId): MemberId? =

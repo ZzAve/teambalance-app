@@ -134,12 +134,17 @@ export const Shells: Story = {
 }
 
 export const Interactions: Story = {
+  args: { history: fn((userId: string) => <p>history of {userId}</p>) },
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => (
     <Stack
       items={{
         'Target member': (
-          <AttendeeList {...args} attendees={[att('u-bob', 'Bob', 'Setter', { state: 'ATTENDING' })]} />
+          <AttendeeList
+            {...args}
+            history={undefined}
+            attendees={[att('u-bob', 'Bob', 'Setter', { state: 'ATTENDING' })]}
+          />
         ),
         'Viewer among teammates': <AttendeeList {...args} currentUserId="u-set1" />,
       }}
@@ -153,6 +158,7 @@ export const Interactions: Story = {
     // portal, so it lands on document.body rather than inside the canvas.
     await userEvent.click(region('Target member').getByRole('button', { name: /Bob — Going/ }))
     const bobSheet = within(await body.findByRole('dialog'))
+    await expect(bobSheet.queryByRole('button', { name: 'Show history' })).not.toBeInTheDocument()
     await userEvent.click(bobSheet.getByRole('button', { name: "Can't" }))
     await expect(args.onRespond).toHaveBeenCalledWith('u-bob', 'ABSENT')
 
@@ -162,6 +168,10 @@ export const Interactions: Story = {
     await expect(
       sofiaSheet.getByText(/Setter · currently maybe · you are answering for them/),
     ).toBeInTheDocument()
+    await expect(args.history).not.toHaveBeenCalledWith('u-bob')
+    await userEvent.click(sofiaSheet.getByRole('button', { name: 'Show history' }))
+    await expect(args.history).toHaveBeenCalledWith('u-set2')
+    await expect(sofiaSheet.getByText('history of u-set2')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     await expect(body.queryByRole('dialog')).not.toBeInTheDocument()
 

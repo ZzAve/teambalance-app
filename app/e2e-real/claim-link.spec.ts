@@ -31,8 +31,16 @@ test.afterEach(async () => {
   await admin.dispose()
 })
 
-async function addMemberWithClaimLink(name: string) {
-  const added = await postAsSharedAdmin(admin, '/api/members', { data: { displayName: name } })
+// Onboarding requires a Position once the Team has any, and other specs add some in parallel. A spec that saves
+// onboarding gives its Member a Position of its own, so the form is complete either way.
+async function addPosition(label: string) {
+  const added = await postAsSharedAdmin(admin, '/api/positions', { data: { label } })
+  expect(added.status()).toBe(201)
+  return (await added.json()).id as string
+}
+
+async function addMemberWithClaimLink(name: string, positionId?: string) {
+  const added = await postAsSharedAdmin(admin, '/api/members', { data: { displayName: name, positionId } })
   expect(added.status()).toBe(201)
   const { userId: memberId } = await added.json()
   cleanUp.push(`/api/members/${memberId}`)
@@ -55,7 +63,10 @@ async function signInByMail(page: Page, target: Page, request: APIRequestContext
 
 test('claiming a Member hands over its history', async ({ page, request, browser }) => {
   const name = `Claim ${RUN}`
-  const { memberId, claimToken } = await addMemberWithClaimLink(name)
+  const positionId = await addPosition(`Claim position ${RUN}`)
+  const { memberId, claimToken } = await addMemberWithClaimLink(name, positionId)
+  // After the Member that holds it.
+  cleanUp.push(`/api/positions/${positionId}`)
   const types = await admin.get('/api/event-types')
   const eventTypeId = (await types.json()).eventTypes[0].id
   const created = await postAsSharedAdmin(admin, '/api/events', {

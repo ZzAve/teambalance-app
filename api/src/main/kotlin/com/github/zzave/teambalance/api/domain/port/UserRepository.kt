@@ -17,6 +17,9 @@ interface UserRepository {
     /** Written on every switch, link-induced ones included, so a later sign-in lands back here. */
     fun rememberActiveTeam(userId: UserId, teamId: TeamId)
 
+    /** Forgets [teamId] as the Active Team, and only if it is the remembered one. */
+    fun forgetActiveTeam(userId: UserId, teamId: TeamId)
+
     /** Null until the user chooses one (ADR-0043). */
     fun findLanguage(userId: UserId): Language?
 

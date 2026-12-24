@@ -170,7 +170,7 @@ class ActAsServiceTest : FunSpec() {
                 f.episodes.findOpenFor(operator)?.expiresAt shouldBe f.clock.now.plus(ActAs.ACT_AS_TTL)
             }
 
-            // The trap: the session's memoized tenant routing is never re-verified, so expiry has to
+            // The trap: the session's memoized tenant routing is never checked against grants, so expiry has to
             // be the grant's own and has to be checked here, on every request (ADR-0024 §4).
             test("sixty idle minutes lapse the grant, and a lapse resolves to NO tenant") {
                 val f = fixture()

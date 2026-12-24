@@ -114,6 +114,10 @@ class JooqCalendarLinkRepositoryAdapter(
             .and(CALENDAR_LINKS.USER_ID.eq(userId.value))
             .execute() > 0
 
+    @Transactional
+    override fun deleteAllOfUser(userId: UserId): Int =
+        dsl.deleteFrom(CALENDAR_LINKS).where(CALENDAR_LINKS.USER_ID.eq(userId.value)).execute()
+
     /**
      * The type ids were checked against this tenant by the service, so a miss here is a type removed
      * since, which types never are (they are archived instead).

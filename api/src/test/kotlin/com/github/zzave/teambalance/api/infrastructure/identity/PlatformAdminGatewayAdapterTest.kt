@@ -20,6 +20,7 @@ private class FakeUsers(private val byId: Map<UUID, User>) : UserRepository {
     override fun findByEmail(email: Email): User? = byId.values.firstOrNull { it.email == email }
     override fun save(user: User): User = user
     override fun findLastActiveTeamId(userId: UserId): TeamId? = null
+    override fun forgetActiveTeam(userId: UserId, teamId: TeamId) = Unit
     override fun rememberActiveTeam(userId: UserId, teamId: TeamId) = Unit
     override fun findLanguage(userId: UserId): Language? = null
     override fun saveLanguage(userId: UserId, language: Language) = Unit

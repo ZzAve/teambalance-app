@@ -3,6 +3,8 @@ package com.github.zzave.teambalance.api.infrastructure.persistence
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.exception.AlreadyMemberException
 import com.github.zzave.teambalance.api.domain.exception.MemberNotClaimableException
+import com.github.zzave.teambalance.api.domain.exception.MemberNotFoundException
+import com.github.zzave.teambalance.api.domain.exception.NoAccountException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PhotoVersion
@@ -28,6 +30,7 @@ import org.jooq.DSLContext
 import org.jooq.Record
 import org.jooq.impl.DSL
 import org.jooq.impl.DSL.excluded
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -93,7 +96,7 @@ class JooqTeamMemberRepositoryAdapter(
         memberId = MemberId(this[TEAM_MEMBERS.ID]),
         accountId = this[TEAM_MEMBERS.USER_ID]?.let(::UserId),
         legacyAccountId = this[TEAM_MEMBERS.LEGACY_ACCOUNT_ID]?.let(::UserId),
-        displayName = DisplayName(this[TENANT_OR_PLATFORM_NAME]),
+        displayName = DisplayName(this[TENANT_OR_PLATFORM_NAME] ?: nameless(this[TEAM_MEMBERS.ID])),
         permission = this[TEAM_MEMBERS.ROLE].toRole(),
         positionId = this[MEMBER_PROFILES.POSITION_ID]?.let(::PositionId),
         position = this[POSITIONS.LABEL]?.let(::PositionLabel),
@@ -101,6 +104,12 @@ class JooqTeamMemberRepositoryAdapter(
         shirtNumber = this[MEMBER_PROFILES.SHIRT_NUMBER]?.let { ShirtNumber(it.toInt()) },
         photoVersion = this[MEMBER_PHOTOS.VERSION]?.let(::PhotoVersion),
     )
+
+    // Every list of Members maps through here, so one row without a name must not fail them all.
+    private fun nameless(memberId: UUID): String {
+        log.warn("Member {} has no profile name and no Account", memberId)
+        return "Unknown member"
+    }
 
     override fun findRole(teamId: TeamId, userId: UserId): Role? =
         activeRoleName(teamId, userId)?.toRole()
@@ -173,6 +182,39 @@ class JooqTeamMemberRepositoryAdapter(
         dsl.deleteFrom(MEMBER_PAYMENT_ALIASES).where(MEMBER_PAYMENT_ALIASES.MEMBER_ID.eq(memberId.value)).execute()
     }
 
+    // Admin rows are locked before the Member's own row, the order demotion and removal take them in.
+    @Transactional
+    override fun unlinkAccount(teamId: TeamId, memberId: MemberId): UserId? {
+        requireAnotherAdmin(teamId, memberId)
+        val member = TEAM_MEMBERS.TEAM_ID.eq(teamId.value)
+            .and(TEAM_MEMBERS.ID.eq(memberId.value))
+            .and(TEAM_MEMBERS.ACTIVE.isTrue)
+        // Read before the write: RETURNING would give the new, empty value.
+        val account = dsl.select(TEAM_MEMBERS.USER_ID)
+            .from(TEAM_MEMBERS)
+            .where(member)
+            .forUpdate()
+            .fetchOne(TEAM_MEMBERS.USER_ID) ?: return null
+        // A Member that joined by Invite Link may have no profile, and then only its Account holds its name.
+        dsl.insertInto(MEMBER_PROFILES, MEMBER_PROFILES.MEMBER_ID, MEMBER_PROFILES.DISPLAY_NAME)
+            .select(
+                dsl.select(TEAM_MEMBERS.ID, USERS.DISPLAY_NAME)
+                    .from(TEAM_MEMBERS)
+                    .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
+                    .where(member),
+            )
+            .onConflictDoNothing()
+            .execute()
+        // Role USER in the same UPDATE: a Member without an Account cannot be Admin (V022).
+        dsl.update(TEAM_MEMBERS)
+            .setNull(TEAM_MEMBERS.USER_ID)
+            .set(TEAM_MEMBERS.ROLE, Role.USER.toDbValue())
+            .setNull(TEAM_MEMBERS.ONBOARDED_AT)
+            .where(member)
+            .execute()
+        return UserId(account)
+    }
+
     /**
      * The assignment lives in the tenant's `member_profiles` (ADR-0026), so it is scoped by the
      * routed schema and [teamId] no longer selects the row — it stays in the signature because the
@@ -237,14 +279,15 @@ class JooqTeamMemberRepositoryAdapter(
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,
+        ownAccount: UserId?,
     ) {
         // The platform name is deliberately NOT written here (ADR-0026): it is the teamless fallback
         // and the onboarding seed, and a team-scoped edit updating it is exactly the cross-team
         // rename that multi-team membership turned into a bug.
-        if (role != null) {
-            if (role != Role.ADMIN) requireAnotherAdmin(teamId, memberId)
-            setRole(teamId, memberId, role)
-        }
+        // Admin rows are locked first, then the Member's own, as in unlinkAccount.
+        if (role != null && role != Role.ADMIN) requireAnotherAdmin(teamId, memberId)
+        if (ownAccount != null) requireStillLinked(teamId, memberId, ownAccount)
+        if (role != null) setRole(teamId, memberId, role)
         // team_members before member_profiles, the same order as deactivate, so the two cannot deadlock.
         if (markOnboardedAt != null) {
             markOnboarded(teamId, memberId, markOnboardedAt)
@@ -367,16 +410,32 @@ class JooqTeamMemberRepositoryAdapter(
         if (linked != 1) throw MemberNotClaimableException(memberId)
     }
 
+    // Locks the row, so an Unlink waits for this transaction or has committed before it.
+    private fun requireStillLinked(teamId: TeamId, memberId: MemberId, userId: UserId) {
+        dsl.select(TEAM_MEMBERS.ID)
+            .from(TEAM_MEMBERS)
+            .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+            .and(TEAM_MEMBERS.ID.eq(memberId.value))
+            .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
+            .and(TEAM_MEMBERS.ACTIVE.isTrue)
+            .forUpdate()
+            .fetchOne() ?: throw MemberNotFoundException(memberId)
+    }
+
     private fun setRole(teamId: TeamId, memberId: MemberId, role: Role) {
-        dsl.update(TEAM_MEMBERS)
+        val updated = dsl.update(TEAM_MEMBERS)
             .set(TEAM_MEMBERS.ROLE, role.toDbValue())
             .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
             .and(TEAM_MEMBERS.ID.eq(memberId.value))
             .and(TEAM_MEMBERS.ACTIVE.isTrue)
+            // An Unlink may have committed since the caller saw an Account; V022 would answer that with a 500.
+            .and(if (role == Role.ADMIN) TEAM_MEMBERS.USER_ID.isNotNull else DSL.noCondition())
             .execute()
+        if (role == Role.ADMIN && updated == 0) throw NoAccountException(memberId)
     }
 
     private companion object {
+        val log = LoggerFactory.getLogger(JooqTeamMemberRepositoryAdapter::class.java)
         val TENANT_OR_PLATFORM_NAME = DSL.coalesce(MEMBER_PROFILES.DISPLAY_NAME, USERS.DISPLAY_NAME)
         val ONBOARDED = DSL.field(TEAM_MEMBERS.ONBOARDED_AT.isNotNull)
     }

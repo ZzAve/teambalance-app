@@ -20,6 +20,10 @@ class SessionTenantContextFilter(
     private val currentUserGateway: CurrentUserGateway,
 ) : OncePerRequestFilter() {
 
+    // Only the API needs a Team; the SPA's files, when served from here, would pay the membership read for nothing.
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
+        !request.requestURI.removePrefix(request.contextPath).startsWith("/api/")
+
     override fun doFilterInternal(
         request: HttpServletRequest,
         response: HttpServletResponse,
@@ -46,9 +50,6 @@ class SessionTenantContextFilter(
      * That ordering is the whole expiry mechanism. A lapsed grant therefore also clears the memo
      * and resolves to *no tenant* — fail-safe, because a Platform Admin is structurally teamless
      * (ADR-0024 §3) and `TenantContext` routes no-tenant to a schema that intentionally does not exist.
-     *
-     * A hit is not re-verified against `team_members`, so a Member removed mid-session keeps tenant
-     * reads until their session ends. Per-action authorization still runs every request.
      */
     private fun resolveRouting(request: HttpServletRequest, userId: UserId): TenantRouting? {
         val session = request.getSession(false)
@@ -72,12 +73,21 @@ class SessionTenantContextFilter(
     }
 
     /**
+     * A memo is verified against `team_members` on every request: an unlinked or removed Account loses the Team's reads
+     * at once, as its session cannot be ended from here. It then gets no Team at all, not the landing one: the request
+     * was made for the pinned Team.
+     *
      * Does not pin a memo for a session that has none. A write from here commits at the end of the
      * request, so one that resolved before a concurrent switch committed after it and put the previous
      * Team back (#469). Only sign-in and a switch pin it; a session without one follows
-     * `last_active_team` on every request. (The one thing this filter does write is clearing the memo
-     * when an act-as grant has lapsed or was exited mid-request.)
+     * `last_active_team` on every request. (All this filter writes is clearing a memo.)
      */
-    private fun memoized(session: HttpSession?, userId: UserId): TenantRouting? =
-        TenantRoutingSession.read(session) ?: activeTeamService.resolveLanding(userId)
+    private fun memoized(session: HttpSession?, userId: UserId): TenantRouting? {
+        val memo = TenantRoutingSession.read(session)
+        return when {
+            memo == null -> activeTeamService.resolveLanding(userId)
+            activeTeamService.stillRouted(userId, memo.teamId) -> memo
+            else -> null.also { TenantRoutingSession.clear(session) }
+        }
+    }
 }

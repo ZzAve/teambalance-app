@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { useState, type ReactNode } from 'react'
-import { Hash, Shield, Shirt, Trash2 } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { Hash, Shield, Shirt, Trash2, Unlink } from 'lucide-react'
 import type { Member } from '@shared/api/members'
 import type { Position } from '@shared/api/positions'
 import { MemberFace } from '@entities/member/ui/MemberFace'
@@ -62,6 +62,14 @@ interface MemberDetailViewProps {
   onToggleRole?: () => void
   /** Called once the remove is confirmed in the dialog. */
   onRemove?: () => void
+  /** Offers to unlink the Member from its Account; only shows for a Member that has one. */
+  canUnlink?: boolean
+  /** Why the Unlink row is disabled (the last Admin). */
+  unlinkBlockedReason?: string
+  /** Names the Team the Account loses, in the Unlink dialog. */
+  teamName?: string
+  /** Called once the unlink is confirmed in the dialog. */
+  onUnlink?: () => void
 }
 
 
@@ -95,12 +103,22 @@ export function MemberDetailView({
   onChangePosition,
   onToggleRole,
   onRemove,
+  canUnlink = false,
+  unlinkBlockedReason,
+  teamName,
+  onUnlink,
 }: MemberDetailViewProps) {
   const { t } = useTranslation()
   const routes = useTeamRoutes()
   const [confirmingRemove, setConfirmingRemove] = useState(false)
   const [confirmingRemoveMember, setConfirmingRemoveMember] = useState(false)
   const [previewingPersonal, setPreviewingPersonal] = useState(false)
+  const [confirmingUnlink, setConfirmingUnlink] = useState(false)
+  const unlinkRow = useRef<HTMLButtonElement>(null)
+  const keepsId = useId()
+  const losesId = useId()
+  const adminHeadingId = useId()
+  const adminGroup = useRef<HTMLElement>(null)
 
   return (
     <div className="flex flex-col gap-5">
@@ -236,8 +254,8 @@ export function MemberDetailView({
                 </Button>
               )}
               {canAdminister && (
-                <section>
-                  <SectionLabel as="h3" className="mb-2 px-1 text-small">{t('memberDetail.adminGroup')}</SectionLabel>
+                <section ref={adminGroup} tabIndex={-1} aria-labelledby={adminHeadingId}>
+                  <SectionLabel as="h3" id={adminHeadingId} className="mb-2 px-1 text-small">{t('memberDetail.adminGroup')}</SectionLabel>
                   {adminErrorMessage && (
                     <p role="alert" className="mb-2 rounded-md bg-red/10 px-3 py-2 text-small text-red-ink">
                       {adminErrorMessage}
@@ -272,6 +290,24 @@ export function MemberDetailView({
                         </span>
                       </button>
                     )}
+                    {canUnlink && member.hasAccount && (
+                      <button
+                        ref={unlinkRow}
+                        type="button"
+                        // Blocked stays at full strength: its hint is the reason, and must be readable.
+                        className={`${ROW_INTERACTIVE} ${unlinkBlockedReason ? 'text-muted-foreground' : 'disabled:opacity-50'}`}
+                        disabled={isAdminSaving || !!unlinkBlockedReason}
+                        onClick={() => setConfirmingUnlink(true)}
+                      >
+                        <Unlink size={18} className={ICON} aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">{t('memberDetail.unlink')}</span>
+                          <span className="block text-caption text-muted-foreground">
+                            {unlinkBlockedReason ?? t('memberDetail.unlinkHint')}
+                          </span>
+                        </span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`${ROW_INTERACTIVE} font-semibold text-red-ink hover:bg-red/5 disabled:opacity-50`}
@@ -295,6 +331,42 @@ export function MemberDetailView({
                     }}
                     onCancel={() => setConfirmingRemoveMember(false)}
                   />
+                  <ConfirmDialog
+                    open={confirmingUnlink}
+                    title={t('memberDetail.unlinkTitle', { name: member.displayName })}
+                    description={t('memberDetail.unlinkDescription', { name: member.displayName })}
+                    confirmLabel={t('memberDetail.unlinkConfirm')}
+                    onConfirm={() => {
+                      setConfirmingUnlink(false)
+                      onUnlink?.()
+                    }}
+                    onCancel={() => setConfirmingUnlink(false)}
+                    onCloseAutoFocus={(e) => {
+                      e.preventDefault()
+                      // A confirmed unlink disables, then removes, the row that opened the dialog.
+                      const opener = unlinkRow.current
+                      ;(opener && !opener.disabled ? opener : adminGroup.current)?.focus()
+                    }}
+                  >
+                    <div className="flex flex-col gap-3 text-small">
+                      <div>
+                        <p id={keepsId} className="font-semibold">{t('memberDetail.unlinkKeeps')}</p>
+                        <ul aria-labelledby={keepsId} className="list-disc pl-5">
+                          <li>{t('memberDetail.unlinkKeepsAttendance')}</li>
+                          <li>{t('memberDetail.unlinkKeepsProfile')}</li>
+                          <li>{t('memberDetail.unlinkKeepsPhoto')}</li>
+                          <li>{t('memberDetail.unlinkKeepsMoney')}</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <p id={losesId} className="font-semibold">{t('memberDetail.unlinkLoses')}</p>
+                        <ul aria-labelledby={losesId} className="list-disc pl-5">
+                          <li>{t('memberDetail.unlinkLosesAccess', { team: teamName })}</li>
+                          <li>{t('memberDetail.unlinkLosesCalendar')}</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </ConfirmDialog>
                 </section>
               )}
               {canEdit && paymentAliases}

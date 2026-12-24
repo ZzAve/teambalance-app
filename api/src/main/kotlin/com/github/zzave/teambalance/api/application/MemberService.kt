@@ -1,6 +1,7 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.CannotChangeOwnRoleException
+import com.github.zzave.teambalance.api.domain.exception.CannotUnlinkSelfException
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
 import com.github.zzave.teambalance.api.domain.exception.MemberNotFoundException
 import com.github.zzave.teambalance.api.domain.exception.NameTakenException
@@ -15,6 +16,7 @@ import com.github.zzave.teambalance.api.domain.model.ShirtNumber
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamMember
 import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.port.CalendarLinkRepository
 import com.github.zzave.teambalance.api.domain.port.InvitationRepository
 import com.github.zzave.teambalance.api.domain.port.PositionRepository
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
@@ -32,6 +34,7 @@ class MemberService(
     private val authorizationService: AuthorizationService,
     private val clock: Clock,
     private val invitationRepository: InvitationRepository,
+    private val calendarLinkRepository: CalendarLinkRepository,
     private val demoProtection: DemoProtection? = null,
 ) {
     fun getMember(teamId: TeamId, memberId: MemberId): TeamMember =
@@ -106,7 +109,8 @@ class MemberService(
         val name = normalizeAndValidateName(teamId, targetId, rawName)
         val number = validateShirtNumber(teamId, targetId, shirtNumber)
 
-        teamMemberRepository.applyMemberEdit(teamId, targetId, name, role, positionId, number)
+        val ownAccount = callerId.takeIf { callerMemberId == targetId }
+        teamMemberRepository.applyMemberEdit(teamId, targetId, name, role, positionId, number, ownAccount = ownAccount)
         return getMember(teamId, targetId)
     }
 
@@ -154,7 +158,9 @@ class MemberService(
         val name = normalizeAndValidateName(teamId, memberId, rawName)
         val number = validateShirtNumber(teamId, memberId, shirtNumber) ?: getMember(teamId, memberId).shirtNumber
 
-        teamMemberRepository.applyMemberEdit(teamId, memberId, name, null, positionId, number, Instant.now(clock))
+        teamMemberRepository.applyMemberEdit(
+            teamId, memberId, name, null, positionId, number, Instant.now(clock), ownAccount = userId,
+        )
         return getMember(teamId, memberId)
     }
 
@@ -169,6 +175,30 @@ class MemberService(
         // First, so a failed removal costs a link and not the other way round. Re-adding never revives an old link.
         invitationRepository.expireClaims(targetId, clock.instant())
         teamMemberRepository.deactivate(teamId, targetId)
+    }
+
+    /**
+     * An Admin corrects a wrong link (ADR-0051): the Member stays with its data, the Account leaves the team.
+     * Calendar links are those of the routed tenant, which is [teamId]'s.
+     */
+    fun unlinkMember(callerId: UserId, teamId: TeamId, targetId: MemberId): TeamMember {
+        authorizationService.requireAdmin(callerId, teamId)
+        val accountId = requireLinkedOtherMember(callerId, teamId, targetId)
+        demoProtection?.requireNotProtected(teamId, accountId)
+        // As on removal, first: no claim link may outlive the link it would take over.
+        invitationRepository.expireClaims(targetId, clock.instant())
+        val unlinked = teamMemberRepository.unlinkAccount(teamId, targetId) ?: throw NoAccountException(targetId)
+        // After the write: the Account has lost the team by now, and a leftover link serves nothing.
+        calendarLinkRepository.deleteAllOfUser(unlinked)
+        userRepository.forgetActiveTeam(unlinked, teamId)
+        return getMember(teamId, targetId)
+    }
+
+    // Before any write: a refused Unlink must leave the claim link of an Accountless Member alive.
+    private fun requireLinkedOtherMember(callerId: UserId, teamId: TeamId, targetId: MemberId): UserId {
+        val target = getMember(teamId, targetId)
+        if (authorizationService.memberIdOf(callerId, teamId) == targetId) throw CannotUnlinkSelfException(targetId)
+        return target.accountId ?: throw NoAccountException(targetId)
     }
 
     private fun normalizeAndValidateName(teamId: TeamId, targetId: MemberId, rawName: String): DisplayName {

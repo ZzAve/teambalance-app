@@ -103,6 +103,7 @@ private class FakeAdminRepo(private val admins: Set<UserId>) : TeamMemberReposit
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
+    override fun unlinkAccount(teamId: TeamId, memberId: MemberId): UserId? = error("not used")
     override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
     override fun addAccountlessMember(
         teamId: TeamId,
@@ -123,6 +124,7 @@ private class FakeAdminRepo(private val admins: Set<UserId>) : TeamMemberReposit
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant?,
+        ownAccount: UserId?,
     ) = Unit
     override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: Instant) = Unit
     override fun countAdmins(teamId: TeamId): Int = admins.size

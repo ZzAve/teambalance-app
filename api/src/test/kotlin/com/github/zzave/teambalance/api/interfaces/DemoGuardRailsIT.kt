@@ -128,6 +128,13 @@ class DemoGuardRailsIT : TeamBalanceIT() {
             jdbcTemplate.queryForObject("SELECT count(*) FROM ${DemoPersona.SCHEMA}.bunq_connection", Int::class.java) shouldBe 1
         }
 
+        test("a persona cannot be unlinked from its Account") {
+            perform(MockMvcRequestBuilders.post("/api/members/${memberIn(KEES, SANNE)}/unlink"), KEES)
+                .andExpect(MockMvcResultMatchers.status().isForbidden)
+                .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("DEMO_PERSONA_PROTECTED"))
+            active(DEMO_TEAM, SANNE) shouldBe true
+        }
+
         test("a persona can still be edited without a role change") {
             update(KEES, SANNE, "Sanne Visser", "USER").andExpect(MockMvcResultMatchers.status().isOk)
         }

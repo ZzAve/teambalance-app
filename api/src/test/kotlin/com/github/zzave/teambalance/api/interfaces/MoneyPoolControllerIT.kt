@@ -134,6 +134,25 @@ class MoneyPoolControllerIT : TeamBalanceIT() {
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.not(Matchers.containsString("description"))))
         }
 
+        test("an old top-up still attributes to the Member after Unlink") {
+            seedTeamAndMember()
+            addMember(DESCRIBED_USER_ID, "money-described@test.com", "USER")
+            connectBunq()
+            val described = mid(DESCRIBED_USER_ID)
+
+            perform(MockMvcRequestBuilders.post("/api/members/$described/unlink"), ADMIN_USER_ID)
+                .andExpect(MockMvcResultMatchers.status().isOk)
+            forgetCachedPool()
+
+            getMoneyPool()
+                .andExpect(MockMvcResultMatchers.status().isOk)
+                .andExpect(MockMvcResultMatchers.jsonPath("$.payments[0].memberId").value(described))
+
+            // No Account names this row any more, so the cleanup by user id would leave it behind.
+            jdbcTemplate.update("DELETE FROM public.member_profiles WHERE member_id = ?::uuid", described)
+            jdbcTemplate.update("DELETE FROM public.team_members WHERE id = ?::uuid", described)
+        }
+
         test("payments carry the member they are attributed to; the response holds no IBAN or description") {
             seedTeamAndMember()
             addMember(DESCRIBED_USER_ID, "money-described@test.com", "USER")

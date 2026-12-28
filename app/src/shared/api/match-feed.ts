@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import type { MatchFeedStatus } from './generated/model/MatchFeedStatus'
 import { ApiError } from './api-error'
 import { api } from './wirespec-client'
+import { ATTENDANCE_HISTORY } from './attendances'
 
 export type { MatchFeedStatus } from './generated/model/MatchFeedStatus'
 export type { MatchMismatch } from './generated/model/MatchMismatch'
@@ -79,6 +80,7 @@ export function useApplyMatchFeed() {
     },
     onSuccess: (status) => {
       queryClient.setQueryData(matchFeedQueryOptions.queryKey, status)
+      queryClient.invalidateQueries({ queryKey: ATTENDANCE_HISTORY })
       return queryClient.invalidateQueries({ queryKey: ['events'] })
     },
   })

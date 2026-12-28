@@ -1,8 +1,10 @@
 package com.github.zzave.teambalance.api.domain.port
 
 import com.github.zzave.teambalance.api.domain.model.Attendance
+import com.github.zzave.teambalance.api.domain.model.AttendanceChange
 import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.MemberId
+import java.time.Instant
 
 interface AttendanceRepository {
     fun findByEventId(eventId: EventId): List<Attendance>
@@ -19,7 +21,10 @@ interface AttendanceRepository {
      * deleted. Undo's reciprocal of [saveAll]: naturally idempotent, since a repeat simply finds nothing to
      * delete, and an answer someone else gave in between is left alone.
      */
-    fun deleteByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId): List<EventId>
+    fun deleteByMemberIdAndEventIds(memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId, at: Instant): List<EventId>
 
-    fun deleteByEventId(eventId: EventId)
+    fun deleteByEventId(eventId: EventId, changedBy: MemberId, at: Instant)
+
+    /** One Member's Attendance History on one Event, oldest first. */
+    fun findChanges(eventId: EventId, memberId: MemberId): List<AttendanceChange>
 }

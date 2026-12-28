@@ -1,13 +1,16 @@
 package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.model.Attendance
+import com.github.zzave.teambalance.api.domain.model.AttendanceHistoryEntry
 import com.github.zzave.teambalance.api.domain.model.AttendanceId
+import com.github.zzave.teambalance.api.domain.model.AttendanceSetter
 import com.github.zzave.teambalance.api.domain.model.AttendanceState
 import com.github.zzave.teambalance.api.domain.model.EventId
 import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TeamMember
 import com.github.zzave.teambalance.api.domain.model.UserId
+import com.github.zzave.teambalance.api.domain.model.withConfirmations
 import com.github.zzave.teambalance.api.domain.port.AttendanceRepository
 import com.github.zzave.teambalance.api.domain.port.EventRepository
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
@@ -114,7 +117,7 @@ class AttendanceService(
     fun bulkUndo(teamId: TeamId, memberId: MemberId, eventIds: List<EventId>, changedBy: MemberId): List<EventId> {
         authorizationService.requireRealMember(memberId, teamId)
         if (eventIds.isEmpty()) return emptyList()
-        return attendanceRepository.deleteByMemberIdAndEventIds(memberId, eventIds, changedBy)
+        return attendanceRepository.deleteByMemberIdAndEventIds(memberId, eventIds, changedBy, clock.instant())
     }
 
     /**
@@ -125,8 +128,28 @@ class AttendanceService(
     fun resetAttendance(callerId: UserId, teamId: TeamId, eventId: EventId): Boolean {
         authorizationService.requireAdmin(callerId, teamId)
         if (eventRepository.findById(eventId) == null) return false
-        attendanceRepository.deleteByEventId(eventId)
+        attendanceRepository.deleteByEventId(eventId, authorizationService.actorId(callerId, teamId), clock.instant())
         return true
+    }
+
+    /**
+     * [memberId]'s Attendance History on [eventId], newest first (ADR-0052). Any member of the team may read it.
+     * Returns null when the event is unknown.
+     */
+    fun attendanceHistory(teamId: TeamId, eventId: EventId, memberId: MemberId): List<AttendanceHistoryEntry>? {
+        authorizationService.requireRealMember(memberId, teamId)
+        if (eventRepository.findById(eventId) == null) return null
+
+        val changes = attendanceRepository.findChanges(eventId, memberId).withConfirmations()
+        val setterIds = changes.map { (change, _) -> change.changedBy }.toSet()
+        val members = teamMemberRepository.findMembersByIds(teamId, setterIds)
+        val former = teamMemberRepository.findFormerMemberIds(teamId, setterIds - members.keys)
+        return changes.map { (change, confirmation) ->
+            val setter = members[change.changedBy]
+                ?.let { AttendanceSetter.Member(it.memberId, it.displayName) }
+                ?: if (change.changedBy in former) AttendanceSetter.FormerMember else AttendanceSetter.PlatformAdmin
+            AttendanceHistoryEntry(change, setter, confirmation)
+        }
     }
 
     // A NOT_RESPONDED row would contradict the rule that not-responded *is* the missing row, and would make

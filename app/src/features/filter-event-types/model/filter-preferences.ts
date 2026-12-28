@@ -29,14 +29,17 @@ interface StoredEventFilters {
   hiddenTypeIds: string[]
   states: string[]
   turnouts: string[]
+  setByOthers: boolean
 }
 
-/** The same four pieces, resolved against what actually exists now. */
+/** The same pieces, resolved against what actually exists now. */
 export interface RestoredEventFilters {
   showPast: boolean
   hiddenTypeIds: Set<string>
   activeStates: Set<AttendanceState>
   activeTurnouts: Set<TurnoutBucket>
+  /** Only events where a teammate set the Member's current answer. */
+  setByOthersOnly: boolean
 }
 
 const PREFERENCE_NAME = 'event-filters'
@@ -57,6 +60,7 @@ export function parseStoredEventFilters(raw: unknown): StoredEventFilters | null
     hiddenTypeIds: stringArray(value.hiddenTypeIds),
     states: stringArray(value.states),
     turnouts: stringArray(value.turnouts),
+    setByOthers: value.setByOthers === true,
   }
 }
 
@@ -106,6 +110,7 @@ export function defaultEventFilters(): RestoredEventFilters {
     hiddenTypeIds: new Set(),
     activeStates: new Set(ALL_ATTENDANCE_STATES),
     activeTurnouts: new Set(ALL_TURNOUT_BUCKETS),
+    setByOthersOnly: false,
   }
 }
 
@@ -125,6 +130,7 @@ export function readEventFilters(
     hiddenTypeIds: new Set(stored.hiddenTypeIds),
     activeStates: restoreSelection(stored.states, ALL_ATTENDANCE_STATES),
     activeTurnouts: restoreSelection(stored.turnouts, ALL_TURNOUT_BUCKETS),
+    setByOthersOnly: stored.setByOthers,
   }
 }
 
@@ -138,6 +144,7 @@ export function writeEventFilters(
     hiddenTypeIds: [...filters.hiddenTypeIds],
     states: [...filters.activeStates],
     turnouts: [...filters.activeTurnouts],
+    setByOthers: filters.setByOthersOnly,
   }
   writePreference(storage, teamPreferenceKey(teamSlug, PREFERENCE_NAME), stored)
 }

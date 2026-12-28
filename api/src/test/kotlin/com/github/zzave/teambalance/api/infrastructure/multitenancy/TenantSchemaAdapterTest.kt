@@ -27,6 +27,7 @@ class TenantSchemaAdapterTest : TeamBalanceIT() {
             )
 
             tables.shouldContainExactlyInAnyOrder(
+                "attendance_changes",
                 "attendances",
                 "bulletin_post_edits",
                 "bulletin_posts",

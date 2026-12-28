@@ -22,6 +22,8 @@ interface NextEventHeroViewProps {
   now?: Date
   lineup?: ReactNode
   defaultRosterOpen?: boolean
+  /** A teammate set the viewer's current answer on this event. */
+  setByTeammate?: boolean
 }
 
 /**
@@ -52,6 +54,7 @@ export function NextEventHeroView({
   now = new Date(),
   lineup,
   defaultRosterOpen = false,
+  setByTeammate = false,
 }: NextEventHeroViewProps) {
   const routes = useTeamRoutes()
   const { t, i18n } = useTranslation()
@@ -76,7 +79,8 @@ export function NextEventHeroView({
     <section
       aria-label={t('hero.label')}
       data-event-hero=""
-      className="relative mt-4 overflow-hidden rounded-lg p-4 text-hero-ink"
+      data-set-by-teammate={setByTeammate ? '' : undefined}
+      className={`relative mt-4 overflow-hidden rounded-lg p-4 text-hero-ink${setByTeammate ? ' outline-2 outline-offset-2 outline-gold-ink' : ''}`}
       style={{
         '--hero-ink': ink,
         '--hero-wash': wash,
@@ -84,6 +88,9 @@ export function NextEventHeroView({
         boxShadow: `0 14px 34px color-mix(in srgb, ${from} 18%, transparent)`,
       } as CSSProperties}
     >
+      {/* The hero names no setter, so the gold outline needs words for a screen reader. */}
+      {setByTeammate && <span className="sr-only">{t('hero.setByTeammate')}</span>}
+
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -right-8 -top-10 h-[150px] w-[150px] rounded-full bg-hero-wash/15 blur-sm"

@@ -75,6 +75,9 @@ ON CONFLICT (id) DO UPDATE SET onboarded_at = EXCLUDED.onboarded_at;
 -- skips it, so the "Attend N" count can never reach zero. The seeded user starts not-responded on
 -- the event with no row at all, which is what a real not-responded member looks like.
 DELETE FROM team_test.attendances WHERE uuid = 'e2e00000-0000-0000-0000-000000000005';
+-- A history without an answer is left over from an earlier run.
+DELETE FROM team_test.attendance_changes c
+WHERE NOT EXISTS (SELECT 1 FROM team_test.attendances a WHERE a.event_id = c.event_id AND a.member_id = c.member_id);
 
 -- Its own schema and its own event, so "the data followed the switch" is observable. Its admin is a
 -- SEPARATE user: the shared e2e user must stay in exactly one Team, or every other spec's landing

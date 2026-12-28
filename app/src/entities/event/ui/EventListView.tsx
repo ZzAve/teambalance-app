@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Event } from '@shared/api/events'
 import { Skeleton } from '@shared/ui/skeleton'
 import { QueryErrorState } from '@shared/ui/QueryErrorState'
-import { attributionName } from '../lib/attribution'
+import { myAnswerSetBy } from '../lib/attribution'
 import { EventCard } from './EventCard'
 import { useTranslation } from 'react-i18next'
 
@@ -72,8 +72,7 @@ export function EventListView({
   return (
     <div className="mt-4 flex flex-col gap-3">
       {events.map((event, idx) => {
-        const mine = currentUserId ? event.attendances.find((a) => a.userId === currentUserId) : undefined
-        const setBy = mine ? attributionName(mine, event.attendances) : null
+        const setBy = myAnswerSetBy(event, currentUserId)
         return (
           <EventCard
             key={event.id}

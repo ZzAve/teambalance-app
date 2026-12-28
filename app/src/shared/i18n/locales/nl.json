@@ -69,7 +69,8 @@
     "label": "Volgende",
     "going": "{{count}} aanwezig · {{status}}",
     "show": "Toon {{noun}}",
-    "hide": "Verberg {{noun}}"
+    "hide": "Verberg {{noun}}",
+    "setByTeammate": "Een teamgenoot heeft je antwoord ingesteld"
   },
   "countdown": {
     "now": "Nu",
@@ -118,7 +119,9 @@
     "showPastOff": "Uit — alleen komende events",
     "keepOpen": "Panelen open houden",
     "keepOpenOn": "Aan — elke kaart staat open",
-    "keepOpenOff": "Uit — tik om een kaart te openen"
+    "keepOpenOff": "Uit — tik om een kaart te openen",
+    "setByOthers": "Door iemand anders ingesteld ({{count}})",
+    "setByOthersDot": "Een teamgenoot heeft een van je antwoorden ingesteld"
   },
   "bulk": {
     "attend_one": "Meld me aanwezig voor {{count}} {{type}}",
@@ -256,6 +259,19 @@
   },
   "crossMember": {
     "set": "{{name}} staat nu op {{word}}"
+  },
+  "history": {
+    "title": "Geschiedenis",
+    "show": "Toon geschiedenis",
+    "hide": "Verberg geschiedenis",
+    "byYou": "door jou",
+    "setBy": "ingesteld door {{name}}",
+    "confirmedBy": "bevestigd door {{name}}",
+    "confirmedByYou": "bevestigd door jou",
+    "platformAdmin": "Platform Admin",
+    "empty": "Nog geen antwoord gegeven.",
+    "loading": "Geschiedenis laden",
+    "loadFailed": "De geschiedenis kon niet worden geladen"
   },
   "attribution": {
     "teammate": "een teamgenoot"

@@ -133,6 +133,13 @@ JOIN public.team_members tm ON tm.user_id = a.user_id::uuid AND tm.team_id = 'd0
 WHERE e.uuid = 'd0000000-0000-0000-0000-000000000031'
 ON CONFLICT (event_id, member_id) DO NOTHING;
 
+-- Each answer's first Attendance Change (ADR-0052); the migration's backfill ran before these rows existed.
+INSERT INTO team_de_smashers.attendance_changes (event_id, member_id, state, changed_by_member_id, changed_at)
+SELECT a.event_id, a.member_id, a.state, a.changed_by_member_id, a.updated_at
+FROM team_de_smashers.attendances a
+WHERE NOT EXISTS (SELECT 1 FROM team_de_smashers.attendance_changes c
+                  WHERE c.event_id = a.event_id AND c.member_id = a.member_id);
+
 INSERT INTO team_de_smashers.substitute_attendances (event_id, substitute_id, state, changed_by_member_id)
 SELECT e.id, 'd0000000-0000-0000-0003-000000000001', 'ATTENDING', (SELECT tm.id FROM public.team_members tm WHERE tm.team_id = 'd0000000-0000-0000-0000-000000000001' AND tm.user_id = 'd0000000-0000-0000-0000-000000000012')
 FROM team_de_smashers.events e

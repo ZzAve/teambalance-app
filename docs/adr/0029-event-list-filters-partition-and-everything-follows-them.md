@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-09-07
+- Amended by: [ADR-0052](0052-attendance-history-every-change-kept-visible-to-every-member.md) (the "Set by someone else" on/off toggle is an exception to §1 and §3)
 - Restates: [ADR-0020](0020-bulk-attend-non-destructive-future-only-batch-create.md) decision 5 ("subset = currently shown")
 
 ## Context

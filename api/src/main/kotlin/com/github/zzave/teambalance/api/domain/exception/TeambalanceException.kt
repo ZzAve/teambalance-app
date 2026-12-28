@@ -198,6 +198,9 @@ class PaymentAliasTakenException :
 class LastAdminException(teamId: TeamId) :
     ConflictException("Team $teamId must keep at least one admin", "LAST_ADMIN")
 
+class NoAccountException(memberId: MemberId) :
+    ConflictException("Member $memberId has no account, so cannot be an admin", "NO_ACCOUNT")
+
 class CalendarLinkLimitReachedException(max: Int) :
     ConflictException("You already have $max calendar links for this team; delete one first", "CALENDAR_LINK_LIMIT")
 

@@ -43,6 +43,14 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) {
         writes += "addMember"
     }
+    override fun addAccountlessMember(
+        teamId: TeamId,
+        memberId: MemberId,
+        displayName: DisplayName,
+        positionId: PositionId?,
+        shirtNumber: ShirtNumber?,
+    ) = error("not used")
+
     override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
         writes += "updateRole"
     }

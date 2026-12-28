@@ -23,6 +23,8 @@ interface EditProfileFormProps {
   onCancel?: () => void
   /** Backend error discriminator surfaced by the container (e.g. "NAME_TAKEN"). */
   errorCode?: string
+  /** For a form that does something other than save the reader's own profile. */
+  labels?: { namePlaceholder: string; submit: string; submitting: string }
 }
 
 export function EditProfileForm({
@@ -35,6 +37,7 @@ export function EditProfileForm({
   onSubmit,
   onCancel,
   errorCode,
+  labels,
 }: EditProfileFormProps) {
   const [name, setName] = useState(currentName)
   const [positionId, setPositionId] = useState<string | null>(currentPositionId)
@@ -100,7 +103,7 @@ export function EditProfileForm({
           onBlur={() => setTouched((was) => ({ ...was, name: true }))}
           aria-invalid={showNameError || undefined}
           aria-describedby={showNameError ? nameErrorId : undefined}
-          placeholder={t('profileForm.namePlaceholder')}
+          placeholder={labels?.namePlaceholder ?? t('profileForm.namePlaceholder')}
         />
         {showNameError && (
           <p id={nameErrorId} className="mt-1 text-small text-red-ink">
@@ -159,7 +162,7 @@ export function EditProfileForm({
 
       <div className="flex gap-2">
         <Button type="submit" className="flex-1" disabled={isSaving || !!validationError}>
-          {isSaving ? t('profileForm.saving') : t('profileForm.save')}
+          {isSaving ? (labels?.submitting ?? t('profileForm.saving')) : (labels?.submit ?? t('profileForm.save'))}
         </Button>
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>

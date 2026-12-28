@@ -21,7 +21,7 @@ const ADA: Member = {
   position: POSITIONS[0],
   onboarded: true,
   shirtNumber: 12,
-  photoVersion: undefined,
+  photoVersion: undefined, hasAccount: true,
 }
 
 const shell = appShell('team')
@@ -102,7 +102,25 @@ export const Shells: Story = {
           />
         ),
         'Admin, their photo': (
-          <MemberDetailView {...args} canEdit canChangePhoto={false} canAdminister member={{ ...ADA, photoVersion: 'v1' }} />
+          <MemberDetailView {...args} canEdit canChangePhoto={false} canAdminister member={{ ...ADA, photoVersion: 'v1', hasAccount: true }} />
+        ),
+        Accountless: (
+          <MemberDetailView
+            {...args}
+            canEdit
+            canChangePhoto={false}
+            canAdminister
+            member={{ ...ADA, userId: 'u5', displayName: 'Sanne de Vries', role: 'USER', hasAccount: false }}
+          />
+        ),
+        // An API from before `hasAccount` sends no such field: that is not "no account".
+        'Old API': (
+          <MemberDetailView
+            {...args}
+            canChangePhoto={false}
+            canAdminister
+            member={{ ...ADA, userId: 'u3', role: 'USER', hasAccount: undefined as unknown as boolean }}
+          />
         ),
         'Last admin refused': (
           <MemberDetailView
@@ -140,6 +158,13 @@ export const Shells: Story = {
     await expect(region('Admin, their photo').getByRole('heading', { name: 'Admin' })).toBeInTheDocument()
     await expect(region('Admin, their photo').getByRole('button', { name: /^Make member/ })).toBeInTheDocument()
     await expect(region('Admin, their photo').getByRole('button', { name: 'Remove from team' })).toBeInTheDocument()
+    await expect(region('Accountless').getByText('No account')).toBeInTheDocument()
+    await expect(region('Accountless').getByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+    await expect(region('Accountless').getByRole('button', { name: 'Remove from team' })).toBeInTheDocument()
+    await expect(region('Accountless').queryByRole('button', { name: /^Make admin/ })).not.toBeInTheDocument()
+    await expect(region('Old API').queryByText('No account')).not.toBeInTheDocument()
+    await expect(region('Old API').getByRole('button', { name: /^Make admin/ })).toBeInTheDocument()
+    await expect(region('Admin, their photo').queryByText('No account')).not.toBeInTheDocument()
     await expect(region('Last admin refused').getByRole('alert')).toHaveTextContent('The team must keep at least one admin.')
     await expect(region('Read only').queryByRole('heading', { name: 'Admin' })).not.toBeInTheDocument()
     await expect(region('Photo upload failed').queryByRole('button', { name: 'Remove from team' })).not.toBeInTheDocument()
@@ -169,7 +194,7 @@ export const Interactions: Story = {
   render: (args) => (
     <Stack
       items={{
-        Reading: <MemberDetailView {...args} member={{ ...ADA, photoVersion: 'v1' }} />,
+        Reading: <MemberDetailView {...args} member={{ ...ADA, photoVersion: 'v1', hasAccount: true }} />,
         Editing: <MemberDetailView {...args} isEditing />,
         Administering: (
           <MemberDetailView
@@ -177,6 +202,14 @@ export const Interactions: Story = {
             canChangePhoto={false}
             canAdminister
             member={{ ...ADA, userId: 'u3', displayName: 'Alan Turing', role: 'USER' }}
+          />
+        ),
+        Accountless: (
+          <MemberDetailView
+            {...args}
+            canChangePhoto={false}
+            canAdminister
+            member={{ ...ADA, userId: 'u5', displayName: 'Sanne de Vries', role: 'USER', hasAccount: false }}
           />
         ),
       }}
@@ -240,5 +273,12 @@ export const Interactions: Story = {
     confirm = within(await screen.findByRole('dialog'))
     await userEvent.click(confirm.getByRole('button', { name: 'Remove' }))
     await expect(args.onRemove).toHaveBeenCalledOnce()
+
+    await userEvent.click(region('Accountless').getByRole('button', { name: 'Remove from team' }))
+    confirm = within(await screen.findByRole('dialog'))
+    await expect(
+      confirm.getByText('Remove Sanne de Vries from the team? They will no longer show on the team or its events.'),
+    ).toBeInTheDocument()
+    await userEvent.click(confirm.getByRole('button', { name: 'Cancel' }))
   },
 }

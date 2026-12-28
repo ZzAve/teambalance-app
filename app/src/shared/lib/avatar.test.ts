@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { avatarColor, avatarInitials } from './avatar'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const tokensCss = readFileSync(join(HERE, '../../../../design-tokens/tokens.css'), 'utf-8')
+const globalCss = readFileSync(join(HERE, '../../app/styles/global.css'), 'utf-8')
 
 const PALETTE = [
   'var(--color-blue-dark)',
@@ -75,6 +82,33 @@ describe('avatar initials contrast', () => {
     '%s on %s, %s, clears 4.5:1',
     (ink, bg, mode) => {
       expect(contrast(TOKENS[ink][mode], TOKENS[bg][mode])).toBeGreaterThanOrEqual(4.5)
+    },
+  )
+})
+
+// The "no account" badge (ADR-0051), with a ring in the page colour around it. Its values are read from the
+// stylesheets, so this fails when a token changes there.
+describe('no-account badge contrast', () => {
+  const token = (css: string, name: string) => css.match(new RegExp(`--color-${name}: (#[0-9A-Fa-f]{6});`))![1]
+  const dark = globalCss.slice(globalCss.indexOf('\n.dark {'))
+  const theme = {
+    light: { badge: () => token(tokensCss, 'no-account'), glyph: () => token(tokensCss, 'no-account-foreground'), page: () => token(tokensCss, 'background') },
+    dark: { badge: () => token(dark, 'no-account'), glyph: () => token(dark, 'no-account-foreground'), page: () => token(dark, 'background') },
+  }
+
+  it.each(['light', 'dark'] as const)('%s: the badge clears 3:1 on the page, its glyph 4.5:1 on the badge', (mode) => {
+    const { badge, glyph, page } = theme[mode]
+    expect(contrast(badge(), page())).toBeGreaterThanOrEqual(3)
+    expect(contrast(glyph(), badge())).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // No single colour reaches 3:1 on both gold and dark blue, so on each fill the badge or its ring has to.
+  it.each(PALETTE.flatMap((fill) => (['light', 'dark'] as const).map((mode) => [fill, mode] as const)))(
+    'on %s, %s, the badge or its ring clears 3:1',
+    (fill, mode) => {
+      const { badge, page } = theme[mode]
+      const behind = TOKENS[fill][mode]
+      expect(Math.max(contrast(badge(), behind), contrast(page(), behind))).toBeGreaterThanOrEqual(3)
     },
   )
 })

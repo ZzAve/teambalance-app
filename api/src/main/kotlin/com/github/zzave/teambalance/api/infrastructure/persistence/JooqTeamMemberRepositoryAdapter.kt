@@ -48,7 +48,7 @@ class JooqTeamMemberRepositoryAdapter(
     override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? =
         dsl.select(TENANT_OR_PLATFORM_NAME)
             .from(TEAM_MEMBERS)
-            .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
+            .leftJoin(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
             .leftJoin(MEMBER_PROFILES).on(MEMBER_PROFILES.MEMBER_ID.eq(TEAM_MEMBERS.ID))
             .where(TEAM_MEMBERS.ID.eq(memberId.value))
             .and(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
@@ -79,7 +79,7 @@ class JooqTeamMemberRepositoryAdapter(
             ONBOARDED,
         )
             .from(TEAM_MEMBERS)
-            .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
+            .leftJoin(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
             .leftJoin(MEMBER_PROFILES).on(MEMBER_PROFILES.MEMBER_ID.eq(TEAM_MEMBERS.ID))
             .leftJoin(POSITIONS).on(POSITIONS.ID.eq(MEMBER_PROFILES.POSITION_ID))
             .leftJoin(MEMBER_PHOTOS).on(MEMBER_PHOTOS.MEMBER_ID.eq(TEAM_MEMBERS.ID))
@@ -89,7 +89,7 @@ class JooqTeamMemberRepositoryAdapter(
 
     private fun Record.toTeamMember() = TeamMember(
         memberId = MemberId(this[TEAM_MEMBERS.ID]),
-        accountId = UserId(this[TEAM_MEMBERS.USER_ID]),
+        accountId = this[TEAM_MEMBERS.USER_ID]?.let(::UserId),
         legacyAccountId = this[TEAM_MEMBERS.LEGACY_ACCOUNT_ID]?.let(::UserId),
         displayName = DisplayName(this[TENANT_OR_PLATFORM_NAME]),
         permission = this[TEAM_MEMBERS.ROLE].toRole(),
@@ -222,7 +222,7 @@ class JooqTeamMemberRepositoryAdapter(
     private fun platformName(memberId: MemberId): String? =
         dsl.select(USERS.DISPLAY_NAME)
             .from(TEAM_MEMBERS)
-            .join(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
+            .leftJoin(USERS).on(USERS.ID.eq(TEAM_MEMBERS.USER_ID))
             .where(TEAM_MEMBERS.ID.eq(memberId.value))
             .fetchOne(USERS.DISPLAY_NAME)
 
@@ -323,6 +323,22 @@ class JooqTeamMemberRepositoryAdapter(
                     .else_(TEAM_MEMBERS.ROLE),
             )
             .execute()
+    }
+
+    @Transactional
+    override fun addAccountlessMember(
+        teamId: TeamId,
+        memberId: MemberId,
+        displayName: DisplayName,
+        positionId: PositionId?,
+        shirtNumber: ShirtNumber?,
+    ) {
+        dsl.insertInto(TEAM_MEMBERS)
+            .set(TEAM_MEMBERS.ID, memberId.value)
+            .set(TEAM_MEMBERS.TEAM_ID, teamId.value)
+            .set(TEAM_MEMBERS.ROLE, Role.USER.toDbValue())
+            .execute()
+        writeProfile(memberId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
     }
 
     private fun setRole(teamId: TeamId, memberId: MemberId, role: Role) {

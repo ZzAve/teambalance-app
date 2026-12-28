@@ -32,6 +32,10 @@
   --color-absent: var(--color-red);
   --color-no-response: #94A3B8;
 
+  /* The "no account" badge on an avatar and its glyph (ADR-0051). Contrast rules in app/src/shared/lib/avatar.test.ts. */
+  --color-no-account: #524A42;
+  --color-no-account-foreground: #FFFFFF;
+
   /* Toppers podium ranks (money pool). Deliberately not the attendance green/gold/red: the podium
      must not read as attending/maybe/absent. Used as fills (tinted), never as text. */
   --color-rank-1: #D9A520;

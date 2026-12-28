@@ -118,6 +118,7 @@ internal fun MemberAttendance.produce() = AttendanceEntry(
     changedBy = changedBy?.produce(),
     updatedAt = updatedAt?.let { DateTimestampWithTimezone(it.toString()) },
     photoVersion = member.photoVersion?.value,
+    hasAccount = member.accountId != null,
 )
 
 internal fun Map<AttendanceState, Int>.produce(roleBreakdown: List<Pair<PositionLabel, Int>>) =

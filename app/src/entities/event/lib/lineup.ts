@@ -36,6 +36,8 @@ export interface LineupMember {
   isSelf: boolean
   /** Called in from outside the Team (ADR-0033): shown with a "Sub" tag, and never the viewer. */
   isSubstitute: boolean
+  /** False for a Member without an Account (ADR-0051). True for a Substitute, who carries no such mark. */
+  hasAccount: boolean
   /** The Member's Team Photo version; a Substitute has none. */
   photoVersion?: string
 }
@@ -169,6 +171,7 @@ function toMember(a: AttendanceEntry, currentUserId?: string | null): LineupMemb
     isSelf: a.userId === currentUserId,
     isSubstitute: false,
     photoVersion: a.photoVersion,
+    hasAccount: a.hasAccount,
   }
 }
 
@@ -180,6 +183,7 @@ function substituteMember(s: SubstituteEntry): LineupMember {
     state: s.state,
     isSelf: false,
     isSubstitute: true,
+    hasAccount: true,
   }
 }
 

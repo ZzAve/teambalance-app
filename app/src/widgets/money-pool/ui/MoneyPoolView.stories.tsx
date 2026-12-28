@@ -18,7 +18,7 @@ const PAYMENTS: Payment[] = [
 
 // The roster behind the attributed payment. Named apart from the payment so the Toppers do not repeat a payment's text.
 const MEMBERS: Member[] = [
-  { userId: 'u-lisa', displayName: 'Lisa V.', role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined },
+  { userId: 'u-lisa', displayName: 'Lisa V.', role: 'USER', position: undefined, onboarded: true, shirtNumber: undefined, photoVersion: undefined, hasAccount: true },
 ]
 
 const EXPENSES = PAYMENTS.filter((p) => p.outOfPocket)

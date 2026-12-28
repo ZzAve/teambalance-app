@@ -35,6 +35,7 @@ import { Route as TSlugProfileIndexRouteImport } from './routes/t/$slug/profile/
 import { Route as TSlugSeasonIndexRouteImport } from './routes/t/$slug/season/index'
 import { Route as TSlugTeamIndexRouteImport } from './routes/t/$slug/team/index'
 import { Route as TSlugTeamUserIdRouteImport } from './routes/t/$slug/team/$userId'
+import { Route as TSlugTeamAddRouteImport } from './routes/t/$slug/team/add'
 import { Route as TSlugTeamSettingsRouteRouteImport } from './routes/t/$slug/team/settings/route'
 import { Route as TSlugTeamSettingsIndexRouteImport } from './routes/t/$slug/team/settings/index'
 import { Route as TSlugTeamSettingsSectionRouteImport } from './routes/t/$slug/team/settings/$section'
@@ -170,6 +171,11 @@ const TSlugTeamUserIdRoute = TSlugTeamUserIdRouteImport.update({
   path: '/team/$userId',
   getParentRoute: () => TSlugRouteRoute,
 } as any)
+const TSlugTeamAddRoute = TSlugTeamAddRouteImport.update({
+  id: '/team/add',
+  path: '/team/add',
+  getParentRoute: () => TSlugRouteRoute,
+} as any)
 const TSlugTeamSettingsRouteRoute = TSlugTeamSettingsRouteRouteImport.update({
   id: '/team/settings',
   path: '/team/settings',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/t/$slug/team/settings': typeof TSlugTeamSettingsRouteRouteWithChildren
   '/t/$slug/events/$eventId': typeof TSlugEventsEventIdRoute
   '/t/$slug/team/$userId': typeof TSlugTeamUserIdRoute
+  '/t/$slug/team/add': typeof TSlugTeamAddRoute
   '/t/$slug/calendar/': typeof TSlugCalendarIndexRoute
   '/t/$slug/get-started/': typeof TSlugGetStartedIndexRoute
   '/t/$slug/money/': typeof TSlugMoneyIndexRoute
@@ -245,6 +252,7 @@ export interface FileRoutesByTo {
   '/t/$slug': typeof TSlugIndexRoute
   '/t/$slug/events/$eventId': typeof TSlugEventsEventIdRoute
   '/t/$slug/team/$userId': typeof TSlugTeamUserIdRoute
+  '/t/$slug/team/add': typeof TSlugTeamAddRoute
   '/t/$slug/calendar': typeof TSlugCalendarIndexRoute
   '/t/$slug/get-started': typeof TSlugGetStartedIndexRoute
   '/t/$slug/money': typeof TSlugMoneyIndexRoute
@@ -278,6 +286,7 @@ export interface FileRoutesById {
   '/t/$slug/team/settings': typeof TSlugTeamSettingsRouteRouteWithChildren
   '/t/$slug/events/$eventId': typeof TSlugEventsEventIdRoute
   '/t/$slug/team/$userId': typeof TSlugTeamUserIdRoute
+  '/t/$slug/team/add': typeof TSlugTeamAddRoute
   '/t/$slug/calendar/': typeof TSlugCalendarIndexRoute
   '/t/$slug/get-started/': typeof TSlugGetStartedIndexRoute
   '/t/$slug/money/': typeof TSlugMoneyIndexRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/t/$slug/team/settings'
     | '/t/$slug/events/$eventId'
     | '/t/$slug/team/$userId'
+    | '/t/$slug/team/add'
     | '/t/$slug/calendar/'
     | '/t/$slug/get-started/'
     | '/t/$slug/money/'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/t/$slug/events/$eventId'
     | '/t/$slug/team/$userId'
+    | '/t/$slug/team/add'
     | '/t/$slug/calendar'
     | '/t/$slug/get-started'
     | '/t/$slug/money'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/t/$slug/team/settings'
     | '/t/$slug/events/$eventId'
     | '/t/$slug/team/$userId'
+    | '/t/$slug/team/add'
     | '/t/$slug/calendar/'
     | '/t/$slug/get-started/'
     | '/t/$slug/money/'
@@ -589,6 +601,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TSlugTeamUserIdRouteImport
       parentRoute: typeof TSlugRouteRoute
     }
+    '/t/$slug/team/add': {
+      id: '/t/$slug/team/add'
+      path: '/team/add'
+      fullPath: '/t/$slug/team/add'
+      preLoaderRoute: typeof TSlugTeamAddRouteImport
+      parentRoute: typeof TSlugRouteRoute
+    }
     '/t/$slug/team/settings': {
       id: '/t/$slug/team/settings'
       path: '/team/settings'
@@ -641,6 +660,7 @@ interface TSlugRouteRouteChildren {
   TSlugTeamSettingsRouteRoute: typeof TSlugTeamSettingsRouteRouteWithChildren
   TSlugEventsEventIdRoute: typeof TSlugEventsEventIdRoute
   TSlugTeamUserIdRoute: typeof TSlugTeamUserIdRoute
+  TSlugTeamAddRoute: typeof TSlugTeamAddRoute
   TSlugCalendarIndexRoute: typeof TSlugCalendarIndexRoute
   TSlugGetStartedIndexRoute: typeof TSlugGetStartedIndexRoute
   TSlugMoneyIndexRoute: typeof TSlugMoneyIndexRoute
@@ -655,6 +675,7 @@ const TSlugRouteRouteChildren: TSlugRouteRouteChildren = {
   TSlugTeamSettingsRouteRoute: TSlugTeamSettingsRouteRouteWithChildren,
   TSlugEventsEventIdRoute: TSlugEventsEventIdRoute,
   TSlugTeamUserIdRoute: TSlugTeamUserIdRoute,
+  TSlugTeamAddRoute: TSlugTeamAddRoute,
   TSlugCalendarIndexRoute: TSlugCalendarIndexRoute,
   TSlugGetStartedIndexRoute: TSlugGetStartedIndexRoute,
   TSlugMoneyIndexRoute: TSlugMoneyIndexRoute,

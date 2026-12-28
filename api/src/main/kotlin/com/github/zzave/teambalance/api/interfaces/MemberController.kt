@@ -6,6 +6,7 @@ import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.TeamMember
 import com.github.zzave.teambalance.api.domain.port.CurrentTeamGateway
 import com.github.zzave.teambalance.api.domain.port.CurrentUserGateway
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.AddMember
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.CompleteOnboarding
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetCurrentMember
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.ListMembers
@@ -25,6 +26,7 @@ class MemberController(
     private val authorizationService: AuthorizationService,
 ) : GetCurrentMember.Handler,
     ListMembers.Handler,
+    AddMember.Handler,
     UpdateMember.Handler,
     CompleteOnboarding.Handler,
     RemoveMember.Handler {
@@ -40,6 +42,19 @@ class MemberController(
         val teamId = currentTeamGateway.requireCurrentTeamId()
         authorizationService.requireMember(caller, teamId)
         return ListMembers.Response200(MemberList(memberService.listMembers(teamId).map { it.toDto() }))
+    }
+
+    override suspend fun addMember(request: AddMember.Request): AddMember.Response<*> {
+        val caller = currentUserGateway.requireCurrentUserId()
+        val teamId = currentTeamGateway.requireCurrentTeamId()
+        val added = memberService.addMember(
+            callerId = caller,
+            teamId = teamId,
+            rawName = request.body.displayName,
+            positionId = request.body.positionId?.let { it.consumePositionId() },
+            shirtNumber = request.body.shirtNumber?.toIntOrMax(),
+        )
+        return AddMember.Response201(added.toDto())
     }
 
     override suspend fun updateMember(request: UpdateMember.Request): UpdateMember.Response<*> {
@@ -89,6 +104,7 @@ private fun TeamMember.toDto() = Member(
     onboarded = onboarded,
     shirtNumber = shirtNumber?.value?.toLong(),
     photoVersion = photoVersion?.value,
+    hasAccount = accountId != null,
 )
 
 // Saturates instead of wrapping, so a number past Int range is rejected as out of range rather than

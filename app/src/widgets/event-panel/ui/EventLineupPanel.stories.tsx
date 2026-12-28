@@ -7,7 +7,7 @@ import { Stack } from '@shared/testing/stack'
 import { EventLineupPanel } from './EventLineupPanel'
 
 const SQUAD: AttendanceEntry[] = [
-  makeAttendee('u-anna', 'Anna Bakker', 'Setter'),
+  makeAttendee('u-anna', 'Anna Bakker', 'Setter', { hasAccount: false }),
   makeAttendee('u-bram', 'Bram de Vries', 'Setter'),
   makeAttendee('u-carmen', 'Carmen Jansen', 'Setter', { state: 'ABSENT' }),
 
@@ -101,6 +101,10 @@ export const Data: Story = {
     await expect(canvas.getByText('Still open: Middle, Libero')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Jan de Vries, substitute — Maybe/ })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Femke Dekker, substitute — Going/ })).toBeInTheDocument()
+    const marked = canvas.getByRole('button', { name: /^Anna Bakker, no account — Going/ })
+    await expect(marked.querySelector('[data-slot="no-account"]')).toBeInTheDocument()
+    // The badge's ring reaches past the chip's edge, so the chip must not clip it.
+    await expect(getComputedStyle(marked).overflow).toBe('visible')
     await expect(canvas.getByText(/ · 1 sub( · |$)/)).toBeInTheDocument()
   },
 }
@@ -134,6 +138,14 @@ export const Shells: Story = {
         'Crowded position collapsed': <EventLineupPanel {...args} />,
         'Crowded position expanded': <EventLineupPanel {...args} />,
         Pending: <EventLineupPanel {...args} pending />,
+        // An API from before `hasAccount` sends no such field: that is not "no account".
+        'Old API': (
+          <EventLineupPanel
+            {...args}
+            attendances={[makeAttendee('u-old', 'Olga Smit', 'Setter', { hasAccount: undefined as unknown as boolean })]}
+            substitutes={[]}
+          />
+        ),
       }}
     />
   ),
@@ -171,6 +183,8 @@ export const Shells: Story = {
     await expect(
       region('Crowded position expanded').getByRole('button', { name: 'Show fewer in Outside' }),
     ).toBeInTheDocument()
+
+    await expect(region('Old API').getByRole('button', { name: /^Olga Smit — Going/ })).toBeInTheDocument()
 
     await userEvent.click(region('Pending').getByRole('button', { name: /Lotte Dijkstra/ }))
     await expect(

@@ -83,6 +83,9 @@
   /* Dark ink on a solid gold fill (the active Maybe button). White on gold is 1.85:1; this is the
      dark hero ink, 8.1:1 on gold, and gold is the same in both themes, so it does not move in `.dark`. */
   --color-gold-foreground: #1D1B17;
+  /* The "no account" badge and its glyph; keep in sync with design-tokens/tokens.css. */
+  --color-no-account: #524A42;
+  --color-no-account-foreground: #FFFFFF;
   /* Money in and money out on the payment list (money pool), as text and as icons on a 15% tint of
      the plain hue. Green-dark stays #1D7F57 in dark, only 3.46:1 on that card, so green as text gets
      the same per-theme split: #1D7F57 here (4.89:1 on the card, 4.60:1 on the background), the plain
@@ -273,6 +276,9 @@
   /* Green as ink takes green-light (#2DB87E, design-tokens): 6.77:1 on this card and 5.56:1 on its
      green/15 tint chip, where the plain green is 4.16:1. Orange as ink moves to its plain hue. */
   --color-green-ink: #2DB87E;
+  /* The light badge is 2:1 on this background, so it takes a mid grey here. */
+  --color-no-account: #857F76;
+  --color-no-account-foreground: #141210;
   --color-orange-ink: var(--color-orange);
 
   /* Shadcn semantic set. `foreground`/`primary` invert (light ink on a dark ground). `destructive`

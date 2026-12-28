@@ -253,6 +253,7 @@ function AttendeeRow({
       <Avatar
         userId={attendance.userId}
         name={attendance.displayName}
+        noAccount={attendance.hasAccount === false}
         photoUrl={attendance.photoVersion ? teamPhotoUrl(attendance.userId, attendance.photoVersion) : undefined}
       />
       <span className="min-w-0">
@@ -268,17 +269,19 @@ function AttendeeRow({
       </span>
       <span aria-hidden className="shrink-0">{STATE_MARK[attendance.state]}</span>
       <span className="sr-only">{ATTENDANCE_WORDS[attendance.state].word}</span>
+      {attendance.hasAccount === false && <span className="sr-only">{t('member.noAccountHidden')}</span>}
     </>
   )
 
   const shell = `${CHIP} ${CHIP_TONE[attendance.state]}`
+  const who = isSelf ? t('memberChip.self', { name: attendance.displayName }) : attendance.displayName
 
   return onOpen ? (
     <button
       type="button"
       onClick={onOpen}
       aria-label={t('memberChip.label', {
-        who: isSelf ? t('memberChip.self', { name: attendance.displayName }) : attendance.displayName,
+        who: attendance.hasAccount === false ? t('member.noAccountName', { name: who }) : who,
         word: ATTENDANCE_WORDS[attendance.state].word,
       })}
       className={`${shell} ${CHIP_CONTROL}`}

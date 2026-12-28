@@ -12,6 +12,20 @@ const POSITIONS = [
 const roster = (positions = POSITIONS) => makeRoster({ positions, totalAttending: 0 })
 
 describe('lineupRows', () => {
+  it('keeps whether a member has an account, for the chip mark', () => {
+    const rows = lineupRows(
+      [makeAttendee('u1', 'Anna', 'Setter', { hasAccount: false }), makeAttendee('u2', 'Bram', 'Setter')],
+      roster(),
+      null,
+      [makeSubstitute('s1', 'Sam', { position: { id: 'p-setter', label: 'Setter' } })],
+    )
+    expect(rows[0].members.map((m) => [m.displayName, m.hasAccount])).toEqual([
+      ['Anna', false],
+      ['Bram', true],
+      ['Sam', true],
+    ])
+  })
+
   it('gives every configured position a row, in the roster’s own order', () => {
     const rows = lineupRows([], roster())
     expect(rows.map((r) => r.label)).toEqual(['Setter', 'Libero', 'Coach'])

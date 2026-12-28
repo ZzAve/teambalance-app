@@ -19,7 +19,7 @@ const att = (
   state: 'ATTENDING',
   changedBy: undefined,
   updatedAt: undefined,
-  photoVersion: undefined,
+  photoVersion: undefined, hasAccount: true,
   ...overrides,
 })
 
@@ -30,7 +30,7 @@ const ROSTER_PEOPLE: AttendanceEntry[] = [
   att('u-set2', 'Sofia', 'Setter', { state: 'MAYBE' }),
   att('u-lib', 'Lars', 'Libero'),
   att('u-mid1', 'Milan', 'Middle'),
-  att('u-mid2', 'Mees', 'Middle', { state: 'ABSENT' }),
+  att('u-mid2', 'Mees', 'Middle', { state: 'ABSENT', hasAccount: false }),
   att('u-un', 'Uwe', 'Unassigned', { state: 'NOT_RESPONDED' }),
 ]
 
@@ -78,6 +78,11 @@ export const Data: Story = {
     await expect(heading('Unassigned').queryByText(/ of |needs|extra|none/)).not.toBeInTheDocument()
 
     await expect(canvas.getByRole('button', { name: /Sanne — Going/ })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /^Mees, no account — Can't/ })).toBeInTheDocument()
+    await expect(canvas.getAllByText('no account')).toHaveLength(1)
+    await expect(
+      canvas.getByRole('button', { name: /^Mees, no account/ }).querySelector('[data-slot="no-account"]'),
+    ).toBeInTheDocument()
     await expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument()
   },
 }
@@ -106,6 +111,14 @@ export const Shells: Story = {
             ]}
           />
         ),
+        // An API from before `hasAccount` sends no such field: that is not "no account".
+        'Old API': (
+          <AttendeeList
+            {...args}
+            roster={NO_ROSTER}
+            attendees={[att('u-old', 'Olga', 'Unassigned', { hasAccount: undefined as unknown as boolean })]}
+          />
+        ),
         ReadOnly: <AttendeeList {...args} onRespond={undefined} onFindSubstitute={undefined} />,
       }}
     />
@@ -117,6 +130,9 @@ export const Shells: Story = {
     await expect(
       region('Flat when no positions').getByRole('button', { name: /Sanne — Going/ }),
     ).toBeInTheDocument()
+
+    await expect(region('Old API').getByRole('button', { name: /^Olga — Going/ })).toBeInTheDocument()
+    await expect(region('Old API').queryByText('no account')).not.toBeInTheDocument()
 
     await expect(region('Empty').getByText('No one')).toBeInTheDocument()
 
@@ -130,6 +146,7 @@ export const Shells: Story = {
     await expect(region('ReadOnly').getByText('Sanne')).toBeInTheDocument()
     await expect(region('ReadOnly').getByText('Not responded')).toBeInTheDocument()
     await expect(region('ReadOnly').queryByRole('button')).not.toBeInTheDocument()
+    await expect(region('ReadOnly').getByText('no account')).toBeInTheDocument()
   },
 }
 

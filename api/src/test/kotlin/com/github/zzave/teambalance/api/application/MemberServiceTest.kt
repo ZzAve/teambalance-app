@@ -98,6 +98,14 @@ private class FakeMembershipRepo(
     override fun findTenantRouting(teamId: TeamId, userId: UserId): TenantRouting? = null
     override fun findSoleTenantRouting(userId: UserId): TenantRouting? = null
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) = Unit
+    override fun addAccountlessMember(
+        teamId: TeamId,
+        memberId: MemberId,
+        displayName: DisplayName,
+        positionId: PositionId?,
+        shirtNumber: ShirtNumber?,
+    ) = error("not used")
+
     override fun updateRole(teamId: TeamId, memberId: MemberId, role: Role) {
         store[teamId to accountOf(memberId)]?.role = role
     }

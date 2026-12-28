@@ -1,6 +1,8 @@
 package com.github.zzave.teambalance.api.infrastructure.persistence
 
 import com.github.zzave.teambalance.api.domain.exception.LastAdminException
+import com.github.zzave.teambalance.api.domain.exception.AlreadyMemberException
+import com.github.zzave.teambalance.api.domain.exception.MemberNotClaimableException
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.PhotoVersion
@@ -339,6 +341,30 @@ class JooqTeamMemberRepositoryAdapter(
             .set(TEAM_MEMBERS.ROLE, Role.USER.toDbValue())
             .execute()
         writeProfile(memberId, displayName = displayName, positionId = positionId, shirtNumber = shirtNumber)
+    }
+
+    @Transactional
+    override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) {
+        // Role USER too: a Member without an Account cannot be Admin (V022).
+        dsl.update(TEAM_MEMBERS)
+            .setNull(TEAM_MEMBERS.USER_ID)
+            .set(TEAM_MEMBERS.ROLE, Role.USER.toDbValue())
+            .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+            .and(TEAM_MEMBERS.USER_ID.eq(userId.value))
+            .and(TEAM_MEMBERS.ACTIVE.isFalse)
+            .execute()
+        // The unique (team_id, user_id) constraint: the Account got a Member in this team in the meantime.
+        val linked = refusingDuplicate("team_members_team_id_user_id", { AlreadyMemberException() }) {
+            dsl.update(TEAM_MEMBERS)
+                .set(TEAM_MEMBERS.USER_ID, userId.value)
+                .where(TEAM_MEMBERS.TEAM_ID.eq(teamId.value))
+                .and(TEAM_MEMBERS.ID.eq(memberId.value))
+                .and(TEAM_MEMBERS.USER_ID.isNull)
+                .and(TEAM_MEMBERS.ACTIVE.isTrue)
+                .execute()
+        }
+        // Thrown, not returned, so the release above is rolled back with it.
+        if (linked != 1) throw MemberNotClaimableException(memberId)
     }
 
     private fun setRole(teamId: TeamId, memberId: MemberId, role: Role) {

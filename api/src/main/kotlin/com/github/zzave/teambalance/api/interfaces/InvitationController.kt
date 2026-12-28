@@ -1,22 +1,31 @@
 package com.github.zzave.teambalance.api.interfaces
 
+import com.github.zzave.teambalance.api.application.AcceptOutcome
 import com.github.zzave.teambalance.api.application.InvitationService
+import com.github.zzave.teambalance.api.domain.exception.AlreadyMemberException
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.port.CurrentTeamGateway
 import com.github.zzave.teambalance.api.domain.port.CurrentUserGateway
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.AcceptInvitation
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.CreateAdminInvitation
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.CreateClaimLink
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.CreateInvitation
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.ExpireAdminInvitations
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.ExpireInvitations
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetActiveAdminInvitation
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetActiveInvitation
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetClaimLink
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.GetClaimPreview
+import com.github.zzave.teambalance.api.interfaces.generated.endpoint.RevokeClaimLink
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.RotateAdminInvitation
 import com.github.zzave.teambalance.api.interfaces.generated.endpoint.RotateInvitation
 import com.github.zzave.teambalance.api.interfaces.generated.model.AcceptedInvitation
+import com.github.zzave.teambalance.api.interfaces.generated.model.ClaimPreview
 import com.github.zzave.teambalance.api.interfaces.generated.model.Invitation
 import org.springframework.web.bind.annotation.RestController
 
+// One handler per Wirespec endpoint of invitations.ws.
+@Suppress("TooManyFunctions")
 @RestController
 class InvitationController(
     private val invitationService: InvitationService,
@@ -30,7 +39,55 @@ class InvitationController(
     AcceptInvitation.Handler,
     ExpireInvitations.Handler,
     GetActiveInvitation.Handler,
-    RotateInvitation.Handler {
+    RotateInvitation.Handler,
+    CreateClaimLink.Handler,
+    GetClaimLink.Handler,
+    RevokeClaimLink.Handler,
+    GetClaimPreview.Handler {
+
+    override suspend fun createClaimLink(request: CreateClaimLink.Request): CreateClaimLink.Response<*> {
+        val userId = currentUserGateway.requireCurrentUserId()
+        val teamId = currentTeamGateway.requireCurrentTeamId()
+
+        val invitation = invitationService.createClaimLink(userId, teamId, request.path.memberId.consumeMemberId())
+        return CreateClaimLink.Response201(
+            Invitation(token = invitation.token.value, expiresAt = invitation.expiresAt.toString()),
+        )
+    }
+
+    override suspend fun getClaimLink(request: GetClaimLink.Request): GetClaimLink.Response<*> {
+        val userId = currentUserGateway.requireCurrentUserId()
+        val teamId = currentTeamGateway.requireCurrentTeamId()
+
+        val invitation = invitationService.activeClaimLink(userId, teamId, request.path.memberId.consumeMemberId())
+            ?: return GetClaimLink.Response204
+        return GetClaimLink.Response200(
+            Invitation(token = invitation.token.value, expiresAt = invitation.expiresAt.toString()),
+        )
+    }
+
+    override suspend fun revokeClaimLink(request: RevokeClaimLink.Request): RevokeClaimLink.Response<*> {
+        val userId = currentUserGateway.requireCurrentUserId()
+        val teamId = currentTeamGateway.requireCurrentTeamId()
+
+        invitationService.revokeClaimLink(userId, teamId, request.path.memberId.consumeMemberId())
+        return RevokeClaimLink.Response204
+    }
+
+    // No session: the token is the credential.
+    override suspend fun getClaimPreview(request: GetClaimPreview.Request): GetClaimPreview.Response<*> {
+        val preview = invitationService.claimPreview(request.path.token) ?: return GetClaimPreview.Response404
+        val member = preview.member
+        return GetClaimPreview.Response200(
+            ClaimPreview(
+                teamName = preview.teamName.value,
+                memberId = member.memberId.produce(),
+                displayName = member.displayName.value,
+                shirtNumber = member.shirtNumber?.value?.toLong(),
+                position = member.position?.value,
+            ),
+        )
+    }
 
     /**
      * The team's current invite link, so an admin returning to the screen sees the link they already
@@ -126,9 +183,12 @@ class InvitationController(
 
     override suspend fun acceptInvitation(request: AcceptInvitation.Request): AcceptInvitation.Response<*> {
         val userId = currentUserGateway.requireCurrentUserId()
-        val teamId = invitationService.acceptInvitation(request.path.token, userId)
-            ?: return AcceptInvitation.Response404
-        return AcceptInvitation.Response200(AcceptedInvitation(teamId = teamId.produce()))
+        return when (val outcome = invitationService.acceptInvitation(request.path.token, userId)) {
+            is AcceptOutcome.Joined ->
+                AcceptInvitation.Response200(AcceptedInvitation(teamId = outcome.teamId.produce()))
+            AcceptOutcome.Unavailable -> AcceptInvitation.Response404
+            AcceptOutcome.AlreadyMember -> throw AlreadyMemberException()
+        }
     }
 
     override suspend fun expireInvitations(request: ExpireInvitations.Request): ExpireInvitations.Response<*> {

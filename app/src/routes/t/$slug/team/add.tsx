@@ -50,9 +50,16 @@ function AddMemberPage() {
         addMember.mutate(
           { displayName, positionId, shirtNumber },
           {
-            onSuccess: () => {
+            onSuccess: (member) => {
               toTeam()
-              toast.success(t('addMember.added', { name: displayName }))
+              toast.success(t('addMember.added', { name: displayName }), {
+                // Opens the new Member's page, where the claim-link card is.
+                actionButtonStyle: { minHeight: '2.75rem' },
+                action: {
+                  label: t('addMember.openMember'),
+                  onClick: () => void navigate({ to: teamRoutes(slug).member(member.userId) }),
+                },
+              })
             },
           },
         )

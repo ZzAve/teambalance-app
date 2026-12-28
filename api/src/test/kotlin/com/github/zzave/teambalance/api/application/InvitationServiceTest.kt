@@ -2,6 +2,7 @@ package com.github.zzave.teambalance.api.application
 
 import com.github.zzave.teambalance.api.domain.exception.DemoPersonaProtectedException
 import com.github.zzave.teambalance.api.domain.exception.NotTeamAdminException
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.DisplayName
 import com.github.zzave.teambalance.api.domain.model.Email
 import com.github.zzave.teambalance.api.domain.model.EncryptedToken
@@ -20,6 +21,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -75,8 +77,14 @@ private class FakeInvitationRepo(private var live: Invitation?) : InvitationRepo
                 it.teamId == teamId && it.expiresAt.isAfter(now)
         }
     // Like the real conditional UPDATE: a link whose expires_at is not after [now] is not consumed.
+    override fun consumeAndGrant(invitationId: UUID, now: Instant, grant: () -> Unit): Boolean =
+        error("claim links are covered by ClaimLinkIT")
+
     override fun consume(invitationId: UUID, now: Instant): Boolean =
         live?.takeIf { it.id == invitationId }?.expiresAt?.isAfter(now) != false && consumed.add(invitationId)
+    override fun findActiveClaimByMember(memberId: MemberId, now: Instant): Invitation? = error("not used")
+    override fun rotateClaim(memberId: MemberId, replacement: Invitation, now: Instant): Invitation = error("not used")
+    override fun expireClaims(memberId: MemberId, now: Instant) = error("not used")
     override fun expireActive(teamId: TeamId, role: Role, now: Instant) {
         expiredTeam = teamId
         if (role == Role.ADMIN) activeAdmin = null else active = null
@@ -123,6 +131,8 @@ class InvitationServiceTest : FunSpec() {
                 clock = clock,
                 tokenSalt = "salt",
                 tokenCipher = testCipher,
+                teamRepository = directory.teamRepository(),
+                tenantScopeGateway = NoTenantScope,
             )
         }
 
@@ -173,7 +183,7 @@ class InvitationServiceTest : FunSpec() {
         test("acceptInvitation requires no admin role - any authenticated user may join") {
             val f = newFixture()
             val joinedTeam = f.service.acceptInvitation(token = "anything", userId = nonAdmin)
-            joinedTeam shouldBe f.teamId
+            joinedTeam shouldBe AcceptOutcome.Joined(f.teamId)
             f.members.findRole(f.teamId, nonAdmin) shouldBe Role.USER
         }
 
@@ -199,6 +209,8 @@ class InvitationServiceTest : FunSpec() {
                     clock = clock,
                     tokenSalt = "salt",
                     tokenCipher = testCipher,
+                    teamRepository = f.directory.teamRepository(),
+                    tenantScopeGateway = NoTenantScope,
                     demoProtection = DemoProtection(f.teamId, setOf(nonAdmin)),
                 )
             }
@@ -217,7 +229,7 @@ class InvitationServiceTest : FunSpec() {
                 val f = newFixture()
                 val service = demoService(f, expiresAt = Instant.EPOCH.minusSeconds(1))
 
-                service.acceptInvitation("anything", nonAdmin) shouldBe null
+                service.acceptInvitation("anything", nonAdmin) shouldBe AcceptOutcome.Unavailable
             }
 
             test("a magic link requested from the link signs in with the invitation unavailable") {
@@ -225,7 +237,7 @@ class InvitationServiceTest : FunSpec() {
                 val service = demoService(f)
                 val id = f.invitations.findByTokenHash(TokenHash("hash"))!!.id
 
-                service.acceptPendingInvitation(id, nonAdmin) shouldBe null
+                service.acceptPendingInvitation(id, nonAdmin) shouldBe AcceptOutcome.Unavailable
 
                 f.invitations.consumedCount() shouldBe 0
                 f.members.findRole(f.teamId, nonAdmin) shouldBe null
@@ -376,7 +388,7 @@ class InvitationServiceTest : FunSpec() {
             f.invitations.expire()
             f.routingGateway.writes.clear()
 
-            f.service.acceptInvitation(token = "anything", userId = nonAdmin) shouldBe null
+            f.service.acceptInvitation(token = "anything", userId = nonAdmin) shouldBe AcceptOutcome.Unavailable
 
             f.routingGateway.pins shouldBe emptyList()
         }
@@ -447,7 +459,7 @@ class InvitationServiceTest : FunSpec() {
             f.invitations.present(f.invitations.saved.last { it.role == Role.ADMIN })
 
             f.service.findPendingInvitation(admin.token.value) shouldNotBe null
-            f.service.acceptInvitation(admin.token.value, joiner.id) shouldNotBe null
+            f.service.acceptInvitation(admin.token.value, joiner.id).shouldBeInstanceOf<AcceptOutcome.Joined>()
 
             f.service.findPendingInvitation(admin.token.value) shouldBe null
         }
@@ -457,7 +469,7 @@ class InvitationServiceTest : FunSpec() {
             val shareable = f.service.generateInviteLink(callerId = adminId, teamId = f.teamId)
             f.invitations.present(f.invitations.saved.last { it.role == Role.USER })
 
-            f.service.acceptInvitation(shareable.token.value, joiner.id) shouldNotBe null
+            f.service.acceptInvitation(shareable.token.value, joiner.id).shouldBeInstanceOf<AcceptOutcome.Joined>()
 
             f.service.findPendingInvitation(shareable.token.value) shouldNotBe null
         }
@@ -520,7 +532,7 @@ class InvitationServiceTest : FunSpec() {
 
             val joined = f.service.acceptInvitation(token = "handover", userId = recipient)
 
-            joined shouldBe f.teamId
+            joined shouldBe AcceptOutcome.Joined(f.teamId)
             f.members.findRole(f.teamId, recipient) shouldBe Role.ADMIN
             f.routingGateway.lastPinned?.schemaName shouldBe f.directory.schemaOf(f.teamId)
         }
@@ -531,11 +543,11 @@ class InvitationServiceTest : FunSpec() {
             f.invitations.present(adminLink(id = id, teamId = f.teamId))
             val second = UserId.random()
 
-            f.service.acceptInvitation(token = "handover", userId = recipient) shouldBe f.teamId
+            f.service.acceptInvitation(token = "handover", userId = recipient) shouldBe AcceptOutcome.Joined(f.teamId)
             f.invitations.isConsumed(id) shouldBe true
             f.routingGateway.writes.clear()
 
-            f.service.acceptInvitation(token = "handover", userId = second) shouldBe null
+            f.service.acceptInvitation(token = "handover", userId = second) shouldBe AcceptOutcome.Unavailable
             f.members.findRole(f.teamId, second) shouldBe null
             f.routingGateway.pins shouldBe emptyList()
         }
@@ -560,9 +572,11 @@ class InvitationServiceTest : FunSpec() {
                 clock = ticking,
                 tokenSalt = "salt",
                 tokenCipher = testCipher,
+                teamRepository = f.directory.teamRepository(),
+                tenantScopeGateway = NoTenantScope,
             )
 
-            service.acceptInvitation(token = "handover", userId = recipient) shouldBe null
+            service.acceptInvitation(token = "handover", userId = recipient) shouldBe AcceptOutcome.Unavailable
             f.invitations.isConsumed(id) shouldBe false
             f.members.findRole(f.teamId, recipient) shouldBe null
         }
@@ -571,8 +585,8 @@ class InvitationServiceTest : FunSpec() {
             val f = newFixture()
             val second = UserId.random()
 
-            f.service.acceptInvitation(token = "shared", userId = nonAdmin) shouldBe f.teamId
-            f.service.acceptInvitation(token = "shared", userId = second) shouldBe f.teamId
+            f.service.acceptInvitation(token = "shared", userId = nonAdmin) shouldBe AcceptOutcome.Joined(f.teamId)
+            f.service.acceptInvitation(token = "shared", userId = second) shouldBe AcceptOutcome.Joined(f.teamId)
 
             f.members.findRole(f.teamId, nonAdmin) shouldBe Role.USER
             f.members.findRole(f.teamId, second) shouldBe Role.USER

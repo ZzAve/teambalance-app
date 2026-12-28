@@ -47,6 +47,8 @@ interface MemberDetailViewProps {
   onRemovePhoto: () => void
   /** The payment-aliases editor, container-supplied (ADR-0045). Shown only when `canEdit`. */
   paymentAliases?: ReactNode
+  /** The claim-link card of an Accountless Member, container-supplied; only for an Admin. */
+  claimLink?: ReactNode
   /**
    * An Admin on another member's page (ADR-0013): shows the Admin group — Position, Make admin /
    * Make member, Remove from team. Never on your own page, so an Admin cannot demote themselves here.
@@ -86,6 +88,7 @@ export function MemberDetailView({
   onUsePersonalPhoto,
   onRemovePhoto,
   paymentAliases,
+  claimLink,
   canAdminister = false,
   isAdminSaving = false,
   adminErrorMessage,
@@ -115,6 +118,7 @@ export function MemberDetailView({
 
       {member && (
         <>
+          {claimLink}
           <div className="flex flex-col items-center gap-2">
             <MemberFace
               userId={member.userId}

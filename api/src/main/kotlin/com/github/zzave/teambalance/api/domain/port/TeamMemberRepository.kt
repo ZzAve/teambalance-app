@@ -55,6 +55,14 @@ interface TeamMemberRepository {
         shirtNumber: ShirtNumber?,
     )
 
+    /**
+     * Links [userId] to an active Accountless Member of the team, as ONE unit. An inactive row the Account still holds
+     * on this team gives up its Account first (UNIQUE(team_id, user_id)).
+     *
+     * Changes nothing and throws when [memberId] is no such Member, or the Account has a Member in the team.
+     */
+    fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId)
+
     fun updateRole(teamId: TeamId, memberId: MemberId, role: Role)
 
     /**

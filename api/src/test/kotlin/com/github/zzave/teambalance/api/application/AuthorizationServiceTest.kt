@@ -43,6 +43,7 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) {
         writes += "addMember"
     }
+    override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
     override fun addAccountlessMember(
         teamId: TeamId,
         memberId: MemberId,

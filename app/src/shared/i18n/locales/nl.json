@@ -841,7 +841,7 @@
     }
   },
   "invite": {
-    "invalid": "Deze uitnodigingslink is ongeldig of verlopen.",
+    "invalid": "Deze uitnodigingslink is ongeldig of verlopen. Vraag de beheerder van je team om een nieuwe link.",
     "invalidTitle": "Uitnodigingslink ongeldig",
     "joining": "Je wordt lid van het team…",
     "loading": "Laden…",
@@ -1476,6 +1476,38 @@
     "added": "{{name}} is toegevoegd aan het team.",
     "namePlaceholder": "Naam",
     "submit": "Toevoegen",
-    "submitting": "Toevoegen…"
+    "submitting": "Toevoegen…",
+    "openMember": "Open lidpagina"
+  },
+  "claimPage": {
+    "title": "Word lid van {{team}} als {{name}}",
+    "intro": "Je admin heeft deze link voor je gemaakt. Vul je e-mailadres in om in te loggen, zonder wachtwoord.",
+    "joining": "Je wordt lid van {{team}} als {{name}}…",
+    "sent": "Als <b>{{email}}</b> klopt, hebben we een magic link gestuurd om in te loggen. Klik erop om lid te worden van {{team}} als {{name}}.",
+    "loadFailed": "Kon deze uitnodiging niet laden.",
+    "emailInvalid": "Vul een geldig e-mailadres in.",
+    "alreadyMemberTitle": "Je hebt al een lid in dit team",
+    "alreadyMember": "Een account kan maar één lid per team zijn. Vraag je admin om hulp.",
+    "alreadyMemberToast": "Je hebt al een lid in dit team. Vraag een admin om hulp.",
+    "goToTeam": "Naar het team",
+    "confirmIntro": "Je admin heeft deze link voor je gemaakt. Controleer of jij dit bent voordat je lid wordt.",
+    "confirm": "Word lid als {{name}}"
+  },
+  "claimLink": {
+    "loadFailed": "Kon de claimlink niet laden.",
+    "intro": "{{name}} heeft nog niet ingelogd. Stuur een link om als zichzelf in te loggen.",
+    "share": "Claimlink delen",
+    "shareAgain": "Opnieuw delen",
+    "sharing": "Delen…",
+    "remint": "Nieuwe link maken",
+    "making": "Maken…",
+    "revoke": "Intrekken",
+    "revoking": "Intrekken…",
+    "live": "Claimlink is actief · verloopt {{date}}",
+    "once": "Werkt één keer. De eerste die ermee inlogt wordt {{name}}.",
+    "shareFailed": "Kon de link niet delen. Tik op “Opnieuw delen” om het nog eens te proberen.",
+    "revokeTitle": "Claimlink intrekken?",
+    "revokeDescription": "De link werkt niet meer en er komt geen nieuwe voor in de plaats. {{name}} kan er niet meer mee inloggen.",
+    "remade": "Nieuwe link gemaakt. De oude werkt niet meer."
   }
 }

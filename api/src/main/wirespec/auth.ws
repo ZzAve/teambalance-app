@@ -32,7 +32,7 @@ type AuthenticatedUser {
     passkeyCount: Integer
 }
 
-// What a magic-link verification produces. `inviteOutcome` is null for an ordinary sign-in, and for one requested from an Invite Link it reports what became of that invite: JOINED, or UNAVAILABLE when the link expired or was rotated between the request and the click. The sign-in itself succeeds either way - landing signed-in but teamless is a legitimate state with its own onboarding hub, so a dead invite no longer withholds the session (amends ADR-0008). Deliberately coarse: accept collapses unknown, expired and spent into one refusal, and this reports on it without being more talkative.
+// What a magic-link verification produces. `inviteOutcome` is null for an ordinary sign-in, and for one requested from an Invite Link it reports what became of that invite: JOINED, UNAVAILABLE when the link expired or was rotated between the request and the click, or ALREADY_MEMBER when it was a Member Claim Link and the Account already has a Member in the team. The sign-in itself succeeds either way - landing signed-in but teamless is a legitimate state with its own onboarding hub, so a dead invite no longer withholds the session (amends ADR-0008). Deliberately coarse: accept collapses unknown, expired and spent into one refusal, and this reports on it without being more talkative.
 type VerifiedSession {
     user: AuthenticatedUser,
     inviteOutcome: String?

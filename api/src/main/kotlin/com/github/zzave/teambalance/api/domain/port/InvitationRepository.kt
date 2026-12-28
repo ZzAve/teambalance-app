@@ -1,12 +1,14 @@
 package com.github.zzave.teambalance.api.domain.port
 
 import com.github.zzave.teambalance.api.domain.model.Invitation
+import com.github.zzave.teambalance.api.domain.model.MemberId
 import com.github.zzave.teambalance.api.domain.model.Role
 import com.github.zzave.teambalance.api.domain.model.TeamId
 import com.github.zzave.teambalance.api.domain.model.TokenHash
 import java.time.Instant
 import java.util.UUID
 
+@Suppress("TooManyFunctions")
 interface InvitationRepository {
     fun save(invitation: Invitation): Invitation
     fun findByTokenHash(tokenHash: TokenHash): Invitation?
@@ -47,6 +49,12 @@ interface InvitationRepository {
     fun consume(invitationId: UUID, now: Instant): Boolean
 
     /**
+     * [consume], and then [grant], in ONE transaction: when [grant] throws, the link stays unspent. False, without
+     * running [grant], when there was nothing to consume.
+     */
+    fun consumeAndGrant(invitationId: UUID, now: Instant, grant: () -> Unit): Boolean
+
+    /**
      * Marks the team's active (unexpired) links **of [role]** as expired as of [now]. Scoped by role so
      * revoking the shareable USER link never collaterally kills a live single-use ADMIN handover link,
      * and vice-versa — they are independent credentials (ADR-0024 §5), each revoked on its own path.
@@ -60,4 +68,16 @@ interface InvitationRepository {
      * vice-versa) — the replacement's role decides which link is being reissued.
      */
     fun rotate(teamId: TeamId, replacement: Invitation, now: Instant): Invitation
+
+    /** The Member's unexpired and unspent Claim Link, or null. */
+    fun findActiveClaimByMember(memberId: MemberId, now: Instant): Invitation?
+
+    /**
+     * Expires the Member's live Claim Links and mints [replacement] as ONE unit. Concurrent calls for one Member run
+     * one after another, so it never leaves two live links.
+     */
+    fun rotateClaim(memberId: MemberId, replacement: Invitation, now: Instant): Invitation
+
+    /** Revokes the Member's live Claim Links. */
+    fun expireClaims(memberId: MemberId, now: Instant)
 }

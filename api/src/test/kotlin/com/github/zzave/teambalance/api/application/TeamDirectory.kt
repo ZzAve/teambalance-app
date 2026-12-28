@@ -27,6 +27,7 @@ import com.github.zzave.teambalance.api.domain.port.InvitationRepository
 import com.github.zzave.teambalance.api.domain.port.PlatformAdminGateway
 import com.github.zzave.teambalance.api.domain.port.TeamMemberRepository
 import com.github.zzave.teambalance.api.domain.port.TeamRepository
+import com.github.zzave.teambalance.api.domain.port.TenantScopeGateway
 import com.github.zzave.teambalance.api.domain.port.TenantRoutingGateway
 import com.github.zzave.teambalance.api.domain.port.UserRepository
 import java.time.Instant
@@ -143,6 +144,7 @@ internal class TeamDirectory {
         override fun findByTeamId(teamId: TeamId): List<TeamMember> = emptyList()
         override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
         override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> = emptyMap()
+        override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
         override fun addAccountlessMember(
             teamId: TeamId,
             memberId: MemberId,
@@ -274,6 +276,12 @@ internal fun TeamDirectory.activeTeamService(
  * the same shortcut InvitationServiceTest's fake takes, because hashing is never the subject here.
  * "No such link" is expressed by loading none.
  */
+/** These fakes have no tenant schemas: the block just runs. */
+internal object NoTenantScope : TenantScopeGateway {
+    override fun <T> within(routing: TenantRouting, block: () -> T): T = block()
+    override fun current(): TenantRouting? = null
+}
+
 internal class InMemoryInvitationRepository(private var invitation: Invitation? = null) : InvitationRepository {
     private val consumed = mutableSetOf<UUID>()
 
@@ -297,6 +305,13 @@ internal class InMemoryInvitationRepository(private var invitation: Invitation? 
     }
 
     override fun consume(invitationId: UUID, now: Instant): Boolean = consumed.add(invitationId)
+
+    override fun consumeAndGrant(invitationId: UUID, now: Instant, grant: () -> Unit): Boolean =
+        error("claim links are covered by ClaimLinkIT")
+
+    override fun findActiveClaimByMember(memberId: MemberId, now: Instant): Invitation? = error("not used")
+    override fun rotateClaim(memberId: MemberId, replacement: Invitation, now: Instant): Invitation = error("not used")
+    override fun expireClaims(memberId: MemberId, now: Instant) = Unit
 
     override fun expireActive(teamId: TeamId, role: Role, now: Instant) {
         invitation = null
@@ -322,4 +337,6 @@ internal fun TeamDirectory.invitationService(
         Base64.getEncoder().encodeToString(ByteArray(32) { it.toByte() }),
         "test-key",
     ),
+    teamRepository = teamRepository(),
+    tenantScopeGateway = NoTenantScope,
 )

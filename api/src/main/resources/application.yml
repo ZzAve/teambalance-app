@@ -160,6 +160,10 @@ teambalance:
     invitation-accept:
       capacity: 10
       refill-period: 1m
+    # GET /api/invitations/{token}/claim-preview — public, keyed per IP; every Invite Link visit asks for it.
+    claim-preview:
+      capacity: 30
+      refill-period: 1m
     # POST /api/demo/session — the demo container's unauthenticated guest login, keyed per IP.
     demo-session:
       capacity: 10

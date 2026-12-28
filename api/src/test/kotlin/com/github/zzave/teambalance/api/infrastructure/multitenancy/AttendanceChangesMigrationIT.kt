@@ -11,7 +11,7 @@ import javax.sql.DataSource
 private const val SCHEMA = "attendance_changes_migration"
 
 /**
- * V033 gives every existing answer its first Attendance Change (ADR-0052). This spec stops a schema at V032,
+ * V034 gives every existing answer its first Attendance Change (ADR-0052). This spec stops a schema at V033,
  * writes the shapes a live tenant holds, and runs the rest the way startup does.
  */
 class AttendanceChangesMigrationIT : TeamBalanceIT() {
@@ -35,7 +35,7 @@ class AttendanceChangesMigrationIT : TeamBalanceIT() {
                 .schemas(SCHEMA)
                 .locations("classpath:db/tenant-migration")
                 .table("flyway_tenant_schema_history")
-                .target("32")
+                .target("33")
                 .load()
                 .migrate()
             jdbcTemplate.execute(

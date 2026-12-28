@@ -311,7 +311,7 @@ class MemberIdMigrationIT : TeamBalanceIT() {
             platform(null)
             listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, "32") }
 
-            // Same rows, table by table. V033 adds attendance_changes, which was not there before.
+            // Same rows, table by table. V034 adds attendance_changes, which was not there before.
             mapOf(SCHEMA_A to counts(SCHEMA_A), SCHEMA_B to counts(SCHEMA_B))
                 .mapValues { it.value - "attendance_changes" } shouldBe before
 
@@ -374,7 +374,7 @@ class MemberIdMigrationIT : TeamBalanceIT() {
             val newValues = { schema: String -> PAIRS.map { (t, _, new) -> "$t.$new" to values(schema, t, new) } }
             val before = listOf(SCHEMA_A, SCHEMA_B).associateWith { counts(it) to newValues(it) }
 
-            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
+            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, "33") }
 
             listOf(SCHEMA_A, SCHEMA_B).forEach { schema ->
                 (counts(schema) to newValues(schema)) shouldBe before.getValue(schema)
@@ -405,7 +405,7 @@ class MemberIdMigrationIT : TeamBalanceIT() {
             migratedTo32()
             plantAccountId()
 
-            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, null) }
+            listOf(SCHEMA_A, SCHEMA_B).forEach { tenant(it, "33") }
 
             db.queryForObject("SELECT created_by_member_id::text FROM $SCHEMA_A.events WHERE title = 'E1'", String::class.java) shouldBe
                 member(TEAM_A, SHARED)

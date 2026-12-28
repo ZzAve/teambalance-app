@@ -43,6 +43,7 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
     override fun addMember(teamId: TeamId, userId: UserId, role: Role) {
         writes += "addMember"
     }
+    override fun unlinkAccount(teamId: TeamId, memberId: MemberId): UserId? = error("not used")
     override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
     override fun addAccountlessMember(
         teamId: TeamId,
@@ -67,6 +68,7 @@ private class FakeTeamMemberRepository(private val roles: Map<Pair<TeamId, UserI
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: java.time.Instant?,
+        ownAccount: UserId?,
     ) = Unit
     override fun markOnboarded(teamId: TeamId, memberId: MemberId, at: java.time.Instant) = Unit
     override fun countAdmins(teamId: TeamId): Int = 0

@@ -54,4 +54,7 @@ interface CalendarLinkRepository {
      * someone else's link, and "not mine" and "no such link" come back indistinguishable.
      */
     fun deleteOwned(id: CalendarLinkId, userId: UserId): Boolean
+
+    /** Deletes every link [userId] holds in this team, for an Account that leaves it. Returns how many. */
+    fun deleteAllOfUser(userId: UserId): Int
 }

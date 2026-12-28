@@ -199,7 +199,10 @@ class LastAdminException(teamId: TeamId) :
     ConflictException("Team $teamId must keep at least one admin", "LAST_ADMIN")
 
 class NoAccountException(memberId: MemberId) :
-    ConflictException("Member $memberId has no account, so cannot be an admin", "NO_ACCOUNT")
+    ConflictException("Member $memberId has no account", "NO_ACCOUNT")
+
+class CannotUnlinkSelfException(memberId: MemberId) :
+    ConflictException("Member $memberId cannot unlink itself", "CANNOT_UNLINK_SELF")
 
 class MemberHasAccountException(memberId: MemberId) :
     ConflictException("Member $memberId already has an account", "HAS_ACCOUNT")

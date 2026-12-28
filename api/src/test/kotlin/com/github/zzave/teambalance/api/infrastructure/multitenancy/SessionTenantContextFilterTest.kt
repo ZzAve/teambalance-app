@@ -88,24 +88,51 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             TenantContext.isSet() shouldBe false
         }
 
-        test("a pinned memo is read back on the next request without a DB lookup") {
+        test("a pinned memo wins over the landing while the user is still in that Team") {
             tenantSchemaAdapter.provisionPlatformSchema()
             val userId = UUID.randomUUID()
-            val teamId = UUID.randomUUID()
-            val schemaName = "team_${teamId.toString().replace("-", "")}"
-            seedMember(userId, teamId, schemaName)
+            val pinned = UUID.randomUUID()
+            val remembered = UUID.randomUUID()
+            seedMember(userId, pinned, schemaFor(pinned))
+            seedTeam(remembered, schemaFor(remembered))
+            seedMembership(userId, remembered)
 
             val session = MockHttpSession()
-            activate(userId, teamId, session)
+            activate(userId, pinned, session)
+            jdbcTemplate.update("UPDATE public.users SET last_active_team_id = ? WHERE id = ?", remembered, userId)
 
-            jdbcTemplate.update("DELETE FROM public.team_members WHERE user_id = ?", userId)
-
-            // Only possible from the memo: a hit is trusted, not re-verified.
             UserContext.set(userId)
             val resolved = runFilter(session)
-            resolved.wasSet shouldBe true
-            resolved.schema shouldBe schemaName
-            resolved.teamId shouldBe teamId
+            resolved.schema shouldBe schemaFor(pinned)
+            resolved.teamId shouldBe pinned
+        }
+
+        // The memo is verified on every request, so losing a Team ends the reads at once. The request
+        // gets no tenant, also when the user has another Team: it asked about the pinned one.
+        listOf(
+            "unlinked" to "UPDATE public.team_members SET user_id = NULL, role = 'USER' WHERE user_id = ? AND team_id = ?",
+            "removed" to "UPDATE public.team_members SET active = false WHERE user_id = ? AND team_id = ?",
+        ).forEach { (how, sql) ->
+            test("a memo for a Team the user was $how from routes nowhere and is cleared") {
+                tenantSchemaAdapter.provisionPlatformSchema()
+                val userId = UUID.randomUUID()
+                val pinned = UUID.randomUUID()
+                val other = UUID.randomUUID()
+                seedMember(userId, pinned, schemaFor(pinned))
+                seedTeam(other, schemaFor(other))
+                seedMembership(userId, other)
+
+                val session = MockHttpSession()
+                activate(userId, pinned, session)
+                jdbcTemplate.update(sql, userId, pinned)
+
+                UserContext.set(userId)
+                val resolved = runFilter(session)
+
+                resolved.wasSet shouldBe false
+                resolved.teamId shouldBe null
+                TenantRoutingSession.read(session) shouldBe null
+            }
         }
 
         // A lazy write from a request that resolved before a concurrent switch committed after it and
@@ -208,7 +235,7 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             membershipCount(operator) shouldBe 0
         }
 
-        // THE trap (ADR-0024 §4). The session memo is never re-verified, so if act-as resolved through
+        // THE trap (ADR-0024 §4). The session memo is only verified against memberships, so if act-as resolved through
         // it like an ordinary membership the 60-minute box would never close for tenant routing and
         // act-as would be a property carried for the four-week life of the session (ADR-0015).
         test("a lapsed grant resolves to NO tenant even though the session memo still holds one") {
@@ -272,6 +299,21 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
             UserContext.set(operator)
             runFilter(session).teamId shouldBe null
             TenantRoutingSession.read(session) shouldBe null
+        }
+
+        // The API may serve the SPA's files (SecurityConfig); those requests need no Team and cost no read.
+        test("a request outside /api/ is routed nowhere and leaves the memo alone") {
+            tenantSchemaAdapter.provisionPlatformSchema()
+            val userId = UUID.randomUUID()
+            val teamId = UUID.randomUUID()
+            seedMember(userId, teamId, schemaFor(teamId))
+            val session = MockHttpSession()
+            activate(userId, teamId, session)
+
+            UserContext.set(userId)
+            runFilter(session, path = "/assets/app.js").wasSet shouldBe false
+
+            TenantRoutingSession.read(session).shouldNotBeNull()
         }
 
         test("session user with no team_members row falls through with no silent fallback") {
@@ -379,9 +421,13 @@ class SessionTenantContextFilterTest : TeamBalanceIT() {
 
     private data class Resolved(val schema: String?, val teamId: UUID?, val wasSet: Boolean)
 
-    private fun runFilter(session: MockHttpSession? = null, actAs: ActAsService = actAsService): Resolved {
+    private fun runFilter(
+        session: MockHttpSession? = null,
+        actAs: ActAsService = actAsService,
+        path: String = "/api/members",
+    ): Resolved {
         val filter = SessionTenantContextFilter(activeTeamService, actAs, currentUserGateway)
-        val request = MockHttpServletRequest().apply { session?.let { setSession(it) } }
+        val request = MockHttpServletRequest("GET", path).apply { session?.let { setSession(it) } }
         var resolved = Resolved(null, null, false)
         filter.doFilter(request, MockHttpServletResponse()) { _, _ ->
             resolved = Resolved(TenantContext.get(), CurrentTeamContext.get(), TenantContext.isSet())

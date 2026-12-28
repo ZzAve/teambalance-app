@@ -63,6 +63,12 @@ interface TeamMemberRepository {
      */
     fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId)
 
+    /**
+     * Takes the Account off an active Member, which keeps its team data and becomes a not-onboarded USER. Returns that
+     * Account, or null when the Member had none. Throws LastAdminException as [deactivate] does.
+     */
+    fun unlinkAccount(teamId: TeamId, memberId: MemberId): UserId?
+
     fun updateRole(teamId: TeamId, memberId: MemberId, role: Role)
 
     /**
@@ -79,7 +85,9 @@ interface TeamMemberRepository {
      * [markOnboardedAt] is non-null) the one-time onboarding stamp — as ONE unit. All guards are the
      * caller's responsibility and run before this, except the last-admin rule: demoting the team's
      * only active admin throws LastAdminException, checked in the same transaction as the write. A
-     * null [role] leaves the role untouched.
+     * null [role] leaves the role untouched. Making a Member without an Account Admin throws NoAccountException.
+     * [ownAccount] is given for a write on the caller's own Member: it throws MemberNotFoundException, writing
+     * nothing, when that Member is no longer theirs.
      */
     fun applyMemberEdit(
         teamId: TeamId,
@@ -89,6 +97,7 @@ interface TeamMemberRepository {
         positionId: PositionId?,
         shirtNumber: ShirtNumber?,
         markOnboardedAt: Instant? = null,
+        ownAccount: UserId? = null,
     )
 
     fun markOnboarded(teamId: TeamId, memberId: MemberId, at: Instant)

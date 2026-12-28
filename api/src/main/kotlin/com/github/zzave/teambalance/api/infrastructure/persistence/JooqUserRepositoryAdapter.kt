@@ -53,6 +53,14 @@ class JooqUserRepositoryAdapter(
             .execute()
     }
 
+    override fun forgetActiveTeam(userId: UserId, teamId: TeamId) {
+        dsl.update(USERS)
+            .setNull(USERS.LAST_ACTIVE_TEAM_ID)
+            .where(USERS.ID.eq(userId.value))
+            .and(USERS.LAST_ACTIVE_TEAM_ID.eq(teamId.value))
+            .execute()
+    }
+
     // A bare column like the last active team, for the same reason: a stale User must not undo a choice.
     override fun findLanguage(userId: UserId): Language? =
         dsl.select(USERS.LANGUAGE)

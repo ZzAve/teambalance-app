@@ -929,7 +929,10 @@
       "lastAdmin": "Een team moet minstens één beheerder houden.",
       "notFound": "Opslaan mislukt: dit lid zit niet meer in het team. Ga terug naar Team om te zien wie er wel in zit.",
       "removeNotAllowed": "Je mag dit lid niet verwijderen.",
-      "noAccount": "Dit lid heeft geen account en kan daarom geen admin zijn."
+      "noAccount": "Dit lid heeft geen account en kan daarom geen admin zijn.",
+      "unlinkSelf": "Je kunt je eigen account niet ontkoppelen.",
+      "nothingToUnlink": "Dit lid heeft geen account om te ontkoppelen.",
+      "unlinkNotAllowed": "Je mag dit account niet ontkoppelen."
     },
     "substitute": {
       "nameTaken": "{{name}} staat al op de lijst.",
@@ -1137,7 +1140,21 @@
     "adminGroup": "Admin",
     "makeAdminHint": "Kan teaminstellingen en leden wijzigen",
     "makeMemberHint": "Kan teaminstellingen niet meer wijzigen",
-    "removeFromTeam": "Uit het team verwijderen"
+    "removeFromTeam": "Uit het team verwijderen",
+    "unlink": "Account ontkoppelen",
+    "unlinkHint": "Het lid blijft, het account verliest de toegang",
+    "unlinkTitle": "Account van {{name}} ontkoppelen?",
+    "unlinkDescription": "{{name}} blijft in het team als lid zonder account. Het account verlaat het team meteen. Was {{name}} admin, dan wordt {{name}} een gewoon lid. Met de uitnodigingslink van het team kan iemand weer binnenkomen als nieuw lid, dus maak eventueel een nieuwe uitnodigingslink.",
+    "unlinkKeeps": "Het lid houdt",
+    "unlinkKeepsAttendance": "Aanwezigheid, eerder en in de toekomst",
+    "unlinkKeepsProfile": "Rugnummer en positie",
+    "unlinkKeepsPhoto": "Teamfoto",
+    "unlinkKeepsMoney": "Betaalaliassen, uitgaven en stortingen",
+    "unlinkLoses": "Het account verliest",
+    "unlinkLosesAccess": "Toegang tot {{team}}",
+    "unlinkLosesCalendar": "De agendalinks van dit team",
+    "unlinkConfirm": "Ontkoppelen",
+    "unlinked": "Account van {{name}} ontkoppeld."
   },
   "pageHeader": {
     "back": "Terug"

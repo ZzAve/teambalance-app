@@ -8,7 +8,7 @@ export type { Member } from './generated/model/Member'
 export type { Role } from './generated/model/Role'
 
 export class MemberUpdateError extends ApiError {
-  declare readonly code: 'NAME_TAKEN' | 'NUMBER_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND' | 'LAST_ADMIN' | 'NO_ACCOUNT'
+  declare readonly code: 'NAME_TAKEN' | 'NUMBER_TAKEN' | 'FORBIDDEN' | 'NOT_FOUND' | 'LAST_ADMIN' | 'NO_ACCOUNT' | 'CANNOT_UNLINK_SELF'
   constructor(code: MemberUpdateError['code'], message: string, status: number) {
     super(status, code, message)
     this.name = 'MemberUpdateError'
@@ -157,5 +157,24 @@ export function useRemoveMember() {
       if (res.status === 404) throw new MemberUpdateError('NOT_FOUND', i18n.t('errors.member.notFound'), res.status)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
+  })
+}
+
+export function useUnlinkMember() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ userId }: { userId: string }) => {
+      const res = await api.unlinkMember({ memberId: userId })
+      if (res.status === 409) {
+        const code = (res.body as { code?: string } | undefined)?.code
+        if (code === 'CANNOT_UNLINK_SELF') throw new MemberUpdateError(code, i18n.t('errors.member.unlinkSelf'), res.status)
+        if (code === 'NO_ACCOUNT') throw new MemberUpdateError(code, i18n.t('errors.member.nothingToUnlink'), res.status)
+        throw new MemberUpdateError('LAST_ADMIN', i18n.t('errors.member.lastAdmin'), res.status)
+      }
+      if (res.status === 403) throw new MemberUpdateError('FORBIDDEN', i18n.t('errors.member.unlinkNotAllowed'), res.status)
+      if (res.status === 404) throw new MemberUpdateError('NOT_FOUND', i18n.t('errors.member.notFound'), res.status)
+    },
+    // Also after a refusal: it means this Roster is out of date.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['members'] }),
   })
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@shared/api/auth'
-import { MemberUpdateError, useMembers, useRemoveMember, useUpdateMember, type Role } from '@shared/api/members'
+import { MemberUpdateError, useMembers, useRemoveMember, useUnlinkMember, useUpdateMember, type Role } from '@shared/api/members'
 import { teamRoutes } from '@shared/lib/team-routes'
 import { toggleRole } from '@features/manage-members/lib/roster'
 import { PhotoError, personalPhotoUrl, useCopyPersonalPhotoToTeam, useRemoveTeamPhoto, useUploadTeamPhoto } from '@shared/api/photos'
@@ -26,6 +26,7 @@ function MemberDetailPage() {
   // A second instance, so an Admin-group refusal (LAST_ADMIN) does not show up in the profile form.
   const adminUpdate = useUpdateMember()
   const removeMember = useRemoveMember()
+  const unlinkMember = useUnlinkMember()
   const uploadPhoto = useUploadTeamPhoto()
   const copyPersonalPhoto = useCopyPersonalPhotoToTeam()
   const removePhoto = useRemoveTeamPhoto()
@@ -33,6 +34,7 @@ function MemberDetailPage() {
   const { t } = useTranslation()
 
   const member = members?.find((m) => m.userId === userId)
+  const isLastAdmin = member?.role === 'ADMIN' && members?.filter((m) => m.role === 'ADMIN').length === 1
   const errorCode = updateMember.error instanceof MemberUpdateError ? updateMember.error.code : undefined
   const errorMessage =
     updateMember.isError && errorCode !== 'NAME_TAKEN' && errorCode !== 'NUMBER_TAKEN'
@@ -42,7 +44,7 @@ function MemberDetailPage() {
   const photoError = photoMutations.find((m) => m.isError)?.error
   const resetPhotoErrors = () => photoMutations.forEach((m) => m.reset())
   const isSelf = !!currentUser?.memberId && currentUser.memberId === userId
-  const adminError = adminUpdate.error ?? removeMember.error
+  const adminError = adminUpdate.error ?? removeMember.error ?? unlinkMember.error
   const adminErrorMessage = adminError
     ? adminError instanceof MemberUpdateError
       ? adminError.message
@@ -52,6 +54,7 @@ function MemberDetailPage() {
   const adminSave = (change: { role?: Role; positionId?: string | null }) => {
     if (!member) return
     removeMember.reset()
+    unlinkMember.reset()
     adminUpdate.mutate({
       userId,
       displayName: member.displayName,
@@ -118,13 +121,26 @@ function MemberDetailPage() {
       }
       paymentAliases={currentUser?.moneyPoolEnabled !== false ? <PaymentAliases userId={userId} /> : undefined}
       canAdminister={!isSelf && currentUser?.role === 'ADMIN'}
-      isAdminSaving={adminUpdate.isPending || removeMember.isPending}
+      isAdminSaving={adminUpdate.isPending || removeMember.isPending || unlinkMember.isPending}
       adminErrorMessage={adminErrorMessage}
       onChangePosition={(positionId) => adminSave({ positionId })}
       onToggleRole={() => member && adminSave({ role: toggleRole(member.role) })}
       onRemove={() => {
         adminUpdate.reset()
+        unlinkMember.reset()
         removeMember.mutate({ userId }, { onSuccess: () => navigate({ to: teamRoutes(slug).team }) })
+      }}
+      canUnlink
+      unlinkBlockedReason={isLastAdmin ? t('errors.member.lastAdmin') : undefined}
+      teamName={currentUser?.activeTeam?.name}
+      onUnlink={() => {
+        if (!member) return
+        adminUpdate.reset()
+        removeMember.reset()
+        unlinkMember.mutate(
+          { userId },
+          { onSuccess: () => toast.success(t('memberDetail.unlinked', { name: member.displayName })) },
+        )
       }}
     />
   )

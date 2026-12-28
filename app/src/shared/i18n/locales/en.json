@@ -929,7 +929,10 @@
       "lastAdmin": "A team must keep at least one admin.",
       "notFound": "Couldn't save: this member is no longer in the team. Go back to Team to see who is.",
       "removeNotAllowed": "You are not allowed to remove this member.",
-      "noAccount": "This member has no account, so they can't be an admin."
+      "noAccount": "This member has no account, so they can't be an admin.",
+      "unlinkSelf": "You can't unlink your own account.",
+      "nothingToUnlink": "This member has no account to unlink.",
+      "unlinkNotAllowed": "You are not allowed to unlink this account."
     },
     "substitute": {
       "nameTaken": "{{name}} is already on the list.",
@@ -1137,7 +1140,21 @@
     "adminGroup": "Admin",
     "makeAdminHint": "They can change team settings and members",
     "makeMemberHint": "They can no longer change team settings",
-    "removeFromTeam": "Remove from team"
+    "removeFromTeam": "Remove from team",
+    "unlink": "Unlink account",
+    "unlinkHint": "The member stays, the account loses access",
+    "unlinkTitle": "Unlink {{name}}'s account?",
+    "unlinkDescription": "{{name}} stays on the team as a member with no account. The account leaves the team right away. If {{name}} was an admin, {{name}} becomes a regular member. Someone with the team invite link can join again as a new member, so you may want to make a new invite link.",
+    "unlinkKeeps": "The member keeps",
+    "unlinkKeepsAttendance": "Attendance, past and future",
+    "unlinkKeepsProfile": "Shirt number and position",
+    "unlinkKeepsPhoto": "Team photo",
+    "unlinkKeepsMoney": "Payment aliases, expenses and top-ups",
+    "unlinkLoses": "The account loses",
+    "unlinkLosesAccess": "Access to {{team}}",
+    "unlinkLosesCalendar": "Its calendar links for the team",
+    "unlinkConfirm": "Unlink",
+    "unlinked": "{{name}}'s account is unlinked."
   },
   "pageHeader": {
     "back": "Back"

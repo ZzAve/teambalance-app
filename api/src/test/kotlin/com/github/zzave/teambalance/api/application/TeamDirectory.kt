@@ -117,6 +117,9 @@ internal class TeamDirectory {
         override fun rememberActiveTeam(userId: UserId, teamId: TeamId) {
             remembered[userId] = teamId
         }
+        override fun forgetActiveTeam(userId: UserId, teamId: TeamId) {
+            remembered.remove(userId, teamId)
+        }
         override fun findLanguage(userId: UserId): Language? = languages[userId]
         override fun saveLanguage(userId: UserId, language: Language) {
             languages[userId] = language
@@ -145,6 +148,7 @@ internal class TeamDirectory {
         override fun findDisplayName(teamId: TeamId, memberId: MemberId): DisplayName? = null
         override fun findMembersByIds(teamId: TeamId, memberIds: Set<MemberId>): Map<MemberId, TeamMember> = emptyMap()
         override fun linkAccount(teamId: TeamId, memberId: MemberId, userId: UserId) = error("not used")
+        override fun unlinkAccount(teamId: TeamId, memberId: MemberId): UserId? = error("not used")
         override fun addAccountlessMember(
             teamId: TeamId,
             memberId: MemberId,
@@ -169,6 +173,7 @@ internal class TeamDirectory {
             positionId: PositionId?,
             shirtNumber: ShirtNumber?,
             markOnboardedAt: Instant?,
+            ownAccount: UserId?,
         ) = Unit
         override fun countAdmins(teamId: TeamId): Int =
             memberships.count { it.key.second == teamId && it.value == Role.ADMIN }

@@ -24,7 +24,8 @@ import java.time.Instant
  * and that `AuthorizationService` reads through `ActAsGateway` to synthesize the **Virtual Member**.
  *
  * The 60-minute box is enforced here rather than by the session, because the session's memoized
- * tenant routing is never re-verified: a grant that rode that memo alone would never expire.
+ * tenant routing is only checked against memberships, never against act-as grants: a grant that rode
+ * that memo alone would never expire.
  */
 class ActAsService(
     private val platformAdminGateway: PlatformAdminGateway,

@@ -3,7 +3,7 @@
 # this stage only extracts it. .dockerignore lets only the boot jar into the context.
 # Build on the native builder arch (the bootJar is platform-independent JVM bytecode),
 # so a cross-arch build (e.g. --platform=linux/amd64 on an arm host) stays fast.
-FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk@sha256:e787e08ef76f4c16866108cd7f9fcd96a68eef3ac6cc76866897d4d02d5a2262 AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 WORKDIR /workspace
 COPY api/build/libs/*-SNAPSHOT.jar /workspace/app.jar
 RUN java -Djarmode=tools -jar /workspace/app.jar extract --destination /workspace/extracted \

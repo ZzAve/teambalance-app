@@ -29,7 +29,7 @@ RUN java -Djarmode=tools -jar /workspace/app.jar extract --destination /workspac
 # JRE images ship different module sets, so baking on `:25-jdk` while running on `:25-jre` produced
 # "[aot] This file is not the one used while building the shared archive file: .../lib/modules,
 # size has changed" → "Unable to map shared spaces", and the app fell back to no cache (fail-safe).
-FROM eclipse-temurin:25-jre@sha256:f9e65324a37f28209ce7dd0e5149a7aa954520ed936fb87813cf6ded2400a112 AS bake
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a AS bake
 WORKDIR /app
 COPY --from=build /workspace/extracted/ /app/
 
@@ -76,7 +76,7 @@ RUN set -x; \
     ) || echo "WARN: AOT-cache bake failed; runtime will boot without the cache (fail-safe)"; \
     touch /app/app.aot
 
-FROM eclipse-temurin:25-jre@sha256:f9e65324a37f28209ce7dd0e5149a7aa954520ed936fb87813cf6ded2400a112 AS runtime
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a AS runtime
 WORKDIR /app
 
 RUN useradd --system --uid 1001 --home-dir /app --shell /usr/sbin/nologin app
